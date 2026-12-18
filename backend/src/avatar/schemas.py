@@ -142,6 +142,12 @@ class PresenterDraftRead(BaseModel):
     script: str
 
 
+class NoteRead(BaseModel):
+    id: str
+    content: str
+    created_at: datetime
+
+
 class VoiceOption(BaseModel):
     id: str
     name: str

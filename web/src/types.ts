@@ -49,6 +49,12 @@ export interface ConversationDetail extends Conversation {
   messages: Message[];
 }
 
+export interface SavedNote {
+  id: string;
+  content: string;
+  created_at: string;
+}
+
 export interface PendingAction {
   tool_name: string;
   summary: string;

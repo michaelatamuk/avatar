@@ -74,6 +74,8 @@ strategy is a single core with honest milestones so every step is usable.
 - [x] Verified live with DeepSeek on the H100 server: time question answered via tool; note save
   paused for approval, approve wrote the note, no auto-approval.
 - [ ] JiuwenSwarm session bridge and documented integration contract.
+- [x] Saved notes viewer (`Notes` button in the studio, `GET/DELETE /api/notes`) for notes created
+  via approved `save_note` actions; tool-oriented starter prompts for assistant personas.
 - [ ] Tool sandbox/policy expansion, persistent pending approvals across API restarts, audit log UI.
 
 ## M4 — Public release

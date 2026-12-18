@@ -18,6 +18,7 @@ import type {
   Persona,
   PendingAction,
   PersonaCreateInput,
+  SavedNote,
   VoiceOption,
   VoiceStatus,
 } from './types';
@@ -57,9 +58,9 @@ const SUGGESTIONS_BY_MODE: Record<ModeName, string[]> = {
     'Help me prepare for a hard conversation.',
   ],
   assistant: [
+    'What time is it?',
+    'Save a note: Buy milk and call mom.',
     'Help me plan my week.',
-    'Explain a tricky topic simply.',
-    'Draft a message for me.',
   ],
   presenter: [
     'Write a short opening speech.',
@@ -351,6 +352,119 @@ function CreatePersonaModal({
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+function NotesModal({ onClose }: { onClose: () => void }) {
+  const [notes, setNotes] = useState<SavedNote[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .notes()
+      .then((items) => {
+        if (!cancelled) setNotes(items);
+      })
+      .catch((loadError: unknown) => {
+        if (!cancelled) setError(errorMessage(loadError));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+
+  async function deleteNote(noteId: string) {
+    setDeletingId(noteId);
+    setError(null);
+    try {
+      await api.deleteNote(noteId);
+      setNotes((previous) => previous.filter((note) => note.id !== noteId));
+    } catch (deleteError) {
+      setError(errorMessage(deleteError));
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="modal notes-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="notes-modal-title"
+      >
+        <div className="modal-head">
+          <div>
+            <p className="eyebrow">Assistant tools</p>
+            <h2 id="notes-modal-title">Saved notes</h2>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <p className="field-hint">
+          Notes that the assistant saved after you approved the <code>save_note</code> action. They
+          live in <code>~/.avatar/notes</code> on your Avatar server.
+        </p>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        {loading ? (
+          <p className="field-hint">Loading notes…</p>
+        ) : notes.length === 0 ? (
+          <p className="field-hint">
+            No saved notes yet. Ask the assistant persona to save a note and approve the action.
+          </p>
+        ) : (
+          <ul className="notes-list">
+            {notes.map((note) => (
+              <li key={note.id} className="note-item">
+                <div className="note-copy">
+                  <p className="note-content">{note.content}</p>
+                  <span className="note-meta">
+                    {formatTime(note.created_at)} · {note.id}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="icon-button note-delete"
+                  onClick={() => void deleteNote(note.id)}
+                  disabled={deletingId === note.id}
+                  aria-label={`Delete note: ${note.content.slice(0, 60)}`}
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="modal-actions">
+          <button type="button" className="ghost-button" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -976,6 +1090,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [presenterOpen, setPresenterOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [editingPersonaId, setEditingPersonaId] = useState<string | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
@@ -1649,6 +1764,19 @@ export default function App() {
                 </select>
               </label>
             )}
+            {meta?.capabilities.tools && (
+              <button
+                type="button"
+                className="edit-persona-button"
+                onClick={() => {
+                  stopSpeech();
+                  setNotesOpen(true);
+                }}
+                title="Notes saved by the assistant after your approval"
+              >
+                Notes
+              </button>
+            )}
             {lipsyncReady && activePersona && (
               <button
                 type="button"
@@ -1955,6 +2083,7 @@ export default function App() {
           onDeleted={handlePersonaDeleted}
         />
       )}
+      {notesOpen && <NotesModal onClose={() => setNotesOpen(false)} />}
     </div>
   );
 }

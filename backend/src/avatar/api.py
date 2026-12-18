@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
@@ -30,6 +31,7 @@ from avatar.schemas import (
     MessageRead,
     MetaRead,
     ModeInfo,
+    NoteRead,
     PendingActionRead,
     PersonaCreate,
     PersonaRead,
@@ -211,6 +213,39 @@ def meta(
 
 
 # --- Voice worker proxy -------------------------------------------------------
+
+
+NOTE_FILENAME = re.compile(r"^note-[A-Za-z0-9-]+\.md$")
+
+
+@router.get("/notes", response_model=list[NoteRead])
+def list_notes(settings: Settings = Depends(get_settings)) -> list[NoteRead]:
+    directory = settings.home / "notes"
+    if not directory.is_dir():
+        return []
+    notes: list[NoteRead] = []
+    for path in directory.glob("*.md"):
+        if not path.is_file() or not NOTE_FILENAME.match(path.name):
+            continue
+        try:
+            content = path.read_text(encoding="utf-8")
+            created = datetime.fromtimestamp(path.stat().st_mtime, UTC)
+        except OSError:
+            continue
+        notes.append(NoteRead(id=path.name, content=content.strip(), created_at=created))
+    notes.sort(key=lambda note: note.created_at, reverse=True)
+    return notes
+
+
+@router.delete("/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_note(note_id: str, settings: Settings = Depends(get_settings)) -> None:
+    if not NOTE_FILENAME.match(note_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    directory = (settings.home / "notes").resolve()
+    candidate = (settings.home / "notes" / note_id).resolve()
+    if not candidate.is_relative_to(directory) or not candidate.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    candidate.unlink(missing_ok=True)
 
 
 @router.get("/voice/status", response_model=VoiceStatus)

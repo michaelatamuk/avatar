@@ -7,6 +7,7 @@ import type {
   Meta,
   Persona,
   PersonaCreateInput,
+  SavedNote,
   Transcription,
   VoicesResponse,
   VoiceStatus,
@@ -113,6 +114,9 @@ export const api = {
       `/api/conversations/${conversationId}/approvals`,
       { method: 'POST', ...jsonBody({ approved }) },
     ),
+  notes: () => request<SavedNote[]>('/api/notes'),
+  deleteNote: (noteId: string) =>
+    request<void>(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' }),
   voiceStatus: () => request<VoiceStatus>('/api/voice/status'),
   synthesize: async (
     text: string,
