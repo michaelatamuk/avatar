@@ -16,6 +16,7 @@ import type {
   ModeName,
   Persona,
   PersonaCreateInput,
+  VoiceOption,
   VoiceStatus,
 } from './types';
 
@@ -54,15 +55,28 @@ function errorMessage(error: unknown): string {
 
 interface CreatePersonaModalProps {
   modes: Meta['modes'];
+  voices: VoiceOption[];
+  defaultVoiceId: string;
   onClose: () => void;
   onCreated: (persona: Persona) => void;
 }
 
-function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalProps) {
+function CreatePersonaModal({
+  modes,
+  voices,
+  defaultVoiceId,
+  onClose,
+  onCreated,
+}: CreatePersonaModalProps) {
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
   const [mode, setMode] = useState<ModeName>('companion');
   const [language, setLanguage] = useState('auto');
+  const [voiceId, setVoiceId] = useState(
+    defaultVoiceId && defaultVoiceId !== 'default'
+      ? defaultVoiceId
+      : voices[0]?.id ?? 'default',
+  );
   const [systemPrompt, setSystemPrompt] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -121,6 +135,7 @@ function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalPro
       mode,
       language: language.trim() || 'auto',
       system_prompt: systemPrompt.trim(),
+      voice_id: voiceId === 'default' ? '' : voiceId,
     };
     let created: Persona | null = null;
     try {
@@ -243,15 +258,29 @@ function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalPro
           </label>
         </div>
 
-        <label className="field">
-          <span className="field-label">Tagline</span>
-          <input
-            value={tagline}
-            onChange={(event) => setTagline(event.target.value)}
-            maxLength={120}
-            placeholder="Short description"
-          />
-        </label>
+        <div className="field-grid">
+          <label className="field">
+            <span className="field-label">Tagline</span>
+            <input
+              value={tagline}
+              onChange={(event) => setTagline(event.target.value)}
+              maxLength={120}
+              placeholder="Short description"
+            />
+          </label>
+          {voices.length > 0 && (
+            <label className="field">
+              <span className="field-label">Default voice</span>
+              <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
+                {voices.map((voice) => (
+                  <option key={voice.id} value={voice.id}>
+                    {voice.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
 
         <div className="field">
           <span className="field-label">What should this persona help with?</span>
@@ -323,6 +352,8 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  const [voices, setVoices] = useState<VoiceOption[]>([]);
+  const [defaultVoiceId, setDefaultVoiceId] = useState('default');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -346,6 +377,9 @@ export default function App() {
   const voiceReady = Boolean(voiceStatus?.available && voiceStatus.tts);
   const canRecord = Boolean(voiceStatus?.available && voiceStatus.stt);
   const lipsyncReady = Boolean(voiceStatus?.available && voiceStatus.lipsync);
+  const effectiveVoiceId = activePersona?.voice_ready
+    ? 'custom'
+    : activePersona?.voice_id || defaultVoiceId || voices[0]?.id || 'default';
   const statusLabel = thinking
     ? 'Thinking…'
     : videoBusy
@@ -360,10 +394,15 @@ export default function App() {
               ? 'Recording…'
               : 'Ready';
   const providerLabel = meta?.provider.mock ? 'Mock model' : meta?.provider.llm_provider ?? 'Provider';
+  const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
+  const studioBadgeLabel = isLocalHost ? 'Local studio' : 'Self-hosted demo';
+  const studioBadgeTitle = isLocalHost
+    ? 'Avatar runs on this machine; your data stays here.'
+    : 'Demo runs on our self-hosted Avatar server. Data stays on that server; text replies use the configured LLM API.';
   const presenceCaption = videoBusy
     ? 'Rendering a lip-synced video reply on the GPU worker…'
     : videoUrl
-      ? 'Lip-synced video reply is ready — use the player controls to replay it.'
+      ? 'Playing the lip-synced reply — it returns to the photo when finished.'
       : voiceReady
         ? lipsyncReady
           ? 'Text, spoken replies and lip-sync video replies are live.'
@@ -387,17 +426,23 @@ export default function App() {
     let cancelled = false;
     async function load() {
       try {
-        const [metaResult, personasResult, conversationsResult, voiceResult] = await Promise.all([
-          api.meta(),
-          api.personas(),
-          api.conversations(),
-          api.voiceStatus().catch(() => null),
-        ]);
+        const [metaResult, personasResult, conversationsResult, voiceResult, voicesResult] =
+          await Promise.all([
+            api.meta(),
+            api.personas(),
+            api.conversations(),
+            api.voiceStatus().catch(() => null),
+            api.voices().catch(() => null),
+          ]);
         if (cancelled) return;
         setMeta(metaResult);
         setPersonas(personasResult);
         setConversations(conversationsResult);
         setVoiceStatus(voiceResult);
+        if (voicesResult) {
+          setVoices(voicesResult.voices);
+          setDefaultVoiceId(voicesResult.default_voice || 'default');
+        }
         const first = personasResult[0];
         if (first) {
           setActivePersonaId(first.id);
@@ -444,6 +489,19 @@ export default function App() {
     setVideoUrl(null);
   }
 
+  async function changeVoice(voiceId: string) {
+    if (!activePersona || activePersona.voice_ready || activePersona.voice_id === voiceId) return;
+    stopSpeech();
+    try {
+      const updated = await api.updatePersona(activePersona.id, { voice_id: voiceId });
+      setPersonas((previous) =>
+        previous.map((persona) => (persona.id === updated.id ? updated : persona)),
+      );
+    } catch (updateError) {
+      setError(errorMessage(updateError));
+    }
+  }
+
   async function makeVideo(message: Message) {
     if (!activePersona || !activePersona.photo_url || videoBusy) return;
     stopSpeech();
@@ -455,6 +513,7 @@ export default function App() {
         activePersona.id,
         message.content,
         speechLanguage(message.content, activePersona.language),
+        effectiveVoiceId === 'custom' ? undefined : effectiveVoiceId,
       );
       const url = URL.createObjectURL(blob);
       videoUrlRef.current = url;
@@ -490,16 +549,20 @@ export default function App() {
     const chunks = splitSpeech(text);
     if (chunks.length === 0) return;
     const language = speechLanguage(text, persona.language);
+    const voiceForPersona = persona.voice_ready
+      ? undefined
+      : persona.voice_id || defaultVoiceId || undefined;
     setSynthesizing(true);
     let pendingBlob: Promise<Blob> | null = null;
     try {
       for (let index = 0; index < chunks.length; index += 1) {
-        const blob = await (pendingBlob ?? api.synthesize(chunks[index], language, persona.id));
+        const blob = await (pendingBlob ??
+          api.synthesize(chunks[index], language, persona.id, voiceForPersona));
         pendingBlob = null;
         if (speechRunRef.current !== run) return;
         setSynthesizing(false);
         if (index + 1 < chunks.length) {
-          const prefetch = api.synthesize(chunks[index + 1], language, persona.id);
+          const prefetch = api.synthesize(chunks[index + 1], language, persona.id, voiceForPersona);
           prefetch.catch(() => undefined);
           pendingBlob = prefetch;
         }
@@ -830,6 +893,24 @@ export default function App() {
             </p>
           </div>
           <div className="stage-status">
+            {voices.length > 0 && activePersona && !activePersona.voice_ready && (
+              <label className="voice-select-wrap">
+                <span className="sr-only">Voice</span>
+                <select
+                  className="voice-select"
+                  value={effectiveVoiceId}
+                  onChange={(event) => void changeVoice(event.target.value)}
+                  disabled={busy || videoBusy}
+                  title="Voice used for spoken and video replies"
+                >
+                  {voices.map((voice) => (
+                    <option key={voice.id} value={voice.id}>
+                      {voice.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {voiceReady && (
               <button
                 type="button"
@@ -851,7 +932,9 @@ export default function App() {
               <span className="status-dot" />
               {statusLabel}
             </span>
-            <span className="local-badge">Local studio</span>
+            <span className="local-badge" title={studioBadgeTitle}>
+              {studioBadgeLabel}
+            </span>
           </div>
         </header>
 
@@ -894,7 +977,14 @@ export default function App() {
                       aria-label={`${activePersona.name} lip-synced video reply`}
                       onPlay={() => setSpeaking(true)}
                       onPause={() => setSpeaking(false)}
-                      onEnded={() => setSpeaking(false)}
+                      onEnded={() => {
+                        setSpeaking(false);
+                        clearVideo();
+                      }}
+                      onError={() => {
+                        setSpeaking(false);
+                        clearVideo();
+                      }}
                     />
                   ) : activePersona.photo_url ? (
                     <img
@@ -1058,6 +1148,8 @@ export default function App() {
       {modalOpen && (
         <CreatePersonaModal
           modes={modes}
+          voices={voices}
+          defaultVoiceId={defaultVoiceId}
           onClose={() => setModalOpen(false)}
           onCreated={handlePersonaCreated}
         />

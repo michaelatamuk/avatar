@@ -34,6 +34,8 @@ from avatar.schemas import (
     TranscriptionRead,
     TTSRequest,
     VideoRequest,
+    VoiceOption,
+    VoicesRead,
     VoiceStatus,
 )
 from avatar.services.chat import ChatError, list_messages, send_message
@@ -174,6 +176,31 @@ def voice_status(voice: VoiceClient = Depends(get_voice)) -> VoiceStatus:
     return VoiceStatus(**voice.status())
 
 
+@router.get("/voices", response_model=VoicesRead)
+def voices(voice: VoiceClient = Depends(get_voice)) -> VoicesRead:
+    try:
+        raw = voice.voices()
+    except VoiceUnavailable:
+        return VoicesRead(voices=[], default_voice="default")
+    options: list[VoiceOption] = []
+    for item in raw.get("voices", []):
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            continue
+        languages = item.get("languages")
+        options.append(
+            VoiceOption(
+                id=item["id"],
+                name=str(item.get("name", item["id"])),
+                languages=[str(x) for x in languages] if isinstance(languages, list) else [],
+                clone=bool(item.get("clone", False)),
+            )
+        )
+    return VoicesRead(
+        voices=options,
+        default_voice=str(raw.get("default_voice", "default")),
+    )
+
+
 def _persona_voice_audio(
     persona: Persona,
     settings: Settings,
@@ -200,17 +227,20 @@ def text_to_speech(
         )
     reference_audio: tuple[str, bytes, str] | None = None
     reference_text = ""
+    effective_voice = payload.voice_id
     if payload.persona_id:
         persona = _get_persona(session, payload.persona_id)
         custom = _persona_voice_audio(persona, settings)
         if custom is not None:
             sample_bytes, filename, content_type, reference_text = custom
             reference_audio = (filename, sample_bytes, content_type)
+        elif effective_voice in {"", "default"} and persona.voice_id.strip() not in {"", "custom"}:
+            effective_voice = persona.voice_id.strip()
     try:
         audio = voice.synthesize(
             text,
             language=payload.language,
-            voice_id=payload.voice_id,
+            voice_id=effective_voice or "default",
             reference_audio=reference_audio,
             reference_text=reference_text,
         )
@@ -260,15 +290,18 @@ def persona_video(
     photo_type = PHOTO_CONTENT_TYPES.get(photo_path.suffix.lower(), "image/png")
     reference_audio: tuple[str, bytes, str] | None = None
     reference_text = ""
+    effective_voice = payload.voice_id
     custom = _persona_voice_audio(persona, settings)
     if custom is not None:
         sample_bytes, filename, content_type, reference_text = custom
         reference_audio = (filename, sample_bytes, content_type)
+    elif effective_voice in {"", "default"} and persona.voice_id.strip() not in {"", "custom"}:
+        effective_voice = persona.voice_id.strip()
     try:
         audio = voice.synthesize(
             text,
             language=language,
-            voice_id=payload.voice_id,
+            voice_id=effective_voice or "default",
             reference_audio=reference_audio,
             reference_text=reference_text,
         )

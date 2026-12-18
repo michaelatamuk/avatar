@@ -79,6 +79,24 @@ class VoiceClient:
         result["voice_clone"] = bool(capabilities.get("voice_clone", False))
         return result
 
+    def voices(self) -> dict[str, Any]:
+        if not self.configured:
+            raise VoiceUnavailable("Voice worker is not configured")
+        try:
+            with self._client(10.0) as client:
+                response = client.get(f"{self._base_url}/v1/voices", headers=self._headers())
+        except httpx.HTTPError as exc:
+            raise VoiceUnavailable(f"Voice worker unreachable ({exc.__class__.__name__})") from exc
+        if response.status_code != 200:
+            raise VoiceUnavailable(_worker_error(response))
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise VoiceUnavailable("Voice worker returned an invalid response") from exc
+        if not isinstance(body, dict) or not isinstance(body.get("voices"), list):
+            raise VoiceUnavailable("Voice worker returned an unexpected response")
+        return body
+
     def synthesize(
         self,
         text: str,

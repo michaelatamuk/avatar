@@ -6,6 +6,7 @@ import type {
   Persona,
   PersonaCreateInput,
   Transcription,
+  VoicesResponse,
   VoiceStatus,
 } from './types';
 
@@ -55,6 +56,9 @@ export const api = {
   personas: () => request<Persona[]>('/api/personas'),
   createPersona: (input: PersonaCreateInput) =>
     request<Persona>('/api/personas', { method: 'POST', ...jsonBody(input) }),
+  updatePersona: (personaId: string, patch: Partial<PersonaCreateInput>) =>
+    request<Persona>(`/api/personas/${personaId}`, { method: 'PATCH', ...jsonBody(patch) }),
+  voices: () => request<VoicesResponse>('/api/voices'),
   uploadPersonaPhoto: async (personaId: string, file: File) => {
     const form = new FormData();
     form.append('photo', file);
@@ -89,10 +93,20 @@ export const api = {
       { method: 'POST', ...jsonBody({ content }) },
     ),
   voiceStatus: () => request<VoiceStatus>('/api/voice/status'),
-  synthesize: async (text: string, language: string, personaId?: string): Promise<Blob> => {
+  synthesize: async (
+    text: string,
+    language: string,
+    personaId?: string,
+    voiceId?: string,
+  ): Promise<Blob> => {
     const response = await fetch('/api/tts', {
       method: 'POST',
-      ...jsonBody({ text, language, persona_id: personaId ?? null }),
+      ...jsonBody({
+        text,
+        language,
+        persona_id: personaId ?? null,
+        voice_id: voiceId ?? 'default',
+      }),
     });
     await ensureOk(response);
     return response.blob();
@@ -102,10 +116,15 @@ export const api = {
     form.append('audio', audio, filename);
     return request<Transcription>('/api/stt', { method: 'POST', body: form });
   },
-  renderVideo: async (personaId: string, text: string, language: string): Promise<Blob> => {
+  renderVideo: async (
+    personaId: string,
+    text: string,
+    language: string,
+    voiceId?: string,
+  ): Promise<Blob> => {
     const response = await fetch(`/api/personas/${personaId}/video`, {
       method: 'POST',
-      ...jsonBody({ text, language }),
+      ...jsonBody({ text, language, voice_id: voiceId ?? 'default' }),
     });
     await ensureOk(response);
     return response.blob();

@@ -94,10 +94,23 @@ export interface Transcription {
   duration_seconds: number | null;
 }
 
+export interface VoiceOption {
+  id: string;
+  name: string;
+  languages: string[];
+  clone: boolean;
+}
+
+export interface VoicesResponse {
+  voices: VoiceOption[];
+  default_voice: string;
+}
+
 export interface PersonaCreateInput {
   name: string;
   tagline: string;
   mode: ModeName;
   language: string;
   system_prompt: string;
+  voice_id?: string;
 }

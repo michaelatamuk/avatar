@@ -116,6 +116,18 @@ class VideoRequest(BaseModel):
     voice_id: str = Field(default="default", max_length=80)
 
 
+class VoiceOption(BaseModel):
+    id: str
+    name: str
+    languages: list[str] = Field(default_factory=list)
+    clone: bool = False
+
+
+class VoicesRead(BaseModel):
+    voices: list[VoiceOption] = Field(default_factory=list)
+    default_voice: str = "default"
+
+
 class VoiceStatus(BaseModel):
     configured: bool
     available: bool

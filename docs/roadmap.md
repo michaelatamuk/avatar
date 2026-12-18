@@ -26,9 +26,18 @@ strategy is a single core with honest milestones so every step is usable.
 - [x] Optional model preload/warmup at worker startup (`AVATAR_WORKER_PRELOAD=1`).
 - [x] MuseTalk 1.5 setup script, worker `/v1/lipsync` endpoint and API `/api/personas/{id}/video`
   with browser `Video reply` playback (photo + text → talking-head MP4).
+- [x] Chunked browser speech playback with prefetch, honest Synthesizing/Speaking status and
+  short first chunks to cut time-to-first-audio.
+- [x] Voice sample upload with explicit consent record and local transcription; zero-shot voice
+  cloning via Qwen3-TTS Base for spoken and video replies; delete-voice endpoint; consent checkbox
+  in the creator.
+- [x] Per-persona voice selector (9 Qwen3 preset voices: 4 male, 5 female) in the creator and
+  studio header; `GET /api/voices` proxy; preset voice used for TTS and video replies.
+- [x] Video reply returns to the original photo when playback ends or errors.
+- [x] User-facing persona type cards (Just talk, Practice & feedback, Get a task done,
+  Speak or present) with plain-language descriptions.
 - [ ] Streaming/chunked TTS and lower-latency lip-sync (persistent MuseTalk process or streamed
-  frames) to cut first-response latency.
-- [ ] Voice sample upload with explicit consent record; zero-shot voice cloning (Qwen3 Base).
+  frames) to cut first-response latency further.
 - [ ] WebRTC live call with barge-in; Presenter MP4 export and latency/quality benchmarks on the
   H100 NVL server.
 

@@ -33,7 +33,18 @@ project uses Semantic Versioning.
 - Optional model preload at worker startup (`AVATAR_WORKER_PRELOAD=1`).
 - MuseTalk 1.5 lip-sync integration: `deploy/setup-musetalk.sh`, worker `POST /v1/lipsync`,
   API `POST /api/personas/{id}/video`, and studio `Video reply` playback for personas with a
-  custom photo (verified end-to-end on the H100 server, ~20–25 s per short reply).
+  custom photo (verified end-to-end on the H100 server, ~20–25 s per short reply). Playback now
+  returns to the persona photo when finished or on error.
+- Consented voice cloning: `POST/DELETE /api/personas/{id}/voice`, local STT transcription of the
+  sample, consent metadata, Qwen3-TTS Base voice clone in worker `/v1/tts` via `reference_audio` +
+  `reference_text`, used by TTS and video replies. Verified end-to-end in Russian.
+- Voice selector for presets: worker `/v1/voices` (9 Qwen3 voices, male and female) proxied as
+  `GET /api/voices`; selectable in the persona creator and studio header; per-persona `voice_id`
+  used for TTS and video.
+- Chunked speech playlist with prefetch and honest `Synthesizing voice…` / `Speaking…` states;
+  fixes long silence on long LLM replies and keeps the composer responsive while speaking.
+- User-facing persona type cards (Just talk, Practice & feedback, Get a task done, Speak or
+  present) replacing internal mode names in the creator.
 
 ### Not yet implemented
 

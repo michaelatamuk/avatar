@@ -40,13 +40,23 @@ box. Avatar joins the two:
 - Pluggable LLM layer: deterministic offline `mock`, any OpenAI-compatible API, or Ollama.
 - Responsive React studio with live text conversation, persona switcher and persona creation.
 - **Voice replies** through a separate GPU worker: Qwen3-TTS (10 languages incl. English, Russian,
-  Chinese; 9 preset voices) with automatic language detection, plus a voice on/off toggle.
+  Chinese; 9 preset voices — 4 male, 5 female) with automatic language detection, a voice selector
+  for every persona, and a voice on/off toggle. Spoken replies are split into short chunks so the
+  first words start quickly.
 - **Voice input**: record in the browser (MediaRecorder), transcribe with faster-whisper
   (`large-v3`, auto language) and edit the transcript before sending.
+- **Custom voice cloning**: upload a 10–20 s voice sample with explicit consent; the sample is
+  transcribed locally, stored under the persona's media folder with its consent record, and used by
+  Qwen3-TTS Base for spoken and video replies (`POST /api/personas/{id}/voice`,
+  `DELETE /api/personas/{id}/voice`). The first clone request downloads/loads the Base model on the
+  GPU worker.
 - **Lip-synced video replies**: for a persona with a custom photo, a `▶ Video reply` action
   synthesizes speech and renders a talking-head MP4 with MuseTalk 1.5 on the GPU worker
-  (`POST /api/personas/{id}/video`; about 20–25 s per short reply with model load). Live WebRTC
-  streaming and barge-in are the next M1 slice.
+  (`POST /api/personas/{id}/video`; about 20–25 s per short reply with model load). After playback
+  the viewport returns to the original photo. Live WebRTC streaming and barge-in are the next M1
+  slice.
+- **Clear persona types** in the creator: Just talk, Practice & feedback, Get a task done,
+  Speak or present — chosen as cards with plain-language descriptions.
 - Public JSON API and generated OpenAPI docs at `/docs`.
 
 ### GPU worker (optional, required for voice)
