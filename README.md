@@ -43,6 +43,10 @@ box. Avatar joins the two:
   Chinese; 9 preset voices) with automatic language detection, plus a voice on/off toggle.
 - **Voice input**: record in the browser (MediaRecorder), transcribe with faster-whisper
   (`large-v3`, auto language) and edit the transcript before sending.
+- **Lip-synced video replies**: for a persona with a custom photo, a `▶ Video reply` action
+  synthesizes speech and renders a talking-head MP4 with MuseTalk 1.5 on the GPU worker
+  (`POST /api/personas/{id}/video`; about 20–25 s per short reply with model load). Live WebRTC
+  streaming and barge-in are the next M1 slice.
 - Public JSON API and generated OpenAPI docs at `/docs`.
 
 ### GPU worker (optional, required for voice)
@@ -63,11 +67,17 @@ $env:AVATAR_WORKER_URL = "http://127.0.0.1:8793"
 $env:AVATAR_WORKER_TOKEN = "same-token"
 ```
 
+Optional lip-sync rendering uses MuseTalk 1.5 in a separate Python 3.10 environment (its pinned
+torch 2.0.1 + mmcv stack conflicts with the main worker stack). Install it with
+[`deploy/setup-musetalk.sh`](deploy/setup-musetalk.sh), then set
+`AVATAR_WORKER_MUSETALK_DIR` in `worker/.env` (see [`worker/.env.example`](worker/.env.example)).
+Weights (~5.5 GB) are downloaded during setup and are not stored in the repository.
+
 On the current H100 NVL server this is deployed on loopback ports `8793` (worker) and `8787`
 (API + studio), with the public demo behind reverse-proxy Basic Auth. Verified end-to-end:
-English, Russian and Chinese speech synthesis + transcription round-trip, and browser playback.
-Cold start downloads the Qwen3-TTS CustomVoice and Whisper large-v3 weights on first use;
-subsequent synthesis is a few seconds per reply (streaming optimization is planned in M1).
+English, Russian and Chinese speech synthesis + transcription round-trip, browser playback, and
+MuseTalk lip-synced MP4 video replies. Cold start downloads the Qwen3-TTS CustomVoice and Whisper
+large-v3 weights on first use; with `AVATAR_WORKER_PRELOAD=1` they load at worker start.
 
 ## Quickstart
 

@@ -23,10 +23,14 @@ strategy is a single core with honest milestones so every step is usable.
 - [x] Browser voice UX: spoken replies, voice on/off toggle, mic recording → transcript.
 - [x] API voice proxy endpoints and voice status/capabilities; tests and CI job for worker.
 - [x] Deployed public demo behind Basic Auth on the H100 server; EN/RU/ZH verified end-to-end.
-- [ ] Streaming/chunked TTS + preloading/warmup to cut first-response latency.
+- [x] Optional model preload/warmup at worker startup (`AVATAR_WORKER_PRELOAD=1`).
+- [x] MuseTalk 1.5 setup script, worker `/v1/lipsync` endpoint and API `/api/personas/{id}/video`
+  with browser `Video reply` playback (photo + text → talking-head MP4).
+- [ ] Streaming/chunked TTS and lower-latency lip-sync (persistent MuseTalk process or streamed
+  frames) to cut first-response latency.
 - [ ] Voice sample upload with explicit consent record; zero-shot voice cloning (Qwen3 Base).
-- [ ] MuseTalk lip-sync worker; real-time frame streaming + WebRTC live call with barge-in.
-- [ ] Presenter MP4 export and latency/quality benchmarks on the H100 NVL server.
+- [ ] WebRTC live call with barge-in; Presenter MP4 export and latency/quality benchmarks on the
+  H100 NVL server.
 
 ## M2 — Creator and modes
 

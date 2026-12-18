@@ -30,6 +30,10 @@ project uses Semantic Versioning.
 - Deployment scripts `deploy/avatar-worker-start.sh` and `deploy/avatar-api-start.sh` with CUDA
   library path setup; public demo behind Basic Auth on the H100 server.
 - Worker tests and CI job; end-to-end verification in English, Russian and Chinese.
+- Optional model preload at worker startup (`AVATAR_WORKER_PRELOAD=1`).
+- MuseTalk 1.5 lip-sync integration: `deploy/setup-musetalk.sh`, worker `POST /v1/lipsync`,
+  API `POST /api/personas/{id}/video`, and studio `Video reply` playback for personas with a
+  custom photo (verified end-to-end on the H100 server, ~20–25 s per short reply).
 
 ### Not yet implemented
 
