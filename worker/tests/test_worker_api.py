@@ -15,7 +15,7 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["capabilities"]["stt"] is True
     assert body["capabilities"]["tts"] is True
     assert body["capabilities"]["lipsync"] is False
-    assert body["capabilities"]["voice_clone"] is False
+    assert body["capabilities"]["voice_clone"] is True
     assert body["models"]["stt"]["state"] == "ready"
     assert body["models"]["tts"]["state"] == "ready"
 
@@ -44,18 +44,20 @@ def test_tts_returns_wav_and_passes_language_and_voice() -> None:
     assert fake_tts.calls[0][1] == "en"
     assert fake_tts.calls[0][2] == "aiden"
     assert fake_tts.calls[0][3] is None
+    assert fake_tts.calls[0][4] == ""
 
 
 def test_tts_reference_audio_is_temporary() -> None:
     client, _, fake_tts = make_client()
     response = client.post(
         "/v1/tts",
-        data={"text": "Hi", "language": "ru"},
+        data={"text": "Hi", "language": "ru", "reference_text": "sample words"},
         files={"reference_audio": ("voice.wav", b"RIFFsample", "audio/wav")},
     )
     assert response.status_code == 200
-    _, language, _, reference_path = fake_tts.calls[0]
+    _, language, _, reference_path, reference_text = fake_tts.calls[0]
     assert language == "ru"
+    assert reference_text == "sample words"
     assert reference_path is not None
     assert not reference_path.exists()
 
@@ -197,6 +199,7 @@ def test_engine_failure_is_bounded() -> None:
             language: str,
             voice_id: str = "default",
             reference_audio_path: Path | None = None,
+            reference_text: str = "",
         ) -> bytes:
             raise RuntimeError("boom secret details")
 

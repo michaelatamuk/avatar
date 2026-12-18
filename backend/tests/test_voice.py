@@ -30,6 +30,7 @@ def test_voice_endpoints_unavailable_without_worker(client: TestClient) -> None:
         "stt": False,
         "tts": False,
         "lipsync": False,
+        "voice_clone": False,
         "error": None,
     }
     tts = client.post("/api/tts", json={"text": "hello", "language": "en"})
@@ -211,6 +212,91 @@ def test_persona_video_reports_worker_lipsync_error(tmp_path: Path) -> None:
         )
         assert response.status_code == 503
         assert "MuseTalk" in response.json()["detail"]
+
+
+def test_voice_sample_upload_consent_transcribe_and_custom_tts(tmp_path: Path) -> None:
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        if request.url.path == "/v1/stt":
+            assert b"voice_sample" in request.content or b"sample.wav" in request.content
+            return httpx.Response(
+                200, json={"text": "Hello, this is my voice sample.", "language": "en"}
+            )
+        if request.url.path == "/v1/tts":
+            return httpx.Response(200, content=b"RIFFcloned")
+        return httpx.Response(404)
+
+    settings = _settings(tmp_path, worker_url="http://worker.test")
+    app = create_app(settings, voice=VoiceClient(settings, transport=httpx.MockTransport(handler)))
+    with TestClient(app) as client:
+        persona_id = client.get("/api/personas").json()[0]["id"]
+        wav = b"RIFF" + b"0" * 32
+        no_consent = client.post(
+            f"/api/personas/{persona_id}/voice",
+            data={"consent": "false"},
+            files={"voice_sample": ("sample.wav", wav, "audio/wav")},
+        )
+        assert no_consent.status_code == 400
+        assert "consent" in no_consent.json()["detail"].lower()
+
+        uploaded = client.post(
+            f"/api/personas/{persona_id}/voice",
+            data={"consent": "true"},
+            files={"voice_sample": ("sample.wav", wav, "audio/wav")},
+        )
+        assert uploaded.status_code == 200
+        assert uploaded.json()["voice_ready"] is True
+        assert any(r.url.path == "/v1/stt" for r in captured)
+
+        tts = client.post(
+            "/api/tts",
+            json={"text": "Hello again", "language": "en", "persona_id": persona_id},
+        )
+        assert tts.status_code == 200
+        assert tts.content == b"RIFFcloned"
+        tts_request = next(r for r in captured if r.url.path == "/v1/tts")
+        body = tts_request.content
+        assert b'name="reference_text"' in body
+        assert b"Hello, this is my voice sample." in body
+        assert b'name="reference_audio"' in body
+
+        deleted = client.delete(f"/api/personas/{persona_id}/voice")
+        assert deleted.status_code == 204
+        persona = client.get(f"/api/personas/{persona_id}").json()
+        assert persona["voice_ready"] is False
+        plain = client.post("/api/tts", json={"text": "Hi", "language": "en"})
+        assert plain.status_code == 200
+        last_tts = captured[-1].content
+        assert b'name="reference_audio"' not in last_tts
+
+
+def test_voice_sample_rejects_bad_type_and_unavailable_worker(tmp_path: Path) -> None:
+    settings = _settings(tmp_path, worker_url="http://worker.test")
+    app = create_app(
+        settings,
+        voice=VoiceClient(
+            settings,
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(503, json={"detail": "Voice worker unreachable"})
+            ),
+        ),
+    )
+    with TestClient(app) as client:
+        persona_id = client.get("/api/personas").json()[0]["id"]
+        bad = client.post(
+            f"/api/personas/{persona_id}/voice",
+            data={"consent": "true"},
+            files={"voice_sample": ("notes.txt", b"nope", "text/plain")},
+        )
+        assert bad.status_code == 400
+        unavailable = client.post(
+            f"/api/personas/{persona_id}/voice",
+            data={"consent": "true"},
+            files={"voice_sample": ("sample.wav", b"RIFFwav", "audio/wav")},
+        )
+        assert unavailable.status_code == 503
 
 
 def test_tts_request_validation(client: TestClient) -> None:

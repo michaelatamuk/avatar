@@ -84,6 +84,7 @@ def create_app(
         text: str = Form(...),
         language: str = Form(default="en"),
         voice_id: str = Form(default="default"),
+        reference_text: str = Form(default=""),
         reference_audio: UploadFile | None = File(default=None),
         svc: WorkerService = Depends(get_service),
     ) -> Response:
@@ -115,6 +116,7 @@ def create_app(
                 language.lstrip("/").lower() or "en",
                 voice_id,
                 temp_path,
+                reference_text,
             )
         except WorkerError as exc:
             raise HTTPException(

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -38,7 +38,16 @@ from avatar.schemas import (
 )
 from avatar.services.chat import ChatError, list_messages, send_message
 from avatar.services.llm import LLMError, LLMProvider
-from avatar.services.media import MediaError, remove_persona_media, save_persona_photo
+from avatar.services.media import (
+    PHOTO_CONTENT_TYPES,
+    MediaError,
+    read_persona_voice,
+    read_voice_upload,
+    remove_persona_media,
+    remove_persona_voice,
+    save_persona_photo,
+    save_persona_voice,
+)
 from avatar.services.voice import VoiceClient, VoiceUnavailable
 
 router = APIRouter()
@@ -100,6 +109,7 @@ def serialize_persona(persona: Persona) -> PersonaRead:
         system_prompt=persona.system_prompt,
         voice_id=persona.voice_id,
         photo_url=photo_url,
+        voice_ready=bool(persona.voice_sample_path),
         is_preset=persona.is_preset,
         created_at=persona.created_at,
         updated_at=persona.updated_at,
@@ -164,9 +174,23 @@ def voice_status(voice: VoiceClient = Depends(get_voice)) -> VoiceStatus:
     return VoiceStatus(**voice.status())
 
 
+def _persona_voice_audio(
+    persona: Persona,
+    settings: Settings,
+) -> tuple[bytes, str, str, str] | None:
+    if not persona.voice_sample_path:
+        return None
+    try:
+        return read_persona_voice(settings.media_root, persona.id, persona.voice_sample_path)
+    except OSError:
+        return None
+
+
 @router.post("/tts")
 def text_to_speech(
     payload: TTSRequest,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
     voice: VoiceClient = Depends(get_voice),
 ) -> Response:
     text = payload.text.strip()
@@ -174,8 +198,22 @@ def text_to_speech(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
         )
+    reference_audio: tuple[str, bytes, str] | None = None
+    reference_text = ""
+    if payload.persona_id:
+        persona = _get_persona(session, payload.persona_id)
+        custom = _persona_voice_audio(persona, settings)
+        if custom is not None:
+            sample_bytes, filename, content_type, reference_text = custom
+            reference_audio = (filename, sample_bytes, content_type)
     try:
-        audio = voice.synthesize(text, language=payload.language, voice_id=payload.voice_id)
+        audio = voice.synthesize(
+            text,
+            language=payload.language,
+            voice_id=payload.voice_id,
+            reference_audio=reference_audio,
+            reference_text=reference_text,
+        )
     except VoiceUnavailable as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
@@ -192,14 +230,6 @@ def _resolve_speech_language(text: str, language: str) -> str:
     if any("\u0400" <= char <= "\u04ff" for char in text):
         return "ru"
     return "en"
-
-
-PHOTO_CONTENT_TYPES = {
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".png": "image/png",
-    ".webp": "image/webp",
-}
 
 
 @router.post("/personas/{persona_id}/video")
@@ -228,8 +258,20 @@ def persona_video(
     language = _resolve_speech_language(text, payload.language)
     photo_bytes = photo_path.read_bytes()
     photo_type = PHOTO_CONTENT_TYPES.get(photo_path.suffix.lower(), "image/png")
+    reference_audio: tuple[str, bytes, str] | None = None
+    reference_text = ""
+    custom = _persona_voice_audio(persona, settings)
+    if custom is not None:
+        sample_bytes, filename, content_type, reference_text = custom
+        reference_audio = (filename, sample_bytes, content_type)
     try:
-        audio = voice.synthesize(text, language=language, voice_id=payload.voice_id)
+        audio = voice.synthesize(
+            text,
+            language=language,
+            voice_id=payload.voice_id,
+            reference_audio=reference_audio,
+            reference_text=reference_text,
+        )
         video = voice.lipsync(
             photo_bytes,
             f"avatar{photo_path.suffix.lower()}",
@@ -361,6 +403,62 @@ async def upload_persona_photo(
     session.commit()
     session.refresh(persona)
     return serialize_persona(persona)
+
+
+@router.post("/personas/{persona_id}/voice", response_model=PersonaRead)
+async def upload_persona_voice(
+    persona_id: str,
+    voice_sample: UploadFile = File(...),
+    consent: bool = Form(default=False),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> PersonaRead:
+    if not consent:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Explicit consent is required to clone a voice sample",
+        )
+    persona = _get_persona(session, persona_id)
+    try:
+        data, extension, content_type = await read_voice_upload(
+            voice_sample, settings.max_audio_upload_bytes
+        )
+    except MediaError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    try:
+        result = voice.transcribe(data, f"voice_sample{extension}", content_type)
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    transcript = str(result.get("text", "")).strip()
+    if not transcript:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not transcribe speech from the voice sample",
+        )
+    relative = save_persona_voice(settings.media_root, persona.id, data, extension, transcript)
+    persona.voice_sample_path = relative
+    persona.voice_id = "custom"
+    persona.updated_at = _now()
+    session.commit()
+    session.refresh(persona)
+    return serialize_persona(persona)
+
+
+@router.delete("/personas/{persona_id}/voice", status_code=status.HTTP_204_NO_CONTENT)
+def delete_persona_voice(
+    persona_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    persona = _get_persona(session, persona_id)
+    remove_persona_voice(settings.media_root, persona.id)
+    persona.voice_sample_path = None
+    persona.voice_id = ""
+    persona.updated_at = _now()
+    session.commit()
 
 
 @router.get("/personas/{persona_id}/photo")

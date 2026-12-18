@@ -63,6 +63,19 @@ export const api = {
       body: form,
     });
   },
+  deletePersona: (personaId: string) =>
+    request<void>(`/api/personas/${personaId}`, { method: 'DELETE' }),
+  uploadPersonaVoice: async (personaId: string, file: File, consent: boolean) => {
+    const form = new FormData();
+    form.append('voice_sample', file);
+    form.append('consent', consent ? 'true' : 'false');
+    return request<Persona>(`/api/personas/${personaId}/voice`, {
+      method: 'POST',
+      body: form,
+    });
+  },
+  deletePersonaVoice: (personaId: string) =>
+    request<void>(`/api/personas/${personaId}/voice`, { method: 'DELETE' }),
   conversations: () => request<Conversation[]>('/api/conversations'),
   conversation: (id: string) => request<ConversationDetail>(`/api/conversations/${id}`),
   createConversation: (personaId: string) =>
@@ -76,10 +89,10 @@ export const api = {
       { method: 'POST', ...jsonBody({ content }) },
     ),
   voiceStatus: () => request<VoiceStatus>('/api/voice/status'),
-  synthesize: async (text: string, language: string): Promise<Blob> => {
+  synthesize: async (text: string, language: string, personaId?: string): Promise<Blob> => {
     const response = await fetch('/api/tts', {
       method: 'POST',
-      ...jsonBody({ text, language }),
+      ...jsonBody({ text, language, persona_id: personaId ?? null }),
     });
     await ensureOk(response);
     return response.blob();

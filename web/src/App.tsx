@@ -20,10 +20,26 @@ import type {
 } from './types';
 
 const FALLBACK_MODES: Meta['modes'] = [
-  { id: 'companion', label: 'Companion', description: 'Warm everyday conversation.' },
-  { id: 'coach', label: 'Coach', description: 'Role-play and feedback.' },
-  { id: 'assistant', label: 'Assistant', description: 'Focused task help.' },
-  { id: 'presenter', label: 'Presenter', description: 'Spoken scripts.' },
+  {
+    id: 'companion',
+    label: 'Just talk',
+    description: 'Casual conversation, support, and a companion that remembers what matters.',
+  },
+  {
+    id: 'coach',
+    label: 'Practice & feedback',
+    description: 'Rehearse a language, interview or hard conversation and get specific feedback.',
+  },
+  {
+    id: 'assistant',
+    label: 'Get a task done',
+    description: 'Plan, explain or draft with a focused assistant; tools with your approval later.',
+  },
+  {
+    id: 'presenter',
+    label: 'Speak or present',
+    description: 'Turn a brief into a polished spoken script or talking-head video.',
+  },
 ];
 
 const SUGGESTIONS = [
@@ -50,6 +66,8 @@ function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalPro
   const [systemPrompt, setSystemPrompt] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [voiceFile, setVoiceFile] = useState<File | null>(null);
+  const [voiceConsent, setVoiceConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
@@ -78,11 +96,21 @@ function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalPro
     setPhoto(file);
   }
 
+  function handleVoiceFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setVoiceFile(file);
+    if (!file) setVoiceConsent(false);
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
       setFormError('Give your persona a name first.');
+      return;
+    }
+    if (voiceFile && !voiceConsent) {
+      setFormError('Confirm that you have permission to clone this voice sample.');
       return;
     }
     setSubmitting(true);
@@ -94,14 +122,21 @@ function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalPro
       language: language.trim() || 'auto',
       system_prompt: systemPrompt.trim(),
     };
+    let created: Persona | null = null;
     try {
-      let created = await api.createPersona(input);
+      created = await api.createPersona(input);
       if (photo) {
         created = await api.uploadPersonaPhoto(created.id, photo);
+      }
+      if (voiceFile) {
+        created = await api.uploadPersonaVoice(created.id, voiceFile, voiceConsent);
       }
       onCreated(created);
       onClose();
     } catch (error) {
+      if (created) {
+        await api.deletePersona(created.id).catch(() => undefined);
+      }
       setFormError(errorMessage(error));
     } finally {
       setSubmitting(false);
@@ -152,9 +187,36 @@ function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalPro
               onChange={handlePhoto}
             />
             <p className="field-hint">
-              JPEG, PNG or WebP up to 8 MB. Stored locally on this machine. Voice and lip-sync
-              studio arrive in the next milestone.
+              JPEG, PNG or WebP up to 8 MB. Stored locally on this machine. Add a photo to enable
+              lip-synced video replies.
             </p>
+          </div>
+        </div>
+
+        <div className="modal-voice-row">
+          <div className="voice-copy">
+            <label className="field-label" htmlFor="persona-voice">
+              Voice sample <span className="optional">optional</span>
+            </label>
+            <input
+              id="persona-voice"
+              type="file"
+              accept="audio/wav,audio/webm,audio/mpeg,audio/ogg,audio/mp4,audio/aac,audio/flac"
+              onChange={handleVoiceFile}
+            />
+            <p className="field-hint">
+              10–20 seconds of clear speech. Cloned locally on the GPU worker; the sample and
+              consent record stay on this machine.
+            </p>
+            <label className="consent-label">
+              <input
+                type="checkbox"
+                checked={voiceConsent}
+                disabled={!voiceFile}
+                onChange={(event) => setVoiceConsent(event.target.checked)}
+              />
+              <span>I confirm this is my own voice or I have explicit permission to clone it.</span>
+            </label>
           </div>
         </div>
 
@@ -171,28 +233,6 @@ function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalPro
             />
           </label>
           <label className="field">
-            <span className="field-label">Mode</span>
-            <select value={mode} onChange={(event) => setMode(event.target.value as ModeName)}>
-              {modes.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="field-grid">
-          <label className="field">
-            <span className="field-label">Tagline</span>
-            <input
-              value={tagline}
-              onChange={(event) => setTagline(event.target.value)}
-              maxLength={120}
-              placeholder="Short description"
-            />
-          </label>
-          <label className="field">
             <span className="field-label">Language</span>
             <input
               value={language}
@@ -201,6 +241,40 @@ function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalPro
               placeholder="auto, en, ru, zh…"
             />
           </label>
+        </div>
+
+        <label className="field">
+          <span className="field-label">Tagline</span>
+          <input
+            value={tagline}
+            onChange={(event) => setTagline(event.target.value)}
+            maxLength={120}
+            placeholder="Short description"
+          />
+        </label>
+
+        <div className="field">
+          <span className="field-label">What should this persona help with?</span>
+          <div className="mode-choices" role="radiogroup" aria-label="Persona type">
+            {modes.map((item) => (
+              <label
+                key={item.id}
+                className={`mode-choice ${mode === item.id ? 'is-selected' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="persona-mode"
+                  value={item.id}
+                  checked={mode === item.id}
+                  onChange={() => setMode(item.id)}
+                />
+                <span className="mode-choice-copy">
+                  <span className="mode-choice-title">{item.label}</span>
+                  <span className="mode-choice-desc">{item.description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
         </div>
 
         <label className="field">
@@ -420,12 +494,12 @@ export default function App() {
     let pendingBlob: Promise<Blob> | null = null;
     try {
       for (let index = 0; index < chunks.length; index += 1) {
-        const blob = await (pendingBlob ?? api.synthesize(chunks[index], language));
+        const blob = await (pendingBlob ?? api.synthesize(chunks[index], language, persona.id));
         pendingBlob = null;
         if (speechRunRef.current !== run) return;
         setSynthesizing(false);
         if (index + 1 < chunks.length) {
-          const prefetch = api.synthesize(chunks[index + 1], language);
+          const prefetch = api.synthesize(chunks[index + 1], language, persona.id);
           prefetch.catch(() => undefined);
           pendingBlob = prefetch;
         }
@@ -673,9 +747,9 @@ export default function App() {
               type="button"
               className="text-button"
               onClick={() => setModalOpen(true)}
-              disabled={busy}
+              title="Create a new persona"
             >
-              + New
+              + New persona
             </button>
           </div>
           <ul className="persona-list">
@@ -749,7 +823,7 @@ export default function App() {
       <main className="stage">
         <header className="stage-header">
           <div className="stage-title">
-            <p className="eyebrow">{activeMode?.label ?? 'Companion'} mode</p>
+            <p className="eyebrow">{activeMode?.label ?? 'Just talk'}</p>
             <h1>{activePersona?.name ?? 'Avatar'}</h1>
             <p className="stage-subtitle">
               {activePersona?.tagline || activeMode?.description || 'A private embodied agent.'}
@@ -842,6 +916,9 @@ export default function App() {
                 <div className="presence-footer">
                   <span className="presence-label">{activePersona.name}</span>
                   <span className="presence-mode">{activeMode?.label ?? activePersona.mode}</span>
+                  {activePersona.voice_ready && (
+                    <span className="presence-mode presence-voice-badge">Custom voice</span>
+                  )}
                 </div>
                 <div className="waveform" aria-hidden="true">
                   {Array.from({ length: 7 }).map((_, index) => (

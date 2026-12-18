@@ -91,6 +91,7 @@ class TTSEngine(Protocol):
         language: str,
         voice_id: str = "default",
         reference_audio_path: Path | None = None,
+        reference_text: str = "",
     ) -> bytes: ...
 
 
@@ -208,29 +209,63 @@ class FasterWhisperSTT:
 
 
 class Qwen3TTS:
-    """Preset multilingual speech synthesis via Qwen3-TTS CustomVoice."""
+    """Multilingual speech synthesis via Qwen3-TTS CustomVoice and Base voice cloning."""
 
     def __init__(self, settings: WorkerSettings, device: str | None = None) -> None:
         self.model_name = settings.tts_model
+        self._clone_model_name = settings.tts_clone_model
         self._device = device or settings.resolved_device()
         self._default_voice = settings.tts_speaker.strip().lower() or "vivian"
         self._model: Any = None
+        self._clone_model: Any = None
+
+    def _from_pretrained(self, repo_id: str) -> Any:
+        import torch
+        from qwen_tts import Qwen3TTSModel
+
+        cuda = self._device.startswith("cuda")
+        return Qwen3TTSModel.from_pretrained(
+            repo_id,
+            device_map="cuda:0" if cuda else "cpu",
+            dtype=torch.bfloat16 if cuda else torch.float32,
+        )
 
     def load(self) -> None:
         try:
-            import torch
-            from qwen_tts import Qwen3TTSModel
+            import qwen_tts  # noqa: F401
+            import torch  # noqa: F401
         except ImportError as exc:  # pragma: no cover - requires GPU extras
             raise EngineError("qwen-tts is not installed") from exc
         try:
-            cuda = self._device.startswith("cuda")
-            self._model = Qwen3TTSModel.from_pretrained(
-                self.model_name,
-                device_map="cuda:0" if cuda else "cpu",
-                dtype=torch.bfloat16 if cuda else torch.float32,
-            )
+            self._model = self._from_pretrained(self.model_name)
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
             raise EngineError(f"Failed to load Qwen3-TTS: {exc.__class__.__name__}") from exc
+
+    def _load_clone_model(self) -> None:
+        try:
+            import qwen_tts  # noqa: F401
+            import torch  # noqa: F401
+        except ImportError as exc:  # pragma: no cover - requires GPU extras
+            raise EngineError("qwen-tts is not installed") from exc
+        if self._clone_model is not None:
+            return
+        try:
+            self._clone_model = self._from_pretrained(self._clone_model_name)
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(
+                f"Failed to load Qwen3-TTS clone model: {exc.__class__.__name__}"
+            ) from exc
+
+    @staticmethod
+    def _to_wav(wavs: Any, sample_rate: int) -> bytes:
+        import soundfile as sf
+
+        waveform = wavs[0] if isinstance(wavs, (list, tuple)) else wavs
+        if hasattr(waveform, "detach"):
+            waveform = waveform.detach().to("cpu").float().numpy()
+        buffer = io.BytesIO()
+        sf.write(buffer, waveform, sample_rate, format="WAV", subtype="PCM_16")
+        return buffer.getvalue()
 
     def synthesize(
         self,
@@ -238,28 +273,34 @@ class Qwen3TTS:
         language: str,
         voice_id: str = "default",
         reference_audio_path: Path | None = None,
+        reference_text: str = "",
     ) -> bytes:
-        if reference_audio_path is not None:
-            raise EngineError("Voice cloning is not enabled in this worker build yet")
         language_name = resolve_qwen3_language(language)
-        voice = resolve_voice_id(voice_id, self._default_voice)
-        speaker = VOICE_PRESETS[voice]["speaker"]
-        if self._model is None:
-            self.load()
         try:
-            import soundfile as sf
+            if reference_audio_path is not None:
+                self._load_clone_model()
+                kwargs: dict[str, Any] = {
+                    "text": text,
+                    "language": language_name,
+                    "ref_audio": str(reference_audio_path),
+                }
+                if reference_text.strip():
+                    kwargs["ref_text"] = reference_text.strip()
+                else:
+                    kwargs["x_vector_only_mode"] = True
+                wavs, sample_rate = self._clone_model.generate_voice_clone(**kwargs)
+                return self._to_wav(wavs, sample_rate)
 
+            voice = resolve_voice_id(voice_id, self._default_voice)
+            speaker = VOICE_PRESETS[voice]["speaker"]
+            if self._model is None:
+                self.load()
             wavs, sample_rate = self._model.generate_custom_voice(
                 text=text,
                 language=language_name,
                 speaker=speaker,
             )
-            waveform = wavs[0] if isinstance(wavs, (list, tuple)) else wavs
-            if hasattr(waveform, "detach"):
-                waveform = waveform.detach().to("cpu").float().numpy()
-            buffer = io.BytesIO()
-            sf.write(buffer, waveform, sample_rate, format="WAV", subtype="PCM_16")
-            return buffer.getvalue()
+            return self._to_wav(wavs, sample_rate)
         except EngineError:
             raise
         except Exception as exc:  # pragma: no cover - model runtime dependent

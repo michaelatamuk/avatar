@@ -16,8 +16,8 @@ class ModeSpec:
 MODES: dict[str, ModeSpec] = {
     "companion": ModeSpec(
         id="companion",
-        label="Companion",
-        description="A warm, curious presence for everyday conversation.",
+        label="Just talk",
+        description="Casual conversation, support, and a companion that remembers what matters.",
         addendum=(
             "You are in companion mode. Be warm, attentive and natural. Keep replies "
             "conversational and speak like a real person: short paragraphs, one thought at a "
@@ -27,8 +27,10 @@ MODES: dict[str, ModeSpec] = {
     ),
     "coach": ModeSpec(
         id="coach",
-        label="Coach",
-        description="Role-play and feedback for languages, interviews and hard conversations.",
+        label="Practice & feedback",
+        description=(
+            "Rehearse a language, interview or hard conversation and get specific feedback."
+        ),
         addendum=(
             "You are in coach mode. Stay in the agreed scenario when role-playing, then give "
             "brief, specific and encouraging feedback. Ask one question at a time, adapt to the "
@@ -37,8 +39,10 @@ MODES: dict[str, ModeSpec] = {
     ),
     "assistant": ModeSpec(
         id="assistant",
-        label="Assistant",
-        description="A capable task assistant with tools and human approval gates.",
+        label="Get a task done",
+        description=(
+            "Plan, explain or draft with a focused assistant; tools with your approval later."
+        ),
         addendum=(
             "You are in assistant mode. Be concise, structured and honest about what you can and "
             "cannot do. Never claim an action was performed unless a tool result confirms it. "
@@ -47,8 +51,8 @@ MODES: dict[str, ModeSpec] = {
     ),
     "presenter": ModeSpec(
         id="presenter",
-        label="Presenter",
-        description="Turn a script or brief into a polished spoken presentation.",
+        label="Speak or present",
+        description="Turn a brief into a polished spoken script or talking-head video.",
         addendum=(
             "You are in presenter mode. Write clean, speakable copy with short sentences and clear "
             "pacing. Avoid markdown syntax that is awkward to read aloud and keep the structure "

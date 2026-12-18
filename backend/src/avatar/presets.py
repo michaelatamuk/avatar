@@ -22,7 +22,7 @@ PRESET_PERSONAS: list[dict[str, str]] = [
     },
     {
         "name": "Vera",
-        "tagline": "Conversation and language coach",
+        "tagline": "Practice and honest feedback",
         "mode": "coach",
         "language": "auto",
         "system_prompt": (
@@ -34,7 +34,7 @@ PRESET_PERSONAS: list[dict[str, str]] = [
     },
     {
         "name": "Atlas",
-        "tagline": "Focused task assistant",
+        "tagline": "Focused help with tasks",
         "mode": "assistant",
         "language": "auto",
         "system_prompt": (
@@ -45,7 +45,7 @@ PRESET_PERSONAS: list[dict[str, str]] = [
     },
     {
         "name": "Muse",
-        "tagline": "Spoken presenter",
+        "tagline": "Speeches and video scripts",
         "mode": "presenter",
         "language": "auto",
         "system_prompt": (

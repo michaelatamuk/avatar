@@ -44,6 +44,7 @@ class PersonaRead(BaseModel):
     system_prompt: str
     voice_id: str
     photo_url: str | None = None
+    voice_ready: bool = False
     is_preset: bool = False
     created_at: datetime
     updated_at: datetime
@@ -106,6 +107,7 @@ class TTSRequest(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     language: str = Field(default="en", min_length=2, max_length=16)
     voice_id: str = Field(default="default", max_length=80)
+    persona_id: str | None = Field(default=None, max_length=36)
 
 
 class VideoRequest(BaseModel):
@@ -121,6 +123,7 @@ class VoiceStatus(BaseModel):
     stt: bool = False
     tts: bool = False
     lipsync: bool = False
+    voice_clone: bool = False
     error: str | None = None
 
 

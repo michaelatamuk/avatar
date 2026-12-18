@@ -51,6 +51,7 @@ class VoiceClient:
             "stt": False,
             "tts": False,
             "lipsync": False,
+            "voice_clone": False,
             "error": None,
         }
         if not self.configured:
@@ -75,6 +76,7 @@ class VoiceClient:
         result["stt"] = bool(capabilities.get("stt", False))
         result["tts"] = bool(capabilities.get("tts", False))
         result["lipsync"] = bool(capabilities.get("lipsync", False))
+        result["voice_clone"] = bool(capabilities.get("voice_clone", False))
         return result
 
     def synthesize(
@@ -83,6 +85,7 @@ class VoiceClient:
         language: str = "en",
         voice_id: str = "default",
         reference_audio: tuple[str, bytes, str] | None = None,
+        reference_text: str = "",
     ) -> bytes:
         if not self.configured:
             raise VoiceUnavailable("Voice worker is not configured")
@@ -94,6 +97,8 @@ class VoiceClient:
         files: dict[str, tuple[str, bytes, str]] | None = None
         if reference_audio is not None:
             files = {"reference_audio": reference_audio}
+            if reference_text:
+                data["reference_text"] = reference_text
         try:
             with self._client(self._settings.worker_timeout_seconds) as client:
                 response = client.post(

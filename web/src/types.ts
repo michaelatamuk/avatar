@@ -15,6 +15,7 @@ export interface Persona {
   system_prompt: string;
   voice_id: string;
   photo_url: string | null;
+  voice_ready?: boolean;
   is_preset: boolean;
   created_at: string;
   updated_at: string;
@@ -83,6 +84,7 @@ export interface VoiceStatus {
   stt: boolean;
   tts: boolean;
   lipsync: boolean;
+  voice_clone: boolean;
   error: string | null;
 }
 

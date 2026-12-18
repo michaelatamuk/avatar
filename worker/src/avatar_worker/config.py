@@ -29,6 +29,7 @@ class WorkerSettings(BaseSettings):
 
     tts_backend: str = "qwen3"
     tts_model: str = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+    tts_clone_model: str = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
     tts_speaker: str = "vivian"
 
     max_audio_bytes: int = 25 * 1024 * 1024

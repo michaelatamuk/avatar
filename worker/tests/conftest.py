@@ -29,7 +29,7 @@ class FakeSTT:
 @dataclass
 class FakeTTS:
     model_name: str = "fake-tts"
-    calls: list[tuple[str, str, str, Path | None]] = field(default_factory=list)
+    calls: list[tuple[str, str, str, Path | None, str]] = field(default_factory=list)
     loaded: int = 0
 
     def load(self) -> None:
@@ -41,8 +41,9 @@ class FakeTTS:
         language: str,
         voice_id: str = "default",
         reference_audio_path: Path | None = None,
+        reference_text: str = "",
     ) -> bytes:
-        self.calls.append((text, language, voice_id, reference_audio_path))
+        self.calls.append((text, language, voice_id, reference_audio_path, reference_text))
         return b"RIFFfake-wav-bytes"
 
 

@@ -94,7 +94,7 @@ class WorkerService:
             "stt": self._stt is not None,
             "tts": self._tts is not None,
             "lipsync": self._get_lipsync().available(),
-            "voice_clone": False,
+            "voice_clone": self._tts is not None,
         }
 
     def health(self) -> WorkerHealth:
@@ -205,6 +205,7 @@ class WorkerService:
         language: str,
         voice_id: str = "default",
         reference_audio_path: Path | None = None,
+        reference_text: str = "",
     ) -> bytes:
         self._ensure_engines()
         if self._tts is None:
@@ -212,7 +213,9 @@ class WorkerService:
         with self._tts_lock:
             self._tts_state.state = "loading"
             try:
-                audio = self._tts.synthesize(text, language, voice_id, reference_audio_path)
+                audio = self._tts.synthesize(
+                    text, language, voice_id, reference_audio_path, reference_text
+                )
             except EngineError as exc:
                 self._tts_state.state = "error"
                 self._tts_state.error = str(exc)
