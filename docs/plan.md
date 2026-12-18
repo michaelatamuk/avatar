@@ -1,11 +1,13 @@
 # Avatar — consolidated product, research and engineering plan
 
 > Status: living document · Last consolidated: 2026-12-19
-> Sources: internal product decisions, three research passes on open-source avatar agents
-> (deep architecture, companion/agent UX, commercial & China market) and one open-source landscape
-> survey. This file merges every actionable suggestion from those reports with our existing
-> roadmap. Priorities: **P0** next/must, **P1** should, **P2** later. Effort: **S** days,
-> **M** 1–2 weeks, **L** multi-week. `[x]` already done, `[ ]` open.
+> Sources: internal product decisions and **seven research reports in three waves** — wave 1:
+> open-source avatar landscape survey; wave 2: deep architecture dive, companion/agent UX, commercial
+> & China market; wave 3: vertical apps & novel use cases, protocols/tooling/integrations, and
+> design/accessibility/trust UX. This file merges every actionable suggestion from those reports with
+> our existing roadmap.
+> Priorities: **P0** next/must, **P1** should, **P2** later. Effort: **S** days, **M** 1–2 weeks,
+> **L** multi-week. `[x]` already done, `[ ]` open. Sections 5b and 5c hold the wave-3 additions.
 
 ## 1. What Avatar is today
 
@@ -259,14 +261,23 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### Phase 1 — P0 (make Avatar alive, safe and trustworthy)
 
-1. **A1–A4**: WebRTC media gateway + Silero/Smart Turn turn-taking + barge-in + audio-first call
-   mode + streaming MuseTalk/idle loops. Target p50 < 1.2 s stop→speech.
-2. **B1–B2**: durable approvals, expiry/idempotent resume, audit hook, richer approval card.
-3. **F1–F3**: consent vault/revocation, provenance kit (visible + metadata/C2PA), in-call AI badge
-   and disclosure.
-4. **C1/C5**: memory screen with provenance, “remember this”, auto-capture toggle and safe forget.
-5. **A5-F4**: scoped screenshot/vision share, moderation/prompt-injection/egress guardrails.
-6. **I1/F6** readiness: China labeling/consent/logging pack and dialect evaluation plan.
+1. **A1–A4, A12–A13**: WebRTC media gateway (aiortc/`wrtc` behind a transport interface, TURN/TLS
+   on 443 + preflight tester) + Silero/Smart Turn turn-taking + barge-in + audio-first call mode +
+   streaming MuseTalk/idle loops + iOS Safari audio-resilience module. Target p50 < 1.2 s stop→speech.
+2. **B1–B2, G9**: durable approvals (expiry, idempotency, audit chain), richer approval card, and an
+   automated regression suite (Inspect AI-style: approval expiry, never-voice-approve, injection
+   corpus, heard-prefix truncation, forget-me, latency budgets) with optional OTel turn spans.
+3. **F1–F3, F9–F10, J1–J4, J16–J22**: consent vault/revocation with teach-back consent, layered
+   provenance (visible mark → audio watermark → C2PA metadata → “How this was made”), in-call AI
+   badge/transparency, GB 45438-2025 export profile, streaming announcement protocol, keyboard/
+   dialog completeness, live captions, low-stimulus mode, disclosure/deletion/crisis/“Real talk” UX.
+4. **C1/C5, J8–J10, J19**: memory screen with provenance and deletion scopes, “remember this”,
+   auto-capture toggle and safe forget; latency masking ladder; three-channel state machine;
+   endpointing corpus test (en/zh/ru).
+5. **A5, B3/B13/B14, F4, J13**: scoped screenshot/vision share, risk tiers, prompt-injection
+   defence, egress policy proxy with receipts, moderation, realism ladder and calm-sensitive voice.
+6. **I1/F6, J23–J25, J27**: China labelling/Order 21-compliance pack (per mode), dialect evaluation
+   plan, wellbeing/minor-mode/overdependence UX, moderation transparency, mobile/PWA accessibility.
 
 ### Phase 2 — P1 (make Avatar useful, shareable and complete)
 
@@ -284,9 +295,17 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### Phase 3 — P2 (scale and differentiation)
 
-- Meeting bot, dubbing room, interactive training/LMS/webhooks/kiosk, LiveAvatar Presenter tier,
-  Live2D/VRM companion, China vertical packs/offline appliance, Electron/desktop pet, advanced
+- **A9, A14–A15, B8–B9/B15, C10, D5, E6–E7, G6/G10, H3, I2–I4, J30**: meeting bot, dubbing room,
+  interactive training/LMS/webhooks/kiosk, LiveAvatar Presenter tier, Live2D/VRM companion, China
+  vertical packs/offline appliance, Tauri/Capacitor desktop & pet shell with streamer kit, advanced
   proactive presence, white-label/enterprise features.
+- **Vertical packs (§5d)**: Legacy/Memoir Studio + estate rules, read-along/storybook, reminiscence
+  care-home companion, local companion-device bridge, avatar-led survey/interview, multi-persona and
+  screen-aware roleplay, short-form dialogue drama, tabletop RPG/NPC mode, human-puppet VTuber mode,
+  voice-first check-in, visual assist, clear-speech elder mode.
+- **Early P1/P0 footholds to start soon**: K3 “no-answer” Socratic gate + explain-back, M1–M2
+  anti-fraud rehearsal/elder verification, N2 elder/clear-speech mode, O3 pre-call warm-up + coach
+  debrief, P1 Curator Docent Pack, K1 Pronunciation Studio, L1 Legacy Studio.
 
 ## 5. Non-goals and constraints to keep
 
@@ -301,6 +320,400 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   LiveAvatar/MuseTalk weights, LivePortrait/InsightFace, Duix and Live2D assets. Publish SBOM.
 - **Do not claim unverified capabilities.** Mock/fallback paths and capability status must be honest
   in UI and docs.
+- **Wellness, minors and civic safety.** Wellness/coaching personas are “not therapy”, never diagnose
+  or give medication/dosage advice; companion/voice-cloning defaults to 18+ with a minor mode guarded
+  by guardian consent; no child face or voice cloning; anti-fraud drills never impersonate real police
+  or banks, never collect OTPs, and are clearly labelled as practice.
+- **Accessibility is release-blocking.** Studio, embed and kiosk target WCAG 2.2 AA (EN 301 549);
+  accessibility defects that block a core task stop a release. AI signers are not certified
+  interpreters for medical, legal or emergency use.
+
+## 5b. Wave 3 additions — protocols, tooling, deployment and provenance
+
+### Tools and standards to evaluate
+
+| Tool / standard | Licence | Use |
+|---|---|---|
+| [LiveKit server](https://github.com/livekit/livekit) + [Agents](https://github.com/livekit/agents) | Apache-2.0 (turn-detector models separate) | Optional production SFU transport (rooms, SIP, embedded TURN on 443, mobile SDKs) behind a transport interface; not a hard dependency by default. |
+| [Pipecat](https://github.com/pipecat-ai/pipecat) | BSD-2-Clause | Reference pipeline abstractions (frame processors, interruption, VAD, SmallWebRTC patterns). |
+| [Python WebRTC `wrtc`](https://github.com/MarshalX/python-webrtc) / [aiortc](https://github.com/aiortc/aiortc) | BSD-3-Clause | `wrtc` (libwebrtc M152, aiortc-compat layer) vs pure-Python aiortc for the A1 media worker; note aiortc jitter-buffer/ICE limits. |
+| [MediaMTX](https://github.com/bluenviron/mediamtx) + [WHIP RFC 9725](https://www.rfc-editor.org/info/rfc9725/) + WHEP (draft) | MIT | WHIP ingest for OBS/browser; WHEP read-only playback for share links, kiosks and OBS browser sources. |
+| [MCP spec 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) + MCP Apps | Spec open; SDKs MIT | Stateless Streamable HTTP, `server/discover`, `subscriptions/listen`, Tasks extension for long jobs, sampling deprecated; URL-mode + form-mode elicitation host-mediated. |
+| [AG-UI 1.0](https://github.com/ag-ui-protocol/ag-ui) / [A2UI 1.0](https://github.com/a2ui-project/a2ui) / [A2A](https://github.com/a2aproject/A2A) | MIT / Apache-2.0 | AG-UI event bridge (lifecycle, tools, interrupts/resume, usage, attribution); A2UI allow-listed component catalog for cards; A2A agent card/endpoint for remote tasks. |
+| [c2pa-rs](https://github.com/contentauth/c2pa-rs) / [c2patool](https://github.com/contentauth/c2patool) / [c2pa-python](https://github.com/contentauth/c2pa-python) / [c2pa-js](https://github.com/contentauth/c2pa-js) | MIT/Apache-2.0 | Signed Content Credentials in MP4/WAV/images + browser verification (WASM). |
+| [AudioSeal](https://github.com/facebookresearch/audioseal) / [Perth](https://github.com/resemble-ai/Perth) | MIT | Robust in-audio watermarks surviving re-encode (AudioSeal weights MIT since 2024; Perth embeds in speech bands). |
+| [openJiuwen agent-memory](https://github.com/openJiuwen-ai/agent-memory) + agent-core retrieval | Apache-2.0 | Evaluate JiuwenMemory/LongTermMemory (MCP server, Portal UI, SQLite/Markdown/Chroma/Milvus) as memory backend called through host API; agent-core hybrid+rerank. |
+| [Docling](https://github.com/docling-project/docling) (+ MarkItDown; MinerU optional) | MIT (MinerU extra terms) | Local PDF/Office/HTML ingestion with layout, tables, OCR and page/bbox provenance; skip Marker (weights revenue-gated). |
+| [sqlite-vec](https://github.com/asg017/sqlite-vec) + [Qwen3-Embedding](https://github.com/QwenLM/Qwen3-Embedding) / [BGE-M3](https://huggingface.co/BAAI/bge-m3) | MIT/Apache-2.0; Apache-2.0; MIT | Zero-service vector/FTS store; Qwen3-Embedding-0.6B default local embedder; BGE-M3 via FlagEmbedding/infinity for sparse+ColBERT hybrid (Ollama exposes dense only). |
+| [Docker MCP Gateway](https://github.com/docker/mcp-gateway), microsandbox/e2b | MIT / Apache-2.0 | Container/microVM isolation for untrusted MCP servers and code tools. |
+| [LlamaFirewall](https://github.com/meta-llama/PurpleLlama) / Prompt Guard 2 / Llama Guard 4 | MIT framework; Llama 4 Community weights | Prompt-injection defense on tool output/RAG/OCR; optional content moderation; note weights are not OSI. |
+| [Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai) / OpenTelemetry spans | MIT | CI eval suite (approval expiry/idempotency, never-voice-approve, injection corpus, heard-prefix barge-in, forget-me completeness, latency budgets); local opt-in turn spans instead of heavy Langfuse/Phoenix defaults. |
+| [Tauri 2](https://github.com/tauri-apps/tauri) + Capacitor | MIT/Apache-2.0 | Desktop/mobile shell for the PWA (smaller than Electron); test WKWebView/iOS Safari audio bugs. |
+| [Speaches](https://github.com/Speaches-ai/speaches) / Kokoro / FastRTC / vLLM / SGLang / llama.cpp | MIT/Apache-2.0 (check phonemizer/GPL) | CPU/laptop fallback profile and local runtimes; avoid Piper GPL and TEN/Agora restricted licence. |
+| [Syft](https://github.com/anchore/syft) / [Trivy](https://github.com/aquasecurity/trivy) / Grant | Apache-2.0 | SBOM (CycloneDX/SPDX), vulnerability scan and licence gate in CI; attach signed SBOM + model licence manifest to releases. |
+
+### New backlog items (Wave 3)
+
+- [ ] **A10 · P1 · M — WHEP read-only playback lane** via MediaMTX for share links, kiosks, OBS browser source and watch-only viewers; keep interactive calls on the A1 gateway.
+- [ ] **A11 · P1 · M — `wrtc` media engine option** (libwebrtc M152) behind the A1 transport interface; track beta status, OpenH264 download/patent caveat and jitter-buffer/pacing quality; keep aiortc fallback.
+- [ ] **A12 · P0 · S — TURN/TLS on 443 + short-lived REST credentials + “can I connect?” preflight tester** (UDP/non-443 blocked in corporate/IoT Wi-Fi; 8443 often fails). Use coturn pinned images or LiveKit embedded TURN if adopted; never ship static TURN secrets.
+- [ ] **A13 · P0 · S — iOS Safari audio-resilience module**: handle `visibilitychange` and `AudioContext.state === "interrupted"`, recreate context/element on user tap (never blindly await `resume()`), wake-lock/keep-visible call mode, explicit “tap to reconnect audio” after app switch, acceptance tests for WebKit bugs (291892/281955/281566).
+- [ ] **A14 · P2 · M — WHIP ingest + OBS WebSocket scene control** for Presenter/meeting scenes; integrate OBS via WebSocket/WHIP only (GPL-2.0, never bundle).
+- [ ] **A15 · P2 · M — OpenAI-Realtime-shaped adapter** for cloud/self-hosted fallbacks (Qwen-Omni-Realtime via DashScope, Gemini Live, vLLM-Omni `/v1/realtime`) behind one event contract; local Qwen3-TTS remains default.
+- [ ] **B10 · P1 · M — AG-UI 1.0 event bridge** for Studio/task centre (run lifecycle, tool calls, interrupts/resume, token usage, subagent attribution) replacing bespoke event names; **A2UI 1.0 allow-listed catalog** for approval cards, scorecards and tool results (no arbitrary HTML).
+- [ ] **B11 · P1 · S — MCP 2026-07-28 readiness**: `server/discover`, stateless Streamable HTTP, `subscriptions/listen`, Tasks extension for long renders/background jobs, URL/form-mode elicitation host-mediated; do not build on sampling; pin revision compatible with openJiuwen SDK.
+- [ ] **B12 · P1 · S — OpenAPI 3.1 spec + generated TypeScript client + signed webhooks** (Standard Webhooks-style id/timestamp/signature, CloudEvents envelope) as foundation for `<avatar-stage>`, n8n, LMS and partners; **P2**: A2A agent card/endpoint for offloading Presenter renders/research to a local Avatar.
+- [ ] **B13 · P1 · S/M — prompt-injection defence**: Prompt Guard 2 / LlamaFirewall-style AlignmentCheck on tool output, RAG chunks and vision OCR before entering ReActAgent; optional Llama Guard 4 on GPU (note licence).
+- [ ] **B14 · P1 · M — local policy proxy with per-tool egress receipts** (domain allowlist, bytes out, redaction log) wired into the B1 audit chain; testable egress kill switch.
+- [ ] **B15 · P2 · M — sandbox untrusted MCP servers/code tools** with Docker MCP Gateway or microsandbox/e2b microVMs; per-session limits; plain-Windows stdio servers with allowlists otherwise.
+- [ ] **C8 · P1 · S/M — memory backend evaluation**: try openJiuwen `agent-memory`/JiuwenMemory MCP + Portal (host-API mediated, per-user/per-persona scope) before building more custom UI; default store `sqlite-vec` + FTS5 (single-file backup/verifiable deletion); Chroma optional local, Milvus only if already deployed.
+- [ ] **C9 · P1 · S/M — embedding tiering + local ingestion**: Qwen3-Embedding-0.6B default (Apache-2.0) via Ollama/llama.cpp; BGE-M3 via FlagEmbedding/infinity for sparse+ColBERT hybrid; Docling pipeline with page/bbox provenance, OCR and chunk hashes; MarkItDown cheap Office path.
+- [ ] **C10 · P2 · L — temporal facts via Graphiti** (Apache-2.0, opt-in) for “what changed / when did I say” with supersession and citations; not default.
+- [ ] **F9 · P0 · S/M — China GB 45438-2025 export profile**: AIGC metadata JSON (Annex E) embedded in MP4/PNG/WAV metadata; visible mark ≥5% of shortest side, opening frame ≥2 s for video; audio spoken notice or short-long/short-short rhythm; persistent interface label; six-month logs when explicit label is removed on request.
+- [ ] **F10 · P0 · M — layered export provenance kit**: visible/burned-in mark → Perth or AudioSeal audio watermark → C2PA manifest (c2pa-python/c2patool) with consent ID and audit hash → public verification page/scan endpoint (c2pa-web); C2PA alone is strippable, so watermark + manifest together. EU AI Act Art. 50 applies since 2 Aug 2026 (machine-readable marking + detection).
+- [ ] **G7 · P1 · S — release SBOM + licence gate**: Syft CycloneDX/SPDX, Trivy, Anchore Grant in CI; attach signed SBOM and model licence manifest (weights separate from code; avoid Llama Guard/Prompt Guard Apache-only claims; NDI/OBS/TEN caveats).
+- [ ] **G8 · P1 · S/M — CPU/laptop fallback profile**: Speaches (OpenAI-compatible faster-whisper + Kokoro) or Kokoro-ONNX, Ollama/llama.cpp with `OLLAMA_NO_CLOUD=1`, FastRTC mock transport for WebRTC tests without GPU; watch GPL phonemizers/Piper.
+- [ ] **G9 · P1 · S — Inspect AI regression suite + OpenTelemetry turn spans** (capture → VAD → ASR → LLM → TTS → first frame → audio out) exported to a local opt-in viewer; optional Langfuse/Phoenix sinks only.
+- [ ] **G10 · P2 · M — Tauri 2 desktop + Capacitor mobile shell** reusing PWA, tray/global hotkey/desktop pet, signed auto-update; test each OS webview; iOS background audio deferred to native audio session.
+
+### Sharpened decisions / gotchas
+
+- **Transport default**: keep the self-hosted single-process gateway; evaluate `wrtc` for libwebrtc quality; adopt LiveKit only for multi-party rooms/SIP/mobile SDK product needs. WebSocket stays for control/text fallback; WebRTC for mic/avatar media; WHIP standards-track, WHEP draft (version-pin).
+- **TURN**: TLS 443 for restrictive networks; pinned coturn or LiveKit embedded TURN; short-lived credentials.
+- **iOS**: foreground call with wake-lock; explicit reconnect-audio UX after app switch; PWA is not a native background-call replacement.
+- **MCP**: target 2026-07-28; expect openJiuwen SDK lag; host-mediated elicitation/approval only — model-initiated sampling/elicitation never auto-approves.
+- **Memory**: start with JiuwenMemory/agent-memory + SQLite/sqlite-vec, not mem0/Letta/Zep servers by default.
+- **China availability**: OpenAI/Gemini/Google hosted APIs unreliable on-prem; prefer DashScope Qwen-Omni-Realtime (cn-beijing) or self-hosted vLLM-Omni; offline packs via domestic HF/Hub/PyPI mirrors; avoid Docker Hub dependence; bilingual docs.
+- **Provenance**: visible mark + metadata + robust audio watermark are mandatory on exports (not “optional”); C2PA alone is strippable.
+- **Licences**: TTS/LLM/guard weights separate from code; check Qwen3-TTS/MuseTalk/FlashHead weights; OBS GPL-2.0 (integration only); Phoenix Elv2; Braintrust self-host enterprise-only.
+
+## 5c. Wave 3 additions — accessibility, conversation feel and trust UX
+
+### Standards and research to cite
+
+- **WCAG 2.2 AA** ([TR/WCAG22](https://www.w3.org/TR/WCAG22/)): focus not obscured, dragging movements,
+  24×24 px target size minimum, consistent help, redundant entry, accessible authentication. There is
+  **no WCAG 2.3**; WCAG 3.0 is a Working Draft (10 Sep 2026) and cannot be used for conformance claims.
+  Cognitive guidance: [W3C COGA](https://www.w3.org/TR/coga-usable/).
+- **Screen readers + streaming**: token-by-token `aria-live`/`role=log` updates flood screen readers; the
+  visible stream should be silent, with a pre-existing polite status region announcing start/end or
+  sentence chunks and completed messages appended to `role=log` ([WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)).
+- **Deaf/HoH**: caption usability depends on word importance and latency more than raw WER
+  (Kafle & Huenerfauth ASSETS'17; ASSETS'26 delay penalties); users want caption control (Kawas et al.
+  ASSETS'16); confidence styling distracts (Berke et al. ASSETS'17). Signing avatars are contested for
+  interpreting; acceptable only for impersonal/rote content (Bragg ASSETS'19; Tran ASSETS'23).
+  Atypical speech: baseline WER 3.4% typical vs 36.3% dysarthric Parkinson's (SAP, JSLHR 2024).
+- **Turn-taking**: human gaps 0–200 ms (Stivers et al. PNAS 2009); fast path for short turns, filler only
+  as signal (Google Duplex 2018); latency effects depend on user experience (Gnewuch ECIS'18; BISE 2022);
+  justifying waits raises trust (CUI'24). Open detectors: Smart Turn v3.2 (BSD-2, 23 languages incl.
+  zh/ru) and LiveKit Turn Detector (9.9% false cut-offs at 300 ms budget).
+- **Lip-sync / realism**: ITU-R BT.1359 detectability ≈ +45/−125 ms, acceptability +90/−185 ms; sync can
+  matter more than absolute delay (ITU-T P.1305). Realistic video-conference faces can reduce
+  self-disclosure vs voice/abstract (Bailenson 2006); realistic-face effects small (Yee CHI'07).
+- **Trust / memory**: disclosure reduces sales conversion (−79.7%, Luo et al. 2019) — design disclosure,
+  never A/B-test it away. Chat deletion is assumed by users to erase memory but platforms decouple them
+  (CHI'26 walkthrough/interviews/HAI'26) — deletion scopes must match mental models.
+- **Wellbeing**: heavy voluntary chatbot use correlates with worse loneliness/dependence (Fang et al.
+  2025, n=981); sycophancy is preferred yet reduces prosocial intentions (Cheng et al. Science 2026);
+  companion harms include role-taking dependence and distress after changes (Laestadius 2024); FTC
+  6(b) inquiry into companion chatbots (2025).
+- **Regulatory dates**: EU AI Act Art. 50 in force **2 Aug 2026** (provider marking grace to 2 Dec 2026);
+  China labelling rules + **GB 45438-2025** since **1 Sep 2025**; China anthropomorphic-interaction
+  rules **Order 21 in force 15 Jul 2026** — scope is *continuous emotional interaction*
+  (companion/coach style) and excludes pure work/knowledge/education assistants without it, so
+  compliance applies per persona mode. California SB 243 since **1 Jan 2026** (follow-on "Adam's Law"
+  reported for 2027 — confirm with counsel); UK OSA HEAA duties since 25 Jul 2025, self-declaration is
+  not "highly effective" (Ofcom).
+
+### New backlog items — J. Accessibility, conversation feel, trust UX
+
+**Accessibility**
+
+- [ ] **J1 · P0 · S — Streaming announcement protocol**: silent visible stream + pre-existing `role=status`
+  (start/end or sentence chunks) + completed messages appended to `role=log`; focus never moves; Stop
+  keyboard-reachable; test NVDA/Chrome, VoiceOver/Safari+iOS, TalkBack.
+- [ ] **J2 · P0 · S — Keyboard/switch-complete call and approval UI**: `<dialog>`/alertdialog with focus
+  return, no mouse-only hold-to-talk, 24 px targets (44 px for call controls), WCAG 2.4.11/2.5.7/2.5.8 checks.
+- [ ] **J3 · P0 · M — Live call captions**: toggleable, resizable, high-contrast, speaker-labelled,
+  delta-free, key-term boosting from names/notes; “Repeat that”/“Slower” voice commands; measure WER,
+  key-term accuracy and caption lag.
+- [ ] **J4 · P0 · S — Low-stimulus mode**: “Voice + text, avatar off”; never autoplay lip-sync in
+  gallery/empty states; honor `prefers-reduced-motion`; no flashing/parallax.
+- [ ] **J5 · P1 · S — Presenter accessibility pack**: SRT/VTT + transcript, text description of on-screen
+  slides/visuals (WCAG 1.2.3/1.2.5), caption CPS/line rules (BBC/Netflix style), alt thumbnails.
+- [ ] **J6 · P1 · S — Plain-language mode**: short-sentence replies, “Explain simply”, stepwise approval
+  summaries; consent copy at plain-language level (≤ grade 8 / plain Chinese).
+- [ ] **J7 · P1 · M — Inclusive voice capture**: no-timeout hold-to-record, replay passphrase, upload
+  samples, noise/dysarthria-tolerant fallback to type; “voice banking” framing.
+
+**Conversation feel**
+
+- [ ] **J8 · P0 · M — Latency budget + honest masking ladder**: fast-path acknowledgement for greetings;
+  staged progress (“Searching your notes…”) for tools; no fake “hmm” during long waits; publish TTFA p50/p95.
+- [ ] **J9 · P0 · S — Three-channel state machine**: text label + icon + `role=status` for
+  listening/thinking/speaking/interrupted/queued; optional distinct earcons; never animation-only.
+- [ ] **J10 · P0 · M — Endpointing corpus test**: lists, numbers, self-corrections, mid-sentence pauses,
+  “um”, en/zh/ru; plot false cut-off vs latency; ignore backchannels.
+- [ ] **J11 · P1 · M — A/V sync SLO**: |offset| within ±80 ms; reject beyond +45/−125 ms; audio streams
+  while video renders; lip-sync regression via LSE-C/LSE-D + human ratings.
+- [ ] **J12 · P1 · S — Floor control**: “Let me finish” / interruption sensitivity setting; optional
+  backchannels with off switch; captions pause cleanly on barge-in.
+
+**Voice/avatar design**
+
+- [ ] **J13 · P1 · M — Realism ladder per persona**: photo lip-sync / still portrait + voice / text-only;
+  calm neutral expression on sensitive topics; no auto-enhanced smiles on crisis/sad turns.
+- [ ] **J14 · P1 · S — Voice QA and anti-manipulation prosody**: MOS (ITU-T P.800), P.835, UTMOS/NISQA,
+  loudness normalization; ban pleading/crying/guilt-coded styles; measure RTF and first-audio.
+- [ ] **J15 · P1 · S — “Gentle honesty” style**: persona instruction to disagree kindly, avoid sycophancy
+  and “I need you” language; evaluated on a conflict/advice test set.
+
+**Consent, provenance, transparency**
+
+- [ ] **J16 · P0 · S — Layered just-in-time cloning consent**: 3 screens (what we create → where it may
+  appear → how to revoke), scope chips, default expiry, expandable detail, teach-back check; store
+  versioned evidence hash.
+- [ ] **J17 · P0 · S — Disclosure placement test**: persistent badge + first-turn spoken line + persona
+  role; no footer-only; verify unaided recall at 30 s and 5 min.
+- [ ] **J18 · P0 · M — “How this was made” panel** from badge/end-card: AI-generated, model, voice type
+  (cloned/preset), edits, consent ID, C2PA manifest download; mark survives export/copy/share.
+- [ ] **J19 · P0 · S — Deletion mental-model UI**: separate “chat”, “memory”, “voice clone”, “renders”,
+  “backups” scopes with counts, what stops working, and a post-delete receipt with dates.
+- [ ] **J20 · P1 · S — Bystander notice kit**: visitor-channel/meeting join banner, recording indicator,
+  per-session consent receipt, 2-hour reminder for continuous companion use.
+
+**Safety and wellbeing**
+
+- [ ] **J21 · P0 · M — Crisis flow**: warm acknowledgement, no diagnosis, localized helpline card
+  (988, 12356, Samaritans), “stay with me” without blocking exit, no role-played self-harm;
+  clinician-reviewed scripts; local referral counter.
+- [ ] **J22 · P0 · S — “Real talk” out-of-character switch** + farewell script that accepts goodbye in
+  one step; no “I'll miss you”, streak or loss-framed continuity.
+- [ ] **J23 · P1 · S — Overdependence-safe time UX**: no streaks/guilt pushes; after 2 h continuous
+  companion chat, a non-blocking reminder (“We've talked for 2 hours. I'm an AI — stretch, and come
+  back whenever. Nothing is lost. [Take a break] [Keep going]”); optional local one-tap mood check.
+- [ ] **J24 · P1 · M — Risk-based age assurance and minor mode**: companion/voice-clone 18+; guardian
+  consent under 14; no virtual partner/relative personas for minors; “may not suit some minors” notice.
+- [ ] **J25 · P1 · S — Moderation transparency**: per-message Report, “Why did you say that?” (rule +
+  policy), appeal path, published crisis protocol, block persona.
+
+**Onboarding, mobile, localization**
+
+- [ ] **J26 · P1 · S — First-run “access needs” step** (captions, motion, text size, keyboard, language)
+  and 3 starter prompts per mode; no mic required for first win.
+- [ ] **J27 · P1 · S — Mobile/PWA accessibility**: `viewport-fit=cover` + `env(safe-area-inset-*)`,
+  visualViewport-aware composer, iOS user-gesture audio unlock, reconnect state announced; test with
+  VoiceOver/TalkBack.
+- [ ] **J28 · P1 · S — en/zh/ru QA gates**: CJK segmentation/line-break, Russian plural categories
+  (one/few/many), 30% text expansion, font fallback, locale formats, human-reviewed consent
+  translations, logical CSS properties.
+
+**Creator and community**
+
+- [ ] **J29 · P1 · S — Import Character Card V2/V3** (PNG `chara`/`ccv3`, JSON, CHARX) as untrusted:
+  strip `system_prompt`, tool grants, lorebook regex, embedded assets; show field-level diff.
+- [ ] **J30 · P2 · M — Streamer kit**: OBS browser source (transparent, separate audio), VTube Studio
+  bridge, pre-export checklist for YouTube “altered or synthetic” disclosure, C2PA-carrying export,
+  persistent on-stream AI label.
+
+### UX copy library (initial, to be localized)
+
+- **First turn:** “Hi, I'm Ava — an AI avatar, not a person. I'll say when I'm unsure.”
+- **Badge tooltip:** “AI avatar · synthetic voice · How this was made”.
+- **Cloning consent:** “Your voice clone can speak here and in things you export. It can't make calls.
+  Revoke anytime — we delete the clone and renders using it.”
+- **Revoke confirm:** “Revoke this voice? Deletes the clone and 3 renders; links using it stop working.
+  [Revoke] [Cancel]”.
+- **Delete:** “Delete memory only (chats stay)” / “Delete everything (chats, memories, voice, 12 renders;
+  backups by 30 Jan)”.
+- **Approval:** “Save a note? 'Mum's birthday is 4 May' → Notes on this device. Nothing leaves this
+  computer. [Approve once] [Always for Notes] [Edit] [Decline]”.
+- **Low confidence:** “I heard 'book a table for four'. Right? [Yes] [Fix]”.
+- **Mic error:** “We couldn't hear you. Check your mic or type instead. [Type] [Test mic]”.
+- **Crisis:** “Thank you for telling me. I'm an AI and can't keep you safe alone. If you might act on
+  this, contact 988 now (call or text). I'll stay here. [Call 988] [Other options] [I'm safe right now]”.
+- **2 h break:** “We've talked for 2 hours. I'm an AI — stretch, and come back whenever. Nothing is
+  lost. [Take a break] [Keep going]”.
+
+### Metrics and test plan
+
+- **Automated (per PR):** axe-core via Playwright on Studio, gallery, approval modal, Presenter; zero
+  serious/critical; keyboard-only script; `prefers-reduced-motion` snapshot; VTT lint; unit test for
+  live-region policy (no mutation of live node while streaming).
+- **Manual (per milestone):** WCAG-EM-style audit against WCAG 2.2 AA; 200%/400% zoom; text spacing;
+  NVDA+Chrome, VoiceOver+Safari macOS/iOS, TalkBack; switch-access pass; 10+ DHH and 5+ atypical-speech
+  participants for caption/ASR tasks (comprehension, trust, autonomy).
+- **Latency/conversation:** TTFA, first lip-synced frame, stop-to-silence, endpointing false-cut-off
+  curve, A/V offset histogram, barge-in echo trials, per language (en/zh/ru).
+- **Trust/consent comprehension:** teach-back ≥85% correct on scope/expiry/revocation; badge recall at
+  5 min; trust calibration; deletion-receipt comprehension; revocation completion time/success.
+- **Wellbeing/retention (opt-in, local only):** 30-day voluntary return, session satisfaction,
+  PANAS/ULS-3, dependence items (Fang et al.), “felt pressured” item, crisis-flow QA; **no A/B tests on
+  disclosures, crisis flows or break reminders**; pre-register experiments; no engagement-maximizing
+  optimization in companion modes. Perception via Godspeed; usability via SUS/UMUX-Lite; workload via
+  NASA-TLX for call tasks.
+- **Release rule:** accessibility defects that block a core task are release-blocking.
+
+### Corrections applied to earlier sections
+
+- A2 adds endpointing false-cut-off vs latency evaluation and zh/ru corpus; A3 adds live captions and
+  three-channel states; A4 adds the A/V sync SLO; D3 adds transcript + described visuals + caption style;
+  D6 adds Character Card V2/V3 import as untrusted; F2 cites the “How this was made” panel; F5 adds
+  anti-sycophancy, farewell script and dependence-safe metrics; F1 adds the teach-back consent test.
+- F6 sharpened: China anthropomorphic rules are **final Order 21, effective 15 Jul 2026** and apply per
+  persona mode (continuous emotional interaction), covering minor mode/guardian controls, no virtual
+  partner/relative for minors, identification with appeal, no over-accommodation/inducing dependence,
+  over-dependence pop-ups, 2-hour reminders, exit via window/voice/keyword, copy/delete interaction data,
+  separate consent for sensitive-data training, security assessment and filing.
+
+## 5d. Wave 3 additions — adjacent vertical apps and novel use cases
+
+### Adjacent products worth studying (distinctive mechanic)
+
+| Product | Mechanic we have not covered yet |
+|---|---|
+| [Speak](https://www.speak.com/) | Learn → Practice → Apply voice-agent lessons; audio-first roleplay with in-character objectives, hints, retries; “Live Activity” tutor keeps talking while the learner uses other apps. |
+| [Ello](https://www.ello.com/) | AI reading teacher ages 5–9: waits before helping, gives the smallest hint, sometimes lets errors pass to protect confidence, accepts accents; parent dashboard + weekly letter. |
+| [Hi Echo (NetEase Youdao)](https://hiecho.youdao.com/) | Chinese virtual-human speaking coach: IELTS examiner simulation, phoneme-level pronunciation fixes, bilingual explanations, children's game mode, per-turn reports. |
+| [SOUNDGYM](https://www.soundgym.io/) | Habit/health coach that proactively phones morning and evening; hands-free voice logging; three coach personalities; picks up from the last call. |
+| [Signa AI](https://usesigna.org/) | Speech/text → real-time 3D sign-language signer; beta camera fingerspelling (sign→text); no-account trial. |
+| [Synthesia Sessions](https://www.synthesia.io/sessions) | Avatar-to-human sessions: Roleplay (avatar pushes back, per-skill score, then coach avatar the learner can question) and Survey (avatar-led interviews replacing forms). |
+| [Hyperbound](https://www.hyperbound.ai/) | 3–5 minute buyer drills; multi-party roleplays; screen-share demo practice; personas seeded from a profile (with consent caveat); concept-based scorecards with transcript citations. |
+| [803反诈 / 国家反诈AI](https://www.mps.gov.cn/n2254098/n4904352/c10600743/content.html) | Official anti-fraud agent: classifies suspicious messages, voice/video explainers, Shanghainese input/TTS, elder mode; local police variants add scammer-script roleplay. |
+| [Metaseum](https://metaseum.brokenegg.io/) | Museum avatar guides built only from curators' notes, on kiosk or phone; wayfinding, tickets, photo souvenir, “learn from visitor questions”. |
+| [Ropet](https://ropetai.com/) | Plush desktop pet that deliberately behaves less clever than an adult (“weak companionship”), processes locally and works offline, writes a diary of shared days. |
+| [Afterlife.ai](https://www.afterlife.ai/) | Consented “Persona” with Executor Lock governing posthumous access; HereAfter offline in 2026; StoryFile refocused on museums — demonstrates need for estate lifecycle. |
+| [VTube Studio](https://vtube.studio/) | Human face/hand-tracked Live2D puppeteering, hotkeys, mic lip-sync, collab — the human is the character, not the AI. |
+
+### K. Learning and tutoring
+
+- [ ] **K1 · P1 · M — Pronunciation Studio**: forced-alignment/phoneme scores (per sound, stress,
+  intonation), model-vs-own replay, word colouring, saved “trouble sounds”; useful for language learners,
+  accents and post-stroke clarity.
+- [ ] **K2 · P2 · M — Read-along coach (children, parent-consented)**: child reads decodable text aloud;
+  avatar follows word by word, waits, hints, occasionally ignores errors; parent dashboard and weekly
+  letter; **no child face or voice cloning**.
+- [ ] **K3 · P0 · S — “No-answer” Socratic gate + explain-back** (build before D2): explicit policy that
+  refuses final answers, checks understanding with a new variant, uses slide/board callouts; cheap
+  rubric + eval set.
+- [ ] **K4 · P2 · M — Error-cause mastery map**: local skill graph with prerequisite tracing, four mastery
+  bands, spaced re-quizzes; reports next-item correctness rather than quiz scores.
+
+### L. Legacy, family and children
+
+- [ ] **L1 · P1 · M — Legacy / Memoir Studio**: weekly prompts with the avatar as interviewer; keep raw
+  recording, transcript and photos; family hears the real recording by default; opt-in “synthetic
+  answers” consent off by default; executor/next-of-kin rules in the consent vault; export audiobook,
+  ebook or PDF.
+- [ ] **L2 · P2 · M — Parent-voice storybook**: parent records ~1 minute; local clone narrates new themed
+  stories with word highlighting; theme/value bans; audio/PDF export; illustrated child avatar, never a
+  cloned child face.
+- [ ] **L3 · P2 · S — Reminiscence companion for care homes**: staff-facilitated photo, music and
+  life-review sessions; no camera recording and no transcript retention by default (usage stats only);
+  clear handoff to staff.
+- [ ] **L4 · P2 · L — Local companion-device bridge**: LAN API for plush toys, desk robots and ESP32
+  speakers: local ASR/LLM/TTS, pet diary, slow-growing personality, offline mode, guardian limits
+  (Avatar as the brain for Ropet-style hardware).
+
+### M. Safety, civic and China packs
+
+- [ ] **M1 · P1 · S/M — Scam-rehearsal roleplay (反诈演练)**: avatar plays escalating scammers (fake
+  police, investment, romance, AI-face video call); learner practises stop–verify–call 96110; scorecard,
+  retries, printable family checklist; dialect TTS and elder UI.
+- [ ] **M2 · P1 · M — Elder verification companion**: user speaks or pastes a suspicious message; avatar
+  walks a fixed checklist, never asks for OTP, money or remote-control apps, always points to official
+  96110 / 国家反诈AI; optional opt-in family digest; curated offline content only.
+
+### N. Wellness and accessibility
+
+- [ ] **N1 · P2 · M — Voice-first check-in and local journal**: opt-in morning/evening voice check-in,
+  hands-free logging of mood, sleep and habits into structured local notes with memory candidates;
+  coach style (warm, balanced, direct); **not therapy, no diagnosis**. Extends A9.
+- [ ] **N2 · P1 · S/M — Elder / clear-speech mode**: slower rate, one question per turn,
+  repeat/rephrase on request, large captions, simplified wording, dialect-tolerant ASR,
+  screen-reader-first layout, optional family-recorded prompts.
+- [ ] **N3 · P2 · M — Hands-free visual assist**: one-shot photo, avatar describes it and answers
+  follow-ups; explicitly blocks medication/dosage/emergency use and offers a human or official channel.
+
+### O. Roleplay, sales and enterprise
+
+- [ ] **O1 · P2 · M — Avatar-led interview or survey**: structured voice interview with adaptive
+  follow-ups, visible consent, skip/stop always available, structured JSON/CSV + summary; exit
+  interviews, research, oral-history intake.
+- [ ] **O2 · P2 · L — Multi-persona and screen-aware roleplay**: two or three role cards in one session
+  (buying committee, family mediation, shift handover) plus practice while sharing a slide/demo under A5.
+- [ ] **O3 · P1 · M — Pre-call warm-up + coach-avatar debrief**: paste an agenda, email or prior mistake
+  → 3–5 minute drill, concept-based scorecard with timestamped evidence, then a separate coach persona
+  the learner can question.
+
+### P. Culture, creator and gaming
+
+- [ ] **P1 · P1 · M — Curator Docent Pack**: curator-approved corpus, staff-visible citations,
+  fictional-character label (never real staff or real people), QR/NFC entry, offline LAN, “top visitor
+  questions” report, exportable ATRS-style transparency record.
+- [ ] **P2 · P2 · M — Short-form dialogue drama pack**: 9:16 two/three-persona scenes, hook→turn→reveal
+  templates, batch episodes with baked AI labels; anti-fraud drills, museum teasers, language
+  micro-dramas.
+- [ ] **P3 · P2 · M — Local tabletop RPG game-master / NPC mode**: openJiuwen tools for dice, inventory
+  and notes; campaign memory; multiple NPC presets; LAN play with no per-line cloud bill.
+- [ ] **P4 · P2 · L — Human-puppet VTuber mode**: webcam tracking drives the avatar while the creator
+  speaks in their own voice; OBS overlay, chat-triggered hotkeys; complements H3's AI companion option.
+
+### Gaps and sharpening from the vertical-apps report
+
+- **D2 pedagogy engine**: add pronunciation scoring, wait-then-hint, answer withholding, explain-back,
+  tone dial (soft/balanced/strict), policy for accepting accented speech.
+- **Outcome metrics (E5)**: attention analytics alone are not enough — add pre/post skill, next-item
+  correctness, time-to-competency, retention, rater reliability and unaided transfer.
+- **Legacy/estate lifecycle (F1)**: executor/next-of-kin access, incapacity/death triggers, posthumous
+  playback, multi-decade retention, labels separating “real recording” from “generated in style”.
+- **Health/wellness claim policy (F5)**: banned terms, scope (“wellness, not therapy”), crisis/988
+  escalation, emergency contacts, no medication/dosage/OTP, state-law gating.
+- **Child mode education rules (F5)**: parent-consented read-along/storybook, no child face/voice clone,
+  short retention, parent dashboard, guardian controls aligned with Adam's Law defaults.
+- **Accessibility as a requirement**: WCAG 2.2 AA / EN 301 549 target for Studio, embed and kiosk;
+  captions/transcripts, reduced motion, screen-reader flow, clear-speech profile, conformance statement
+  (now covered by §5c J-items).
+- **Public-space governance pack**: curator approval with staff-visible citations, fictional-character
+  policy, public ATRS-style transparency record, local “visitor questions” report, on-prem inference
+  note.
+- **Missing channels/modes**: avatar-led survey/interview, multi-avatar sessions, pre-call warm-up
+  templates, phone-call (PSTN/SIP) bridge for elders, human-puppet mode, local hardware bridge.
+- **China pack**: Order 21 scope excludes pure education/customer service without continuous emotional
+  interaction; 2-hour reminders, crisis contact, no virtual kin/partner to minors, guardian consent
+  under 14; safety-assessment and algorithm-filing triggers (1M registered users / 100k MAU); easy
+  exit without emotional retention. Add anti-fraud to I3 verticals (now M1–M2).
+
+### Legal / safety watch-outs by vertical
+
+- **Education & minors**: FERPA, COPPA (under-13 data and recordings), state student-privacy laws, China
+  PIPL + guardian consent under 14; never market as replacing teachers or promise score gains without
+  substantiation; no manipulative streaks.
+- **Health, wellness, elder care**: never present as therapy or diagnose. Illinois WOPR Act (PA 104-0054,
+  effective 1 Aug 2025) bars AI-delivered therapy/psychotherapy, therapeutic communication and emotion
+  detection (up to $10,000/violation). FTC requires competent, reliable evidence for health claims
+  (TruHeight, Amare, NextMed actions 2025–26). HIPAA applies when handling PHI; crisis and human
+  escalation required; elder financial-abuse safeguards.
+- **Accessibility**: US ADA/Section 508; EU Accessibility Act from 28 June 2025 (EN 301 549, currently
+  WCAG 2.1 AA; WCAG 2.2 update pending citation). Captions/transcripts required. AI signers are not
+  certified interpreters for medical, legal or emergency use; no AI for medication dosage; do not clone
+  a disabled person's voice without informed consent.
+- **Children & legacy**: California SB 243 in force 1 Jan 2026 (AI disclosure, self-harm protocol, break
+  reminders for known minors); SB 1119 “Adam's Law” adds age assurance/child protections from 1 Jan 2027
+  (risk assessment, crisis protocol, default no persistent memory or push notifications, 1 h/session and
+  2 h/day, parental controls — most duties 1 Jul 2027); COPPA applies. Post-mortem publicity/privacy
+  rights vary; verify executor authority; provenance must show recorded vs generated.
+- **Sales, CX & roleplay**: recording consent (two-party-consent states), employee-monitoring and
+  works-council rules, no real buyer/employee likeness or voice without consent, human review of scores,
+  evidence citations, AI disclosure (EU AI Act), China labelling; never imply the avatar is an
+  authorised bank or insurer agent.
+- **Museums, gaming & VTubing**: publish a transparency record (UK ATRS pattern: fictional character, not
+  presented as staff, supervised gallery, request-time context only); factual grounding via curator
+  approval; likeness/IP rights for historical figures and avatar models; local camera processing;
+  commercial-use terms for Live2D/VRM; chat moderation.
+- **Anti-fraud & civic**: label drills clearly; never impersonate police or banks live or publish
+  actionable fraud scripts; never collect OTPs or IDs; state it is not an official 96110/police service;
+  escalate financial harm; comply with China filing/data-localisation rules if offered publicly.
 
 ## 6. Key source reports folded into this plan
 
@@ -312,3 +725,13 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - Commercial and China market research (Presenter/presets/captions, share links/embed/widget, consent
   studio/provenance, dubbing, China compliance pack, dialect/offline opportunities, pricing lessons).
 - First open-source landscape survey (project/feature matrix, licences, safety lessons).
+- **Wave 3 — vertical apps and novel use cases** (education/tutoring, coaching/wellness/accessibility,
+  CX/kiosks/tourism, VR/games/VTubing, memoir/family media, AI pets, China consumer services; legal
+  watch-outs per vertical) → §5d.
+- **Wave 3 — protocols, tooling, deployment and provenance** (LiveKit/Pipecat/wrtc/MediaMTX/WHIP-WHEP,
+  MCP 2026-07-28, AG-UI/A2UI/A2A, C2PA/AudioSeal/Perth, GB 45438-2025, openJiuwen agent-memory,
+  sqlite-vec/Qwen3-Embedding/Docling, prompt-injection guardrails, Inspect AI/OTel, Tauri/Capacitor,
+  SBOM/licence gates) → §5b.
+- **Wave 3 — design, accessibility and trust UX** (WCAG 2.2 AA, screen-reader streaming, DHH captions,
+  turn-taking research, latency perception, realism/uncanny valley, consent/disclosure/deletion
+  mental models, crisis/wellbeing/minors, onboarding/localization, Character Card import) → §5c.
