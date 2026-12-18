@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
 from conftest import FakeTTS, make_client
+from fastapi.testclient import TestClient
 
 
 def test_health_and_capabilities(client: TestClient) -> None:
@@ -76,9 +75,7 @@ def test_tts_validation_and_size_limits() -> None:
 
 
 def test_stt_transcribes_upload(client: TestClient) -> None:
-    response = client.post(
-        "/v1/stt", files={"audio": ("speech.webm", b"fake-audio", "audio/webm")}
-    )
+    response = client.post("/v1/stt", files={"audio": ("speech.webm", b"fake-audio", "audio/webm")})
     assert response.status_code == 200
     body = response.json()
     assert body["text"] == "hello from fake stt"

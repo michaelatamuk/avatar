@@ -13,8 +13,8 @@ from avatar_worker.engines import (
     VOICE_PRESETS,
     EngineError,
     STTEngine,
-    TTSEngine,
     Transcript,
+    TTSEngine,
     build_stt,
     build_tts,
 )
