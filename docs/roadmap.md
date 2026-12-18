@@ -1,5 +1,9 @@
 # Avatar roadmap
 
+> The full prioritized backlog merged from all research agents (open-source architecture deep dive,
+> companion/agent UX, commercial & China market, landscape survey) lives in
+> [`docs/plan.md`](plan.md).
+
 The user asked for **everything**: all four modes, all audiences, desktop and mobile, custom photos
 and voices, openJiuwen integration, public open source, and production-quality engineering. The
 strategy is a single core with honest milestones so every step is usable.

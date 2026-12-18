@@ -258,7 +258,7 @@ The full milestone list lives in [docs/roadmap.md](docs/roadmap.md).
 
 ## Documentation
 
-- [Roadmap](docs/roadmap.md) · [Architecture](docs/architecture.md) · [Security, privacy and safety](docs/security.md)
+- [Roadmap](docs/roadmap.md) · [Full research-based plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Security, privacy and safety](docs/security.md)
 - [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen integration notes](docs/integrations/openjiuwen.md) · [Changelog](CHANGELOG.md)
 - [Contributing guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Configuration template](.env.example) · [Worker configuration](worker/.env.example)
 - GPU setup scripts: [MuseTalk setup](deploy/setup-musetalk.sh) · [persistent MuseTalk renderer](deploy/avatar-musetalk-start.sh) · [worker start](deploy/avatar-worker-start.sh) · [backend start](deploy/avatar-api-start.sh)
