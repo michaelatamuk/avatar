@@ -29,10 +29,10 @@
 │ SQLite +     │   │ Agent core       │   │ GPU worker (separate     │
 │ media files  │   │ - modes/templates│   │ service, optional)       │
 │ ~/.avatar    │   │ - memory notes   │   │ - STT: faster-whisper    │
-│              │   │ - context builder│   │ - TTS/voice: Chatterbox  │
-│              │   │ - LLM providers  │   │   (multilingual)         │
+│              │   │ - context builder│   │ - TTS/voice: Qwen3-TTS   │
+│              │   │ - LLM providers  │   │   presets + voice clone  │
 │              │   │ - openJiuwen     │   │ - lip-sync: MuseTalk     │
-│              │   │   agent adapter  │   │ - WebRTC media worker    │
+│              │   │   ReActAgent     │   │   (persistent server)    │
 └──────────────┘   └──────────────────┘   └──────────────────────────┘
 ```
 
@@ -52,8 +52,11 @@ images; features degrade honestly instead of pretending.
 | `avatar.modes` | Mode definitions and system-prompt addenda |
 | `avatar.services.llm` | `LLMProvider` protocol; `MockLLM`, `OpenAICompatibleLLM` |
 | `avatar.services.chat` | Context builder (persona + memories + recent turns), send-message flow |
-| `avatar.services.media` | Safe persona photo storage and validation |
-| `avatar.api` | HTTP endpoints |
+| `avatar.services.media` | Safe persona photo + consented voice sample storage and validation |
+| `avatar.services.voice` | Proxies `/api/voice/status`, `/api/voices`, `/api/tts`, `/api/stt`, `/api/personas/{id}/video` to the worker |
+| `avatar.services.openjiuwen_agent` | Optional real openJiuwen ReActAgent manager, tools, interrupts/approvals on a dedicated loop |
+| `avatar.services.memory` | Background auto-extraction of durable companion/coach facts from exchanges |
+| `avatar.api` | HTTP endpoints (personas, photos, voices, memories, chat, approvals, notes, video, presenter) |
 | `avatar.app` | App factory, CORS, startup seeding, optional SPA static hosting |
 | `avatar.cli` | `avatar serve`, `avatar version` |
 
@@ -74,33 +77,42 @@ For each user message Avatar composes:
 4. Persona memories as a short bulleted context block.
 5. Last 20 messages of the conversation.
 
-The provider receives this list and returns a single assistant reply. Tool calling and approvals are
-added in M3 through the openJiuwen adapter; the provider protocol stays the same.
+The provider receives this list and returns a single assistant reply. For companion/coach modes
+with a real provider, a background task asks the provider for up to two durable facts and stores
+new, deduplicated memories; mock providers and assistant/presenter modes skip extraction.
 
-## Planned voice & face pipeline (M1)
+Assistant-mode personas with the optional openJiuwen extra and a real provider bypass the plain
+provider path and run a real `ReActAgent` with tools and approvals (see below).
 
-1. Client captures microphone audio; sends via WebSocket/WebRTC.
-2. STT (faster-whisper; optional FunASR for Chinese) produces text.
-3. Agent core generates a reply, streamed by sentence.
-4. TTS (Chatterbox Multilingual for en/ru/zh and more; optional CosyVoice for Chinese) synthesizes
-   audio with a preset or consented cloned voice.
-5. GPU worker animates the persona photo with MuseTalk (real-time) and streams audio+video over
-   WebRTC; barge-in cancels the current turn.
-6. Optional async presenter mode renders MP4 files instead of streaming.
+## Voice & face pipeline (implemented)
+
+1. Client records a browser audio clip (MediaRecorder) and uploads it to `/api/stt`; the worker
+   decodes WebM/Opus via PyAV and transcribes with faster-whisper `large-v3` on GPU.
+2. Browser speech replies are split into short chunks (sentence/clause-aware) and prefetched;
+   TTS uses Qwen3-TTS CustomVoice on the GPU worker (`/v1/tts`), with 10 languages and 9 preset
+   voices, or Qwen3-TTS Base voice clone when the persona has a consented sample (`reference_audio`
+   + `reference_text`).
+3. Lip-synced video replies call the persistent MuseTalk 1.5 server (`deploy/musetalk_server.py`),
+   which loads models once, caches prepared faces by content hash and returns MP4 bytes; the API
+   returns `/api/personas/{id}/video`. Presenter studio and per-message video replies share it.
+4. The worker keeps the subprocess MuseTalk path as a fallback when no server URL is configured.
 
 All GPU components sit behind interfaces so they can be swapped or run remotely without changing
-the product API.
+the product API. Real-time WebRTC streaming with barge-in is the next voice/face slice.
 
-## openJiuwen integration (M3)
+## openJiuwen integration (implemented assistant mode; JiuwenSwarm bridge planned)
 
-- **Agent backend**: optional `OpenJiuwenAgentProvider` using `openjiuwen.core.single_agent.ReActAgent`
-  with rails for tool calls and interrupts (`ConfirmInterruptRail`, `AskUserRail`). Interrupts map
-  to Avatar approval cards; decisions stay with the user.
-- **JiuwenSwarm**: bridge to observe or participate in JiuwenSwarm sessions. The first version is a
-  read-only session bridge; write/action integration requires explicit approvals and a stable
-  gateway contract.
-- Verified runtime facts from the earlier spike live in the archived project; the new adapter will
-  be re-tested against the installed openJiuwen version in CI with a contract test.
+- **Agent backend**: `avatar.services.openjiuwen_agent.OpenJiuwenManager` uses
+  `openjiuwen.core.single_agent.ReActAgent` with `ConfirmInterruptRail` for `save_note`; safe
+  `get_current_time` runs directly. A dedicated asyncio loop lets interrupt/resume reuse the same
+  agent instance. Pending approval state is returned to the UI and resumed via
+  `POST /api/conversations/{id}/approvals`; Avatar never auto-approves.
+- **Notes**: approved `save_note` runs write markdown files under `~/.avatar/notes`, listed and
+  deletable through `/api/notes`.
+- **JiuwenSwarm**: a read-only session bridge (history.jsonl observation) is planned; write/action
+  integration will require explicit approvals and a stable gateway contract.
+- Contract tests in `backend/tests/test_openjiuwen_agent.py` run the real runtime with a scripted
+  model in the `openjiuwen-contract` CI job; live DeepSeek verification is recorded in the roadmap.
 
 ## Deployment modes
 

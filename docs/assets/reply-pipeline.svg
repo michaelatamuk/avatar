@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" width="1600" height="420" role="img" aria-labelledby="pipeline-title pipeline-desc">
+  <title id="pipeline-title">How an Avatar reply comes together</title>
+  <desc id="pipeline-desc">Four night-studio cards in a row: talk or type, a persona replies using memory and approved tools, the answer is spoken aloud with a preset or cloned voice, and it can appear as a lip-synced video or a polished presenter MP4.</desc>
+  <defs>
+    <linearGradient id="p-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c0b10"/>
+      <stop offset="0.5" stop-color="#12101a"/>
+      <stop offset="1" stop-color="#0c0b10"/>
+    </linearGradient>
+    <radialGradient id="p-glow-rose" cx="0.1" cy="0" r="0.55">
+      <stop offset="0" stop-color="#ff5d8f" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#ff5d8f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="p-glow-mint" cx="0.92" cy="1" r="0.55">
+      <stop offset="0" stop-color="#8fe3c8" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#8fe3c8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="p-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f5f0e8" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="p-top-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5d8f"/>
+      <stop offset="0.5" stop-color="#ff83a8"/>
+      <stop offset="1" stop-color="#8fe3c8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="420" fill="#0c0b10"/>
+  <rect width="1600" height="420" fill="url(#p-bg)"/>
+  <rect width="1600" height="420" fill="url(#p-glow-rose)"/>
+  <rect width="1600" height="420" fill="url(#p-glow-mint)"/>
+  <rect width="1600" height="420" fill="url(#p-grid)"/>
+  <rect x="0" y="0" width="1600" height="4" fill="url(#p-top-line)"/>
+
+  <text x="76" y="44" fill="#ff83a8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="700" letter-spacing="2.2">HOW A REPLY COMES TOGETHER</text>
+  <text x="76" y="86" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="31" font-weight="800" letter-spacing="-0.6">A few words in. A face that speaks out.</text>
+  <text x="1524" y="82" fill="#92899d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14" text-anchor="end">Runs text-only on a laptop. Voice and video light up when a GPU worker is connected.</text>
+
+  <!-- Card 1: Talk or type -->
+  <g>
+    <rect x="76" y="112" width="340" height="260" rx="20" fill="#14121b" stroke="#2c2738" stroke-width="1.5"/>
+    <rect x="100" y="138" width="32" height="4" rx="2" fill="#ff5d8f"/>
+    <text x="392" y="144" fill="#92899d" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" letter-spacing="1.6" text-anchor="end">01 / 04</text>
+    <rect x="100" y="166" width="52" height="52" rx="16" fill="#ff5d8f" fill-opacity="0.1" stroke="#ff5d8f" stroke-opacity="0.35"/>
+    <g transform="translate(126 192)" fill="none" stroke="#ff83a8" stroke-width="2.4" stroke-linecap="round">
+      <rect x="-5" y="-13" width="10" height="18" rx="5"/>
+      <path d="M -9 0 C -9 6 -5 9 0 9 C 5 9 9 6 9 0"/>
+      <line x1="0" y1="9" x2="0" y2="14"/>
+      <line x1="-6" y1="14" x2="6" y2="14"/>
+    </g>
+    <text x="100" y="258" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="700">Talk or type</text>
+    <text x="100" y="288" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">Type a message or record your</text>
+    <text x="100" y="309" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">voice. It is transcribed, and</text>
+    <text x="100" y="330" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">you can edit it before sending.</text>
+    <text x="100" y="354" fill="#ff83a8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="1.2">WHISPER STT · AUTO LANGUAGE</text>
+  </g>
+
+  <!-- Card 2: A persona replies -->
+  <g>
+    <rect x="444" y="112" width="340" height="260" rx="20" fill="#14121b" stroke="#2c2738" stroke-width="1.5"/>
+    <rect x="468" y="138" width="32" height="4" rx="2" fill="#8fe3c8"/>
+    <text x="760" y="144" fill="#92899d" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" letter-spacing="1.6" text-anchor="end">02 / 04</text>
+    <rect x="468" y="166" width="52" height="52" rx="16" fill="#8fe3c8" fill-opacity="0.1" stroke="#8fe3c8" stroke-opacity="0.35"/>
+    <g transform="translate(494 190)">
+      <circle cx="0" cy="-2" r="11" fill="none" stroke="#8fe3c8" stroke-width="2.6"/>
+      <circle cx="0" cy="-2" r="3" fill="#f5f0e8"/>
+      <path d="M -14 14 C -10 9 -5 7 0 7 C 5 7 10 9 14 14" fill="none" stroke="#8fe3c8" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+    <text x="468" y="258" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="700">A persona replies</text>
+    <text x="468" y="288" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">Persona, memory notes and recent</text>
+    <text x="468" y="309" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">turns shape the reply. Assistant</text>
+    <text x="468" y="330" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">tools ask before they act.</text>
+    <text x="468" y="354" fill="#8fe3c8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="1.2">MEMORY + OPENJIUWEN TOOLS</text>
+  </g>
+
+  <!-- Card 3: Spoken aloud -->
+  <g>
+    <rect x="812" y="112" width="340" height="260" rx="20" fill="#14121b" stroke="#2c2738" stroke-width="1.5"/>
+    <rect x="836" y="138" width="32" height="4" rx="2" fill="#ff5d8f"/>
+    <text x="1128" y="144" fill="#92899d" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" letter-spacing="1.6" text-anchor="end">03 / 04</text>
+    <rect x="836" y="166" width="52" height="52" rx="16" fill="#ff5d8f" fill-opacity="0.1" stroke="#ff5d8f" stroke-opacity="0.35"/>
+    <g transform="translate(862 192)" fill="#ff83a8">
+      <rect x="-13" y="-5" width="3.6" height="10" rx="1.8"/>
+      <rect x="-6.5" y="-10" width="3.6" height="20" rx="1.8"/>
+      <rect x="0" y="-14" width="3.6" height="28" rx="1.8"/>
+      <rect x="6.5" y="-9" width="3.6" height="18" rx="1.8"/>
+      <rect x="13" y="-4" width="3" height="8" rx="1.5"/>
+    </g>
+    <text x="836" y="258" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="700">Spoken aloud</text>
+    <text x="836" y="288" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">Choose a preset male or female</text>
+    <text x="836" y="309" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">voice, or clone your own with</text>
+    <text x="836" y="330" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">consent. Playback starts fast.</text>
+    <text x="836" y="354" fill="#ff83a8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="1.2">QWEN3-TTS · 9 VOICES + CLONE</text>
+  </g>
+
+  <!-- Card 4: On camera, on stage -->
+  <g>
+    <rect x="1180" y="112" width="340" height="260" rx="20" fill="#14121b" stroke="#2c2738" stroke-width="1.5"/>
+    <rect x="1204" y="138" width="32" height="4" rx="2" fill="#8fe3c8"/>
+    <text x="1496" y="144" fill="#92899d" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" letter-spacing="1.6" text-anchor="end">04 / 04</text>
+    <rect x="1204" y="166" width="52" height="52" rx="16" fill="#8fe3c8" fill-opacity="0.1" stroke="#8fe3c8" stroke-opacity="0.35"/>
+    <g transform="translate(1230 192)">
+      <rect x="-14" y="-10" width="28" height="20" rx="5" fill="none" stroke="#8fe3c8" stroke-width="2.4"/>
+      <path d="M -3 -5 L 6 0 L -3 5 Z" fill="#8fe3c8"/>
+    </g>
+    <text x="1204" y="258" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="700">On camera, on stage</text>
+    <text x="1204" y="288" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">A photo plus a reply becomes a</text>
+    <text x="1204" y="309" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">lip-synced video. Or polish a</text>
+    <text x="1204" y="330" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14">script and export an MP4.</text>
+    <text x="1204" y="354" fill="#8fe3c8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="1.2">MUSETALK 1.5 · MP4 EXPORT</text>
+  </g>
+
+  <!-- Flow arrows -->
+  <g>
+    <circle cx="430" cy="242" r="12" fill="#14121b" stroke="#443c58"/>
+    <path d="M 427.5 237 L 432.5 242 L 427.5 247" fill="none" stroke="#f5f0e8" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="798" cy="242" r="12" fill="#14121b" stroke="#443c58"/>
+    <path d="M 795.5 237 L 800.5 242 L 795.5 247" fill="none" stroke="#f5f0e8" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="1166" cy="242" r="12" fill="#14121b" stroke="#443c58"/>
+    <path d="M 1163.5 237 L 1168.5 242 L 1163.5 247" fill="none" stroke="#f5f0e8" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

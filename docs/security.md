@@ -11,8 +11,16 @@ not afterthoughts.
 - **No secrets in the repository.** Provider keys are read from environment variables or `.env`
   (git-ignored). Logs never echo keys or full provider error bodies.
 - **Explicit consent for biometric-adjacent data.** Uploading a custom photo is user-initiated.
-  Voice cloning (M1) requires a recorded consent checkbox; we store the consent timestamp with the
-  voice sample and provide deletion. No cloning of third-party voices without permission.
+  Voice cloning requires an explicit consent checkbox before upload; the sample is transcribed
+  locally and stored with a consent timestamp (`voice_meta.json`) under the persona's media folder,
+  and can be removed with one click (`DELETE /api/personas/{id}/voice`). No cloning of third-party
+  voices without permission. Deleting a persona removes its photos, voice samples and metadata.
+- **Memory control.** Companion/coach auto-memory extracts at most two durable facts per exchange,
+  deduplicates them, caps at 40 per persona, skips mock providers and can be disabled with
+  `AVATAR_AUTO_MEMORY=false`; every item is visible, editable and deletable in the persona editor.
+- **Approval-gated tool writes.** The openJiuwen assistant never writes notes without an explicit
+  on-screen Approve; decisions are not accepted by voice, and pending actions are not auto-approved.
+  Notes are stored as plain markdown in `~/.avatar/notes` and can be deleted from the Notes panel.
 - **Honest labelling.** Presenter outputs and public demos must be labelled as AI-generated where
   required (e.g. China AIGC labelling rules, EU AI Act transparency).
 - **User stays in control of actions.** In assistant mode (M3), consequential tool calls require

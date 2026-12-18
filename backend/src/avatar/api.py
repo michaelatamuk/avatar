@@ -7,10 +7,20 @@ import re
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    UploadFile,
+    status,
+)
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from avatar import APP_NAME, __version__
 from avatar.config import Settings
@@ -718,11 +728,31 @@ def delete_conversation(conversation_id: str, session: Session = Depends(get_ses
     session.commit()
 
 
+def _extract_memories_task(
+    session_factory: sessionmaker[Session],
+    settings: Settings,
+    llm: LLMProvider,
+    persona_id: str,
+    user_text: str,
+    assistant_text: str,
+) -> None:
+    from avatar.services.memory import extract_memories
+
+    session = session_factory()
+    try:
+        extract_memories(session, settings, llm, persona_id, user_text, assistant_text)
+    except Exception:
+        session.rollback()
+    finally:
+        session.close()
+
+
 @router.post("/conversations/{conversation_id}/messages", response_model=ChatResponse)
 def post_message(
     conversation_id: str,
     payload: MessageCreate,
     request: Request,
+    background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
     llm: LLMProvider = Depends(get_llm),
@@ -750,6 +780,22 @@ def post_message(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except AgentError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    if (
+        not use_agent
+        and settings.auto_memory
+        and not llm.is_mock
+        and persona.mode in {"companion", "coach"}
+        and not pending
+    ):
+        background_tasks.add_task(
+            _extract_memories_task,
+            request.app.state.session_factory,
+            settings,
+            llm,
+            persona.id,
+            payload.content,
+            assistant_message.content,
+        )
     return ChatResponse(
         conversation=ConversationRead.model_validate(conversation),
         user_message=MessageRead.model_validate(user_message),

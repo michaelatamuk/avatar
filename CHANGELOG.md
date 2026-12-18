@@ -66,6 +66,14 @@ project uses Semantic Versioning.
   tests + `openjiuwen-contract` CI job. Verified live with DeepSeek; approval required and honoured.
 - Saved notes viewer modal in the studio (`Notes` button, `GET /api/notes`, `DELETE /api/notes/{id}`)
   with safe filename validation; assistant starter prompts now include tool examples.
+- Automatic companion/coach memory extraction (`backend/src/avatar/services/memory.py`): after a real
+  LLM reply, a background task extracts up to 2 durable facts, dedupes them against existing
+  memories, caps at 40 per persona, and stores them for review/edit/delete in the persona editor.
+  Skips mock providers, assistant/presenter modes and `AVATAR_AUTO_MEMORY=false`; never blocks or
+  breaks chat. Tests cover parsing, extraction, dedupe and mode gating.
+- README rewritten user-first with a new night-studio hero banner, presentation diagram and real
+  persona-studio screenshot; architecture/integration docs refreshed for Qwen3-TTS, MuseTalk server,
+  openJiuwen agent mode and consent-based cloning.
 - `Edit persona` modal, memory notes management, mode-aware starters and per-mode suggestion
   cards; `/api/voices` preset list for male/female voice selection.
 

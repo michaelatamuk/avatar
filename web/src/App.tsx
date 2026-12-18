@@ -810,7 +810,8 @@ function PersonaEditorModal({
         <div className="field memory-section">
           <span className="field-label">Memory notes</span>
           <p className="field-hint">
-            Notes here are always included when {persona.name} replies.
+            Notes here are always included when {persona.name} replies. For companions and coaches,
+            new facts can also be added automatically from chats — edit or delete them anytime.
           </p>
           {memories.length > 0 ? (
             <ul className="memory-list">

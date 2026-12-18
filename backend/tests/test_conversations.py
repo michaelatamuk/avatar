@@ -98,6 +98,7 @@ def test_context_includes_persona_memories_and_history(client: TestClient) -> No
 
     llm = CapturingLLM()
     client.app.state.llm = llm  # type: ignore[attr-defined]
+    client.app.state.settings.auto_memory = False  # type: ignore[attr-defined]
     conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
         "id"
     ]

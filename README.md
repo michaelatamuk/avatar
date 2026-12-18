@@ -1,181 +1,278 @@
+<div align="center">
+  <img src="docs/assets/banner.svg" alt="Avatar — your own AI presence, with a face, a voice and a memory. A private, self-hosted embodied AI agent." width="100%" />
+</div>
+
 # Avatar
 
-**A private, self-hosted embodied AI agent — a face, a voice, memory, and tools.**
+**Your own AI presence — with a face, a voice and a memory.**
 
-Avatar lets you talk with an AI character that looks at you, listens, answers out loud with a
-lip-synced face, remembers the relationship, and can act as a companion, coach, presenter, or
-tool-using assistant. Pick a preset persona or bring your own photo and voice. Run it locally,
-on your own GPU server, or embed it into an openJiuwen / JiuwenSwarm workflow.
+Avatar is a private, self-hosted embodied AI agent: an AI persona you can talk with, listen to, and
+watch speak. Pick a persona, give it a photo and a voice, and it answers out loud, shows up on
+camera, remembers what matters, and can even get a small task done — on your machine, under your
+rules.
 
-> Status: **M1 in progress** (`v0.1.0-dev`). The persona/conversation core, web studio, provider
-> interfaces, speech recognition and multilingual spoken replies are working. Voice cloning,
-> GPU lip-sync video, WebRTC live calls and openJiuwen agent mode are next — see
-> [`docs/roadmap.md`](docs/roadmap.md).
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-ff5d8f?labelColor=1b1825"></a>
+  <img alt="Python 3.11 | 3.12 | 3.13" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB?labelColor=1b1825">
+  <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-your%20machine-1f8a70?labelColor=1b1825">
+  <img alt="Local-first, no telemetry" src="https://img.shields.io/badge/local--first-no%20telemetry-0f766e?labelColor=1b1825">
+  <a href="https://github.com/michaelatamuk/avatar"><img alt="GitHub: michaelatamuk/avatar" src="https://img.shields.io/badge/GitHub-michaelatamuk%2Favatar-24292f?logo=github&labelColor=1b1825"></a>
+  <a href="docs/roadmap.md"><img alt="Docs: roadmap and guides" src="https://img.shields.io/badge/docs-roadmap%20%26%20guides-b72c62?labelColor=1b1825"></a>
+</p>
 
-![Avatar studio showing the Nova companion persona in text chat with the offline mock provider](docs/assets/studio-foundation.png)
+<p align="center"><sub>v0.1.0-dev · active development · text, voice and lip-synced video work today · live two-way video calls are next</sub></p>
 
-*Foundation studio: responsive night-studio UI, four persona modes, local chat and offline mock
-provider. Voice, lip-sync and openJiuwen tools are the next milestones.*
+## What is Avatar
 
-## Why Avatar
+> Most AI assistants are a text box. Avatar gives the conversation a presence.
 
-Most "talking avatar" demos stop at a face that reads text. Most agent frameworks stop at a text
-box. Avatar joins the two:
+Talk by typing or with your microphone. Avatar answers in text and in a natural spoken voice — one
+you pick from presets or clone from a short, consented sample. Add a photo, and the persona can
+reply as a lip-synced talking-head video. It remembers the details you choose to share, and in
+assistant mode it can use tools — asking for your approval before it saves anything.
 
-- **Embodied** — a face and a voice, not only a transcript.
-- **Private by default** — local-first storage, no telemetry, no third-party cloud required.
-  Bring your own model provider or run a local LLM through Ollama.
-- **Yours** — preset personas or a custom persona with your own photo and (in the next milestone)
-  your own voice, with explicit consent.
-- **Useful, not just cute** — companion, language and conversation coach, presenter, and an
-  assistant that can use tools through openJiuwen with human approval gates.
-- **Self-hosted and embeddable** — a responsive web/PWA studio for desktop and mobile, plus an
-  API and protocol that other surfaces can drive.
+It runs on a laptop with no GPU and no API key (an offline mock model lets you explore the whole
+studio), scales up to a real language model and a GPU worker for voice and video, and keeps your
+photos, voice samples and conversations in `~/.avatar` on your own hardware. No telemetry, no
+hidden cloud.
 
-## What works today (M0 complete, M1 audio live)
+## What you can do with it
 
-- FastAPI backend with SQLite storage under `~/.avatar` (override with `AVATAR_HOME`).
-- Persona library: four built-in templates, custom personas, custom photo upload.
-- Memory notes per persona, conversations and message history.
-- Pluggable LLM layer: deterministic offline `mock`, any OpenAI-compatible API, or Ollama.
-- Responsive React studio with live text conversation, persona switcher and persona creation.
-- **Voice replies** through a separate GPU worker: Qwen3-TTS (10 languages incl. English, Russian,
-  Chinese; 9 preset voices — 4 male, 5 female) with automatic language detection, a voice selector
-  for every persona, and a voice on/off toggle. Spoken replies are split into short chunks so the
-  first words start quickly.
-- **Voice input**: record in the browser (MediaRecorder), transcribe with faster-whisper
-  (`large-v3`, auto language) and edit the transcript before sending.
-- **Custom voice cloning**: upload a 10–20 s voice sample with explicit consent; the sample is
-  transcribed locally, stored under the persona's media folder with its consent record, and used by
-  Qwen3-TTS Base for spoken and video replies (`POST /api/personas/{id}/voice`,
-  `DELETE /api/personas/{id}/voice`). The first clone request downloads/loads the Base model on the
-  GPU worker.
-- **Lip-synced video replies**: for a persona with a custom photo, a `▶ Video reply` action
-  synthesizes speech and renders a talking-head MP4 with MuseTalk 1.5 on the GPU worker
-  (`POST /api/personas/{id}/video`; about 13 s for a short reply with the persistent MuseTalk
-  server, ~24 s with the per-request subprocess fallback). The persistent renderer
-  (`deploy/avatar-musetalk-start.sh`) loads MuseTalk once and caches prepared faces by content hash;
-  after playback the viewport cross-fades back to the original photo. Live WebRTC streaming and
-  barge-in remain the last M1 slice.
-- **Clear persona types** in the creator: Just talk, Practice & feedback, Get a task done,
-  Speak or present — chosen as cards with plain-language descriptions.
-- **Presenter studio**: for a persona with a photo, edit a script (seeded from the latest reply)
-  or a rough brief, polish it into a short spoken script with the LLM (`✦ Polish with AI`,
-  `POST /api/presenter/draft`), choose a voice and render a lip-synced MP4 with a download link;
-  the same renderer also powers the per-message `▶ Video reply` action.
-- **Persona editor**: edit an existing persona (name, tagline, type, language, voice, instructions),
-  replace its photo, add/replace/remove a consented custom voice sample, manage memory notes
-  (notes are always included in replies), or delete the persona — all from `Edit persona`.
-- **Mode-aware starters**: the empty conversation shows suggestions tailored to the persona type.
-- Video replies cross-fade back to the original photo after playback ends or errors.
-- Public JSON API and generated OpenAPI docs at `/docs`.
+Four personas ship in the box, each with its own style, prompt and starter suggestions. Pick one of
+four plain-language types when you create a persona — or start from a built-in:
 
-### GPU worker (optional, required for voice)
+| Persona type | Built in | What it's for | Working today |
+|---|---|---|---|
+| **Just talk** | **Nova**, warm daily companion | Everyday conversation, thinking out loud, a companion that remembers what matters. | Text chat, memory notes, spoken replies, microphone input, lip-synced video replies. |
+| **Practice & feedback** | **Vera**, practice and honest feedback | Rehearse a language, an interview or a hard conversation and get specific, kind feedback. | The same voice and video tools, with a coaching style and practice-focused starters. |
+| **Get a task done** | **Atlas**, focused help with tasks | Plan, explain or draft — and, with tools enabled, let the assistant act. | Chat and voice; with openJiuwen and a real model: safe time lookup, plus save-a-note gated by **Approve** / **Decline**. |
+| **Speak or present** | **Muse**, speeches and video scripts | Turn a rough idea into a short spoken script or a talking-head video to share. | Chat; **Presenter studio** to polish a script with AI, render a lip-synced MP4, preview and download it (needs a photo and a GPU worker). |
+
+Or make someone new: choose a type, add a name, tagline and personality, upload a photo (JPEG, PNG
+or WebP up to 8 MB) and optionally a 10–20 second voice sample. The empty chat adapts its
+suggestions to the persona's type.
+
+## Highlights
+
+- **Voices worth listening to.** Nine preset voices — male and female — across ten languages
+  (English, Russian, Chinese, Spanish, French, German, Italian, Japanese, Korean and Portuguese).
+  Replies are spoken in short chunks that begin playing as soon as the first chunk is ready, and a
+  single toggle turns voice on or off.
+- **A voice of your own.** Upload 10–20 seconds of clear speech and, with explicit consent, clone
+  it for both spoken and video replies. The sample is transcribed locally, stored with its consent
+  record, and can be replaced or removed whenever you like.
+- **Talk instead of typing.** Record a message in the browser, get an automatic transcript in any
+  of the supported languages, edit it if you like, and send.
+- **A face that speaks.** Give a persona a photo and press **▶ Video reply**: Avatar writes the
+  speech and renders a lip-synced MP4. On our GPU server with the persistent renderer, a short
+  reply takes about 13 seconds; when playback ends or fails, the view cross-fades back to the
+  persona's photo.
+- **Presenter studio.** Start from the latest reply or a rough brief, rewrite it into a short
+  speakable script with **✦ Polish with AI**, choose a voice, render, preview and download the MP4.
+- **An assistant with a human brake.** "Get a task done" personas run on the openJiuwen ReActAgent.
+  They can check the current time and propose saving a note; nothing is saved until you press
+  **Approve**, and **Decline** drops it. Saved notes live in `~/.avatar/notes` and can be reviewed
+  or deleted from the **Notes** panel in the studio.
+- **Edit persona, shape the relationship.** Rename a persona, change its type, language, voice or
+  instructions, swap its photo, update its voice sample, and curate memory notes — notes you add
+  are always included when the persona replies. For companions and coaches, durable facts from
+  chats are also proposed automatically into memory, where you can edit or delete them.
+- **Text-only? Still useful.** Without a GPU worker, Avatar is a clean private chat studio with
+  four personas, memory notes and your choice of model. Voice, video and Presenter features stay
+  off instead of pretending.
+
+## See it in action
+
+![Avatar studio showing the Nova companion persona in a text conversation with the offline mock provider](docs/assets/studio-foundation.png)
+
+*The night studio, captured in its foundation build with the built-in Nova companion and the
+offline mock provider. The same workspace now adds voice, video replies, Presenter studio and
+assistant approvals.*
+
+<p align="center">
+  <img src="docs/assets/persona-studio.jpg" alt="Create a persona dialog with photo upload, a voice sample field and consent checkbox, name and language fields, and four persona type cards: Just talk, Practice &amp; feedback, Get a task done, and Speak or present." width="82%" />
+</p>
+
+*Create someone new in a minute: a photo, an optional voice sample with consent, and four
+plain-language persona types. Instructions are optional — no prompt engineering required.*
+
+![How a reply comes together: talk or type, a persona replies using memory and approved tools, the answer is spoken aloud with a preset or cloned voice, and it can appear as a lip-synced video or a presenter MP4](docs/assets/reply-pipeline.svg)
+
+*A reply can stay in text or go all the way to speech, a lip-synced video or a downloadable
+presenter clip — whichever parts of the stack you have running.*
+
+## Quickstart
+
+A hosted demo runs behind Basic Auth on the project's GPU server. The steps below give you the same
+studio on your own machine.
+
+### 1. Run the studio on your laptop
+
+Text chat works with no GPU and no API key. You need **Python 3.11+** and **Node.js 20+**.
+Commands are shown for PowerShell on Windows; on macOS or Linux use the equivalent
+`python -m venv .venv`, `source .venv/bin/activate`, and `pip install` commands.
 
 ```powershell
-# On a machine with an NVIDIA GPU (worker/)
+git clone https://github.com/michaelatamuk/avatar.git
+cd avatar
+
+# Terminal 1 — backend (from the repo root)
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\avatar.exe serve          # http://127.0.0.1:8787  (API reference at /docs)
+
+# Terminal 2 — web studio (from the repo root)
+cd web
+npm install
+npm run dev                               # http://127.0.0.1:5173
+```
+
+Open **http://127.0.0.1:5173**, pick Nova and say hello. Out of the box a deterministic offline
+mock model answers, so you can explore the studio without a key or a network connection.
+
+Prefer a single URL? Build the studio once with `npm run build` in `web/`, then start the backend
+with `avatar.exe serve --web-dist ..\web\dist` and open http://127.0.0.1:8787.
+
+### 2. Connect a real model
+
+Copy [`.env.example`](.env.example) to `backend/.env` (or set environment variables) and point
+Avatar at any OpenAI-compatible API or a local Ollama model. Restart the backend after changing
+environment variables.
+
+```powershell
+# OpenAI, DeepSeek, Qwen, OpenRouter, vLLM, or any OpenAI-compatible endpoint
+$env:AVATAR_LLM_PROVIDER = "openai"
+$env:AVATAR_LLM_BASE_URL = "https://api.openai.com/v1"
+$env:AVATAR_LLM_API_KEY  = "..."          # never commit this
+$env:AVATAR_LLM_MODEL    = "gpt-4o-mini"
+
+# ...or a local Ollama model
+$env:AVATAR_LLM_PROVIDER = "ollama"
+$env:AVATAR_LLM_BASE_URL = "http://127.0.0.1:11434/v1"
+$env:AVATAR_LLM_MODEL    = "qwen2.5:7b"
+```
+
+### 3. Add voice (optional GPU worker)
+
+Speech recognition, speech synthesis and lip-sync run in a separate worker on a machine with an
+NVIDIA GPU. On that machine, from `worker/`:
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[all]"
 $env:AVATAR_WORKER_TOKEN = "choose-a-long-random-token"
 .\.venv\Scripts\avatar-worker.exe serve --device cuda
-# -> http://127.0.0.1:8793/health (token protected)
+# health check: http://127.0.0.1:8793/health (token protected)
 ```
 
-Point the API at it and restart the backend:
+Point the backend at it with the same token, then restart the backend:
 
 ```powershell
-$env:AVATAR_WORKER_URL = "http://127.0.0.1:8793"
+$env:AVATAR_WORKER_URL   = "http://127.0.0.1:8793"
 $env:AVATAR_WORKER_TOKEN = "same-token"
 ```
 
-Optional lip-sync rendering uses MuseTalk 1.5 in a separate Python 3.10 environment (its pinned
-torch 2.0.1 + mmcv stack conflicts with the main worker stack). Install it with
-[`deploy/setup-musetalk.sh`](deploy/setup-musetalk.sh), start the persistent renderer with
-[`deploy/avatar-musetalk-start.sh`](deploy/avatar-musetalk-start.sh) (default `127.0.0.1:8794`), then
-set `AVATAR_WORKER_MUSETALK_SERVER_URL=http://127.0.0.1:8794` (and optionally
-`AVATAR_WORKER_MUSETALK_DIR`) in `worker/.env` (see [`worker/.env.example`](worker/.env.example)).
-Without the server URL the worker falls back to spawning MuseTalk per request. Weights (~5.5 GB)
-are downloaded during setup and are not stored in the repository.
+The first request downloads the speech models; set `AVATAR_WORKER_PRELOAD=1` in `worker/.env` to
+load them when the worker starts instead. Every option is listed in
+[`worker/.env.example`](worker/.env.example).
 
-On the current H100 NVL server this is deployed on loopback ports `8793` (worker) and `8787`
-(API + studio), with the public demo behind reverse-proxy Basic Auth. Verified end-to-end:
-English, Russian and Chinese speech synthesis + transcription round-trip, browser playback, and
-MuseTalk lip-synced MP4 video replies. Cold start downloads the Qwen3-TTS CustomVoice and Whisper
-large-v3 weights on first use; with `AVATAR_WORKER_PRELOAD=1` they load at worker start.
+### 4. Add lip-synced video and Presenter studio (optional)
 
-## Quickstart
+Lip-synced video uses MuseTalk 1.5 in its own Python 3.10 environment, separate from the worker.
+On the GPU machine, from the repo root:
 
-Requirements: Python 3.11+, Node.js 20+.
+```bash
+bash deploy/setup-musetalk.sh             # installs MuseTalk and its weights (~5.5 GB, not in the repo)
+bash deploy/avatar-musetalk-start.sh      # persistent renderer on 127.0.0.1:8794
+```
+
+Then add `AVATAR_WORKER_MUSETALK_SERVER_URL=http://127.0.0.1:8794` (and optionally
+`AVATAR_WORKER_MUSETALK_DIR`) to `worker/.env` and restart the worker. Because the persistent
+renderer loads the model once, a short video reply takes about 13 seconds instead of roughly 24.
+
+[`deploy/avatar-worker-start.sh`](deploy/avatar-worker-start.sh) and
+[`deploy/avatar-api-start.sh`](deploy/avatar-api-start.sh) wrap the worker and backend for Linux
+hosts, including serving the built studio from the backend. There is no Docker Compose file yet —
+packaging is on the [roadmap](docs/roadmap.md).
+
+### 5. Turn on assistant tools (optional)
+
+Tools in the "Get a task done" mode need the optional openJiuwen runtime and a real
+OpenAI-compatible model (not the mock). In `backend/`:
 
 ```powershell
-# Backend (from backend/)
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\avatar.exe serve
-# -> http://127.0.0.1:8787  (API docs at /docs)
-
-# Web studio (from web/, in another terminal)
-npm install
-npm run dev
-# -> http://127.0.0.1:5173 (proxies /api to 127.0.0.1:8787)
+.\.venv\Scripts\python.exe -m pip install -e ".[agent]"
 ```
 
-To use a real model, copy `.env.example` to `.env` (or set environment variables) and choose a
-provider:
+Configure the model as in step 2, restart the backend, and open a conversation with Atlas. Ask for
+the current time, or say "Save a note: buy milk and call mom" — Avatar pauses at an approval card
+until you choose **Approve** or **Decline**.
 
-```powershell
-$env:AVATAR_LLM_PROVIDER = "openai"
-$env:AVATAR_LLM_BASE_URL = "https://api.openai.com/v1"   # or any OpenAI-compatible endpoint
-$env:AVATAR_LLM_API_KEY = "..."                           # never commit this
-$env:AVATAR_LLM_MODEL   = "gpt-4o-mini"
-```
+## Privacy & consent
 
-Ollama works too:
+Avatar works with faces and voices, so privacy is a product feature, not a setting buried in a
+menu.
 
-```powershell
-$env:AVATAR_LLM_PROVIDER = "ollama"
-$env:AVATAR_LLM_BASE_URL = "http://127.0.0.1:11434/v1"
-$env:AVATAR_LLM_MODEL   = "qwen2.5:7b"
-```
+- **Your data stays home.** Personas, conversations, memory notes, photos, voice samples and
+  rendered videos live in `~/.avatar` (or wherever you point `AVATAR_HOME`). No telemetry, no
+  analytics, no hidden outbound requests — the only external call is to the model provider you
+  configure, plus your own GPU worker.
+- **Consent before cloning.** A custom voice sample is accepted only with an explicit "this is my
+  voice or I have permission" confirmation. The consent record is stored with the sample, and you
+  can replace, remove or delete it at any time. Please don't clone voices you don't own or have
+  permission to use.
+- **You approve actions.** Assistant tools that change something, such as saving a note, pause and
+  ask. Avatar never approves on your behalf. Saved notes are easy to review and delete.
+- **Keys stay out of the repo.** Provider keys come from environment variables or a git-ignored
+  `.env`, are never written to the database, and are never echoed in logs.
+- **Be straight about AI.** Lip-synced videos and cloned voices are AI-generated — label them where
+  people might reasonably assume otherwise. Hosted deployments should sit behind HTTPS and access
+  control.
 
-## Architecture at a glance
+More in [docs/security.md](docs/security.md) and [SECURITY.md](SECURITY.md).
 
-```
-Browser / mobile PWA  ──HTTP/JSON──▶  FastAPI  ──▶  Agent core (modes, memory, providers)
-        │                                │
-        │ WebRTC (next milestone)        ├──▶  LLM: mock | OpenAI-compatible | Ollama | openJiuwen
-        ▼                                ├──▶  Speech: STT / TTS / voice clone (next)
-   Avatar renderer  ◀──GPU worker────────┴──▶  Lip-sync / talking-head renderer (H100 server)
-```
+## What's next
 
-Full details: [`docs/architecture.md`](docs/architecture.md).
-Decisions and user answers that shaped the plan: [`docs/decisions/0001-foundation.md`](docs/decisions/0001-foundation.md).
+Avatar is in active development (`v0.1.0-dev`).
 
-## Modes
+**Working today:** local web studio; persona library with four types and custom personas with
+photo upload; memory notes; nine preset voices across ten languages; consented voice cloning;
+microphone recording with editable transcripts; spoken replies with streaming chunk playback;
+lip-synced video replies; Presenter studio with AI script polish and MP4 download; persona editor;
+openJiuwen assistant mode with a time tool and approval-gated notes; local-first storage with no
+telemetry; public demo behind Basic Auth.
 
-| Mode | What it does | Status |
-|---|---|---|
-| Companion | Warm ongoing relationship with memory and personality | Chat core ready; voice next |
-| Coach | Role-play and feedback for languages, interviews, hard conversations | Chat core ready; scenarios next |
-| Assistant | Task-focused agent with tools, approvals and openJiuwen integration | Planned (M3) |
-| Presenter | Script to lip-synced video message, exportable | Planned (M4) |
+**Next up:**
 
-## Roadmap
+- **Live WebRTC call** — a real-time face-to-face conversation with barge-in (interrupt by
+  speaking) and lower-latency streamed lip-sync. Today replies are turn-based: you send a message
+  or a recording, and Avatar answers in text, speech or a rendered video.
+- **Smarter memory** — automatic fact extraction with review and forget controls.
+- **Coach scenarios** — guided role-plays for languages, interviews and hard conversations.
+- **Presenter extras** — batch and queued renders, subtitle export, preset script styles.
+- **Mobile polish and packaging** — installable PWA flow, Docker Compose, installers, a PyPI wheel.
+- **JiuwenSwarm bridge** — observe or join JiuwenSwarm sessions with the same human approval gates.
 
-See [`docs/roadmap.md`](docs/roadmap.md). Milestones:
+The full milestone list lives in [docs/roadmap.md](docs/roadmap.md).
 
-- **M0 — Foundation** (this repo state): core API, personas, memory, chat, studio UI, CI.
-- **M1 — Voice & face**: streaming STT/TTS, voice samples, MuseTalk GPU worker, WebRTC live call.
-- **M2 — Creator & modes**: persona studio with custom photo/voice, coach scenarios, presenter export.
-- **M3 — openJiuwen agent**: real tools, approval gates, JiuwenSwarm bridge.
-- **M4 — Public release**: auth, public demo deployment, mobile polish, docs and packaging.
+## Documentation
 
-## Privacy and safety
+- [Roadmap](docs/roadmap.md) · [Architecture](docs/architecture.md) · [Security, privacy and safety](docs/security.md)
+- [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen integration notes](docs/integrations/openjiuwen.md) · [Changelog](CHANGELOG.md)
+- [Contributing guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Configuration template](.env.example) · [Worker configuration](worker/.env.example)
+- GPU setup scripts: [MuseTalk setup](deploy/setup-musetalk.sh) · [persistent MuseTalk renderer](deploy/avatar-musetalk-start.sh) · [worker start](deploy/avatar-worker-start.sh) · [backend start](deploy/avatar-api-start.sh)
+- Repository: [github.com/michaelatamuk/avatar](https://github.com/michaelatamuk/avatar) · API reference: `/docs` on your running backend
 
-Avatar handles biometric-adjacent data (photos, voice samples), so the defaults are strict:
-local storage, explicit consent for custom voice, no telemetry, no hidden outbound requests, and
-human approval before consequential tool actions. Read [`docs/security.md`](docs/security.md).
+## Contributing
+
+Avatar is open source and contributions are welcome — bug reports, docs, persona presets, voice
+and video polish, or a new tool with a safe approval flow. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+first, and never commit secrets, `.env` files, personal photos, voice samples or generated media.
 
 ## License
 
-Apache-2.0. See [`LICENSE`](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE).
+
+Avatar is an independent open-source project. Third-party models and components it runs — such as
+Qwen3-TTS, faster-whisper, MuseTalk and openJiuwen — keep their own licenses.

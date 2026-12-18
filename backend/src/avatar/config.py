@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     # to the plain LLM chat pipeline.
     assistant_runtime: str = "openjiuwen"
     assistant_timeout_seconds: float = 180.0
+    auto_memory: bool = True
 
     # GPU worker for speech recognition, speech synthesis and lip-sync (optional)
     worker_url: str = ""

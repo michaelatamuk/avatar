@@ -54,10 +54,16 @@ strategy is a single core with honest milestones so every step is usable.
 
 ## M2 — Creator and modes
 
-- [ ] Persona studio: photo cropping/validation, voice recording flow, persona preview.
-- [ ] Companion memory: automatic fact extraction with review/forget controls.
-- [ ] Coach scenarios: language practice, interview rehearsal, hard conversations, feedback.
-- [ ] Presenter: script -> rendered MP4 with subtitles, download/share.
+- [x] Persona editor modal: edit fields/mode/voice, replace photo, add/replace/remove custom voice,
+  manage memory notes (list/add/delete), delete persona with confirmation.
+- [x] Companion/coach automatic memory: background LLM extraction of up to 2 durable user facts per
+  exchange, deduped, capped per persona, with edit/delete in the persona editor; skipped for mock
+  providers, assistant/presenter modes and when `AVATAR_AUTO_MEMORY=false`.
+- [x] Mode-aware starters and Presenter studio with AI script polish, MP4 render and download.
+- [ ] Persona studio polish: photo cropping/validation, in-browser voice recording flow, preview.
+- [ ] Coach scenarios: deeper language practice, interview rehearsal, hard conversations with
+  rubric and progress history.
+- [ ] Presenter: subtitles/SRT, share links, batch renders.
 - [ ] Mobile PWA polish: install prompt, safe-area layout, background reconnect.
 - [ ] Conversation recordings export.
 
