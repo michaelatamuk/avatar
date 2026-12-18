@@ -41,6 +41,9 @@ class WorkerSettings(BaseSettings):
     musetalk_python: str = ""
     musetalk_fps: int = 25
     musetalk_timeout_seconds: int = 300
+    # Preferred: URL of the persistent MuseTalk server (deploy/avatar-musetalk-start.sh).
+    # When empty, the worker falls back to spawning scripts.realtime_inference per render.
+    musetalk_server_url: str = ""
 
     hf_home: Path | None = None
     cache_dir: Path | None = None

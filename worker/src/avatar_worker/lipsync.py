@@ -13,7 +13,25 @@ import tempfile
 import uuid
 from pathlib import Path
 
+import httpx
+
 from avatar_worker.config import WorkerSettings
+
+PHOTO_MIME = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+AUDIO_MIME = {
+    ".wav": "audio/wav",
+    ".webm": "audio/webm",
+    ".mp3": "audio/mpeg",
+    ".ogg": "audio/ogg",
+    ".m4a": "audio/mp4",
+    ".aac": "audio/aac",
+    ".flac": "audio/flac",
+}
 
 
 class LipsyncError(RuntimeError):
@@ -21,13 +39,19 @@ class LipsyncError(RuntimeError):
 
 
 class MuseTalkLipsync:
-    def __init__(self, settings: WorkerSettings) -> None:
+    def __init__(
+        self,
+        settings: WorkerSettings,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
         self._dir = Path(settings.musetalk_dir).expanduser() if settings.musetalk_dir else None
         self._python = (
             Path(settings.musetalk_python).expanduser() if settings.musetalk_python else None
         )
         self._fps = settings.musetalk_fps
         self._timeout = settings.musetalk_timeout_seconds
+        self._server_url = settings.musetalk_server_url.strip().rstrip("/")
+        self._transport = transport
 
     @property
     def repo_dir(self) -> Path | None:
@@ -45,6 +69,8 @@ class MuseTalkLipsync:
         return candidate if candidate.exists() else None
 
     def available(self) -> bool:
+        if self._server_url:
+            return True
         repo = self.repo_dir
         python = self.python
         if repo is None or python is None or not python.exists():
@@ -77,9 +103,45 @@ class MuseTalkLipsync:
             tail = (proc.stderr or proc.stdout or "").strip()[-500:]
             raise LipsyncError(f"MuseTalk failed (exit {proc.returncode}): {tail}")
 
+    def _render_via_server(self, photo_path: Path, audio_path: Path) -> bytes:
+        photo_suffix = photo_path.suffix.lower()
+        audio_suffix = audio_path.suffix.lower()
+        files = {
+            "photo": (
+                f"photo{photo_suffix or '.png'}",
+                photo_path.read_bytes(),
+                PHOTO_MIME.get(photo_suffix, "image/png"),
+            ),
+            "audio": (
+                f"audio{audio_suffix or '.wav'}",
+                audio_path.read_bytes(),
+                AUDIO_MIME.get(audio_suffix, "audio/wav"),
+            ),
+        }
+        try:
+            with httpx.Client(timeout=self._timeout, transport=self._transport) as client:
+                response = client.post(f"{self._server_url}/render", files=files)
+        except httpx.HTTPError as exc:
+            raise LipsyncError(f"MuseTalk server unreachable ({exc.__class__.__name__})") from exc
+        if response.status_code != 200:
+            detail = ""
+            try:
+                body = response.json()
+                if isinstance(body, dict) and isinstance(body.get("detail"), str):
+                    detail = body["detail"][:300]
+            except ValueError:
+                detail = ""
+            raise LipsyncError(detail or f"MuseTalk server returned HTTP {response.status_code}")
+        video = response.content
+        if not video:
+            raise LipsyncError("MuseTalk server returned an empty video")
+        return video
+
     def render(self, photo_path: Path, audio_path: Path) -> bytes:
         if not self.available():
             raise LipsyncError("MuseTalk is not available on this worker")
+        if self._server_url:
+            return self._render_via_server(photo_path, audio_path)
         repo = self.repo_dir
         python = self.python
         assert repo is not None and python is not None

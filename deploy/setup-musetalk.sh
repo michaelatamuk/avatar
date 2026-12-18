@@ -34,6 +34,7 @@ UV_PIP=("$UV" pip install --python .venv/bin/python)
 .venv/bin/python -m mim install 'mmcv==2.0.1'
 .venv/bin/python -m mim install 'mmdet==3.1.0'
 .venv/bin/python -m mim install 'mmpose==1.1.0'
+"${UV_PIP[@]}" 'fastapi>=0.115,<1' 'uvicorn[standard]>=0.30,<1' python-multipart
 
 mkdir -p models/musetalkV15 models/syncnet models/dwpose models/face-parse-bisent \
   models/sd-vae models/whisper ffmpeg-static
