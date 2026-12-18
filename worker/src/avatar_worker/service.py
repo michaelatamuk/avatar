@@ -18,6 +18,7 @@ from avatar_worker.engines import (
     build_stt,
     build_tts,
 )
+from avatar_worker.lipsync import LipsyncError, MuseTalkLipsync
 from avatar_worker.schemas import ModelStatus, VoiceInfo, VoicesResponse, WorkerHealth
 
 
@@ -53,8 +54,15 @@ class WorkerService:
         )
         self._stt_lock = threading.Lock()
         self._tts_lock = threading.Lock()
+        self._lipsync_lock = threading.Lock()
+        self._lipsync: MuseTalkLipsync | None = None
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
+
+    def _get_lipsync(self) -> MuseTalkLipsync:
+        if self._lipsync is None:
+            self._lipsync = MuseTalkLipsync(self.settings)
+        return self._lipsync
 
     def _ensure_engines(self) -> None:
         if self._engines_created:
@@ -85,7 +93,7 @@ class WorkerService:
         return {
             "stt": self._stt is not None,
             "tts": self._tts is not None,
-            "lipsync": False,
+            "lipsync": self._get_lipsync().available(),
             "voice_clone": False,
         }
 
@@ -180,6 +188,16 @@ class WorkerService:
             self._stt_state.state = "ready"
             self._stt_state.error = None
             return result
+
+    def lipsync(self, photo_path: Path, audio_path: Path) -> bytes:
+        renderer = self._get_lipsync()
+        if not renderer.available():
+            raise WorkerError("Lip-sync is not available on this worker")
+        with self._lipsync_lock:
+            try:
+                return renderer.render(photo_path, audio_path)
+            except LipsyncError as exc:
+                raise WorkerError(str(exc)) from exc
 
     def synthesize(
         self,

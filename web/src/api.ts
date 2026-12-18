@@ -89,4 +89,12 @@ export const api = {
     form.append('audio', audio, filename);
     return request<Transcription>('/api/stt', { method: 'POST', body: form });
   },
+  renderVideo: async (personaId: string, text: string, language: string): Promise<Blob> => {
+    const response = await fetch(`/api/personas/${personaId}/video`, {
+      method: 'POST',
+      ...jsonBody({ text, language }),
+    });
+    await ensureOk(response);
+    return response.blob();
+  },
 };

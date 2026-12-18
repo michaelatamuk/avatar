@@ -16,6 +16,8 @@ from avatar_worker.config import WorkerSettings
 from avatar_worker.schemas import TranscriptResponse, VoicesResponse, WorkerHealth
 from avatar_worker.service import WorkerError, WorkerService
 
+ALLOWED_PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
 ALLOWED_AUDIO_TYPES = {
     "audio/webm",
     "audio/wav",
@@ -124,6 +126,55 @@ def create_app(
             if temp_path is not None:
                 temp_path.unlink(missing_ok=True)
         return Response(content=audio, media_type="audio/wav")
+
+    @app.post("/v1/lipsync", dependencies=[Depends(verify_token)])
+    async def lipsync(
+        photo: UploadFile = File(...),
+        audio: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        photo_type = (photo.content_type or "").split(";")[0].strip().lower()
+        audio_type = (audio.content_type or "").split(";")[0].strip().lower()
+        if photo_type and photo_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Unsupported photo type",
+            )
+        if audio_type and audio_type not in ALLOWED_AUDIO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Unsupported audio type",
+            )
+        photo_data = await photo.read(settings.max_audio_bytes + 1)
+        audio_data = await audio.read(settings.max_audio_bytes + 1)
+        if len(photo_data) > settings.max_audio_bytes or len(audio_data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail="Upload is too large",
+            )
+        if not photo_data or not audio_data:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Photo and audio are both required",
+            )
+        photo_suffix = Path(photo.filename or "photo.png").suffix[:10] or ".png"
+        audio_suffix = Path(audio.filename or "audio.wav").suffix[:10] or ".wav"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=photo_suffix) as photo_handle:
+            photo_handle.write(photo_data)
+            photo_path = Path(photo_handle.name)
+        with tempfile.NamedTemporaryFile(delete=False, suffix=audio_suffix) as audio_handle:
+            audio_handle.write(audio_data)
+            audio_path = Path(audio_handle.name)
+        try:
+            video = svc.lipsync(photo_path, audio_path)
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        finally:
+            photo_path.unlink(missing_ok=True)
+            audio_path.unlink(missing_ok=True)
+        return Response(content=video, media_type="video/mp4")
 
     @app.post("/v1/stt", response_model=TranscriptResponse, dependencies=[Depends(verify_token)])
     async def stt(

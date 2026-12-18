@@ -111,6 +111,37 @@ class VoiceClient:
             raise VoiceUnavailable("Voice worker returned empty audio")
         return audio
 
+    def lipsync(
+        self,
+        photo: bytes,
+        photo_filename: str,
+        photo_content_type: str,
+        audio: bytes,
+        audio_filename: str,
+        audio_content_type: str,
+    ) -> bytes:
+        if not self.configured:
+            raise VoiceUnavailable("Voice worker is not configured")
+        files = {
+            "photo": (photo_filename, photo, photo_content_type),
+            "audio": (audio_filename, audio, audio_content_type),
+        }
+        try:
+            with self._client(self._settings.worker_timeout_seconds) as client:
+                response = client.post(
+                    f"{self._base_url}/v1/lipsync",
+                    files=files,
+                    headers=self._headers(),
+                )
+        except httpx.HTTPError as exc:
+            raise VoiceUnavailable(f"Voice worker unreachable ({exc.__class__.__name__})") from exc
+        if response.status_code != 200:
+            raise VoiceUnavailable(_worker_error(response))
+        video = response.content
+        if not video:
+            raise VoiceUnavailable("Voice worker returned an empty video")
+        return video
+
     def transcribe(
         self,
         audio: bytes,

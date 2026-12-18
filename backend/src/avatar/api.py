@@ -33,6 +33,7 @@ from avatar.schemas import (
     ProviderInfo,
     TranscriptionRead,
     TTSRequest,
+    VideoRequest,
     VoiceStatus,
 )
 from avatar.services.chat import ChatError, list_messages, send_message
@@ -180,6 +181,68 @@ def text_to_speech(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
         ) from exc
     return Response(content=audio, media_type="audio/wav")
+
+
+def _resolve_speech_language(text: str, language: str) -> str:
+    requested = language.strip().lower().replace("_", "-")
+    if requested and requested != "auto":
+        return requested.split("-")[0] or "en"
+    if any("\u4e00" <= char <= "\u9fff" for char in text):
+        return "zh"
+    if any("\u0400" <= char <= "\u04ff" for char in text):
+        return "ru"
+    return "en"
+
+
+PHOTO_CONTENT_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+
+
+@router.post("/personas/{persona_id}/video")
+def persona_video(
+    persona_id: str,
+    payload: VideoRequest,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> Response:
+    persona = _get_persona(session, persona_id)
+    if not persona.photo_path:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a photo to this persona to enable lip-synced video replies",
+        )
+    media_root = settings.media_root.resolve()
+    photo_path = (settings.media_root / persona.photo_path).resolve()
+    if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Persona photo not found")
+    text = payload.text.strip()
+    if not text:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
+        )
+    language = _resolve_speech_language(text, payload.language)
+    photo_bytes = photo_path.read_bytes()
+    photo_type = PHOTO_CONTENT_TYPES.get(photo_path.suffix.lower(), "image/png")
+    try:
+        audio = voice.synthesize(text, language=language, voice_id=payload.voice_id)
+        video = voice.lipsync(
+            photo_bytes,
+            f"avatar{photo_path.suffix.lower()}",
+            photo_type,
+            audio,
+            "speech.wav",
+            "audio/wav",
+        )
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    return Response(content=video, media_type="video/mp4")
 
 
 @router.post("/stt", response_model=TranscriptionRead)

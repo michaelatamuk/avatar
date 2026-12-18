@@ -108,6 +108,12 @@ class TTSRequest(BaseModel):
     voice_id: str = Field(default="default", max_length=80)
 
 
+class VideoRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    language: str = Field(default="auto", min_length=2, max_length=16)
+    voice_id: str = Field(default="default", max_length=80)
+
+
 class VoiceStatus(BaseModel):
     configured: bool
     available: bool

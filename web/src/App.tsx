@@ -251,10 +251,13 @@ export default function App() {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoBusy, setVideoBusy] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const videoUrlRef = useRef<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -266,21 +269,30 @@ export default function App() {
   );
   const voiceReady = Boolean(voiceStatus?.available && voiceStatus.tts);
   const canRecord = Boolean(voiceStatus?.available && voiceStatus.stt);
+  const lipsyncReady = Boolean(voiceStatus?.available && voiceStatus.lipsync);
   const statusLabel = thinking
     ? 'Thinking…'
-    : speaking
-      ? 'Speaking…'
-      : transcribing
-        ? 'Transcribing…'
-        : recording
-          ? 'Recording…'
-          : 'Ready';
+    : videoBusy
+      ? 'Rendering video…'
+      : speaking
+        ? 'Speaking…'
+        : transcribing
+          ? 'Transcribing…'
+          : recording
+            ? 'Recording…'
+            : 'Ready';
   const providerLabel = meta?.provider.mock ? 'Mock model' : meta?.provider.llm_provider ?? 'Provider';
-  const presenceCaption = voiceReady
-    ? 'Text and spoken replies are live. Lip-sync video arrives in the next slice.'
-    : voiceStatus?.configured && !voiceStatus.available
-      ? 'Voice worker is configured but not reachable yet — text conversation is live.'
-      : 'Text conversation is live. Voice, lip-sync and openJiuwen tools arrive in the next milestones.';
+  const presenceCaption = videoBusy
+    ? 'Rendering a lip-synced video reply on the GPU worker…'
+    : videoUrl
+      ? 'Lip-synced video reply is ready — use the player controls to replay it.'
+      : voiceReady
+        ? lipsyncReady
+          ? 'Text, spoken replies and lip-sync video replies are live.'
+          : 'Text and spoken replies are live. Lip-sync video arrives in the next slice.'
+        : voiceStatus?.configured && !voiceStatus.available
+          ? 'Voice worker is configured but not reachable yet — text conversation is live.'
+          : 'Text conversation is live. Voice, lip-sync and openJiuwen tools arrive in the next milestones.';
   const activeMode = useMemo(
     () => modes.find((item) => item.id === activePersona?.mode),
     [modes, activePersona],
@@ -337,9 +349,43 @@ export default function App() {
         URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = null;
       }
+      if (videoUrlRef.current) {
+        URL.revokeObjectURL(videoUrlRef.current);
+        videoUrlRef.current = null;
+      }
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
+
+  function clearVideo() {
+    if (videoUrlRef.current) {
+      URL.revokeObjectURL(videoUrlRef.current);
+      videoUrlRef.current = null;
+    }
+    setVideoUrl(null);
+  }
+
+  async function makeVideo(message: Message) {
+    if (!activePersona || !activePersona.photo_url || videoBusy) return;
+    stopSpeech();
+    clearVideo();
+    setVideoBusy(true);
+    setError(null);
+    try {
+      const blob = await api.renderVideo(
+        activePersona.id,
+        message.content,
+        speechLanguage(message.content, activePersona.language),
+      );
+      const url = URL.createObjectURL(blob);
+      videoUrlRef.current = url;
+      setVideoUrl(url);
+    } catch (videoError) {
+      setError(errorMessage(videoError));
+    } finally {
+      setVideoBusy(false);
+    }
+  }
 
   function stopSpeech() {
     if (audioRef.current) {
@@ -461,6 +507,7 @@ export default function App() {
   async function selectPersona(personaId: string) {
     if (personaId === activePersonaId || busy) return;
     stopSpeech();
+    clearVideo();
     setActivePersonaId(personaId);
     setError(null);
     const latest = conversations
@@ -484,6 +531,7 @@ export default function App() {
   async function openConversation(conversation: Conversation) {
     if (busy) return;
     stopSpeech();
+    clearVideo();
     setError(null);
     if (conversation.persona_id !== activePersonaId) {
       setActivePersonaId(conversation.persona_id);
@@ -500,6 +548,7 @@ export default function App() {
   function startNewConversation() {
     if (busy) return;
     stopSpeech();
+    clearVideo();
     setActiveConversationId(null);
     setMessages([]);
     setError(null);
@@ -509,6 +558,7 @@ export default function App() {
 
   function handlePersonaCreated(persona: Persona) {
     stopSpeech();
+    clearVideo();
     setPersonas((previous) => [...previous, persona]);
     setActivePersonaId(persona.id);
     setActiveConversationId(null);
@@ -521,6 +571,7 @@ export default function App() {
     const text = draft.trim();
     if (!text || busy || !activePersona) return;
     stopSpeech();
+    clearVideo();
     setBusy(true);
     setThinking(true);
     setError(null);
@@ -728,7 +779,19 @@ export default function App() {
                 <div className="presence-grid" aria-hidden="true" />
                 <div className="presence-glow" aria-hidden="true" />
                 <div className="presence-frame">
-                  {activePersona.photo_url ? (
+                  {videoUrl ? (
+                    <video
+                      className="presence-video"
+                      src={videoUrl}
+                      controls
+                      autoPlay
+                      playsInline
+                      aria-label={`${activePersona.name} lip-synced video reply`}
+                      onPlay={() => setSpeaking(true)}
+                      onPause={() => setSpeaking(false)}
+                      onEnded={() => setSpeaking(false)}
+                    />
+                  ) : activePersona.photo_url ? (
                     <img
                       src={activePersona.photo_url}
                       alt={`${activePersona.name} portrait`}
@@ -737,6 +800,11 @@ export default function App() {
                   ) : (
                     <div className={`presence-monogram mode-${activePersona.mode}`}>
                       {initials(activePersona.name)}
+                    </div>
+                  )}
+                  {videoBusy && (
+                    <div className="video-busy" role="status">
+                      Rendering lip-sync…
                     </div>
                   )}
                 </div>
@@ -787,6 +855,20 @@ export default function App() {
                         <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
                       </div>
                       <p className="message-content">{message.content}</p>
+                      {message.role === 'assistant' &&
+                        lipsyncReady &&
+                        activePersona.photo_url && (
+                          <div className="message-actions">
+                            <button
+                              type="button"
+                              className="video-button"
+                              onClick={() => void makeVideo(message)}
+                              disabled={videoBusy || busy}
+                            >
+                              {videoBusy ? 'Rendering video…' : '▶ Video reply'}
+                            </button>
+                          </div>
+                        )}
                     </article>
                   ))
                 )}

@@ -22,6 +22,9 @@ web/.vite/
 web/playwright-report/
 web/test-results/
 
+# Heavy third-party model checkouts/weights (download scripts live in docs)
+third_party/
+
 # Local runtime state and secrets
 .env
 .env.*

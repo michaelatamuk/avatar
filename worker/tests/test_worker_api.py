@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from conftest import FakeTTS, make_client
+from conftest import FakeSTT, FakeTTS, make_client
 from fastapi.testclient import TestClient
 
 
@@ -90,6 +90,71 @@ def test_stt_rejects_bad_type_empty_and_large() -> None:
     empty = client.post("/v1/stt", files={"audio": ("speech.webm", b"", "audio/webm")})
     assert empty.status_code == 400
     large = client.post("/v1/stt", files={"audio": ("speech.webm", b"12345", "audio/webm")})
+    assert large.status_code == 413
+
+
+def test_lipsync_unavailable_without_musetalk() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/lipsync",
+        files={
+            "photo": ("face.png", b"fake-png", "image/png"),
+            "audio": ("speech.wav", b"fake-wav", "audio/wav"),
+        },
+    )
+    assert response.status_code == 503
+    assert "not available" in response.json()["detail"].lower()
+
+
+def test_lipsync_returns_video_with_injected_renderer() -> None:
+    from avatar_worker.app import create_app
+    from avatar_worker.config import WorkerSettings
+    from avatar_worker.service import WorkerService
+
+    class FakeLipsync:
+        def available(self) -> bool:
+            return True
+
+        def render(self, photo_path: Path, audio_path: Path) -> bytes:
+            assert photo_path.is_file() and audio_path.is_file()
+            assert photo_path.read_bytes() == b"fake-png"
+            assert audio_path.read_bytes() == b"fake-wav"
+            return b"\x00\x00\x00\x18ftypmp42fake"
+
+    settings = WorkerSettings(device="cpu", _env_file=None)  # type: ignore[call-arg]
+    service = WorkerService(settings, stt_engine=FakeSTT(), tts_engine=FakeTTS())
+    service._lipsync = FakeLipsync()  # type: ignore[assignment]
+    with TestClient(create_app(settings, service=service)) as client:
+        assert client.get("/health").json()["capabilities"]["lipsync"] is True
+        response = client.post(
+            "/v1/lipsync",
+            files={
+                "photo": ("face.png", b"fake-png", "image/png"),
+                "audio": ("speech.wav", b"fake-wav", "audio/wav"),
+            },
+        )
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("video/mp4")
+        assert response.content.startswith(b"\x00\x00\x00\x18ftyp")
+
+
+def test_lipsync_validates_uploads() -> None:
+    client, _, _ = make_client(max_audio_bytes=4)
+    bad_type = client.post(
+        "/v1/lipsync",
+        files={
+            "photo": ("face.txt", b"nope", "text/plain"),
+            "audio": ("a.wav", b"1234", "audio/wav"),
+        },
+    )
+    assert bad_type.status_code == 415
+    large = client.post(
+        "/v1/lipsync",
+        files={
+            "photo": ("face.png", b"12345", "image/png"),
+            "audio": ("a.wav", b"1234", "audio/wav"),
+        },
+    )
     assert large.status_code == 413
 
 

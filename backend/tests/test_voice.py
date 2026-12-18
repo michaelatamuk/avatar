@@ -147,6 +147,72 @@ def test_stt_upload_validation(tmp_path: Path) -> None:
         assert ok.json()["text"] == "unused"
 
 
+def test_persona_video_lipsync_roundtrip(tmp_path: Path) -> None:
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        if request.url.path == "/v1/tts":
+            return httpx.Response(200, content=b"RIFFwav")
+        if request.url.path == "/v1/lipsync":
+            body = request.content
+            assert b'name="photo"' in body
+            assert b'name="audio"' in body
+            return httpx.Response(200, content=b"\x00\x00\x00\x18ftypmp42video")
+        return httpx.Response(404)
+
+    settings = _settings(tmp_path, worker_url="http://worker.test")
+    app = create_app(settings, voice=VoiceClient(settings, transport=httpx.MockTransport(handler)))
+    with TestClient(app) as client:
+        personas = client.get("/api/personas").json()
+        persona_id = personas[0]["id"]
+        no_photo = client.post(
+            f"/api/personas/{persona_id}/video",
+            json={"text": "Hello", "language": "auto"},
+        )
+        assert no_photo.status_code == 400
+        assert "photo" in no_photo.json()["detail"].lower()
+
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 16
+        uploaded = client.post(
+            f"/api/personas/{persona_id}/photo",
+            files={"photo": ("face.png", png, "image/png")},
+        )
+        assert uploaded.status_code == 200
+
+        response = client.post(
+            f"/api/personas/{persona_id}/video",
+            json={"text": "Привет, это видео-ответ.", "language": "auto"},
+        )
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("video/mp4")
+        assert response.content.startswith(b"\x00\x00\x00\x18ftyp")
+        tts_request = next(r for r in captured if r.url.path == "/v1/tts")
+        assert b"ru" in tts_request.content
+        assert any(r.url.path == "/v1/lipsync" for r in captured)
+
+
+def test_persona_video_reports_worker_lipsync_error(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/tts":
+            return httpx.Response(200, content=b"RIFFwav")
+        return httpx.Response(503, json={"detail": "MuseTalk is not available on this worker"})
+
+    settings = _settings(tmp_path, worker_url="http://worker.test")
+    app = create_app(settings, voice=VoiceClient(settings, transport=httpx.MockTransport(handler)))
+    with TestClient(app) as client:
+        persona_id = client.get("/api/personas").json()[0]["id"]
+        client.post(
+            f"/api/personas/{persona_id}/photo",
+            files={"photo": ("face.png", b"\x89PNG\r\n\x1a\n", "image/png")},
+        )
+        response = client.post(
+            f"/api/personas/{persona_id}/video", json={"text": "Hi", "language": "en"}
+        )
+        assert response.status_code == 503
+        assert "MuseTalk" in response.json()["detail"]
+
+
 def test_tts_request_validation(client: TestClient) -> None:
     empty = client.post("/api/tts", json={"text": "   ", "language": "en"})
     assert empty.status_code == 422

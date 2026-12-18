@@ -35,6 +35,12 @@ class WorkerSettings(BaseSettings):
     max_tts_chars: int = 2000
     preload: bool = False
 
+    # Optional MuseTalk lip-sync runner (separate Python env under third_party/MuseTalk)
+    musetalk_dir: str = ""
+    musetalk_python: str = ""
+    musetalk_fps: int = 25
+    musetalk_timeout_seconds: int = 300
+
     hf_home: Path | None = None
     cache_dir: Path | None = None
 

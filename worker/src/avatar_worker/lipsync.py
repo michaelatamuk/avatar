@@ -1,0 +1,178 @@
+"""MuseTalk lip-sync runner.
+
+MuseTalk needs an older Python/CUDA stack (torch 2.0.1 + mmcv/mmdet/mmpose), so it lives in its own
+virtual environment under ``third_party/MuseTalk`` and is invoked as a subprocess. The worker itself
+only depends on ffmpeg-static inside that directory for image/audio normalization.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import tempfile
+import uuid
+from pathlib import Path
+
+from avatar_worker.config import WorkerSettings
+
+
+class LipsyncError(RuntimeError):
+    """Raised when lip-sync rendering is unavailable or fails."""
+
+
+class MuseTalkLipsync:
+    def __init__(self, settings: WorkerSettings) -> None:
+        self._dir = Path(settings.musetalk_dir).expanduser() if settings.musetalk_dir else None
+        self._python = (
+            Path(settings.musetalk_python).expanduser() if settings.musetalk_python else None
+        )
+        self._fps = settings.musetalk_fps
+        self._timeout = settings.musetalk_timeout_seconds
+
+    @property
+    def repo_dir(self) -> Path | None:
+        if self._dir is None:
+            return None
+        return self._dir.resolve()
+
+    @property
+    def python(self) -> Path | None:
+        if self._python is not None:
+            return self._python
+        if self.repo_dir is None:
+            return None
+        candidate = self.repo_dir / ".venv" / "bin" / "python"
+        return candidate if candidate.exists() else None
+
+    def available(self) -> bool:
+        repo = self.repo_dir
+        python = self.python
+        if repo is None or python is None or not python.exists():
+            return False
+        return (repo / "scripts" / "realtime_inference.py").is_file() and (
+            repo / "models" / "musetalkV15" / "unet.pth"
+        ).is_file()
+
+    def _ffmpeg(self) -> str:
+        if self.repo_dir is None:
+            raise LipsyncError("MuseTalk directory is not configured")
+        candidate = self.repo_dir / "ffmpeg-static" / "ffmpeg"
+        if candidate.exists():
+            return str(candidate)
+        system = shutil.which("ffmpeg")
+        if system:
+            return system
+        raise LipsyncError("ffmpeg is required for lip-sync image conversion")
+
+    def _run(self, args: list[str], cwd: Path, timeout: int) -> None:
+        proc = subprocess.run(
+            args,
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+        if proc.returncode != 0:
+            tail = (proc.stderr or proc.stdout or "").strip()[-500:]
+            raise LipsyncError(f"MuseTalk failed (exit {proc.returncode}): {tail}")
+
+    def render(self, photo_path: Path, audio_path: Path) -> bytes:
+        if not self.available():
+            raise LipsyncError("MuseTalk is not available on this worker")
+        repo = self.repo_dir
+        python = self.python
+        assert repo is not None and python is not None
+        ffmpeg = self._ffmpeg()
+        task_id = f"avatar_{uuid.uuid4().hex[:10]}"
+        work = Path(tempfile.mkdtemp(prefix="avatar-muse-"))
+        avatar_dir = repo / "results" / "v15" / "avatars" / task_id
+        try:
+            photo_dir = work / "photo"
+            photo_dir.mkdir(parents=True, exist_ok=True)
+            png_path = photo_dir / "00000001.png"
+            self._run(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-v",
+                    "error",
+                    "-i",
+                    str(photo_path),
+                    "-frames:v",
+                    "1",
+                    str(png_path),
+                ],
+                cwd=work,
+                timeout=60,
+            )
+            if not png_path.is_file():
+                raise LipsyncError("Could not convert the persona photo to PNG")
+
+            wav_path = work / "audio.wav"
+            self._run(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-v",
+                    "error",
+                    "-i",
+                    str(audio_path),
+                    "-ac",
+                    "1",
+                    "-ar",
+                    "24000",
+                    "-c:a",
+                    "pcm_s16le",
+                    str(wav_path),
+                ],
+                cwd=work,
+                timeout=60,
+            )
+            if not wav_path.is_file():
+                raise LipsyncError("Could not normalize the audio track")
+
+            config_path = work / "inference.yaml"
+            config_path.write_text(
+                f"{task_id}:\n"
+                "  preparation: True\n"
+                "  bbox_shift: 0\n"
+                f'  video_path: "{photo_dir.as_posix()}"\n'
+                "  audio_clips:\n"
+                f'    audio_0: "{wav_path.as_posix()}"\n',
+                encoding="utf-8",
+            )
+            self._run(
+                [
+                    str(python),
+                    "-m",
+                    "scripts.realtime_inference",
+                    "--inference_config",
+                    str(config_path),
+                    "--result_dir",
+                    str(work / "results"),
+                    "--unet_model_path",
+                    "models/musetalkV15/unet.pth",
+                    "--unet_config",
+                    "models/musetalkV15/musetalk.json",
+                    "--version",
+                    "v15",
+                    "--fps",
+                    str(self._fps),
+                    "--ffmpeg_path",
+                    str(repo / "ffmpeg-static"),
+                ],
+                cwd=repo,
+                timeout=self._timeout,
+            )
+            output = avatar_dir / "vid_output" / "audio_0.mp4"
+            if not output.is_file():
+                raise LipsyncError("MuseTalk finished without producing a video file")
+            return output.read_bytes()
+        except subprocess.TimeoutExpired as exc:
+            raise LipsyncError("Lip-sync rendering timed out") from exc
+        except OSError as exc:
+            raise LipsyncError(f"Lip-sync process failed: {exc.__class__.__name__}") from exc
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+            shutil.rmtree(avatar_dir, ignore_errors=True)
