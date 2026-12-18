@@ -39,6 +39,15 @@ CHATTERBOX_LANGUAGES: dict[str, str] = {
 SUPPORTED_LANGUAGES: list[str] = sorted(CHATTERBOX_LANGUAGES)
 
 
+def resolve_chatterbox_language(language: str) -> str:
+    """Normalize a user language tag to a Chatterbox language code."""
+
+    code = language.strip().lower().replace("_", "-").split("-")[0]
+    if code not in CHATTERBOX_LANGUAGES:
+        raise EngineError(f"Unsupported TTS language: {language}")
+    return code
+
+
 class EngineError(RuntimeError):
     """Raised when a speech engine is unavailable or fails."""
 
@@ -159,16 +168,14 @@ class ChatterboxTTS:
         language: str,
         reference_audio_path: Path | None = None,
     ) -> bytes:
+        language_code = resolve_chatterbox_language(language)
         if self._model is None:
             self.load()
-        chatterbox_language = CHATTERBOX_LANGUAGES.get(language.lower())
-        if chatterbox_language is None:
-            raise EngineError(f"Unsupported TTS language: {language}")
         try:
             import torch
 
             kwargs: dict[str, Any] = {
-                "language_id": chatterbox_language,
+                "language_id": language_code,
                 "exaggeration": self._exaggeration,
                 "cfg_weight": self._cfg_weight,
             }
