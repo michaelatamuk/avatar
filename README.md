@@ -11,6 +11,11 @@ on your own GPU server, or embed it into an openJiuwen / JiuwenSwarm workflow.
 > data model, web studio and provider interfaces are in place. Real-time speech, voice cloning,
 > GPU lip-sync and openJiuwen agent mode are the next milestones — see [`docs/roadmap.md`](docs/roadmap.md).
 
+![Avatar studio showing the Nova companion persona in text chat with the offline mock provider](docs/assets/studio-foundation.png)
+
+*Foundation studio: responsive night-studio UI, four persona modes, local chat and offline mock
+provider. Voice, lip-sync and openJiuwen tools are the next milestones.*
+
 ## Why Avatar
 
 Most "talking avatar" demos stop at a face that reads text. Most agent frameworks stop at a text
