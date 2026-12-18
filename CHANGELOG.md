@@ -45,6 +45,10 @@ project uses Semantic Versioning.
   fixes long silence on long LLM replies and keeps the composer responsive while speaking.
 - User-facing persona type cards (Just talk, Practice & feedback, Get a task done, Speak or
   present) replacing internal mode names in the creator.
+- Presenter studio modal: edit a script (seeded from the latest reply), pick a preset voice, render
+  a lip-synced MP4 on the GPU worker, preview it and download the file.
+- Hosted UI badge now reads "Self-hosted demo" on public hosts and "Local studio" only on
+  localhost/127.0.0.1, with a tooltip explaining where data lives.
 
 ### Not yet implemented
 

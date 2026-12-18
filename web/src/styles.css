@@ -544,6 +544,26 @@ a:focus-visible {
   color: var(--text);
 }
 
+.presenter-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(143, 227, 200, 0.32);
+  background: var(--mint-soft);
+  color: var(--mint);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.presenter-button:hover:not(:disabled) {
+  border-color: var(--mint);
+  color: var(--text);
+}
+
 .voice-toggle {
   display: inline-flex;
   align-items: center;
@@ -1339,6 +1359,56 @@ a:focus-visible {
 .field input::placeholder,
 .field textarea::placeholder {
   color: var(--dim);
+}
+
+.presenter-modal {
+  width: min(700px, 100%);
+}
+
+.presenter-script {
+  min-height: 140px !important;
+}
+
+.char-count {
+  align-self: flex-end;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.presenter-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.presenter-video {
+  width: 100%;
+  max-height: 46vh;
+  border-radius: 12px;
+  background: #05050a;
+  display: block;
+}
+
+.download-link {
+  align-self: flex-start;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(143, 227, 200, 0.35);
+  background: var(--mint-soft);
+  color: var(--mint);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.download-link:hover {
+  border-color: var(--mint);
+  color: var(--text);
 }
 
 .form-error {

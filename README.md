@@ -57,6 +57,9 @@ box. Avatar joins the two:
   slice.
 - **Clear persona types** in the creator: Just talk, Practice & feedback, Get a task done,
   Speak or present — chosen as cards with plain-language descriptions.
+- **Presenter studio**: for a persona with a photo, edit a script (seeded from the latest reply),
+  choose a voice and render a lip-synced MP4 with a download link; the same renderer also powers
+  the per-message `▶ Video reply` action.
 - Public JSON API and generated OpenAPI docs at `/docs`.
 
 ### GPU worker (optional, required for voice)

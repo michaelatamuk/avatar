@@ -336,6 +336,162 @@ function CreatePersonaModal({
   );
 }
 
+interface PresenterModalProps {
+  persona: Persona;
+  voices: VoiceOption[];
+  initialVoiceId: string;
+  initialText: string;
+  onClose: () => void;
+}
+
+function PresenterModal({
+  persona,
+  voices,
+  initialVoiceId,
+  initialText,
+  onClose,
+}: PresenterModalProps) {
+  const [script, setScript] = useState(initialText.slice(0, 2000));
+  const [voiceId, setVoiceId] = useState(initialVoiceId);
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const videoUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (videoUrlRef.current) {
+        URL.revokeObjectURL(videoUrlRef.current);
+        videoUrlRef.current = null;
+      }
+    };
+  }, [onClose]);
+
+  async function generate() {
+    const text = script.trim();
+    if (!text || generating || !persona.photo_url) return;
+    setGenerating(true);
+    setError(null);
+    try {
+      const blob = await api.renderVideo(
+        persona.id,
+        text,
+        speechLanguage(text, persona.language),
+        persona.voice_ready ? undefined : voiceId,
+      );
+      if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+      const url = URL.createObjectURL(blob);
+      videoUrlRef.current = url;
+      setVideoUrl(url);
+    } catch (renderError) {
+      setError(errorMessage(renderError));
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  const downloadName = `${persona.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'avatar'}-presenter.mp4`;
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="modal presenter-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="presenter-modal-title"
+      >
+        <div className="modal-head">
+          <div>
+            <p className="eyebrow">Presenter studio</p>
+            <h2 id="presenter-modal-title">Turn a script into a video</h2>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+
+        <p className="field-hint">
+          {persona.name} appears with your photo and speaks this script with a lip-synced video.
+          Rendering runs on the GPU worker and takes about 20–30 seconds.
+        </p>
+
+        <label className="field">
+          <span className="field-label">Script</span>
+          <textarea
+            className="presenter-script"
+            value={script}
+            onChange={(event) => setScript(event.target.value)}
+            rows={6}
+            maxLength={2000}
+            placeholder="Write what the persona should say…"
+          />
+          <span className="char-count">{script.length} / 2000</span>
+        </label>
+
+        {voices.length > 0 && !persona.voice_ready && (
+          <label className="field">
+            <span className="field-label">Voice</span>
+            <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
+              {voices.map((voice) => (
+                <option key={voice.id} value={voice.id}>
+                  {voice.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+
+        {videoUrl && (
+          <div className="presenter-result">
+            <video
+              className="presenter-video"
+              src={videoUrl}
+              controls
+              autoPlay
+              playsInline
+              aria-label={`${persona.name} presenter video`}
+            />
+            <a className="download-link" href={videoUrl} download={downloadName}>
+              Download MP4
+            </a>
+          </div>
+        )}
+
+        <div className="modal-actions">
+          <button type="button" className="ghost-button" onClick={onClose} disabled={generating}>
+            Close
+          </button>
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => void generate()}
+            disabled={generating || !script.trim()}
+          >
+            {generating ? 'Rendering video…' : videoUrl ? 'Regenerate video' : 'Generate video'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [personas, setPersonas] = useState<Persona[]>([]);
@@ -351,6 +507,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [presenterOpen, setPresenterOpen] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
   const [defaultVoiceId, setDefaultVoiceId] = useState('default');
@@ -414,6 +571,11 @@ export default function App() {
     () => modes.find((item) => item.id === activePersona?.mode),
     [modes, activePersona],
   );
+  const presenterSeed = useMemo(() => {
+    const lastAssistant = [...messages].reverse().find((message) => message.role === 'assistant');
+    if (lastAssistant) return lastAssistant.content;
+    return `Hello! I'm ${activePersona?.name ?? 'Avatar'}. I'm here to help, listen and bring ideas to life.`;
+  }, [messages, activePersona]);
   const personaConversations = useMemo(
     () =>
       conversations
@@ -911,6 +1073,24 @@ export default function App() {
                 </select>
               </label>
             )}
+            {lipsyncReady && activePersona && (
+              <button
+                type="button"
+                className="presenter-button"
+                onClick={() => {
+                  stopSpeech();
+                  setPresenterOpen(true);
+                }}
+                disabled={!activePersona.photo_url || busy || videoBusy}
+                title={
+                  activePersona.photo_url
+                    ? 'Turn a script into a lip-synced video'
+                    : 'Add a photo to this persona to use Presenter studio'
+                }
+              >
+                <span aria-hidden="true">▶</span> Presenter studio
+              </button>
+            )}
             {voiceReady && (
               <button
                 type="button"
@@ -1152,6 +1332,15 @@ export default function App() {
           defaultVoiceId={defaultVoiceId}
           onClose={() => setModalOpen(false)}
           onCreated={handlePersonaCreated}
+        />
+      )}
+      {presenterOpen && activePersona && (
+        <PresenterModal
+          persona={activePersona}
+          voices={voices}
+          initialVoiceId={effectiveVoiceId === 'custom' ? voices[0]?.id ?? 'default' : effectiveVoiceId}
+          initialText={presenterSeed}
+          onClose={() => setPresenterOpen(false)}
         />
       )}
     </div>

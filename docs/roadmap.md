@@ -36,10 +36,11 @@ strategy is a single core with honest milestones so every step is usable.
 - [x] Video reply returns to the original photo when playback ends or errors.
 - [x] User-facing persona type cards (Just talk, Practice & feedback, Get a task done,
   Speak or present) with plain-language descriptions.
-- [ ] Streaming/chunked TTS and lower-latency lip-sync (persistent MuseTalk process or streamed
-  frames) to cut first-response latency further.
-- [ ] WebRTC live call with barge-in; Presenter MP4 export and latency/quality benchmarks on the
-  H100 NVL server.
+- [x] Presenter studio: editable script seeded from the latest reply, voice selection, MP4 render,
+  preview and download for personas with a photo.
+- [ ] Persistent MuseTalk process / streamed frames to cut video reply latency from ~20–25 s.
+- [ ] WebRTC live call with barge-in and latency/quality benchmarks on the H100 NVL server.
+- [ ] More presenter options: script drafting with the LLM, batch/queue renders, subtitle export.
 
 ## M2 — Creator and modes
 
