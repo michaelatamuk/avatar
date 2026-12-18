@@ -1,0 +1,52 @@
+"""FastAPI application factory."""
+
+from __future__ import annotations
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from avatar import APP_NAME, __version__
+from avatar.api import router as api_router
+from avatar.config import Settings
+from avatar.db import Base, create_db_engine, create_session_factory
+from avatar.presets import seed_presets
+from avatar.services.llm import build_llm
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Build an Avatar application instance with its own storage home and provider."""
+
+    settings = settings or Settings()
+    settings.home.mkdir(parents=True, exist_ok=True)
+    settings.media_root.mkdir(parents=True, exist_ok=True)
+
+    engine = create_db_engine(settings.home)
+    session_factory = create_session_factory(engine)
+    Base.metadata.create_all(engine)
+    with session_factory() as session:
+        seed_presets(session)
+    llm = build_llm(settings)
+
+    app = FastAPI(
+        title=APP_NAME,
+        version=__version__,
+        description="Private, self-hosted embodied AI agents.",
+    )
+    app.state.settings = settings
+    app.state.engine = engine
+    app.state.session_factory = session_factory
+    app.state.llm = llm
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(api_router, prefix="/api")
+
+    if settings.web_dist is not None and settings.web_dist.is_dir():
+        app.mount("/", StaticFiles(directory=str(settings.web_dist), html=True), name="web")
+    return app

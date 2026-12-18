@@ -1,0 +1,141 @@
+"""Pydantic request and response schemas."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+ModeName = Literal["companion", "coach", "assistant", "presenter"]
+MessageRole = Literal["user", "assistant", "system"]
+
+
+class PersonaBase(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    tagline: str = Field(default="", max_length=120)
+    mode: ModeName = "companion"
+    language: str = Field(default="auto", min_length=1, max_length=16)
+    system_prompt: str = Field(default="", max_length=4000)
+    voice_id: str = Field(default="", max_length=80)
+
+
+class PersonaCreate(PersonaBase):
+    pass
+
+
+class PersonaUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    tagline: str | None = Field(default=None, max_length=120)
+    mode: ModeName | None = None
+    language: str | None = Field(default=None, min_length=1, max_length=16)
+    system_prompt: str | None = Field(default=None, max_length=4000)
+    voice_id: str | None = Field(default=None, max_length=80)
+
+
+class PersonaRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    tagline: str
+    mode: ModeName
+    language: str
+    system_prompt: str
+    voice_id: str
+    photo_url: str | None = None
+    is_preset: bool = False
+    created_at: datetime
+    updated_at: datetime
+
+
+class MemoryCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=1000)
+
+
+class MemoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    persona_id: str
+    content: str
+    created_at: datetime
+
+
+class ConversationCreate(BaseModel):
+    persona_id: str
+    title: str | None = Field(default=None, max_length=120)
+
+
+class ConversationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    persona_id: str
+    title: str
+    mode: ModeName
+    created_at: datetime
+    updated_at: datetime
+
+
+class MessageRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    conversation_id: str
+    role: MessageRole
+    content: str
+    created_at: datetime
+
+
+class ConversationDetail(ConversationRead):
+    messages: list[MessageRead] = Field(default_factory=list)
+
+
+class MessageCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=8000)
+
+
+class ChatResponse(BaseModel):
+    conversation: ConversationRead
+    user_message: MessageRead
+    assistant_message: MessageRead
+
+
+class ModeInfo(BaseModel):
+    id: ModeName
+    label: str
+    description: str
+
+
+class ProviderInfo(BaseModel):
+    llm_provider: str
+    llm_model: str
+    llm_configured: bool
+    mock: bool
+
+
+class Capabilities(BaseModel):
+    photo_upload: bool = True
+    text_chat: bool = True
+    memory_notes: bool = True
+    voice: bool = False
+    lip_sync: bool = False
+    tools: bool = False
+    presenter_export: bool = False
+
+
+class MetaRead(BaseModel):
+    app: str
+    version: str
+    modes: list[ModeInfo]
+    provider: ProviderInfo
+    capabilities: Capabilities
+
+
+class HealthRead(BaseModel):
+    status: Literal["ok"] = "ok"
+    app: str
+    version: str
+    llm_provider: str
+    llm_configured: bool

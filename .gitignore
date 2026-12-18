@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+dist/
+build/
+*.whl
+
+# Node / web
+node_modules/
+web/dist/
+web/.vite/
+web/playwright-report/
+web/test-results/
+
+# Local runtime state and secrets
+.env
+.env.*
+!.env.example
+.avatar/
+data/
+media/
+*.log
+*.pid
+avatar-url.txt
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

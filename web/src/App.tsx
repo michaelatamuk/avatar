@@ -1,0 +1,692 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
+import { api } from './api';
+import { formatTime, initials } from './format';
+import type {
+  Conversation,
+  Message,
+  Meta,
+  ModeName,
+  Persona,
+  PersonaCreateInput,
+} from './types';
+
+const FALLBACK_MODES: Meta['modes'] = [
+  { id: 'companion', label: 'Companion', description: 'Warm everyday conversation.' },
+  { id: 'coach', label: 'Coach', description: 'Role-play and feedback.' },
+  { id: 'assistant', label: 'Assistant', description: 'Focused task help.' },
+  { id: 'presenter', label: 'Presenter', description: 'Spoken scripts.' },
+];
+
+const SUGGESTIONS = [
+  'Tell me something interesting about yourself.',
+  "I'd like to practise a conversation.",
+  'Help me shape an idea I have.',
+];
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+interface CreatePersonaModalProps {
+  modes: Meta['modes'];
+  onClose: () => void;
+  onCreated: (persona: Persona) => void;
+}
+
+function CreatePersonaModal({ modes, onClose, onCreated }: CreatePersonaModalProps) {
+  const [name, setName] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [mode, setMode] = useState<ModeName>('companion');
+  const [language, setLanguage] = useState('auto');
+  const [systemPrompt, setSystemPrompt] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    firstFieldRef.current?.focus();
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!photo) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setPhoto(file);
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setFormError('Give your persona a name first.');
+      return;
+    }
+    setSubmitting(true);
+    setFormError(null);
+    const input: PersonaCreateInput = {
+      name: trimmedName,
+      tagline: tagline.trim(),
+      mode,
+      language: language.trim() || 'auto',
+      system_prompt: systemPrompt.trim(),
+    };
+    try {
+      let created = await api.createPersona(input);
+      if (photo) {
+        created = await api.uploadPersonaPhoto(created.id, photo);
+      }
+      onCreated(created);
+      onClose();
+    } catch (error) {
+      setFormError(errorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <form
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-persona-title"
+        onSubmit={handleSubmit}
+      >
+        <div className="modal-head">
+          <div>
+            <p className="eyebrow">Persona studio</p>
+            <h2 id="create-persona-title">Create a persona</h2>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+
+        <div className="modal-photo-row">
+          <div className="photo-preview">
+            {previewUrl ? (
+              <img src={previewUrl} alt="Selected persona portrait preview" />
+            ) : (
+              <span>{initials(name)}</span>
+            )}
+          </div>
+          <div className="photo-copy">
+            <label className="field-label" htmlFor="persona-photo">
+              Photo <span className="optional">optional</span>
+            </label>
+            <input
+              id="persona-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhoto}
+            />
+            <p className="field-hint">
+              JPEG, PNG or WebP up to 8 MB. Stored locally on this machine. Voice and lip-sync
+              studio arrive in the next milestone.
+            </p>
+          </div>
+        </div>
+
+        <div className="field-grid">
+          <label className="field">
+            <span className="field-label">Name</span>
+            <input
+              ref={firstFieldRef}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={60}
+              placeholder="e.g. Iris"
+              required
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Mode</span>
+            <select value={mode} onChange={(event) => setMode(event.target.value as ModeName)}>
+              {modes.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="field-grid">
+          <label className="field">
+            <span className="field-label">Tagline</span>
+            <input
+              value={tagline}
+              onChange={(event) => setTagline(event.target.value)}
+              maxLength={120}
+              placeholder="Short description"
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Language</span>
+            <input
+              value={language}
+              onChange={(event) => setLanguage(event.target.value)}
+              maxLength={16}
+              placeholder="auto, en, ru, zh…"
+            />
+          </label>
+        </div>
+
+        <label className="field">
+          <span className="field-label">Personality & instructions</span>
+          <textarea
+            value={systemPrompt}
+            onChange={(event) => setSystemPrompt(event.target.value)}
+            rows={4}
+            maxLength={4000}
+            placeholder="How does this persona speak, what do they care about, what should they avoid?"
+          />
+        </label>
+
+        {formError && (
+          <p className="form-error" role="alert">
+            {formError}
+          </p>
+        )}
+
+        <div className="modal-actions">
+          <button type="button" className="ghost-button" onClick={onClose} disabled={submitting}>
+            Cancel
+          </button>
+          <button type="submit" className="primary-button" disabled={submitting}>
+            {submitting ? 'Creating…' : 'Create persona'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default function App() {
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activePersonaId, setActivePersonaId] = useState<string | null>(null);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [thinking, setThinking] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const transcriptRef = useRef<HTMLDivElement>(null);
+  const speakingTimer = useRef<number | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const modes = meta?.modes ?? FALLBACK_MODES;
+  const activePersona = useMemo(
+    () => personas.find((persona) => persona.id === activePersonaId) ?? null,
+    [personas, activePersonaId],
+  );
+  const activeMode = useMemo(
+    () => modes.find((item) => item.id === activePersona?.mode),
+    [modes, activePersona],
+  );
+  const personaConversations = useMemo(
+    () =>
+      conversations
+        .filter((conversation) => conversation.persona_id === activePersonaId)
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+    [conversations, activePersonaId],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const [metaResult, personasResult, conversationsResult] = await Promise.all([
+          api.meta(),
+          api.personas(),
+          api.conversations(),
+        ]);
+        if (cancelled) return;
+        setMeta(metaResult);
+        setPersonas(personasResult);
+        setConversations(conversationsResult);
+        const first = personasResult[0];
+        if (first) {
+          setActivePersonaId(first.id);
+          const latest = conversationsResult.find(
+            (conversation) => conversation.persona_id === first.id,
+          );
+          if (latest) {
+            setActiveConversationId(latest.id);
+            const detail = await api.conversation(latest.id);
+            if (!cancelled) setMessages(detail.messages);
+          }
+        }
+      } catch (loadError) {
+        if (!cancelled) setError(errorMessage(loadError));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+      if (speakingTimer.current !== null) window.clearTimeout(speakingTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const node = transcriptRef.current;
+    if (node) node.scrollTo({ top: node.scrollHeight, behavior: 'smooth' });
+  }, [messages, thinking]);
+
+  async function selectPersona(personaId: string) {
+    if (personaId === activePersonaId || busy) return;
+    setActivePersonaId(personaId);
+    setError(null);
+    setSpeaking(false);
+    const latest = conversations
+      .filter((conversation) => conversation.persona_id === personaId)
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
+    if (latest) {
+      setActiveConversationId(latest.id);
+      try {
+        const detail = await api.conversation(latest.id);
+        setMessages(detail.messages);
+      } catch (loadError) {
+        setError(errorMessage(loadError));
+        setMessages([]);
+      }
+    } else {
+      setActiveConversationId(null);
+      setMessages([]);
+    }
+  }
+
+  async function openConversation(conversation: Conversation) {
+    if (busy) return;
+    setError(null);
+    setSpeaking(false);
+    if (conversation.persona_id !== activePersonaId) {
+      setActivePersonaId(conversation.persona_id);
+    }
+    setActiveConversationId(conversation.id);
+    try {
+      const detail = await api.conversation(conversation.id);
+      setMessages(detail.messages);
+    } catch (loadError) {
+      setError(errorMessage(loadError));
+    }
+  }
+
+  function startNewConversation() {
+    if (busy) return;
+    setActiveConversationId(null);
+    setMessages([]);
+    setError(null);
+    setDraft('');
+    textareaRef.current?.focus();
+  }
+
+  function handlePersonaCreated(persona: Persona) {
+    setPersonas((previous) => [...previous, persona]);
+    setActivePersonaId(persona.id);
+    setActiveConversationId(null);
+    setMessages([]);
+    setError(null);
+    setDraft('');
+  }
+
+  async function sendMessage() {
+    const text = draft.trim();
+    if (!text || busy || !activePersona) return;
+    setBusy(true);
+    setThinking(true);
+    setSpeaking(false);
+    setError(null);
+    setDraft('');
+
+    try {
+      let conversationId = activeConversationId;
+      if (!conversationId) {
+        const created = await api.createConversation(activePersona.id);
+        conversationId = created.id;
+        setActiveConversationId(created.id);
+        setConversations((previous) => [created, ...previous]);
+      }
+      const response = await api.sendMessage(conversationId, text);
+      setMessages((previous) => [
+        ...previous,
+        response.user_message,
+        response.assistant_message,
+      ]);
+      setConversations((previous) => [
+        response.conversation,
+        ...previous.filter((item) => item.id !== response.conversation.id),
+      ]);
+      setThinking(false);
+      setSpeaking(true);
+      if (speakingTimer.current !== null) window.clearTimeout(speakingTimer.current);
+      const duration = Math.min(5000, Math.max(1400, response.assistant_message.content.length * 22));
+      speakingTimer.current = window.setTimeout(() => setSpeaking(false), duration);
+    } catch (sendError) {
+      setError(errorMessage(sendError));
+      setDraft(text);
+      setThinking(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      void sendMessage();
+    }
+  }
+
+  const statusLabel = thinking ? 'Thinking…' : speaking ? 'Speaking…' : 'Ready';
+  const providerLabel = meta?.provider.mock ? 'Mock model' : meta?.provider.llm_provider ?? 'Provider';
+
+  return (
+    <div className="app-shell">
+      <aside className="rail" aria-label="Studio navigation">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">
+            <span />
+          </div>
+          <div>
+            <div className="brand-name">AVATAR</div>
+            <div className="brand-tag">private embodied agents</div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="new-chat-button"
+          onClick={startNewConversation}
+          disabled={busy}
+        >
+          <span aria-hidden="true">+</span> New conversation
+        </button>
+
+        <section className="rail-section">
+          <div className="rail-heading">
+            <span>Personas</span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setModalOpen(true)}
+              disabled={busy}
+            >
+              + New
+            </button>
+          </div>
+          <ul className="persona-list">
+            {personas.map((persona) => (
+              <li key={persona.id}>
+                <button
+                  type="button"
+                  className={`persona-item ${persona.id === activePersonaId ? 'is-active' : ''}`}
+                  onClick={() => void selectPersona(persona.id)}
+                  aria-current={persona.id === activePersonaId ? 'true' : undefined}
+                  disabled={busy && persona.id !== activePersonaId}
+                >
+                  <span className={`persona-thumb mode-${persona.mode}`}>
+                    {persona.photo_url ? (
+                      <img src={persona.photo_url} alt="" />
+                    ) : (
+                      initials(persona.name)
+                    )}
+                  </span>
+                  <span className="persona-copy">
+                    <span className="persona-name">{persona.name}</span>
+                    <span className="persona-tagline">
+                      {persona.tagline || persona.mode}
+                    </span>
+                  </span>
+                  <span className={`mode-dot mode-${persona.mode}`} title={persona.mode} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rail-section recent-section">
+          <div className="rail-heading">
+            <span>Recent</span>
+          </div>
+          {personaConversations.length === 0 ? (
+            <p className="rail-empty">No conversations yet.</p>
+          ) : (
+            <ul className="conversation-list">
+              {personaConversations.slice(0, 8).map((conversation) => (
+                <li key={conversation.id}>
+                  <button
+                    type="button"
+                    className={`conversation-item ${
+                      conversation.id === activeConversationId ? 'is-active' : ''
+                    }`}
+                    onClick={() => void openConversation(conversation)}
+                    disabled={busy}
+                  >
+                    <span className="conversation-title">{conversation.title}</span>
+                    <span className="conversation-time">
+                      {formatTime(conversation.updated_at)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <footer className="rail-footer">
+          <span className="provider-pill">
+            <span className={`status-dot ${meta?.provider.mock ? 'is-mock' : 'is-live'}`} />
+            {providerLabel}
+          </span>
+          <span className="version">v{meta?.version ?? '0.1.0'}</span>
+        </footer>
+      </aside>
+
+      <main className="stage">
+        <header className="stage-header">
+          <div className="stage-title">
+            <p className="eyebrow">{activeMode?.label ?? 'Companion'} mode</p>
+            <h1>{activePersona?.name ?? 'Avatar'}</h1>
+            <p className="stage-subtitle">
+              {activePersona?.tagline || activeMode?.description || 'A private embodied agent.'}
+            </p>
+          </div>
+          <div className="stage-status">
+            <span className={`status-badge ${thinking ? 'is-thinking' : speaking ? 'is-speaking' : ''}`}>
+              <span className="status-dot" />
+              {statusLabel}
+            </span>
+            <span className="local-badge">Local studio</span>
+          </div>
+        </header>
+
+        {error && (
+          <div className="error-banner" role="alert">
+            <span>{error}</span>
+            <button type="button" onClick={() => setError(null)} aria-label="Dismiss error">
+              ✕
+            </button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="loading-state">Opening your studio…</div>
+        ) : !activePersona ? (
+          <div className="loading-state">
+            No personas yet.{' '}
+            <button type="button" className="text-button" onClick={() => setModalOpen(true)}>
+              Create one
+            </button>
+          </div>
+        ) : (
+          <div className="room">
+            <section className="presence" aria-label={`${activePersona.name} presence`}>
+              <div
+                className={`presence-card ${thinking ? 'is-thinking' : ''} ${
+                  speaking ? 'is-speaking' : ''
+                }`}
+              >
+                <div className="presence-grid" aria-hidden="true" />
+                <div className="presence-glow" aria-hidden="true" />
+                <div className="presence-frame">
+                  {activePersona.photo_url ? (
+                    <img
+                      src={activePersona.photo_url}
+                      alt={`${activePersona.name} portrait`}
+                      className="presence-photo"
+                    />
+                  ) : (
+                    <div className={`presence-monogram mode-${activePersona.mode}`}>
+                      {initials(activePersona.name)}
+                    </div>
+                  )}
+                </div>
+                <div className="presence-footer">
+                  <span className="presence-label">{activePersona.name}</span>
+                  <span className="presence-mode">{activeMode?.label ?? activePersona.mode}</span>
+                </div>
+                <div className="waveform" aria-hidden="true">
+                  {Array.from({ length: 7 }).map((_, index) => (
+                    <span key={index} style={{ animationDelay: `${index * 90}ms` }} />
+                  ))}
+                </div>
+              </div>
+              <p className="presence-caption">
+                {meta?.capabilities.voice
+                  ? 'Voice and lip-sync are active.'
+                  : 'Text conversation is live. Voice, lip-sync and openJiuwen tools arrive in the next milestones.'}
+              </p>
+            </section>
+
+            <section className="conversation" aria-label="Conversation">
+              <div className="transcript" ref={transcriptRef} aria-live="polite">
+                {messages.length === 0 && !thinking ? (
+                  <div className="empty-state">
+                    <p className="eyebrow">Start talking</p>
+                    <h2>
+                      {activeMode?.description ?? 'Say hello to get started.'}
+                    </h2>
+                    <div className="suggestions">
+                      {SUGGESTIONS.map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          className="suggestion"
+                          onClick={() => {
+                            setDraft(suggestion);
+                            textareaRef.current?.focus();
+                          }}
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  messages.map((message) => (
+                    <article key={message.id} className={`message message-${message.role}`}>
+                      <div className="message-meta">
+                        <span>
+                          {message.role === 'assistant' ? activePersona.name : 'You'}
+                        </span>
+                        <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
+                      </div>
+                      <p className="message-content">{message.content}</p>
+                    </article>
+                  ))
+                )}
+                {thinking && (
+                  <div className="thinking-row" aria-label={`${activePersona.name} is thinking`}>
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                )}
+              </div>
+
+              <form
+                className="composer"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void sendMessage();
+                }}
+              >
+                <label className="sr-only" htmlFor="composer-input">
+                  Message {activePersona.name}
+                </label>
+                <textarea
+                  id="composer-input"
+                  ref={textareaRef}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={handleComposerKeyDown}
+                  placeholder={`Message ${activePersona.name}…`}
+                  rows={1}
+                  maxLength={8000}
+                  disabled={busy}
+                />
+                <button
+                  type="submit"
+                  className="send-button"
+                  disabled={busy || !draft.trim()}
+                  aria-label="Send message"
+                >
+                  <span aria-hidden="true">↑</span>
+                </button>
+              </form>
+              <p className="composer-hint">
+                Enter sends · Shift+Enter adds a line · conversations stay on this machine.
+              </p>
+            </section>
+          </div>
+        )}
+      </main>
+
+      {modalOpen && (
+        <CreatePersonaModal
+          modes={modes}
+          onClose={() => setModalOpen(false)}
+          onCreated={handlePersonaCreated}
+        />
+      )}
+    </div>
+  );
+}

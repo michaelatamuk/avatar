@@ -1,0 +1,63 @@
+"""Application settings loaded from AVATAR_* environment variables."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime configuration for one Avatar instance."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="AVATAR_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "Avatar"
+    version: str = "0.1.0"
+    home: Path = Field(default_factory=lambda: Path.home() / ".avatar")
+
+    # LLM provider: mock | openai | ollama
+    llm_provider: str = "mock"
+    llm_base_url: str = ""
+    llm_api_key: str = ""
+    llm_model: str = ""
+    llm_temperature: float = 0.7
+    llm_timeout_seconds: float = 60.0
+
+    # Limits
+    max_upload_bytes: int = 8 * 1024 * 1024
+    max_message_chars: int = 8000
+    max_persona_prompt_chars: int = 4000
+    context_messages: int = 20
+
+    # Optional built web studio directory
+    web_dist: Path | None = None
+
+    cors_origins: list[str] = [
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+    ]
+
+    @property
+    def db_path(self) -> Path:
+        return self.home / "avatar.db"
+
+    @property
+    def media_root(self) -> Path:
+        return self.home / "media"
+
+    @property
+    def llm_configured(self) -> bool:
+        if self.llm_provider == "mock":
+            return True
+        if self.llm_provider == "ollama":
+            return bool(self.llm_base_url and self.llm_model)
+        if self.llm_provider in {"openai", "openai-compatible"}:
+            return bool(self.llm_base_url and self.llm_model)
+        return False

@@ -1,0 +1,340 @@
+"""HTTP API for Avatar."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi.responses import FileResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from avatar import APP_NAME, __version__
+from avatar.config import Settings
+from avatar.models import Conversation, Memory, Persona
+from avatar.modes import MODES
+from avatar.schemas import (
+    Capabilities,
+    ChatResponse,
+    ConversationCreate,
+    ConversationDetail,
+    ConversationRead,
+    HealthRead,
+    MemoryCreate,
+    MemoryRead,
+    MessageCreate,
+    MessageRead,
+    MetaRead,
+    ModeInfo,
+    PersonaCreate,
+    PersonaRead,
+    PersonaUpdate,
+    ProviderInfo,
+)
+from avatar.services.chat import ChatError, list_messages, send_message
+from avatar.services.llm import LLMError, LLMProvider
+from avatar.services.media import MediaError, remove_persona_media, save_persona_photo
+
+router = APIRouter()
+
+
+def get_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+def get_session(request: Request) -> Iterator[Session]:
+    factory = request.app.state.session_factory
+    session: Session = factory()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+def get_llm(request: Request) -> LLMProvider:
+    llm: LLMProvider = request.app.state.llm
+    return llm
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def serialize_persona(persona: Persona) -> PersonaRead:
+    photo_url = None
+    if persona.photo_path:
+        stamp = int(persona.updated_at.timestamp()) if persona.updated_at else 0
+        photo_url = f"/api/personas/{persona.id}/photo?v={stamp}"
+    return PersonaRead(
+        id=persona.id,
+        name=persona.name,
+        tagline=persona.tagline,
+        mode=persona.mode,  # type: ignore[arg-type]
+        language=persona.language,
+        system_prompt=persona.system_prompt,
+        voice_id=persona.voice_id,
+        photo_url=photo_url,
+        is_preset=persona.is_preset,
+        created_at=persona.created_at,
+        updated_at=persona.updated_at,
+    )
+
+
+def _get_persona(session: Session, persona_id: str) -> Persona:
+    persona = session.get(Persona, persona_id)
+    if persona is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Persona not found")
+    return persona
+
+
+def _get_conversation(session: Session, conversation_id: str) -> Conversation:
+    conversation = session.get(Conversation, conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+    return conversation
+
+
+@router.get("/health", response_model=HealthRead)
+def health(settings: Settings = Depends(get_settings)) -> HealthRead:
+    return HealthRead(
+        app=APP_NAME,
+        version=__version__,
+        llm_provider=settings.llm_provider,
+        llm_configured=settings.llm_configured,
+    )
+
+
+@router.get("/meta", response_model=MetaRead)
+def meta(
+    settings: Settings = Depends(get_settings), llm: LLMProvider = Depends(get_llm)
+) -> MetaRead:
+    modes = [
+        ModeInfo(id=spec.id, label=spec.label, description=spec.description)  # type: ignore[arg-type]
+        for spec in MODES.values()
+    ]
+    configured = settings.llm_configured or not llm.is_mock
+    return MetaRead(
+        app=APP_NAME,
+        version=__version__,
+        modes=modes,
+        provider=ProviderInfo(
+            llm_provider=llm.name,
+            llm_model=llm.model,
+            llm_configured=configured,
+            mock=llm.is_mock,
+        ),
+        capabilities=Capabilities(),
+    )
+
+
+# --- Personas -----------------------------------------------------------------
+
+
+@router.get("/personas", response_model=list[PersonaRead])
+def list_personas(session: Session = Depends(get_session)) -> list[PersonaRead]:
+    personas = session.scalars(select(Persona).order_by(Persona.created_at, Persona.name))
+    return [serialize_persona(p) for p in personas]
+
+
+@router.post("/personas", response_model=PersonaRead, status_code=status.HTTP_201_CREATED)
+def create_persona(payload: PersonaCreate, session: Session = Depends(get_session)) -> PersonaRead:
+    persona = Persona(
+        name=payload.name.strip(),
+        tagline=payload.tagline.strip(),
+        mode=payload.mode,
+        language=payload.language.strip(),
+        system_prompt=payload.system_prompt.strip(),
+        voice_id=payload.voice_id.strip(),
+    )
+    session.add(persona)
+    session.commit()
+    session.refresh(persona)
+    return serialize_persona(persona)
+
+
+@router.get("/personas/{persona_id}", response_model=PersonaRead)
+def get_persona(persona_id: str, session: Session = Depends(get_session)) -> PersonaRead:
+    return serialize_persona(_get_persona(session, persona_id))
+
+
+@router.patch("/personas/{persona_id}", response_model=PersonaRead)
+def update_persona(
+    persona_id: str,
+    payload: PersonaUpdate,
+    session: Session = Depends(get_session),
+) -> PersonaRead:
+    persona = _get_persona(session, persona_id)
+    updates = payload.model_dump(exclude_unset=True)
+    for key, value in updates.items():
+        if isinstance(value, str):
+            value = value.strip()
+        setattr(persona, key, value)
+    persona.updated_at = _now()
+    session.commit()
+    session.refresh(persona)
+    return serialize_persona(persona)
+
+
+@router.delete("/personas/{persona_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_persona(
+    persona_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    persona = _get_persona(session, persona_id)
+    session.delete(persona)
+    session.commit()
+    remove_persona_media(settings.media_root, persona_id)
+
+
+@router.post("/personas/{persona_id}/photo", response_model=PersonaRead)
+async def upload_persona_photo(
+    persona_id: str,
+    photo: UploadFile = File(...),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PersonaRead:
+    persona = _get_persona(session, persona_id)
+    try:
+        relative = await save_persona_photo(
+            photo, settings.media_root, persona.id, settings.max_upload_bytes
+        )
+    except MediaError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    persona.photo_path = relative
+    persona.updated_at = _now()
+    session.commit()
+    session.refresh(persona)
+    return serialize_persona(persona)
+
+
+@router.get("/personas/{persona_id}/photo")
+def get_persona_photo(
+    persona_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    persona = _get_persona(session, persona_id)
+    if not persona.photo_path:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Persona has no photo")
+    media_root = settings.media_root.resolve()
+    candidate = (settings.media_root / persona.photo_path).resolve()
+    if not candidate.is_relative_to(media_root) or not candidate.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    return FileResponse(candidate)
+
+
+# --- Memories -----------------------------------------------------------------
+
+
+@router.get("/personas/{persona_id}/memories", response_model=list[MemoryRead])
+def list_memories(persona_id: str, session: Session = Depends(get_session)) -> list[Memory]:
+    _get_persona(session, persona_id)
+    stmt = (
+        select(Memory).where(Memory.persona_id == persona_id).order_by(Memory.created_at, Memory.id)
+    )
+    return list(session.scalars(stmt))
+
+
+@router.post(
+    "/personas/{persona_id}/memories",
+    response_model=MemoryRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_memory(
+    persona_id: str,
+    payload: MemoryCreate,
+    session: Session = Depends(get_session),
+) -> Memory:
+    _get_persona(session, persona_id)
+    memory = Memory(persona_id=persona_id, content=payload.content.strip())
+    session.add(memory)
+    session.commit()
+    session.refresh(memory)
+    return memory
+
+
+@router.delete(
+    "/personas/{persona_id}/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_memory(persona_id: str, memory_id: str, session: Session = Depends(get_session)) -> None:
+    _get_persona(session, persona_id)
+    memory = session.get(Memory, memory_id)
+    if memory is None or memory.persona_id != persona_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found")
+    session.delete(memory)
+    session.commit()
+
+
+# --- Conversations -------------------------------------------------------------
+
+
+@router.get("/conversations", response_model=list[ConversationRead])
+def list_conversations(session: Session = Depends(get_session)) -> list[Conversation]:
+    return list(session.scalars(select(Conversation).order_by(Conversation.updated_at.desc())))
+
+
+@router.post("/conversations", response_model=ConversationRead, status_code=status.HTTP_201_CREATED)
+def create_conversation(
+    payload: ConversationCreate, session: Session = Depends(get_session)
+) -> Conversation:
+    persona = _get_persona(session, payload.persona_id)
+    title = (payload.title or "New conversation").strip() or "New conversation"
+    conversation = Conversation(persona_id=persona.id, mode=persona.mode, title=title)
+    session.add(conversation)
+    session.commit()
+    session.refresh(conversation)
+    return conversation
+
+
+@router.get("/conversations/{conversation_id}", response_model=ConversationDetail)
+def get_conversation(
+    conversation_id: str, session: Session = Depends(get_session)
+) -> ConversationDetail:
+    conversation = _get_conversation(session, conversation_id)
+    return ConversationDetail(
+        id=conversation.id,
+        persona_id=conversation.persona_id,
+        title=conversation.title,
+        mode=conversation.mode,  # type: ignore[arg-type]
+        created_at=conversation.created_at,
+        updated_at=conversation.updated_at,
+        messages=[MessageRead.model_validate(m) for m in list_messages(session, conversation.id)],
+    )
+
+
+@router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_conversation(conversation_id: str, session: Session = Depends(get_session)) -> None:
+    conversation = _get_conversation(session, conversation_id)
+    session.delete(conversation)
+    session.commit()
+
+
+@router.post("/conversations/{conversation_id}/messages", response_model=ChatResponse)
+def post_message(
+    conversation_id: str,
+    payload: MessageCreate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> ChatResponse:
+    conversation = _get_conversation(session, conversation_id)
+    if len(payload.content) > settings.max_message_chars:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Message is longer than {settings.max_message_chars} characters",
+        )
+    persona = _get_persona(session, conversation.persona_id)
+    try:
+        user_message, assistant_message = send_message(
+            session, settings, llm, conversation, persona, payload.content
+        )
+    except (ChatError, LLMError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return ChatResponse(
+        conversation=ConversationRead.model_validate(conversation),
+        user_message=MessageRead.model_validate(user_message),
+        assistant_message=MessageRead.model_validate(assistant_message),
+    )
