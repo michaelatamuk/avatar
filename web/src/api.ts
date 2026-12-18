@@ -61,6 +61,11 @@ export const api = {
   updatePersona: (personaId: string, patch: Partial<PersonaCreateInput>) =>
     request<Persona>(`/api/personas/${personaId}`, { method: 'PATCH', ...jsonBody(patch) }),
   voices: () => request<VoicesResponse>('/api/voices'),
+  draftPresenter: (personaId: string, brief: string) =>
+    request<{ script: string }>('/api/presenter/draft', {
+      method: 'POST',
+      ...jsonBody({ persona_id: personaId, brief }),
+    }),
   memories: (personaId: string) => request<Memory[]>(`/api/personas/${personaId}/memories`),
   addMemory: (personaId: string, content: string) =>
     request<Memory>(`/api/personas/${personaId}/memories`, {

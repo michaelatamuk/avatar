@@ -791,6 +791,7 @@ function PresenterModal({
   const [script, setScript] = useState(initialText.slice(0, 2000));
   const [voiceId, setVoiceId] = useState(initialVoiceId);
   const [generating, setGenerating] = useState(false);
+  const [polishing, setPolishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const videoUrlRef = useRef<string | null>(null);
@@ -808,6 +809,21 @@ function PresenterModal({
       }
     };
   }, [onClose]);
+
+  async function polishScript() {
+    const brief = script.trim();
+    if (!brief || polishing || generating) return;
+    setPolishing(true);
+    setError(null);
+    try {
+      const result = await api.draftPresenter(persona.id, brief);
+      setScript(result.script.slice(0, 2000));
+    } catch (draftError) {
+      setError(errorMessage(draftError));
+    } finally {
+      setPolishing(false);
+    }
+  }
 
   async function generate() {
     const text = script.trim();
@@ -863,18 +879,32 @@ function PresenterModal({
           Rendering runs on the GPU worker and takes about 20–30 seconds.
         </p>
 
-        <label className="field">
-          <span className="field-label">Script</span>
+        <div className="field">
+          <div className="presenter-script-head">
+            <label className="field-label" htmlFor="presenter-script">
+              Script or brief
+            </label>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void polishScript()}
+              disabled={polishing || generating || !script.trim()}
+              title="Rewrite the text as a short, natural spoken script with the LLM"
+            >
+              {polishing ? 'Polishing…' : '✦ Polish with AI'}
+            </button>
+          </div>
           <textarea
+            id="presenter-script"
             className="presenter-script"
             value={script}
             onChange={(event) => setScript(event.target.value)}
             rows={6}
             maxLength={2000}
-            placeholder="Write what the persona should say…"
+            placeholder="Write what the persona should say, or a rough brief to polish with AI…"
           />
           <span className="char-count">{script.length} / 2000</span>
-        </label>
+        </div>
 
         {voices.length > 0 && !persona.voice_ready && (
           <label className="field">
@@ -919,7 +949,7 @@ function PresenterModal({
             type="button"
             className="primary-button"
             onClick={() => void generate()}
-            disabled={generating || !script.trim()}
+            disabled={generating || polishing || !script.trim()}
           >
             {generating ? 'Rendering video…' : videoUrl ? 'Regenerate video' : 'Generate video'}
           </button>

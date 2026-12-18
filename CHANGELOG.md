@@ -54,6 +54,10 @@ project uses Semantic Versioning.
   with inline confirmation.
 - Mode-aware empty-conversation suggestions for companion, coach, assistant and presenter.
 - Video replies now cross-fade back to the original photo (360 ms) instead of jumping.
+- Presenter AI polish: `POST /api/presenter/draft` rewrites a brief or rough script into 2–5
+  speakable sentences using the configured LLM; `✦ Polish with AI` button in Presenter studio.
+- `Edit persona` modal, memory notes management, mode-aware starters and per-mode suggestion
+  cards; `/api/voices` preset list for male/female voice selection.
 
 ### Not yet implemented
 

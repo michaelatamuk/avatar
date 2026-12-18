@@ -57,9 +57,10 @@ box. Avatar joins the two:
   slice.
 - **Clear persona types** in the creator: Just talk, Practice & feedback, Get a task done,
   Speak or present — chosen as cards with plain-language descriptions.
-- **Presenter studio**: for a persona with a photo, edit a script (seeded from the latest reply),
-  choose a voice and render a lip-synced MP4 with a download link; the same renderer also powers
-  the per-message `▶ Video reply` action.
+- **Presenter studio**: for a persona with a photo, edit a script (seeded from the latest reply)
+  or a rough brief, polish it into a short spoken script with the LLM (`✦ Polish with AI`,
+  `POST /api/presenter/draft`), choose a voice and render a lip-synced MP4 with a download link;
+  the same renderer also powers the per-message `▶ Video reply` action.
 - **Persona editor**: edit an existing persona (name, tagline, type, language, voice, instructions),
   replace its photo, add/replace/remove a consented custom voice sample, manage memory notes
   (notes are always included in replies), or delete the persona — all from `Edit persona`.

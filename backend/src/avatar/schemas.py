@@ -116,6 +116,15 @@ class VideoRequest(BaseModel):
     voice_id: str = Field(default="default", max_length=80)
 
 
+class PresenterDraftRequest(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    brief: str = Field(min_length=1, max_length=1800)
+
+
+class PresenterDraftRead(BaseModel):
+    script: str
+
+
 class VoiceOption(BaseModel):
     id: str
     name: str

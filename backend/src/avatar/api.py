@@ -30,6 +30,8 @@ from avatar.schemas import (
     PersonaCreate,
     PersonaRead,
     PersonaUpdate,
+    PresenterDraftRead,
+    PresenterDraftRequest,
     ProviderInfo,
     TranscriptionRead,
     TTSRequest,
@@ -39,7 +41,7 @@ from avatar.schemas import (
     VoiceStatus,
 )
 from avatar.services.chat import ChatError, list_messages, send_message
-from avatar.services.llm import LLMError, LLMProvider
+from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.media import (
     PHOTO_CONTENT_TYPES,
     MediaError,
@@ -260,6 +262,51 @@ def _resolve_speech_language(text: str, language: str) -> str:
     if any("\u0400" <= char <= "\u04ff" for char in text):
         return "ru"
     return "en"
+
+
+@router.post("/presenter/draft", response_model=PresenterDraftRead)
+def presenter_draft(
+    payload: PresenterDraftRequest,
+    session: Session = Depends(get_session),
+    llm: LLMProvider = Depends(get_llm),
+) -> PresenterDraftRead:
+    persona = _get_persona(session, payload.persona_id)
+    brief = payload.brief.strip()
+    if not brief:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Brief cannot be empty"
+        )
+    tone = (
+        f" Persona guidance: {persona.system_prompt.strip()}"
+        if persona.system_prompt.strip()
+        else ""
+    )
+    system_prompt = (
+        "You are an editor preparing a short spoken script for a talking avatar video. "
+        f"The presenter's name is {persona.name}.{tone} "
+        "Rewrite the user's brief as 2–5 short, natural, easy-to-speak sentences. "
+        "Write for the ear: no markdown, no headings, no emoji, no scene directions, "
+        "no quotes around the script. Output only the spoken words, at most 1200 characters."
+    )
+    try:
+        script = llm.complete(
+            [
+                ChatMessage(role="system", content=system_prompt),
+                ChatMessage(role="user", content=brief),
+            ]
+        )
+    except LLMError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Presenter drafting failed",
+        ) from exc
+    cleaned = " ".join(script.split())[:2000]
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The language model returned an empty script",
+        )
+    return PresenterDraftRead(script=cleaned)
 
 
 @router.post("/personas/{persona_id}/video")

@@ -1488,6 +1488,13 @@ a:focus-visible {
   color: #ffd7d4;
 }
 
+.presenter-script-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .presenter-script {
   min-height: 140px !important;
 }

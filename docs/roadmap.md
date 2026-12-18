@@ -44,7 +44,9 @@ strategy is a single core with honest milestones so every step is usable.
 - [x] Smooth cross-fade from video reply back to the original photo when playback ends or errors.
 - [ ] Persistent MuseTalk process / streamed frames to cut video reply latency from ~20–25 s.
 - [ ] WebRTC live call with barge-in and latency/quality benchmarks on the H100 NVL server.
-- [ ] More presenter options: script drafting with the LLM, batch/queue renders, subtitle export.
+- [x] Presenter AI polish: `POST /api/presenter/draft` gives the presenter LLM a brief or rough
+  script and returns a short, speakable script; wired into Presenter studio with `✦ Polish with AI`.
+- [ ] More presenter options: batch/queue renders, subtitle export, preset script styles.
 
 ## M2 — Creator and modes
 
