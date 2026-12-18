@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
@@ -12,9 +13,11 @@ from sqlalchemy.orm import Session
 
 from avatar import APP_NAME, __version__
 from avatar.config import Settings
-from avatar.models import Conversation, Memory, Persona
+from avatar.models import Conversation, Memory, Message, Persona
 from avatar.modes import MODES
 from avatar.schemas import (
+    ApprovalRequest,
+    ApprovalResponse,
     Capabilities,
     ChatResponse,
     ConversationCreate,
@@ -27,6 +30,7 @@ from avatar.schemas import (
     MessageRead,
     MetaRead,
     ModeInfo,
+    PendingActionRead,
     PersonaCreate,
     PersonaRead,
     PersonaUpdate,
@@ -40,7 +44,13 @@ from avatar.schemas import (
     VoicesRead,
     VoiceStatus,
 )
-from avatar.services.chat import ChatError, list_messages, send_message
+from avatar.services.chat import (
+    ChatError,
+    list_messages,
+    send_agent_message,
+    send_message,
+    touch_conversation,
+)
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.media import (
     PHOTO_CONTENT_TYPES,
@@ -52,6 +62,7 @@ from avatar.services.media import (
     save_persona_photo,
     save_persona_voice,
 )
+from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
 from avatar.services.voice import VoiceClient, VoiceUnavailable
 
 router = APIRouter()
@@ -93,6 +104,34 @@ def get_llm(request: Request) -> LLMProvider:
 def get_voice(request: Request) -> VoiceClient:
     voice: VoiceClient = request.app.state.voice
     return voice
+
+
+def get_agent_manager(request: Request) -> OpenJiuwenManager:
+    manager: OpenJiuwenManager | None = getattr(request.app.state, "agent_manager", None)
+    if manager is None:
+        manager = OpenJiuwenManager(request.app.state.settings)
+        request.app.state.agent_manager = manager
+    return manager
+
+
+def _agent_runtime_ready(settings: Settings, llm: LLMProvider) -> bool:
+    if settings.assistant_runtime.strip().lower() != "openjiuwen":
+        return False
+    if llm.is_mock or settings.llm_provider.strip().lower() == "mock":
+        return False
+    if not (settings.llm_base_url and settings.llm_model and settings.llm_api_key):
+        return False
+    return importlib.util.find_spec("openjiuwen") is not None
+
+
+def _pending_action_read(action: PendingAction | None) -> PendingActionRead | None:
+    if action is None:
+        return None
+    return PendingActionRead(
+        tool_name=action.tool_name,
+        summary=action.summary,
+        interrupt_kind=action.interrupt_kind,
+    )
 
 
 def _now() -> datetime:
@@ -166,6 +205,7 @@ def meta(
         capabilities=Capabilities(
             voice=settings.worker_configured,
             speech_to_text=settings.worker_configured,
+            tools=_agent_runtime_ready(settings, llm),
         ),
     )
 
@@ -647,6 +687,7 @@ def delete_conversation(conversation_id: str, session: Session = Depends(get_ses
 def post_message(
     conversation_id: str,
     payload: MessageCreate,
+    request: Request,
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
     llm: LLMProvider = Depends(get_llm),
@@ -658,14 +699,55 @@ def post_message(
             detail=f"Message is longer than {settings.max_message_chars} characters",
         )
     persona = _get_persona(session, conversation.persona_id)
+    pending: PendingAction | None = None
+    use_agent = persona.mode == "assistant" and _agent_runtime_ready(settings, llm)
     try:
-        user_message, assistant_message = send_message(
-            session, settings, llm, conversation, persona, payload.content
-        )
+        if use_agent:
+            manager = get_agent_manager(request)
+            user_message, assistant_message, pending = send_agent_message(
+                session, settings, manager, conversation, persona, payload.content
+            )
+        else:
+            user_message, assistant_message = send_message(
+                session, settings, llm, conversation, persona, payload.content
+            )
     except (ChatError, LLMError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except AgentError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     return ChatResponse(
         conversation=ConversationRead.model_validate(conversation),
         user_message=MessageRead.model_validate(user_message),
         assistant_message=MessageRead.model_validate(assistant_message),
+        pending_action=_pending_action_read(pending),
+    )
+
+
+@router.post("/conversations/{conversation_id}/approvals", response_model=ApprovalResponse)
+def approve_action(
+    conversation_id: str,
+    payload: ApprovalRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> ApprovalResponse:
+    conversation = _get_conversation(session, conversation_id)
+    manager = get_agent_manager(request)
+    try:
+        result = manager.resolve(conversation_id, payload.approved)
+    except AgentError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    assistant_message = Message(
+        conversation_id=conversation.id,
+        role="assistant",
+        content=result.text,
+    )
+    conversation.messages.append(assistant_message)
+    touch_conversation(conversation)
+    session.commit()
+    session.refresh(assistant_message)
+    session.refresh(conversation)
+    return ApprovalResponse(
+        conversation=ConversationRead.model_validate(conversation),
+        assistant_message=MessageRead.model_validate(assistant_message),
+        pending_action=_pending_action_read(result.pending_action),
     )

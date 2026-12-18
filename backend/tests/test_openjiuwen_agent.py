@@ -1,0 +1,181 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+from fastapi.testclient import TestClient
+
+pytest.importorskip("openjiuwen")
+
+from openjiuwen.core.foundation.llm import AssistantMessage, ToolCall, UsageMetadata
+from openjiuwen.core.foundation.llm.schema.message_chunk import AssistantMessageChunk
+
+from avatar.app import create_app
+from avatar.config import Settings
+
+
+def _tool_call_message(name: str, call_id: str, arguments: dict[str, Any]) -> Any:
+    return AssistantMessage(
+        content="",
+        tool_calls=[
+            ToolCall(id=call_id, type="function", name=name, arguments=json.dumps(arguments))
+        ],
+        usage_metadata=UsageMetadata(model_name="scripted", finish_reason="tool_calls"),
+    )
+
+
+def _text_message(content: str) -> Any:
+    return AssistantMessage(content=content, usage_metadata=UsageMetadata(model_name="scripted"))
+
+
+class ScriptedModel:
+    def __init__(self, responses: list[Any]) -> None:
+        self.responses = list(responses)
+        self.calls = 0
+
+    def _next(self) -> Any:
+        index = min(self.calls, len(self.responses) - 1)
+        self.calls += 1
+        return self.responses[index]
+
+    async def invoke(self, messages: Any, *args: Any, **kwargs: Any) -> Any:
+        return self._next()
+
+    async def stream(self, messages: Any, *args: Any, **kwargs: Any) -> Any:
+        response = self._next()
+        yield AssistantMessageChunk(
+            content=response.content,
+            tool_calls=response.tool_calls,
+            usage_metadata=response.usage_metadata,
+        )
+
+
+def _settings(tmp_path: Path) -> Settings:
+    return Settings(
+        home=tmp_path / "home",
+        llm_provider="openai",
+        llm_base_url="http://127.0.0.1:9/v1",
+        llm_model="scripted",
+        llm_api_key="test-key",
+        _env_file=None,  # type: ignore[call-arg]
+    )
+
+
+def _scripted_client(tmp_path: Path, responses: list[Any]) -> tuple[TestClient, ScriptedModel]:
+    app = create_app(_settings(tmp_path))
+    model = ScriptedModel(responses)
+    context = (
+        patch("openjiuwen.core.foundation.llm.model.Model.invoke", new=model.invoke),
+        patch("openjiuwen.core.foundation.llm.model.Model.stream", new=model.stream),
+    )
+    for item in context:
+        item.start()
+    client = TestClient(app)
+    client.__enter__()
+    # Attach cleanup to the client so tests can use a context manager style if needed.
+    original_exit = client.__exit__
+
+    def cleanup(*args: Any) -> Any:
+        for item in reversed(context):
+            item.stop()
+        return original_exit(*args)
+
+    client.__exit__ = cleanup  # type: ignore[method-assign]
+    return client, model
+
+
+def _assistant_persona_id(client: TestClient) -> str:
+    personas = client.get("/api/personas").json()
+    return next(p["id"] for p in personas if p["mode"] == "assistant")
+
+
+def test_save_note_requires_approval_then_saves(tmp_path: Path) -> None:
+    responses = [
+        _tool_call_message("save_note", "call_save", {"note": "Buy milk"}),
+        _text_message("Saved your note."),
+    ]
+    client, _model = _scripted_client(tmp_path, responses)
+    try:
+        meta = client.get("/api/meta").json()
+        assert meta["capabilities"]["tools"] is True
+        persona_id = _assistant_persona_id(client)
+        conversation = client.post("/api/conversations", json={"persona_id": persona_id}).json()
+        conversation_id = conversation["id"]
+
+        first = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Save a note: Buy milk"},
+        )
+        assert first.status_code == 200
+        body = first.json()
+        assert body["pending_action"]["tool_name"] == "save_note"
+        assert body["pending_action"]["interrupt_kind"] == "confirm"
+        notes_dir = tmp_path / "home" / "notes"
+        assert not list(notes_dir.glob("*.md"))
+
+        approved = client.post(
+            f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
+        )
+        assert approved.status_code == 200
+        result = approved.json()
+        assert result["pending_action"] is None
+        assert "Saved" in result["assistant_message"]["content"]
+        files = list(notes_dir.glob("*.md"))
+        assert len(files) == 1
+        assert "Buy milk" in files[0].read_text(encoding="utf-8")
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_declined_note_is_not_saved(tmp_path: Path) -> None:
+    responses = [
+        _tool_call_message("save_note", "call_save_decline", {"note": "Do not write"}),
+        _text_message("Okay, I did not save the note."),
+    ]
+    client, _model = _scripted_client(tmp_path, responses)
+    try:
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
+        first = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Save a note: Do not write"},
+        )
+        assert first.status_code == 200
+        assert first.json()["pending_action"]["tool_name"] == "save_note"
+        declined = client.post(
+            f"/api/conversations/{conversation_id}/approvals", json={"approved": False}
+        )
+        assert declined.status_code == 200
+        assert declined.json()["pending_action"] is None
+        notes_dir = tmp_path / "home" / "notes"
+        assert not list(notes_dir.glob("*.md"))
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_safe_time_tool_runs_without_approval(tmp_path: Path) -> None:
+    responses = [
+        _tool_call_message("get_current_time", "call_time", {}),
+        _text_message("I checked the time."),
+    ]
+    client, _model = _scripted_client(tmp_path, responses)
+    try:
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
+        response = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "What time is it?"},
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["pending_action"] is None
+        assert body["assistant_message"]["content"] == "I checked the time."
+    finally:
+        client.__exit__(None, None, None)

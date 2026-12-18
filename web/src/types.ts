@@ -49,10 +49,23 @@ export interface ConversationDetail extends Conversation {
   messages: Message[];
 }
 
+export interface PendingAction {
+  tool_name: string;
+  summary: string;
+  interrupt_kind: string;
+}
+
 export interface ChatResponse {
   conversation: Conversation;
   user_message: Message;
   assistant_message: Message;
+  pending_action?: PendingAction | null;
+}
+
+export interface ApprovalResponse {
+  conversation: Conversation;
+  assistant_message: Message;
+  pending_action?: PendingAction | null;
 }
 
 export interface Meta {

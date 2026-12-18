@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.7
     llm_timeout_seconds: float = 60.0
 
+    # Assistant-mode runtime: "openjiuwen" uses the real ReActAgent + tools + approvals when the
+    # optional agent extra is installed and a real LLM provider is configured; otherwise falls back
+    # to the plain LLM chat pipeline.
+    assistant_runtime: str = "openjiuwen"
+    assistant_timeout_seconds: float = 180.0
+
     # GPU worker for speech recognition, speech synthesis and lip-sync (optional)
     worker_url: str = ""
     worker_token: str = ""

@@ -97,10 +97,27 @@ class MessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
 
 
+class PendingActionRead(BaseModel):
+    tool_name: str
+    summary: str
+    interrupt_kind: str = "confirm"
+
+
 class ChatResponse(BaseModel):
     conversation: ConversationRead
     user_message: MessageRead
     assistant_message: MessageRead
+    pending_action: PendingActionRead | None = None
+
+
+class ApprovalRequest(BaseModel):
+    approved: bool
+
+
+class ApprovalResponse(BaseModel):
+    conversation: ConversationRead
+    assistant_message: MessageRead
+    pending_action: PendingActionRead | None = None
 
 
 class TTSRequest(BaseModel):

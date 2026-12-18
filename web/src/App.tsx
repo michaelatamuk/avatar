@@ -16,6 +16,7 @@ import type {
   Meta,
   ModeName,
   Persona,
+  PendingAction,
   PersonaCreateInput,
   VoiceOption,
   VoiceStatus,
@@ -985,6 +986,8 @@ export default function App() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [videoBusy, setVideoBusy] = useState(false);
   const [videoFading, setVideoFading] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [approving, setApproving] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -1019,7 +1022,9 @@ export default function App() {
         ? 'Synthesizing voice…'
         : speaking
           ? 'Speaking…'
-          : transcribing
+          : pendingAction
+            ? 'Awaiting approval'
+            : transcribing
             ? 'Transcribing…'
             : recording
               ? 'Recording…'
@@ -1075,6 +1080,7 @@ export default function App() {
         setPersonas(personasResult);
         setConversations(conversationsResult);
         setVoiceStatus(voiceResult);
+        setPendingAction(null);
         if (voicesResult) {
           setVoices(voicesResult.voices);
           setDefaultVoiceId(voicesResult.default_voice || 'default');
@@ -1328,10 +1334,34 @@ export default function App() {
     if (node) node.scrollTo({ top: node.scrollHeight, behavior: 'smooth' });
   }, [messages, thinking]);
 
+  async function resolveApproval(approved: boolean) {
+    if (!activeConversationId || !pendingAction || !activePersona || approving) return;
+    stopSpeech();
+    setApproving(true);
+    setError(null);
+    try {
+      const result = await api.approveAction(activeConversationId, approved);
+      setMessages((previous) => [...previous, result.assistant_message]);
+      setConversations((previous) => [
+        result.conversation,
+        ...previous.filter((item) => item.id !== result.conversation.id),
+      ]);
+      setPendingAction(result.pending_action ?? null);
+      setApproving(false);
+      if (result.assistant_message.content) {
+        void speak(result.assistant_message.content, activePersona);
+      }
+    } catch (approvalError) {
+      setApproving(false);
+      setError(errorMessage(approvalError));
+    }
+  }
+
   async function selectPersona(personaId: string) {
     if (personaId === activePersonaId || busy) return;
     stopSpeech();
     clearVideo();
+    setPendingAction(null);
     setActivePersonaId(personaId);
     setError(null);
     const latest = conversations
@@ -1356,6 +1386,7 @@ export default function App() {
     if (busy) return;
     stopSpeech();
     clearVideo();
+    setPendingAction(null);
     setError(null);
     if (conversation.persona_id !== activePersonaId) {
       setActivePersonaId(conversation.persona_id);
@@ -1373,6 +1404,7 @@ export default function App() {
     if (busy) return;
     stopSpeech();
     clearVideo();
+    setPendingAction(null);
     setActiveConversationId(null);
     setMessages([]);
     setError(null);
@@ -1383,6 +1415,7 @@ export default function App() {
   function handlePersonaCreated(persona: Persona) {
     stopSpeech();
     clearVideo();
+    setPendingAction(null);
     setPersonas((previous) => [...previous, persona]);
     setActivePersonaId(persona.id);
     setActiveConversationId(null);
@@ -1400,6 +1433,7 @@ export default function App() {
   function handlePersonaDeleted(personaId: string) {
     stopSpeech();
     clearVideo();
+    setPendingAction(null);
     setEditingPersonaId(null);
     const remaining = personas.filter((persona) => persona.id !== personaId);
     setPersonas(remaining);
@@ -1450,8 +1484,11 @@ export default function App() {
         response.conversation,
         ...previous.filter((item) => item.id !== response.conversation.id),
       ]);
+      setPendingAction(response.pending_action ?? null);
       setThinking(false);
-      void speak(response.assistant_message.content, activePersona);
+      if (!response.pending_action) {
+        void speak(response.assistant_message.content, activePersona);
+      }
     } catch (sendError) {
       setError(errorMessage(sendError));
       setDraft(text);
@@ -1792,6 +1829,32 @@ export default function App() {
                     <span />
                     <span />
                     <span />
+                  </div>
+                )}
+                {pendingAction && (
+                  <div className="approval-card" role="group" aria-label="Approval required">
+                    <p className="approval-title">
+                      Approval required · {pendingAction.tool_name}
+                    </p>
+                    <p className="approval-summary">{pendingAction.summary}</p>
+                    <div className="approval-actions">
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => void resolveApproval(true)}
+                        disabled={approving}
+                      >
+                        {approving ? 'Working…' : 'Approve'}
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost-button"
+                        onClick={() => void resolveApproval(false)}
+                        disabled={approving}
+                      >
+                        Decline
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

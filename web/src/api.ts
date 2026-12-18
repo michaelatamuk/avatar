@@ -1,4 +1,5 @@
 import type {
+  ApprovalResponse,
   ChatResponse,
   Conversation,
   ConversationDetail,
@@ -106,6 +107,11 @@ export const api = {
     request<ChatResponse>(
       `/api/conversations/${conversationId}/messages`,
       { method: 'POST', ...jsonBody({ content }) },
+    ),
+  approveAction: (conversationId: string, approved: boolean) =>
+    request<ApprovalResponse>(
+      `/api/conversations/${conversationId}/approvals`,
+      { method: 'POST', ...jsonBody({ approved }) },
     ),
   voiceStatus: () => request<VoiceStatus>('/api/voice/status'),
   synthesize: async (

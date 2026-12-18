@@ -11,6 +11,11 @@ from avatar.config import Settings
 from avatar.models import Conversation, Message, Persona
 from avatar.modes import require_mode
 from avatar.services.llm import ChatMessage, LLMProvider
+from avatar.services.openjiuwen_agent import (
+    TOOLS_PROMPT,
+    OpenJiuwenManager,
+    PendingAction,
+)
 
 
 class ChatError(RuntimeError):
@@ -28,13 +33,8 @@ def make_title(text: str) -> str:
     return cleaned[:45].rstrip() + "..."
 
 
-def build_messages(
-    persona: Persona,
-    conversation: Conversation,
-    history: list[Message],
-    context_messages: int,
-) -> list[ChatMessage]:
-    """Compose the provider context from persona, mode, memories and recent history."""
+def build_system_prompt(persona: Persona) -> str:
+    """Compose the system prompt from persona, mode, language preference and memories."""
 
     spec = require_mode(persona.mode)
     language_line = (
@@ -48,14 +48,62 @@ def build_messages(
     if memories:
         memory_lines = "\n".join(f"- {m.content}" for m in memories)
         system_parts.append(f"Things you remember about this user:\n{memory_lines}")
-    system_content = "\n\n".join(part for part in system_parts if part)
+    return "\n\n".join(part for part in system_parts if part)
 
-    result: list[ChatMessage] = [ChatMessage(role="system", content=system_content)]
+
+def build_messages(
+    persona: Persona,
+    conversation: Conversation,
+    history: list[Message],
+    context_messages: int,
+) -> list[ChatMessage]:
+    """Compose the provider context from persona, mode, memories and recent history."""
+
+    result: list[ChatMessage] = [ChatMessage(role="system", content=build_system_prompt(persona))]
     recent = history[-context_messages:] if context_messages > 0 else history
     for message in recent:
         if message.role in {"user", "assistant"}:
             result.append(ChatMessage(role=message.role, content=message.content))
     return result
+
+
+def send_agent_message(
+    session: Session,
+    settings: Settings,
+    manager: OpenJiuwenManager,
+    conversation: Conversation,
+    persona: Persona,
+    content: str,
+) -> tuple[Message, Message, PendingAction | None]:
+    """Persist the user message, run the openJiuwen assistant and persist the reply."""
+
+    del settings
+    text = content.strip()
+    if not text:
+        raise ChatError("Message cannot be empty")
+
+    user_message = Message(conversation_id=conversation.id, role="user", content=text)
+    conversation.messages.append(user_message)
+    if conversation.title == "New conversation":
+        conversation.title = make_title(text)
+    touch_conversation(conversation)
+    session.commit()
+
+    system_prompt = build_system_prompt(persona) + "\n\n" + TOOLS_PROMPT
+    result = manager.run_turn(conversation.id, text, persona.name, system_prompt)
+
+    assistant_message = Message(
+        conversation_id=conversation.id,
+        role="assistant",
+        content=result.text,
+    )
+    conversation.messages.append(assistant_message)
+    touch_conversation(conversation)
+    session.commit()
+    session.refresh(user_message)
+    session.refresh(assistant_message)
+    session.refresh(conversation)
+    return user_message, assistant_message, result.pending_action
 
 
 def list_messages(session: Session, conversation_id: str) -> list[Message]:
