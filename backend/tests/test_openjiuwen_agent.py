@@ -174,9 +174,9 @@ def test_pending_approval_expires(tmp_path: Path) -> None:
         TestClient(app) as client,
     ):
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post(
-            "/api/conversations", json={"persona_id": persona_id}
-        ).json()["id"]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Save a note: Too late"},
