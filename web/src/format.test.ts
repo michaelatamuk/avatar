@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTime, initials, speechLanguage } from './format';
+import { formatTime, initials, speechLanguage, splitSpeech } from './format';
 
 describe('initials', () => {
   it('returns the first upper-case letter', () => {
@@ -34,5 +34,44 @@ describe('speechLanguage', () => {
     expect(speechLanguage('Привет, как дела?', 'auto')).toBe('ru');
     expect(speechLanguage('你好，世界', 'auto')).toBe('zh');
     expect(speechLanguage('Hello there', 'auto')).toBe('en');
+  });
+});
+
+describe('splitSpeech', () => {
+  it('returns no chunks for empty or markup-only text', () => {
+    expect(splitSpeech('   ')).toEqual([]);
+    expect(splitSpeech('```code```')).toEqual([]);
+  });
+
+  it('splits long replies into sentence chunks under the limit', () => {
+    const text =
+      'First sentence here. Second sentence follows! Third one asks a question? Fourth closes it.';
+    const chunks = splitSpeech(text, 40);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.every((chunk) => chunk.length <= 40)).toBe(true);
+    expect(chunks.join(' ')).toContain('First sentence');
+    expect(chunks.join(' ')).toContain('Fourth closes it');
+  });
+
+  it('strips markdown, links and code fences', () => {
+    const chunks = splitSpeech(
+      'Hello **world**! See [docs](https://example.com) and `code` here.\n```js\nhidden()\n```',
+    );
+    expect(chunks.join(' ')).toBe('Hello world! See docs and code here.');
+  });
+
+  it('hard-splits very long words', () => {
+    const chunks = splitSpeech('x'.repeat(450), 180);
+    expect(chunks.length).toBe(3);
+    expect(chunks.every((chunk) => chunk.length <= 180)).toBe(true);
+  });
+
+  it('splits long sentences at natural clause boundaries', () => {
+    const text =
+      'First part of a long sentence, second part continues the thought, and the third part closes it.';
+    const chunks = splitSpeech(text, 40);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.every((chunk) => chunk.length <= 40)).toBe(true);
+    expect(chunks[0]).toContain('First part');
   });
 });

@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { api } from './api';
-import { formatTime, initials, speechLanguage } from './format';
+import { formatTime, initials, speechLanguage, splitSpeech } from './format';
 import type {
   Conversation,
   Message,
@@ -243,6 +243,7 @@ export default function App() {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [synthesizing, setSynthesizing] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -257,6 +258,7 @@ export default function App() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const speechRunRef = useRef(0);
   const videoUrlRef = useRef<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -274,13 +276,15 @@ export default function App() {
     ? 'Thinking…'
     : videoBusy
       ? 'Rendering video…'
-      : speaking
-        ? 'Speaking…'
-        : transcribing
-          ? 'Transcribing…'
-          : recording
-            ? 'Recording…'
-            : 'Ready';
+      : synthesizing
+        ? 'Synthesizing voice…'
+        : speaking
+          ? 'Speaking…'
+          : transcribing
+            ? 'Transcribing…'
+            : recording
+              ? 'Recording…'
+              : 'Ready';
   const providerLabel = meta?.provider.mock ? 'Mock model' : meta?.provider.llm_provider ?? 'Provider';
   const presenceCaption = videoBusy
     ? 'Rendering a lip-synced video reply on the GPU worker…'
@@ -353,6 +357,7 @@ export default function App() {
         URL.revokeObjectURL(videoUrlRef.current);
         videoUrlRef.current = null;
       }
+      speechRunRef.current += 1;
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
@@ -388,49 +393,75 @@ export default function App() {
   }
 
   function stopSpeech() {
+    speechRunRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
+      audioRef.current.onplaying = null;
       audioRef.current = null;
     }
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
     }
+    setSynthesizing(false);
     setSpeaking(false);
   }
 
   async function speak(text: string, persona: Persona) {
     if (!voiceStatus?.available || !voiceStatus.tts || !voiceEnabled) return;
     stopSpeech();
-    setSpeaking(true);
-    let url: string | null = null;
+    const run = speechRunRef.current;
+    const chunks = splitSpeech(text);
+    if (chunks.length === 0) return;
+    const language = speechLanguage(text, persona.language);
+    setSynthesizing(true);
+    let pendingBlob: Promise<Blob> | null = null;
     try {
-      const blob = await api.synthesize(text, speechLanguage(text, persona.language));
-      url = URL.createObjectURL(blob);
-      audioUrlRef.current = url;
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      const cleanup = () => {
-        setSpeaking(false);
-        if (audioUrlRef.current === url) {
-          URL.revokeObjectURL(url as string);
-          audioUrlRef.current = null;
+      for (let index = 0; index < chunks.length; index += 1) {
+        const blob = await (pendingBlob ?? api.synthesize(chunks[index], language));
+        pendingBlob = null;
+        if (speechRunRef.current !== run) return;
+        setSynthesizing(false);
+        if (index + 1 < chunks.length) {
+          const prefetch = api.synthesize(chunks[index + 1], language);
+          prefetch.catch(() => undefined);
+          pendingBlob = prefetch;
         }
-        if (audioRef.current === audio) audioRef.current = null;
-      };
-      audio.onended = cleanup;
-      audio.onerror = cleanup;
-      await audio.play();
-    } catch (speechError) {
-      if (url && audioUrlRef.current === url) {
-        URL.revokeObjectURL(url);
-        audioUrlRef.current = null;
+        const url = URL.createObjectURL(blob);
+        audioUrlRef.current = url;
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        await new Promise<void>((resolve, reject) => {
+          let settled = false;
+          const finish = (playbackError?: unknown) => {
+            if (settled) return;
+            settled = true;
+            if (audioUrlRef.current === url) {
+              URL.revokeObjectURL(url);
+              audioUrlRef.current = null;
+            }
+            if (audioRef.current === audio) audioRef.current = null;
+            setSpeaking(false);
+            if (playbackError) reject(playbackError);
+            else resolve();
+          };
+          audio.onplaying = () => setSpeaking(true);
+          audio.onended = () => finish();
+          audio.onerror = () => finish(new Error('Audio playback failed'));
+          audio.play().catch((playbackError: unknown) => finish(playbackError));
+        });
+        if (speechRunRef.current !== run) return;
+        if (index + 1 < chunks.length) setSynthesizing(true);
       }
-      audioRef.current = null;
-      setSpeaking(false);
-      setError(errorMessage(speechError));
+    } catch (speechError) {
+      if (speechRunRef.current === run) setError(errorMessage(speechError));
+    } finally {
+      if (speechRunRef.current === run) {
+        setSynthesizing(false);
+        setSpeaking(false);
+      }
     }
   }
 
@@ -596,7 +627,7 @@ export default function App() {
         ...previous.filter((item) => item.id !== response.conversation.id),
       ]);
       setThinking(false);
-      await speak(response.assistant_message.content, activePersona);
+      void speak(response.assistant_message.content, activePersona);
     } catch (sendError) {
       setError(errorMessage(sendError));
       setDraft(text);
