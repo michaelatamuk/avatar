@@ -3,49 +3,66 @@
 from __future__ import annotations
 
 import io
-import wave
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
 from avatar_worker.config import WorkerSettings
 
-# Chatterbox Multilingual language names keyed by our short language codes.
-CHATTERBOX_LANGUAGES: dict[str, str] = {
-    "ar": "arabic",
-    "da": "danish",
-    "de": "german",
-    "el": "greek",
-    "en": "english",
-    "es": "spanish",
-    "fi": "finnish",
-    "fr": "french",
-    "he": "hebrew",
-    "hi": "hindi",
-    "it": "italian",
-    "ja": "japanese",
-    "ko": "korean",
-    "ms": "malay",
-    "nl": "dutch",
-    "no": "norwegian",
-    "pl": "polish",
-    "pt": "portuguese",
-    "ru": "russian",
-    "sv": "swedish",
-    "sw": "swahili",
-    "tr": "turkish",
-    "zh": "chinese",
+# Qwen3-TTS covers ten languages. Keys are our short codes, values are the API language names.
+QWEN3_LANGUAGES: dict[str, str] = {
+    "de": "German",
+    "en": "English",
+    "es": "Spanish",
+    "fr": "French",
+    "it": "Italian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "pt": "Portuguese",
+    "ru": "Russian",
+    "zh": "Chinese",
 }
-SUPPORTED_LANGUAGES: list[str] = sorted(CHATTERBOX_LANGUAGES)
+SUPPORTED_LANGUAGES: list[str] = sorted(QWEN3_LANGUAGES)
 
-
-def resolve_chatterbox_language(language: str) -> str:
-    """Normalize a user language tag to a Chatterbox language code."""
-
-    code = language.strip().lower().replace("_", "-").split("-")[0]
-    if code not in CHATTERBOX_LANGUAGES:
-        raise EngineError(f"Unsupported TTS language: {language}")
-    return code
+# Preset speaker catalog from Qwen3-TTS-12Hz-*-CustomVoice.
+VOICE_PRESETS: dict[str, dict[str, str]] = {
+    "vivian": {
+        "name": "Vivian — bright, youthful female",
+        "speaker": "Vivian",
+    },
+    "serena": {
+        "name": "Serena — warm, gentle female",
+        "speaker": "Serena",
+    },
+    "aiden": {
+        "name": "Aiden — sunny, clear male",
+        "speaker": "Aiden",
+    },
+    "ryan": {
+        "name": "Ryan — dynamic, rhythmic male",
+        "speaker": "Ryan",
+    },
+    "uncle_fu": {
+        "name": "Uncle Fu — seasoned, mellow male",
+        "speaker": "Uncle_Fu",
+    },
+    "dylan": {
+        "name": "Dylan — youthful Beijing male",
+        "speaker": "Dylan",
+    },
+    "eric": {
+        "name": "Eric — lively Chengdu male",
+        "speaker": "Eric",
+    },
+    "ono_anna": {
+        "name": "Ono Anna — playful Japanese female",
+        "speaker": "Ono_Anna",
+    },
+    "sohee": {
+        "name": "Sohee — warm Korean female",
+        "speaker": "Sohee",
+    },
+}
 
 
 class EngineError(RuntimeError):
@@ -72,26 +89,76 @@ class TTSEngine(Protocol):
         self,
         text: str,
         language: str,
+        voice_id: str = "default",
         reference_audio_path: Path | None = None,
     ) -> bytes: ...
 
 
-def _float_to_wav(samples: Any, sample_rate: int) -> bytes:
-    import numpy as np
+def resolve_qwen3_language(language: str) -> str:
+    """Normalize a user language tag ("ru-RU") to a Qwen3-TTS language name."""
 
-    clipped = np.clip(samples.astype(np.float32), -1.0, 1.0)
-    pcm = (clipped * 32767.0).astype(np.int16)
-    buffer = io.BytesIO()
-    with wave.open(buffer, "wb") as wav:
-        wav.setnchannels(1)
-        wav.setsampwidth(2)
-        wav.setframerate(sample_rate)
-        wav.writeframes(pcm.tobytes())
-    return buffer.getvalue()
+    code = language.strip().lower().replace("_", "-").split("-")[0]
+    resolved = QWEN3_LANGUAGES.get(code)
+    if resolved is None:
+        raise EngineError(f"Unsupported TTS language: {language}")
+    return resolved
+
+
+def resolve_voice_id(voice_id: str, default_voice: str) -> str:
+    """Map "default" and aliases to a preset voice id."""
+
+    cleaned = voice_id.strip().lower()
+    if not cleaned or cleaned == "default":
+        cleaned = default_voice
+    if cleaned not in VOICE_PRESETS:
+        raise EngineError(f"Unknown voice: {voice_id}")
+    return cleaned
+
+
+def decode_audio_16k(audio_path: Path) -> Any:
+    """Decode any audio format supported by PyAV into mono float32 at 16 kHz.
+
+    faster-whisper 1.x calls ``av.open(..., metadata_errors="ignore")`` which is incompatible with
+    newer PyAV releases; decoding here keeps STT independent of that API drift and also lets us
+    accept browser WebM/Opus uploads.
+    """
+
+    try:
+        import av
+        import numpy as np
+    except ImportError as exc:  # pragma: no cover - requires GPU extras
+        raise EngineError("Audio decoding dependencies (av, numpy) are not installed") from exc
+
+    chunks: list[Any] = []
+    try:
+        with av.open(str(audio_path)) as container:
+            if not container.streams.audio:
+                raise EngineError("Audio file has no audio stream")
+            stream = container.streams.audio[0]
+            resampler = av.AudioResampler(format="s16", layout="mono", rate=16000)
+
+            def _collect(result: Any) -> None:
+                if result is None:
+                    return
+                frames = result if isinstance(result, (list, tuple)) else [result]
+                for frame in frames:
+                    chunks.append(frame.to_ndarray().reshape(-1))
+
+            for frame in container.decode(stream):
+                _collect(resampler.resample(frame))
+            _collect(resampler.resample(None))
+    except EngineError:
+        raise
+    except Exception as exc:  # pragma: no cover - decoder runtime dependent
+        raise EngineError(f"Audio decoding failed: {exc.__class__.__name__}") from exc
+    if not chunks:
+        raise EngineError("Audio file contains no decodable samples")
+    samples = np.concatenate(chunks).astype(np.float32) / 32768.0
+    return samples
 
 
 class FasterWhisperSTT:
-    """Multilingual speech recognition via faster-whisper (CTranslate2)."""
+    """Multilingual speech recognition via faster-whisper (CTranslate2) on our own decoded PCM."""
 
     def __init__(self, settings: WorkerSettings, device: str | None = None) -> None:
         self.model_name = settings.stt_model
@@ -120,9 +187,10 @@ class FasterWhisperSTT:
     def transcribe(self, audio_path: Path) -> Transcript:
         if self._model is None:
             self.load()
+        samples = decode_audio_16k(audio_path)
         try:
             segments, info = self._model.transcribe(
-                str(audio_path),
+                samples,
                 language=self._language,
                 beam_size=5,
                 vad_filter=True,
@@ -139,60 +207,63 @@ class FasterWhisperSTT:
         )
 
 
-class ChatterboxTTS:
-    """Multilingual zero-shot TTS and voice cloning via Chatterbox."""
+class Qwen3TTS:
+    """Preset multilingual speech synthesis via Qwen3-TTS CustomVoice."""
 
     def __init__(self, settings: WorkerSettings, device: str | None = None) -> None:
-        self.model_name = "chatterbox-multilingual"
+        self.model_name = settings.tts_model
         self._device = device or settings.resolved_device()
-        self._default_language = settings.tts_default_language
-        self._exaggeration = settings.tts_exaggeration
-        self._cfg_weight = settings.tts_cfg_weight
+        self._default_voice = settings.tts_speaker.strip().lower() or "vivian"
         self._model: Any = None
-        self._sample_rate: int = 24000
 
     def load(self) -> None:
         try:
-            from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+            import torch
+            from qwen_tts import Qwen3TTSModel
         except ImportError as exc:  # pragma: no cover - requires GPU extras
-            raise EngineError("chatterbox-tts is not installed") from exc
+            raise EngineError("qwen-tts is not installed") from exc
         try:
-            self._model = ChatterboxMultilingualTTS.from_pretrained(device=self._device)
-            self._sample_rate = int(getattr(self._model, "sr", 24000))
+            cuda = self._device.startswith("cuda")
+            self._model = Qwen3TTSModel.from_pretrained(
+                self.model_name,
+                device_map="cuda:0" if cuda else "cpu",
+                dtype=torch.bfloat16 if cuda else torch.float32,
+            )
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
-            raise EngineError(f"Failed to load Chatterbox: {exc.__class__.__name__}") from exc
+            raise EngineError(f"Failed to load Qwen3-TTS: {exc.__class__.__name__}") from exc
 
     def synthesize(
         self,
         text: str,
         language: str,
+        voice_id: str = "default",
         reference_audio_path: Path | None = None,
     ) -> bytes:
-        language_code = resolve_chatterbox_language(language)
+        if reference_audio_path is not None:
+            raise EngineError("Voice cloning is not enabled in this worker build yet")
+        language_name = resolve_qwen3_language(language)
+        voice = resolve_voice_id(voice_id, self._default_voice)
+        speaker = VOICE_PRESETS[voice]["speaker"]
         if self._model is None:
             self.load()
         try:
-            import torch
+            import soundfile as sf
 
-            kwargs: dict[str, Any] = {
-                "language_id": language_code,
-                "exaggeration": self._exaggeration,
-                "cfg_weight": self._cfg_weight,
-            }
-            if reference_audio_path is not None:
-                kwargs["audio_prompt_path"] = str(reference_audio_path)
-            with torch.inference_mode():
-                wav = self._model.generate(text, **kwargs)
-            if isinstance(wav, tuple):
-                wav = wav[0]
-            array = wav.detach().to("cpu").float().numpy()
-            if array.ndim > 1:
-                array = array.reshape(-1)
+            wavs, sample_rate = self._model.generate_custom_voice(
+                text=text,
+                language=language_name,
+                speaker=speaker,
+            )
+            waveform = wavs[0] if isinstance(wavs, (list, tuple)) else wavs
+            if hasattr(waveform, "detach"):
+                waveform = waveform.detach().to("cpu").float().numpy()
+            buffer = io.BytesIO()
+            sf.write(buffer, waveform, sample_rate, format="WAV", subtype="PCM_16")
+            return buffer.getvalue()
         except EngineError:
             raise
         except Exception as exc:  # pragma: no cover - model runtime dependent
             raise EngineError(f"Speech synthesis failed: {exc.__class__.__name__}") from exc
-        return _float_to_wav(array, self._sample_rate)
 
 
 def build_stt(settings: WorkerSettings) -> STTEngine | None:
@@ -208,6 +279,6 @@ def build_tts(settings: WorkerSettings) -> TTSEngine | None:
     backend = settings.tts_backend.strip().lower()
     if backend in {"", "none", "disabled"}:
         return None
-    if backend == "chatterbox":
-        return ChatterboxTTS(settings)
+    if backend in {"qwen3", "qwen3-tts", "qwen-tts"}:
+        return Qwen3TTS(settings)
     raise EngineError(f"Unknown TTS backend: {settings.tts_backend!r}")

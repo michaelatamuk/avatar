@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from conftest import FakeTTS, make_client
 from fastapi.testclient import TestClient
+
+from conftest import FakeTTS, make_client
 
 
 def test_health_and_capabilities(client: TestClient) -> None:
@@ -15,29 +16,35 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["capabilities"]["stt"] is True
     assert body["capabilities"]["tts"] is True
     assert body["capabilities"]["lipsync"] is False
+    assert body["capabilities"]["voice_clone"] is False
     assert body["models"]["stt"]["state"] == "ready"
     assert body["models"]["tts"]["state"] == "ready"
 
 
-def test_voices_lists_multilingual_default(client: TestClient) -> None:
+def test_voices_lists_qwen3_presets(client: TestClient) -> None:
     response = client.get("/v1/voices")
     assert response.status_code == 200
     body = response.json()
-    assert body["default_voice"] == "default"
+    assert body["default_voice"] == "vivian"
+    voice_ids = {voice["id"] for voice in body["voices"]}
+    assert {"vivian", "serena", "aiden", "ryan"}.issubset(voice_ids)
     languages = body["voices"][0]["languages"]
     assert {"en", "ru", "zh"}.issubset(set(languages))
-    assert body["voices"][0]["clone"] is True
+    assert all(voice["clone"] is False for voice in body["voices"])
 
 
-def test_tts_returns_wav_and_passes_language() -> None:
+def test_tts_returns_wav_and_passes_language_and_voice() -> None:
     client, _, fake_tts = make_client()
-    response = client.post("/v1/tts", data={"text": "  Hello Avatar  ", "language": "en"})
+    response = client.post(
+        "/v1/tts", data={"text": "  Hello Avatar  ", "language": "en", "voice_id": "aiden"}
+    )
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("audio/wav")
     assert response.content == b"RIFFfake-wav-bytes"
     assert fake_tts.calls[0][0] == "Hello Avatar"
     assert fake_tts.calls[0][1] == "en"
-    assert fake_tts.calls[0][2] is None
+    assert fake_tts.calls[0][2] == "aiden"
+    assert fake_tts.calls[0][3] is None
 
 
 def test_tts_reference_audio_is_temporary() -> None:
@@ -48,7 +55,7 @@ def test_tts_reference_audio_is_temporary() -> None:
         files={"reference_audio": ("voice.wav", b"RIFFsample", "audio/wav")},
     )
     assert response.status_code == 200
-    _, language, reference_path = fake_tts.calls[0]
+    _, language, _, reference_path = fake_tts.calls[0]
     assert language == "ru"
     assert reference_path is not None
     assert not reference_path.exists()
@@ -68,8 +75,10 @@ def test_tts_validation_and_size_limits() -> None:
     assert big_ref.status_code == 413
 
 
-def test_stt_transcribes_upload(client: TestClient, tmp_path: Path) -> None:
-    response = client.post("/v1/stt", files={"audio": ("speech.webm", b"fake-audio", "audio/webm")})
+def test_stt_transcribes_upload(client: TestClient) -> None:
+    response = client.post(
+        "/v1/stt", files={"audio": ("speech.webm", b"fake-audio", "audio/webm")}
+    )
     assert response.status_code == 200
     body = response.json()
     assert body["text"] == "hello from fake stt"
@@ -102,7 +111,11 @@ def test_token_auth_when_configured() -> None:
 def test_engine_failure_is_bounded() -> None:
     class ExplodingTTS(FakeTTS):
         def synthesize(
-            self, text: str, language: str, reference_audio_path: Path | None = None
+            self,
+            text: str,
+            language: str,
+            voice_id: str = "default",
+            reference_audio_path: Path | None = None,
         ) -> bytes:
             raise RuntimeError("boom secret details")
 

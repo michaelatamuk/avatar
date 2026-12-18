@@ -28,10 +28,9 @@ class WorkerSettings(BaseSettings):
     stt_compute_type: str = ""  # empty = float16 on GPU, int8 on CPU
     stt_language: str = ""  # empty = auto-detect
 
-    tts_backend: str = "chatterbox"
-    tts_default_language: str = "en"
-    tts_exaggeration: float = Field(default=0.5, ge=0.0, le=2.0)
-    tts_cfg_weight: float = Field(default=0.5, ge=0.0, le=2.0)
+    tts_backend: str = "qwen3"
+    tts_model: str = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+    tts_speaker: str = "vivian"
 
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000

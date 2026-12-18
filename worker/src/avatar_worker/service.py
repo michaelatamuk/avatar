@@ -10,10 +10,11 @@ from avatar_worker import __version__
 from avatar_worker.config import WorkerSettings
 from avatar_worker.engines import (
     SUPPORTED_LANGUAGES,
+    VOICE_PRESETS,
     EngineError,
     STTEngine,
-    Transcript,
     TTSEngine,
+    Transcript,
     build_stt,
     build_tts,
 )
@@ -44,7 +45,7 @@ class WorkerService:
         self._tts: TTSEngine | None = tts_engine
         self._tts_state = _EngineSlot(
             state="ready" if tts_engine is not None else "not_loaded",
-            model=getattr(tts_engine, "model_name", "chatterbox-multilingual"),
+            model=getattr(tts_engine, "model_name", settings.tts_model),
         )
         self._stt_state = _EngineSlot(
             state="ready" if stt_engine is not None else "not_loaded",
@@ -85,7 +86,7 @@ class WorkerService:
             "stt": self._stt is not None,
             "tts": self._tts is not None,
             "lipsync": False,
-            "voice_clone": True,
+            "voice_clone": False,
         }
 
     def health(self) -> WorkerHealth:
@@ -113,13 +114,17 @@ class WorkerService:
     def voices(self) -> VoicesResponse:
         voices = [
             VoiceInfo(
-                id="default",
-                name="Default multilingual voice",
+                id=voice_id,
+                name=spec["name"],
                 languages=SUPPORTED_LANGUAGES,
-                clone=True,
+                clone=False,
             )
+            for voice_id, spec in VOICE_PRESETS.items()
         ]
-        return VoicesResponse(voices=voices, default_voice="default")
+        default_voice = self.settings.tts_speaker.strip().lower()
+        if default_voice not in VOICE_PRESETS:
+            default_voice = "vivian"
+        return VoicesResponse(voices=voices, default_voice=default_voice)
 
     def transcribe(self, audio_path: Path) -> Transcript:
         self._ensure_engines()
@@ -145,6 +150,7 @@ class WorkerService:
         self,
         text: str,
         language: str,
+        voice_id: str = "default",
         reference_audio_path: Path | None = None,
     ) -> bytes:
         self._ensure_engines()
@@ -153,7 +159,7 @@ class WorkerService:
         with self._tts_lock:
             self._tts_state.state = "loading"
             try:
-                audio = self._tts.synthesize(text, language, reference_audio_path)
+                audio = self._tts.synthesize(text, language, voice_id, reference_audio_path)
             except EngineError as exc:
                 self._tts_state.state = "error"
                 self._tts_state.error = str(exc)

@@ -15,9 +15,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-stt = ["faster-whisper>=1.1,<2"]
-tts = ["chatterbox-tts>=0.1.7,<0.2", "soundfile>=0.12"]
-all = ["faster-whisper>=1.1,<2", "chatterbox-tts>=0.1.7,<0.2", "soundfile>=0.12"]
+stt = ["faster-whisper>=1.1,<2", "av>=11"]
+tts = ["qwen-tts>=0.1.1,<0.2", "soundfile>=0.12"]
+all = [
+  "faster-whisper>=1.1,<2",
+  "av>=11",
+  "qwen-tts>=0.1.1,<0.2",
+  "soundfile>=0.12",
+]
 dev = ["pytest>=8.3,<9", "ruff>=0.6,<1", "mypy>=1.11,<2"]
 
 [project.scripts]

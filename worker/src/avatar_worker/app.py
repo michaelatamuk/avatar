@@ -72,7 +72,6 @@ def create_app(
         reference_audio: UploadFile | None = File(default=None),
         svc: WorkerService = Depends(get_service),
     ) -> Response:
-        del voice_id  # default voice is the only current preset; cloning uses reference audio
         cleaned = text.strip()
         if not cleaned:
             raise HTTPException(
@@ -96,7 +95,12 @@ def create_app(
                 with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as handle:
                     handle.write(data)
                     temp_path = Path(handle.name)
-            audio = svc.synthesize(cleaned, language.lstrip("/").lower() or "en", temp_path)
+            audio = svc.synthesize(
+                cleaned,
+                language.lstrip("/").lower() or "en",
+                voice_id,
+                temp_path,
+            )
         except WorkerError as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
