@@ -83,11 +83,17 @@ suggestions to the persona's type.
 
 ## See it in action
 
-![Avatar studio showing the Nova companion persona in a text conversation with the offline mock provider](docs/assets/studio-foundation.png)
+![Avatar studio showing the host persona Michael with a face, a spoken reply in progress, voice picker, Presenter studio, Notes and the Self-hosted demo badge](docs/assets/studio-demo.jpg)
 
-*The night studio, captured in its foundation build with the built-in Nova companion and the
-offline mock provider. The same workspace now adds voice, video replies, Presenter studio and
-assistant approvals.*
+*The night studio with a real face and a live spoken reply: pick a voice, edit the persona, open
+Presenter studio or Notes, and watch the state move from Synthesizing voice… to Speaking….*
+
+<p align="center">
+  <img src="docs/assets/video-reply-demo.gif" alt="A short lip-synced video reply: the host Michael speaks the greeting with synchronized lips and facial motion" width="72%" />
+</p>
+
+*A **Video reply** rendered by MuseTalk from the persona's photo and a Qwen3-TTS voice — the same
+renderer powers Presenter studio. [Download the MP4](docs/assets/video-reply-demo.mp4).* 
 
 <p align="center">
   <img src="docs/assets/persona-studio.jpg" alt="Create a persona dialog with photo upload, a voice sample field and consent checkbox, name and language fields, and four persona type cards: Just talk, Practice &amp; feedback, Get a task done, and Speak or present." width="82%" />
