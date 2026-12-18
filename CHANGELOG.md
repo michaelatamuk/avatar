@@ -56,6 +56,10 @@ project uses Semantic Versioning.
 - Video replies now cross-fade back to the original photo (360 ms) instead of jumping.
 - Presenter AI polish: `POST /api/presenter/draft` rewrites a brief or rough script into 2–5
   speakable sentences using the configured LLM; `✦ Polish with AI` button in Presenter studio.
+- Persistent MuseTalk 1.5 renderer server (`deploy/musetalk_server.py`,
+  `deploy/avatar-musetalk-start.sh`): models load once at startup, faces are prepared/cached by
+  SHA-256, renders are serialized. Worker calls it via `AVATAR_WORKER_MUSETALK_SERVER_URL` (with
+  subprocess fallback). Live H100 measurement: short video reply ~13 s (down from ~24 s).
 - `Edit persona` modal, memory notes management, mode-aware starters and per-mode suggestion
   cards; `/api/voices` preset list for male/female voice selection.
 

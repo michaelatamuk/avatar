@@ -52,9 +52,11 @@ box. Avatar joins the two:
   GPU worker.
 - **Lip-synced video replies**: for a persona with a custom photo, a `▶ Video reply` action
   synthesizes speech and renders a talking-head MP4 with MuseTalk 1.5 on the GPU worker
-  (`POST /api/personas/{id}/video`; about 20–25 s per short reply with model load). After playback
-  the viewport returns to the original photo. Live WebRTC streaming and barge-in are the next M1
-  slice.
+  (`POST /api/personas/{id}/video`; about 13 s for a short reply with the persistent MuseTalk
+  server, ~24 s with the per-request subprocess fallback). The persistent renderer
+  (`deploy/avatar-musetalk-start.sh`) loads MuseTalk once and caches prepared faces by content hash;
+  after playback the viewport cross-fades back to the original photo. Live WebRTC streaming and
+  barge-in remain the last M1 slice.
 - **Clear persona types** in the creator: Just talk, Practice & feedback, Get a task done,
   Speak or present — chosen as cards with plain-language descriptions.
 - **Presenter studio**: for a persona with a photo, edit a script (seeded from the latest reply)
@@ -88,9 +90,12 @@ $env:AVATAR_WORKER_TOKEN = "same-token"
 
 Optional lip-sync rendering uses MuseTalk 1.5 in a separate Python 3.10 environment (its pinned
 torch 2.0.1 + mmcv stack conflicts with the main worker stack). Install it with
-[`deploy/setup-musetalk.sh`](deploy/setup-musetalk.sh), then set
-`AVATAR_WORKER_MUSETALK_DIR` in `worker/.env` (see [`worker/.env.example`](worker/.env.example)).
-Weights (~5.5 GB) are downloaded during setup and are not stored in the repository.
+[`deploy/setup-musetalk.sh`](deploy/setup-musetalk.sh), start the persistent renderer with
+[`deploy/avatar-musetalk-start.sh`](deploy/avatar-musetalk-start.sh) (default `127.0.0.1:8794`), then
+set `AVATAR_WORKER_MUSETALK_SERVER_URL=http://127.0.0.1:8794` (and optionally
+`AVATAR_WORKER_MUSETALK_DIR`) in `worker/.env` (see [`worker/.env.example`](worker/.env.example)).
+Without the server URL the worker falls back to spawning MuseTalk per request. Weights (~5.5 GB)
+are downloaded during setup and are not stored in the repository.
 
 On the current H100 NVL server this is deployed on loopback ports `8793` (worker) and `8787`
 (API + studio), with the public demo behind reverse-proxy Basic Auth. Verified end-to-end:

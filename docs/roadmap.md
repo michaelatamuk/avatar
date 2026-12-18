@@ -42,7 +42,11 @@ strategy is a single core with honest milestones so every step is usable.
   voice, manage memory notes (list/add/delete), delete persona with confirmation.
 - [x] Mode-aware quick-start suggestions in an empty conversation.
 - [x] Smooth cross-fade from video reply back to the original photo when playback ends or errors.
-- [ ] Persistent MuseTalk process / streamed frames to cut video reply latency from ~20–25 s.
+- [x] Persistent MuseTalk renderer (`deploy/musetalk_server.py` + `deploy/avatar-musetalk-start.sh`):
+  models load once, prepared faces cached by content hash; short video reply dropped from ~24 s
+  to ~13 s. Worker uses it when `AVATAR_WORKER_MUSETALK_SERVER_URL` is set, with subprocess
+  fallback otherwise; tested via unit MockTransport and live on the H100 server.
+- [ ] Further latency work: streamed MuseTalk frames/WebRTC video, faster TTS chunking.
 - [ ] WebRTC live call with barge-in and latency/quality benchmarks on the H100 NVL server.
 - [x] Presenter AI polish: `POST /api/presenter/draft` gives the presenter LLM a brief or rough
   script and returns a short, speakable script; wired into Presenter studio with `✦ Polish with AI`.
