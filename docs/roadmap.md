@@ -86,7 +86,11 @@ strategy is a single core with honest milestones so every step is usable.
 - [ ] JiuwenSwarm session bridge and documented integration contract.
 - [x] Saved notes viewer (`Notes` button in the studio, `GET/DELETE /api/notes`) for notes created
   via approved `save_note` actions; tool-oriented starter prompts for assistant personas.
-- [ ] Tool sandbox/policy expansion, persistent pending approvals across API restarts, audit log UI.
+- [x] Approval expiry (`AVATAR_APPROVAL_TTL_SECONDS`, default 600 s), hash-chained local audit log
+  (`~/.avatar/audit.jsonl`, `GET /api/audit`, `AuditLog.verify()`) for requested/resolved/expired
+  approvals and executed tools; AI badge in the presence viewport.
+- [ ] Tool sandbox/policy expansion, persistent pending approvals across API restarts, audit log UI,
+  editable arguments/risk tiers.
 
 ## M4 — Public release
 

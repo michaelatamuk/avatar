@@ -1009,6 +1009,18 @@ a:focus-visible {
   color: var(--text);
 }
 
+.approval-expiry {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--dim);
+}
+
+.presence-ai-badge {
+  color: var(--warn);
+  border-color: rgba(245, 194, 107, 0.35);
+}
+
 .approval-actions {
   display: flex;
   gap: 8px;

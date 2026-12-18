@@ -8,8 +8,10 @@ instance and event loop, as required by the openJiuwen runtime.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import importlib.util
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -17,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from avatar.config import Settings
+from avatar.services.audit import AuditLog
 
 TOOLS_PROMPT = (
     "You have two tools. get_current_time returns the current local date and time and is safe. "
@@ -36,6 +39,7 @@ class PendingAction:
     tool_name: str
     summary: str
     interrupt_kind: str = "confirm"
+    expires_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +54,8 @@ class _PendingRun:
     agent: Any
     resume_keys: list[str] = field(default_factory=list)
     conversation_id: str = ""
+    tool_name: str = "tool"
+    expires_at: float = 0.0
 
 
 def _extract_interrupts(result: dict[str, Any]) -> list[tuple[str, Any]]:
@@ -106,6 +112,7 @@ class OpenJiuwenManager:
         self._runner_started = False
         self._pending: dict[str, _PendingRun] = {}
         self._pending_lock = threading.Lock()
+        self.audit = AuditLog(settings.home)
 
     @property
     def available(self) -> bool:
@@ -133,6 +140,13 @@ class OpenJiuwenManager:
             / f"note-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}.md"
         )
         path.write_text(text + "\n", encoding="utf-8")
+        self.audit.record(
+            "tool_executed",
+            tool="save_note",
+            file=path.name,
+            characters=len(text),
+            content_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        )
         return {"success": True, "file": path.name, "characters": len(text)}
 
     async def _ensure_runner_started(self) -> None:
@@ -252,16 +266,27 @@ class OpenJiuwenManager:
                 interrupt_kind = str(getattr(value, "interrupt_kind", "") or "")
                 if interrupt_kind:
                     kind = interrupt_kind
+            expires_at_epoch = time.time() + max(0, self._settings.approval_ttl_seconds)
+            expires_at = datetime.fromtimestamp(expires_at_epoch, UTC)
             with self._pending_lock:
                 self._pending[conversation_id] = _PendingRun(
                     agent=agent,
                     resume_keys=[key for key, _ in interrupts],
                     conversation_id=conversation_id,
+                    tool_name=tool_name,
+                    expires_at=expires_at_epoch,
                 )
+            self.audit.record(
+                "approval_requested",
+                conversation_id=conversation_id,
+                tool_name=tool_name,
+                interrupt_kind=kind,
+            )
             action = PendingAction(
                 tool_name=tool_name,
                 summary=_action_summary(tool_name),
                 interrupt_kind=kind,
+                expires_at=expires_at,
             )
             text = (
                 f"Approval needed before I can run {tool_name}: {action.summary}. "
@@ -330,6 +355,19 @@ class OpenJiuwenManager:
             pending = self._pending.pop(conversation_id, None)
         if pending is None:
             raise AgentError("No pending approval for this conversation")
+        if time.time() > pending.expires_at:
+            self.audit.record(
+                "approval_expired",
+                conversation_id=conversation_id,
+                tool_name=pending.tool_name,
+            )
+            raise AgentError("Approval request expired; please ask the assistant again")
+        self.audit.record(
+            "approval_resolved",
+            conversation_id=conversation_id,
+            tool_name=pending.tool_name,
+            approved=approved,
+        )
         try:
             return self._submit(self._resume(pending, approved))
         except AgentError:

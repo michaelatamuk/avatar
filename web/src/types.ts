@@ -59,6 +59,7 @@ export interface PendingAction {
   tool_name: string;
   summary: string;
   interrupt_kind: string;
+  expires_at?: string | null;
 }
 
 export interface ChatResponse {

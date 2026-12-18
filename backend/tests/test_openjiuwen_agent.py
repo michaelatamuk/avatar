@@ -158,6 +158,41 @@ def test_declined_note_is_not_saved(tmp_path: Path) -> None:
         client.__exit__(None, None, None)
 
 
+def test_pending_approval_expires(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    settings.approval_ttl_seconds = -1
+    app = create_app(settings)
+    model = ScriptedModel(
+        [
+            _tool_call_message("save_note", "call_expire", {"note": "Too late"}),
+            _text_message("The approval expired."),
+        ]
+    )
+    with (
+        patch("openjiuwen.core.foundation.llm.model.Model.invoke", new=model.invoke),
+        patch("openjiuwen.core.foundation.llm.model.Model.stream", new=model.stream),
+        TestClient(app) as client,
+    ):
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post(
+            "/api/conversations", json={"persona_id": persona_id}
+        ).json()["id"]
+        first = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Save a note: Too late"},
+        )
+        assert first.status_code == 200
+        assert first.json()["pending_action"]["tool_name"] == "save_note"
+        expired = client.post(
+            f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
+        )
+        assert expired.status_code == 502
+        assert "expired" in expired.json()["detail"].lower()
+        assert not list((tmp_path / "home" / "notes").glob("*.md"))
+        audit = client.get("/api/audit").json()
+        assert any(entry["event"] == "approval_expired" for entry in audit)
+
+
 def test_safe_time_tool_runs_without_approval(tmp_path: Path) -> None:
     responses = [
         _tool_call_message("get_current_time", "call_time", {}),

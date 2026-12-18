@@ -6,6 +6,7 @@ import importlib.util
 import re
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import (
     APIRouter,
@@ -14,6 +15,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Query,
     Request,
     UploadFile,
     status,
@@ -56,6 +58,7 @@ from avatar.schemas import (
     VoicesRead,
     VoiceStatus,
 )
+from avatar.services.audit import AuditLog
 from avatar.services.chat import (
     ChatError,
     list_messages,
@@ -143,6 +146,7 @@ def _pending_action_read(action: PendingAction | None) -> PendingActionRead | No
         tool_name=action.tool_name,
         summary=action.summary,
         interrupt_kind=action.interrupt_kind,
+        expires_at=action.expires_at,
     )
 
 
@@ -226,6 +230,14 @@ def meta(
 
 
 NOTE_FILENAME = re.compile(r"^note-[A-Za-z0-9-]+\.md$")
+
+
+@router.get("/audit")
+def list_audit(
+    settings: Settings = Depends(get_settings),
+    limit: int = Query(default=100, ge=1, le=500),
+) -> list[dict[str, Any]]:
+    return AuditLog(settings.home).recent(limit)
 
 
 @router.get("/notes", response_model=list[NoteRead])

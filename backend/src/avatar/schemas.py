@@ -101,6 +101,7 @@ class PendingActionRead(BaseModel):
     tool_name: str
     summary: str
     interrupt_kind: str = "confirm"
+    expires_at: datetime | None = None
 
 
 class ChatResponse(BaseModel):

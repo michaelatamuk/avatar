@@ -1892,6 +1892,12 @@ export default function App() {
                   {activePersona.voice_ready && (
                     <span className="presence-mode presence-voice-badge">Custom voice</span>
                   )}
+                  <span
+                    className="presence-mode presence-ai-badge"
+                    title="AI-generated presence and replies"
+                  >
+                    AI
+                  </span>
                 </div>
                 <div className="waveform" aria-hidden="true">
                   {Array.from({ length: 7 }).map((_, index) => (
@@ -1966,6 +1972,11 @@ export default function App() {
                       Approval required · {pendingAction.tool_name}
                     </p>
                     <p className="approval-summary">{pendingAction.summary}</p>
+                    {pendingAction.expires_at && (
+                      <p className="approval-expiry">
+                        Ask again if not decided by {formatTime(pendingAction.expires_at)}
+                      </p>
+                    )}
                     <div className="approval-actions">
                       <button
                         type="button"

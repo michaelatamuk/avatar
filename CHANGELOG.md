@@ -66,6 +66,11 @@ project uses Semantic Versioning.
   tests + `openjiuwen-contract` CI job. Verified live with DeepSeek; approval required and honoured.
 - Saved notes viewer modal in the studio (`Notes` button, `GET /api/notes`, `DELETE /api/notes/{id}`)
   with safe filename validation; assistant starter prompts now include tool examples.
+- Approval hardening: configurable TTL (`AVATAR_APPROVAL_TTL_SECONDS`, default 600 s) with
+  expiry error and `expires_at` in the approval card; hash-chained append-only audit log
+  (`~/.avatar/audit.jsonl`, `AuditLog.verify()`, `GET /api/audit`) recording approval request,
+  resolution, expiry and executed tool metadata (no note content); AI badge in the presence footer;
+  tests cover hash-chain tamper detection and approval expiry.
 - Automatic companion/coach memory extraction (`backend/src/avatar/services/memory.py`): after a real
   LLM reply, a background task extracts up to 2 durable facts, dedupes them against existing
   memories, caps at 40 per persona, and stores them for review/edit/delete in the persona editor.
