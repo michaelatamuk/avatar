@@ -63,10 +63,18 @@ strategy is a single core with honest milestones so every step is usable.
 
 ## M3 — openJiuwen agent mode
 
-- [ ] `OpenJiuwenAgentProvider` with ReActAgent, tools, Confirm/AskUser interrupts.
-- [ ] Approval cards in the studio; decisions never auto-approved.
+- [x] Real openJiuwen `ReActAgent` runtime for assistant-mode personas (optional `agent` extra,
+  lazy imports, dedicated asyncio loop for safe interrupt/resume).
+- [x] Tools `get_current_time` (safe, no approval) and `save_note` (approval required via
+  `ConfirmInterruptRail`) storing markdown notes under `~/.avatar/notes`.
+- [x] Scripted real-runtime approval tests (approve → note written, decline → no file, safe tool)
+  and CI job `openjiuwen-contract`.
+- [x] Studio approval card with explicit Approve / Decline buttons; decisions are never
+  auto-approved; API `POST /api/conversations/{id}/approvals`; `capabilities.tools` in `/api/meta`.
+- [x] Verified live with DeepSeek on the H100 server: time question answered via tool; note save
+  paused for approval, approve wrote the note, no auto-approval.
 - [ ] JiuwenSwarm session bridge and documented integration contract.
-- [ ] Tool sandbox and policy limits; audit log of actions.
+- [ ] Tool sandbox/policy expansion, persistent pending approvals across API restarts, audit log UI.
 
 ## M4 — Public release
 

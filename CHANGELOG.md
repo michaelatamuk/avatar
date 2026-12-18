@@ -60,6 +60,10 @@ project uses Semantic Versioning.
   `deploy/avatar-musetalk-start.sh`): models load once at startup, faces are prepared/cached by
   SHA-256, renders are serialized. Worker calls it via `AVATAR_WORKER_MUSETALK_SERVER_URL` (with
   subprocess fallback). Live H100 measurement: short video reply ~13 s (down from ~24 s).
+- openJiuwen assistant mode wired in: real `ReActAgent` with `get_current_time` and `save_note`
+  tools, `ConfirmInterruptRail` approval flow, dedicated asyncio loop, `/approvals` API and studio
+  Approve/Decline card. Optional `agent` extra (`pip install -e ".[agent]"`); scripted real-runtime
+  tests + `openjiuwen-contract` CI job. Verified live with DeepSeek; approval required and honoured.
 - `Edit persona` modal, memory notes management, mode-aware starters and per-mode suggestion
   cards; `/api/voices` preset list for male/female voice selection.
 

@@ -35,6 +35,22 @@ jobs:
       - name: Tests
         run: pytest
 
+  openjiuwen-contract:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install with openJiuwen agent extra
+        run: python -m pip install -e ".[dev,agent]"
+      - name: Real-runtime scripted approval tests
+        run: pytest tests/test_openjiuwen_agent.py -q
+
   worker:
     runs-on: ubuntu-latest
     defaults:
