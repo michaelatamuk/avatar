@@ -16,9 +16,25 @@ project uses Semantic Versioning.
   persona creation modal, and mobile layout.
 - Apache-2.0 license, architecture/roadmap/security docs, foundation ADR, tests and CI.
 
+### Added in M1 audio slice
+
+- Separate GPU worker (`worker/`) with token-protected FastAPI service, health/voices/TTS/STT
+  endpoints, lazy model loading and serialized GPU access.
+- Speech recognition with faster-whisper `large-v3` on GPU; direct PyAV decoding for browser
+  WebM/Opus uploads; auto language detection.
+- Speech synthesis with Qwen3-TTS CustomVoice (`1.7B`, 10 languages, 9 preset voices);
+  Chatterbox was evaluated and dropped after poor Russian/Chinese output.
+- API proxy endpoints `/api/voice/status`, `/api/tts`, `/api/stt`; `/api/meta` voice capabilities.
+- Studio: spoken replies with Voice on/off toggle, speaking status, mic recording and transcript
+  editing; mock/real provider and mobile layout preserved.
+- Deployment scripts `deploy/avatar-worker-start.sh` and `deploy/avatar-api-start.sh` with CUDA
+  library path setup; public demo behind Basic Auth on the H100 server.
+- Worker tests and CI job; end-to-end verification in English, Russian and Chinese.
+
 ### Not yet implemented
 
-- Voice input/output, voice cloning, GPU lip-sync worker and WebRTC live calls (M1).
+- Streaming/chunked TTS, preload/warmup, voice cloning with consent, GPU lip-sync and WebRTC
+  live calls (rest of M1).
 - Automatic memory extraction, coach scenarios and presenter export (M2).
 - openJiuwen agent adapter and JiuwenSwarm bridge (M3).
-- Public deployment and packaging (M4).
+- Packaging and final public release (M4).

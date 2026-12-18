@@ -7,9 +7,10 @@ lip-synced face, remembers the relationship, and can act as a companion, coach, 
 tool-using assistant. Pick a preset persona or bring your own photo and voice. Run it locally,
 on your own GPU server, or embed it into an openJiuwen / JiuwenSwarm workflow.
 
-> Status: **foundation milestone** (`v0.1.0-dev`). The persona/conversation core, multilingual-aware
-> data model, web studio and provider interfaces are in place. Real-time speech, voice cloning,
-> GPU lip-sync and openJiuwen agent mode are the next milestones — see [`docs/roadmap.md`](docs/roadmap.md).
+> Status: **M1 in progress** (`v0.1.0-dev`). The persona/conversation core, web studio, provider
+> interfaces, speech recognition and multilingual spoken replies are working. Voice cloning,
+> GPU lip-sync video, WebRTC live calls and openJiuwen agent mode are next — see
+> [`docs/roadmap.md`](docs/roadmap.md).
 
 ![Avatar studio showing the Nova companion persona in text chat with the offline mock provider](docs/assets/studio-foundation.png)
 
@@ -31,14 +32,42 @@ box. Avatar joins the two:
 - **Self-hosted and embeddable** — a responsive web/PWA studio for desktop and mobile, plus an
   API and protocol that other surfaces can drive.
 
-## What works today (foundation milestone)
+## What works today (M0 complete, M1 audio live)
 
 - FastAPI backend with SQLite storage under `~/.avatar` (override with `AVATAR_HOME`).
 - Persona library: four built-in templates, custom personas, custom photo upload.
 - Memory notes per persona, conversations and message history.
 - Pluggable LLM layer: deterministic offline `mock`, any OpenAI-compatible API, or Ollama.
 - Responsive React studio with live text conversation, persona switcher and persona creation.
+- **Voice replies** through a separate GPU worker: Qwen3-TTS (10 languages incl. English, Russian,
+  Chinese; 9 preset voices) with automatic language detection, plus a voice on/off toggle.
+- **Voice input**: record in the browser (MediaRecorder), transcribe with faster-whisper
+  (`large-v3`, auto language) and edit the transcript before sending.
 - Public JSON API and generated OpenAPI docs at `/docs`.
+
+### GPU worker (optional, required for voice)
+
+```powershell
+# On a machine with an NVIDIA GPU (worker/)
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[all]"
+$env:AVATAR_WORKER_TOKEN = "choose-a-long-random-token"
+.\.venv\Scripts\avatar-worker.exe serve --device cuda
+# -> http://127.0.0.1:8793/health (token protected)
+```
+
+Point the API at it and restart the backend:
+
+```powershell
+$env:AVATAR_WORKER_URL = "http://127.0.0.1:8793"
+$env:AVATAR_WORKER_TOKEN = "same-token"
+```
+
+On the current H100 NVL server this is deployed on loopback ports `8793` (worker) and `8787`
+(API + studio), with the public demo behind reverse-proxy Basic Auth. Verified end-to-end:
+English, Russian and Chinese speech synthesis + transcription round-trip, and browser playback.
+Cold start downloads the Qwen3-TTS CustomVoice and Whisper large-v3 weights on first use;
+subsequent synthesis is a few seconds per reply (streaming optimization is planned in M1).
 
 ## Quickstart
 

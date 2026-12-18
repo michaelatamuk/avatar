@@ -14,15 +14,19 @@ strategy is a single core with honest milestones so every step is usable.
 - [x] Responsive React studio: stage, chat, persona switching, persona creation.
 - [x] Unit/API tests, lint, typing, CI workflow.
 
-## M1 — Voice and face
+## M1 — Voice and face (in progress)
 
-- [ ] GPU worker service with health/capabilities endpoint and queue.
-- [ ] faster-whisper STT (streaming/chunked), multilingual (ru/en/zh).
-- [ ] Chatterbox Multilingual TTS; voice preset catalog; optional CosyVoice adapter.
-- [ ] Voice sample upload with explicit consent record; zero-shot voice cloning.
-- [ ] MuseTalk lip-sync worker; real-time frame streaming.
-- [ ] WebRTC live call with barge-in and graceful fallbacks.
-- [ ] Latency and quality benchmarks on the H100 NVL server.
+- [x] GPU worker service with health/capabilities endpoint and token auth (loopback).
+- [x] faster-whisper STT (`large-v3`, auto language, GPU) with browser WebM/Opus decoding.
+- [x] Qwen3-TTS CustomVoice TTS with 10 languages and 9 preset voices (chosen over retired
+  Chatterbox which had poor Russian/Chinese quality).
+- [x] Browser voice UX: spoken replies, voice on/off toggle, mic recording → transcript.
+- [x] API voice proxy endpoints and voice status/capabilities; tests and CI job for worker.
+- [x] Deployed public demo behind Basic Auth on the H100 server; EN/RU/ZH verified end-to-end.
+- [ ] Streaming/chunked TTS + preloading/warmup to cut first-response latency.
+- [ ] Voice sample upload with explicit consent record; zero-shot voice cloning (Qwen3 Base).
+- [ ] MuseTalk lip-sync worker; real-time frame streaming + WebRTC live call with barge-in.
+- [ ] Presenter MP4 export and latency/quality benchmarks on the H100 NVL server.
 
 ## M2 — Creator and modes
 
