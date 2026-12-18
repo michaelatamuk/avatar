@@ -30,8 +30,14 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.7
     llm_timeout_seconds: float = 60.0
 
+    # GPU worker for speech recognition, speech synthesis and lip-sync (optional)
+    worker_url: str = ""
+    worker_token: str = ""
+    worker_timeout_seconds: float = 180.0
+
     # Limits
     max_upload_bytes: int = 8 * 1024 * 1024
+    max_audio_upload_bytes: int = 25 * 1024 * 1024
     max_message_chars: int = 8000
     max_persona_prompt_chars: int = 4000
     context_messages: int = 20
@@ -61,3 +67,7 @@ class Settings(BaseSettings):
         if self.llm_provider in {"openai", "openai-compatible"}:
             return bool(self.llm_base_url and self.llm_model)
         return False
+
+    @property
+    def worker_configured(self) -> bool:
+        return bool(self.worker_url.strip())

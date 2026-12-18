@@ -102,6 +102,28 @@ class ChatResponse(BaseModel):
     assistant_message: MessageRead
 
 
+class TTSRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    language: str = Field(default="en", min_length=2, max_length=16)
+    voice_id: str = Field(default="default", max_length=80)
+
+
+class VoiceStatus(BaseModel):
+    configured: bool
+    available: bool
+    device: str | None = None
+    stt: bool = False
+    tts: bool = False
+    lipsync: bool = False
+    error: str | None = None
+
+
+class TranscriptionRead(BaseModel):
+    text: str
+    language: str | None = None
+    duration_seconds: float | None = None
+
+
 class ModeInfo(BaseModel):
     id: ModeName
     label: str
@@ -120,6 +142,7 @@ class Capabilities(BaseModel):
     text_chat: bool = True
     memory_notes: bool = True
     voice: bool = False
+    speech_to_text: bool = False
     lip_sync: bool = False
     tools: bool = False
     presenter_export: bool = False

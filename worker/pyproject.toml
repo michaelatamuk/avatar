@@ -1,0 +1,50 @@
+[project]
+name = "avatar-worker"
+version = "0.1.0"
+description = "GPU worker for Avatar: speech recognition, speech synthesis and lip-sync."
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.30,<1",
+  "httpx>=0.27,<1",
+  "numpy>=1.24,<2",
+  "pydantic>=2.8,<3",
+  "pydantic-settings>=2.4,<3",
+  "python-multipart>=0.0.9,<1",
+]
+
+[project.optional-dependencies]
+stt = ["faster-whisper>=1.1,<2"]
+tts = ["chatterbox-tts>=0.1.7,<0.2", "soundfile>=0.12"]
+all = ["faster-whisper>=1.1,<2", "chatterbox-tts>=0.1.7,<0.2", "soundfile>=0.12"]
+dev = ["pytest>=8.3,<9", "ruff>=0.6,<1", "mypy>=1.11,<2"]
+
+[project.scripts]
+avatar-worker = "avatar_worker.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/avatar_worker"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.11"
+disallow_untyped_defs = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+no_implicit_optional = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

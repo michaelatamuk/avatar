@@ -5,6 +5,8 @@ import type {
   Meta,
   Persona,
   PersonaCreateInput,
+  Transcription,
+  VoiceStatus,
 } from './types';
 
 export class ApiError extends Error {
@@ -17,8 +19,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, init);
+async function ensureOk(response: Response): Promise<void> {
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
     try {
@@ -31,6 +32,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(message, response.status);
   }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, init);
+  await ensureOk(response);
   if (response.status === 204) {
     return undefined as T;
   }
@@ -69,4 +75,18 @@ export const api = {
       `/api/conversations/${conversationId}/messages`,
       { method: 'POST', ...jsonBody({ content }) },
     ),
+  voiceStatus: () => request<VoiceStatus>('/api/voice/status'),
+  synthesize: async (text: string, language: string): Promise<Blob> => {
+    const response = await fetch('/api/tts', {
+      method: 'POST',
+      ...jsonBody({ text, language }),
+    });
+    await ensureOk(response);
+    return response.blob();
+  },
+  transcribe: (audio: Blob, filename: string) => {
+    const form = new FormData();
+    form.append('audio', audio, filename);
+    return request<Transcription>('/api/stt', { method: 'POST', body: form });
+  },
 };

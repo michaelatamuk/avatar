@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { api } from './api';
-import { formatTime, initials } from './format';
+import { formatTime, initials, speechLanguage } from './format';
 import type {
   Conversation,
   Message,
@@ -16,6 +16,7 @@ import type {
   ModeName,
   Persona,
   PersonaCreateInput,
+  VoiceStatus,
 } from './types';
 
 const FALLBACK_MODES: Meta['modes'] = [
@@ -246,15 +247,40 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
-  const speakingTimer = useRef<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
 
   const modes = meta?.modes ?? FALLBACK_MODES;
   const activePersona = useMemo(
     () => personas.find((persona) => persona.id === activePersonaId) ?? null,
     [personas, activePersonaId],
   );
+  const voiceReady = Boolean(voiceStatus?.available && voiceStatus.tts);
+  const canRecord = Boolean(voiceStatus?.available && voiceStatus.stt);
+  const statusLabel = thinking
+    ? 'Thinking…'
+    : speaking
+      ? 'Speaking…'
+      : transcribing
+        ? 'Transcribing…'
+        : recording
+          ? 'Recording…'
+          : 'Ready';
+  const providerLabel = meta?.provider.mock ? 'Mock model' : meta?.provider.llm_provider ?? 'Provider';
+  const presenceCaption = voiceReady
+    ? 'Text and spoken replies are live. Lip-sync video arrives in the next slice.'
+    : voiceStatus?.configured && !voiceStatus.available
+      ? 'Voice worker is configured but not reachable yet — text conversation is live.'
+      : 'Text conversation is live. Voice, lip-sync and openJiuwen tools arrive in the next milestones.';
   const activeMode = useMemo(
     () => modes.find((item) => item.id === activePersona?.mode),
     [modes, activePersona],
@@ -271,15 +297,17 @@ export default function App() {
     let cancelled = false;
     async function load() {
       try {
-        const [metaResult, personasResult, conversationsResult] = await Promise.all([
+        const [metaResult, personasResult, conversationsResult, voiceResult] = await Promise.all([
           api.meta(),
           api.personas(),
           api.conversations(),
+          api.voiceStatus().catch(() => null),
         ]);
         if (cancelled) return;
         setMeta(metaResult);
         setPersonas(personasResult);
         setConversations(conversationsResult);
+        setVoiceStatus(voiceResult);
         const first = personasResult[0];
         if (first) {
           setActivePersonaId(first.id);
@@ -301,9 +329,129 @@ export default function App() {
     void load();
     return () => {
       cancelled = true;
-      if (speakingTimer.current !== null) window.clearTimeout(speakingTimer.current);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
+
+  function stopSpeech() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    setSpeaking(false);
+  }
+
+  async function speak(text: string, persona: Persona) {
+    if (!voiceStatus?.available || !voiceStatus.tts || !voiceEnabled) return;
+    stopSpeech();
+    setSpeaking(true);
+    let url: string | null = null;
+    try {
+      const blob = await api.synthesize(text, speechLanguage(text, persona.language));
+      url = URL.createObjectURL(blob);
+      audioUrlRef.current = url;
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      const cleanup = () => {
+        setSpeaking(false);
+        if (audioUrlRef.current === url) {
+          URL.revokeObjectURL(url as string);
+          audioUrlRef.current = null;
+        }
+        if (audioRef.current === audio) audioRef.current = null;
+      };
+      audio.onended = cleanup;
+      audio.onerror = cleanup;
+      await audio.play();
+    } catch (speechError) {
+      if (url && audioUrlRef.current === url) {
+        URL.revokeObjectURL(url);
+        audioUrlRef.current = null;
+      }
+      audioRef.current = null;
+      setSpeaking(false);
+      setError(errorMessage(speechError));
+    }
+  }
+
+  async function finishRecording() {
+    setRecording(false);
+    const stream = streamRef.current;
+    streamRef.current = null;
+    stream?.getTracks().forEach((track) => track.stop());
+    const chunks = chunksRef.current;
+    chunksRef.current = [];
+    const recorder = mediaRecorderRef.current;
+    mediaRecorderRef.current = null;
+    if (chunks.length === 0) return;
+    const mime = recorder?.mimeType || chunks[0].type || 'audio/webm';
+    const blob = new Blob(chunks, { type: mime });
+    const extension = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+    setTranscribing(true);
+    try {
+      const result = await api.transcribe(blob, `speech.${extension}`);
+      const text = result.text.trim();
+      if (text) {
+        setDraft((previous) => (previous.trim() ? `${previous.trim()} ${text}` : text));
+        textareaRef.current?.focus();
+      }
+    } catch (transcribeError) {
+      setError(errorMessage(transcribeError));
+    } finally {
+      setTranscribing(false);
+    }
+  }
+
+  async function toggleRecording() {
+    if (recording) {
+      mediaRecorderRef.current?.stop();
+      return;
+    }
+    if (!voiceStatus?.available || !voiceStatus.stt || transcribing || busy) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setError('Voice recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(
+        (type) => MediaRecorder.isTypeSupported(type),
+      );
+      const recorder = preferred
+        ? new MediaRecorder(stream, { mimeType: preferred })
+        : new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        void finishRecording();
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+      setError(null);
+    } catch {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      setError('Microphone access was not granted.');
+    }
+  }
 
   useEffect(() => {
     const node = transcriptRef.current;
@@ -312,9 +460,9 @@ export default function App() {
 
   async function selectPersona(personaId: string) {
     if (personaId === activePersonaId || busy) return;
+    stopSpeech();
     setActivePersonaId(personaId);
     setError(null);
-    setSpeaking(false);
     const latest = conversations
       .filter((conversation) => conversation.persona_id === personaId)
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
@@ -335,8 +483,8 @@ export default function App() {
 
   async function openConversation(conversation: Conversation) {
     if (busy) return;
+    stopSpeech();
     setError(null);
-    setSpeaking(false);
     if (conversation.persona_id !== activePersonaId) {
       setActivePersonaId(conversation.persona_id);
     }
@@ -351,6 +499,7 @@ export default function App() {
 
   function startNewConversation() {
     if (busy) return;
+    stopSpeech();
     setActiveConversationId(null);
     setMessages([]);
     setError(null);
@@ -359,6 +508,7 @@ export default function App() {
   }
 
   function handlePersonaCreated(persona: Persona) {
+    stopSpeech();
     setPersonas((previous) => [...previous, persona]);
     setActivePersonaId(persona.id);
     setActiveConversationId(null);
@@ -370,9 +520,9 @@ export default function App() {
   async function sendMessage() {
     const text = draft.trim();
     if (!text || busy || !activePersona) return;
+    stopSpeech();
     setBusy(true);
     setThinking(true);
-    setSpeaking(false);
     setError(null);
     setDraft('');
 
@@ -395,10 +545,7 @@ export default function App() {
         ...previous.filter((item) => item.id !== response.conversation.id),
       ]);
       setThinking(false);
-      setSpeaking(true);
-      if (speakingTimer.current !== null) window.clearTimeout(speakingTimer.current);
-      const duration = Math.min(5000, Math.max(1400, response.assistant_message.content.length * 22));
-      speakingTimer.current = window.setTimeout(() => setSpeaking(false), duration);
+      await speak(response.assistant_message.content, activePersona);
     } catch (sendError) {
       setError(errorMessage(sendError));
       setDraft(text);
@@ -414,9 +561,6 @@ export default function App() {
       void sendMessage();
     }
   }
-
-  const statusLabel = thinking ? 'Thinking…' : speaking ? 'Speaking…' : 'Ready';
-  const providerLabel = meta?.provider.mock ? 'Mock model' : meta?.provider.llm_provider ?? 'Provider';
 
   return (
     <div className="app-shell">
@@ -530,7 +674,24 @@ export default function App() {
             </p>
           </div>
           <div className="stage-status">
-            <span className={`status-badge ${thinking ? 'is-thinking' : speaking ? 'is-speaking' : ''}`}>
+            {voiceReady && (
+              <button
+                type="button"
+                className={`voice-toggle ${voiceEnabled ? 'is-on' : ''}`}
+                aria-pressed={voiceEnabled}
+                onClick={() => {
+                  if (voiceEnabled) stopSpeech();
+                  setVoiceEnabled((value) => !value);
+                }}
+                title="Toggle spoken replies"
+              >
+                <span aria-hidden="true">{voiceEnabled ? '◉' : '○'}</span>
+                Voice {voiceEnabled ? 'on' : 'off'}
+              </button>
+            )}
+            <span
+              className={`status-badge ${thinking ? 'is-thinking' : speaking ? 'is-speaking' : ''}`}
+            >
               <span className="status-dot" />
               {statusLabel}
             </span>
@@ -589,11 +750,7 @@ export default function App() {
                   ))}
                 </div>
               </div>
-              <p className="presence-caption">
-                {meta?.capabilities.voice
-                  ? 'Voice and lip-sync are active.'
-                  : 'Text conversation is live. Voice, lip-sync and openJiuwen tools arrive in the next milestones.'}
-              </p>
+              <p className="presence-caption">{presenceCaption}</p>
             </section>
 
             <section className="conversation" aria-label="Conversation">
@@ -649,6 +806,32 @@ export default function App() {
                   void sendMessage();
                 }}
               >
+                {canRecord && (
+                  <button
+                    type="button"
+                    className={`mic-button ${recording ? 'is-recording' : ''}`}
+                    onClick={() => void toggleRecording()}
+                    disabled={busy || transcribing}
+                    aria-label={recording ? 'Stop recording' : 'Record voice message'}
+                    aria-pressed={recording}
+                    title={recording ? 'Stop recording' : 'Record voice message'}
+                  >
+                    {recording ? (
+                      <span className="stop-square" aria-hidden="true" />
+                    ) : (
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+                        <path
+                          d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    )}
+                  </button>
+                )}
                 <label className="sr-only" htmlFor="composer-input">
                   Message {activePersona.name}
                 </label>
@@ -673,7 +856,9 @@ export default function App() {
                 </button>
               </form>
               <p className="composer-hint">
-                Enter sends · Shift+Enter adds a line · conversations stay on this machine.
+                {canRecord
+                  ? 'Enter sends · Shift+Enter adds a line · mic records voice · conversations stay on this machine.'
+                  : 'Enter sends · Shift+Enter adds a line · conversations stay on this machine.'}
               </p>
             </section>
           </div>

@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -31,12 +31,30 @@ from avatar.schemas import (
     PersonaRead,
     PersonaUpdate,
     ProviderInfo,
+    TranscriptionRead,
+    TTSRequest,
+    VoiceStatus,
 )
 from avatar.services.chat import ChatError, list_messages, send_message
 from avatar.services.llm import LLMError, LLMProvider
 from avatar.services.media import MediaError, remove_persona_media, save_persona_photo
+from avatar.services.voice import VoiceClient, VoiceUnavailable
 
 router = APIRouter()
+
+ALLOWED_AUDIO_UPLOAD_TYPES = {
+    "audio/webm",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/wave",
+    "audio/mpeg",
+    "audio/mp3",
+    "audio/ogg",
+    "audio/mp4",
+    "audio/aac",
+    "audio/flac",
+    "video/webm",
+}
 
 
 def get_settings(request: Request) -> Settings:
@@ -56,6 +74,11 @@ def get_session(request: Request) -> Iterator[Session]:
 def get_llm(request: Request) -> LLMProvider:
     llm: LLMProvider = request.app.state.llm
     return llm
+
+
+def get_voice(request: Request) -> VoiceClient:
+    voice: VoiceClient = request.app.state.voice
+    return voice
 
 
 def _now() -> datetime:
@@ -125,7 +148,74 @@ def meta(
             llm_configured=configured,
             mock=llm.is_mock,
         ),
-        capabilities=Capabilities(),
+        capabilities=Capabilities(
+            voice=settings.worker_configured,
+            speech_to_text=settings.worker_configured,
+        ),
+    )
+
+
+# --- Voice worker proxy -------------------------------------------------------
+
+
+@router.get("/voice/status", response_model=VoiceStatus)
+def voice_status(voice: VoiceClient = Depends(get_voice)) -> VoiceStatus:
+    return VoiceStatus(**voice.status())
+
+
+@router.post("/tts")
+def text_to_speech(
+    payload: TTSRequest,
+    voice: VoiceClient = Depends(get_voice),
+) -> Response:
+    text = payload.text.strip()
+    if not text:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
+        )
+    try:
+        audio = voice.synthesize(text, language=payload.language, voice_id=payload.voice_id)
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    return Response(content=audio, media_type="audio/wav")
+
+
+@router.post("/stt", response_model=TranscriptionRead)
+async def speech_to_text(
+    audio: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> TranscriptionRead:
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Unsupported audio type",
+        )
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio upload is empty")
+    try:
+        result = voice.transcribe(
+            data,
+            filename=(audio.filename or "speech.webm")[:80],
+            content_type=content_type or "application/octet-stream",
+        )
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    return TranscriptionRead(
+        text=result.get("text", ""),
+        language=result.get("language"),
+        duration_seconds=result.get("duration_seconds"),
     )
 
 

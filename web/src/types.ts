@@ -69,10 +69,27 @@ export interface Meta {
     text_chat: boolean;
     memory_notes: boolean;
     voice: boolean;
+    speech_to_text: boolean;
     lip_sync: boolean;
     tools: boolean;
     presenter_export: boolean;
   };
+}
+
+export interface VoiceStatus {
+  configured: boolean;
+  available: boolean;
+  device: string | null;
+  stt: boolean;
+  tts: boolean;
+  lipsync: boolean;
+  error: string | null;
+}
+
+export interface Transcription {
+  text: string;
+  language: string | null;
+  duration_seconds: number | null;
 }
 
 export interface PersonaCreateInput {

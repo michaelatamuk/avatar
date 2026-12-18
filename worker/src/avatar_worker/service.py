@@ -1,0 +1,167 @@
+"""Worker service: lazy engine loading, serialized GPU access and health reporting."""
+
+from __future__ import annotations
+
+import threading
+from dataclasses import dataclass
+from pathlib import Path
+
+from avatar_worker import __version__
+from avatar_worker.config import WorkerSettings
+from avatar_worker.engines import (
+    SUPPORTED_LANGUAGES,
+    EngineError,
+    STTEngine,
+    Transcript,
+    TTSEngine,
+    build_stt,
+    build_tts,
+)
+from avatar_worker.schemas import ModelStatus, VoiceInfo, VoicesResponse, WorkerHealth
+
+
+class WorkerError(RuntimeError):
+    """User-safe worker error."""
+
+
+@dataclass
+class _EngineSlot:
+    state: str = "not_loaded"
+    model: str = ""
+    error: str | None = None
+
+
+class WorkerService:
+    def __init__(
+        self,
+        settings: WorkerSettings,
+        stt_engine: STTEngine | None = None,
+        tts_engine: TTSEngine | None = None,
+    ) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self._stt: STTEngine | None = stt_engine
+        self._tts: TTSEngine | None = tts_engine
+        self._tts_state = _EngineSlot(
+            state="ready" if tts_engine is not None else "not_loaded",
+            model=getattr(tts_engine, "model_name", "chatterbox-multilingual"),
+        )
+        self._stt_state = _EngineSlot(
+            state="ready" if stt_engine is not None else "not_loaded",
+            model=getattr(stt_engine, "model_name", settings.stt_model),
+        )
+        self._stt_lock = threading.Lock()
+        self._tts_lock = threading.Lock()
+        self._engines_created = stt_engine is not None and tts_engine is not None
+        self._create_lock = threading.Lock()
+
+    def _ensure_engines(self) -> None:
+        if self._engines_created:
+            return
+        with self._create_lock:
+            if self._engines_created:
+                return
+            if self._stt is None:
+                try:
+                    self._stt = build_stt(self.settings)
+                    if self._stt is not None:
+                        self._stt_state.model = self._stt.model_name
+                except EngineError as exc:
+                    self._stt_state.state = "error"
+                    self._stt_state.error = str(exc)
+            if self._tts is None:
+                try:
+                    self._tts = build_tts(self.settings)
+                    if self._tts is not None:
+                        self._tts_state.model = self._tts.model_name
+                except EngineError as exc:
+                    self._tts_state.state = "error"
+                    self._tts_state.error = str(exc)
+            self._engines_created = True
+
+    def capabilities(self) -> dict[str, bool]:
+        self._ensure_engines()
+        return {
+            "stt": self._stt is not None,
+            "tts": self._tts is not None,
+            "lipsync": False,
+            "voice_clone": True,
+        }
+
+    def health(self) -> WorkerHealth:
+        caps = self.capabilities()
+        return WorkerHealth(
+            version=__version__,
+            device=self.device,
+            capabilities=caps,
+            models={
+                "stt": ModelStatus(
+                    state=self._stt_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.stt_backend,
+                    model=self._stt_state.model,
+                    error=self._stt_state.error,
+                ),
+                "tts": ModelStatus(
+                    state=self._tts_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.tts_backend,
+                    model=self._tts_state.model,
+                    error=self._tts_state.error,
+                ),
+            },
+        )
+
+    def voices(self) -> VoicesResponse:
+        voices = [
+            VoiceInfo(
+                id="default",
+                name="Default multilingual voice",
+                languages=SUPPORTED_LANGUAGES,
+                clone=True,
+            )
+        ]
+        return VoicesResponse(voices=voices, default_voice="default")
+
+    def transcribe(self, audio_path: Path) -> Transcript:
+        self._ensure_engines()
+        if self._stt is None:
+            raise WorkerError(self._stt_state.error or "Speech recognition is not available")
+        with self._stt_lock:
+            self._stt_state.state = "loading"
+            try:
+                result = self._stt.transcribe(audio_path)
+            except EngineError as exc:
+                self._stt_state.state = "error"
+                self._stt_state.error = str(exc)
+                raise WorkerError(str(exc)) from exc
+            except Exception as exc:
+                self._stt_state.state = "error"
+                self._stt_state.error = exc.__class__.__name__
+                raise WorkerError(f"Speech recognition failed: {exc.__class__.__name__}") from exc
+            self._stt_state.state = "ready"
+            self._stt_state.error = None
+            return result
+
+    def synthesize(
+        self,
+        text: str,
+        language: str,
+        reference_audio_path: Path | None = None,
+    ) -> bytes:
+        self._ensure_engines()
+        if self._tts is None:
+            raise WorkerError(self._tts_state.error or "Speech synthesis is not available")
+        with self._tts_lock:
+            self._tts_state.state = "loading"
+            try:
+                audio = self._tts.synthesize(text, language, reference_audio_path)
+            except EngineError as exc:
+                self._tts_state.state = "error"
+                self._tts_state.error = str(exc)
+                raise WorkerError(str(exc)) from exc
+            except Exception as exc:
+                self._tts_state.state = "error"
+                self._tts_state.error = exc.__class__.__name__
+                raise WorkerError(f"Speech synthesis failed: {exc.__class__.__name__}") from exc
+            self._tts_state.state = "ready"
+            self._tts_state.error = None
+            return audio

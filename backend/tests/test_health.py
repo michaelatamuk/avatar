@@ -25,4 +25,5 @@ def test_meta_lists_modes_and_capabilities(client: TestClient) -> None:
     assert caps["text_chat"] is True
     assert caps["photo_upload"] is True
     assert caps["voice"] is False
+    assert caps["speech_to_text"] is False
     assert caps["lip_sync"] is False

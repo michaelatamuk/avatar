@@ -1,0 +1,60 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from avatar_worker.app import create_app
+from avatar_worker.config import WorkerSettings
+from avatar_worker.engines import Transcript
+from avatar_worker.service import WorkerService
+
+
+@dataclass
+class FakeSTT:
+    model_name: str = "fake-stt"
+    calls: list[Path] = field(default_factory=list)
+
+    def transcribe(self, audio_path: Path) -> Transcript:
+        self.calls.append(audio_path)
+        return Transcript(text="hello from fake stt", language="en", duration_seconds=1.5)
+
+
+@dataclass
+class FakeTTS:
+    model_name: str = "fake-tts"
+    calls: list[tuple[str, str, Path | None]] = field(default_factory=list)
+
+    def synthesize(
+        self, text: str, language: str, reference_audio_path: Path | None = None
+    ) -> bytes:
+        self.calls.append((text, language, reference_audio_path))
+        return b"RIFFfake-wav-bytes"
+
+
+def make_client(
+    token: str = "",
+    max_audio_bytes: int = 1024 * 1024,
+    max_tts_chars: int = 2000,
+    stt: FakeSTT | None = None,
+    tts: FakeTTS | None = None,
+) -> tuple[TestClient, FakeSTT, FakeTTS]:
+    settings = WorkerSettings(
+        token=token,
+        max_audio_bytes=max_audio_bytes,
+        max_tts_chars=max_tts_chars,
+        device="cpu",
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    fake_stt = stt or FakeSTT()
+    fake_tts = tts or FakeTTS()
+    service = WorkerService(settings, stt_engine=fake_stt, tts_engine=fake_tts)
+    return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
+
+
+@pytest.fixture()
+def client() -> TestClient:
+    test_client, _, _ = make_client()
+    return test_client

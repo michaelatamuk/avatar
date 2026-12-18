@@ -7,3 +7,13 @@ export function formatTime(iso: string): string {
   if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
+
+export function speechLanguage(text: string, personaLanguage: string): string {
+  const explicit = personaLanguage.trim().toLowerCase();
+  if (explicit && explicit !== 'auto') {
+    return explicit.split(/[-_]/)[0] || 'en';
+  }
+  if (/[\u4e00-\u9fff]/.test(text)) return 'zh';
+  if (/[\u0400-\u04ff]/.test(text)) return 'ru';
+  return 'en';
+}

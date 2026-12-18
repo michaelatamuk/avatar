@@ -12,9 +12,10 @@ from avatar.config import Settings
 from avatar.db import Base, create_db_engine, create_session_factory
 from avatar.presets import seed_presets
 from avatar.services.llm import build_llm
+from avatar.services.voice import VoiceClient
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, voice: VoiceClient | None = None) -> FastAPI:
     """Build an Avatar application instance with its own storage home and provider."""
 
     settings = settings or Settings()
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.llm = llm
+    app.state.voice = voice or VoiceClient(settings)
 
     app.add_middleware(
         CORSMiddleware,
