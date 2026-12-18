@@ -38,6 +38,10 @@ strategy is a single core with honest milestones so every step is usable.
   Speak or present) with plain-language descriptions.
 - [x] Presenter studio: editable script seeded from the latest reply, voice selection, MP4 render,
   preview and download for personas with a photo.
+- [x] Persona editor modal: edit fields/mode/voice, replace photo, add/replace/remove custom
+  voice, manage memory notes (list/add/delete), delete persona with confirmation.
+- [x] Mode-aware quick-start suggestions in an empty conversation.
+- [x] Smooth cross-fade from video reply back to the original photo when playback ends or errors.
 - [ ] Persistent MuseTalk process / streamed frames to cut video reply latency from ~20–25 s.
 - [ ] WebRTC live call with barge-in and latency/quality benchmarks on the H100 NVL server.
 - [ ] More presenter options: script drafting with the LLM, batch/queue renders, subtitle export.

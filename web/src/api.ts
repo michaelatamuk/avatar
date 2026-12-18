@@ -2,6 +2,7 @@ import type {
   ChatResponse,
   Conversation,
   ConversationDetail,
+  Memory,
   Meta,
   Persona,
   PersonaCreateInput,
@@ -56,9 +57,18 @@ export const api = {
   personas: () => request<Persona[]>('/api/personas'),
   createPersona: (input: PersonaCreateInput) =>
     request<Persona>('/api/personas', { method: 'POST', ...jsonBody(input) }),
+  persona: (personaId: string) => request<Persona>(`/api/personas/${personaId}`),
   updatePersona: (personaId: string, patch: Partial<PersonaCreateInput>) =>
     request<Persona>(`/api/personas/${personaId}`, { method: 'PATCH', ...jsonBody(patch) }),
   voices: () => request<VoicesResponse>('/api/voices'),
+  memories: (personaId: string) => request<Memory[]>(`/api/personas/${personaId}/memories`),
+  addMemory: (personaId: string, content: string) =>
+    request<Memory>(`/api/personas/${personaId}/memories`, {
+      method: 'POST',
+      ...jsonBody({ content }),
+    }),
+  deleteMemory: (personaId: string, memoryId: string) =>
+    request<void>(`/api/personas/${personaId}/memories/${memoryId}`, { method: 'DELETE' }),
   uploadPersonaPhoto: async (personaId: string, file: File) => {
     const form = new FormData();
     form.append('photo', file);

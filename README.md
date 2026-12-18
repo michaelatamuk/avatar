@@ -60,6 +60,11 @@ box. Avatar joins the two:
 - **Presenter studio**: for a persona with a photo, edit a script (seeded from the latest reply),
   choose a voice and render a lip-synced MP4 with a download link; the same renderer also powers
   the per-message `▶ Video reply` action.
+- **Persona editor**: edit an existing persona (name, tagline, type, language, voice, instructions),
+  replace its photo, add/replace/remove a consented custom voice sample, manage memory notes
+  (notes are always included in replies), or delete the persona — all from `Edit persona`.
+- **Mode-aware starters**: the empty conversation shows suggestions tailored to the persona type.
+- Video replies cross-fade back to the original photo after playback ends or errors.
 - Public JSON API and generated OpenAPI docs at `/docs`.
 
 ### GPU worker (optional, required for voice)

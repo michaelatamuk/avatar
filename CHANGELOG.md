@@ -49,6 +49,11 @@ project uses Semantic Versioning.
   a lip-synced MP4 on the GPU worker, preview it and download the file.
 - Hosted UI badge now reads "Self-hosted demo" on public hosts and "Local studio" only on
   localhost/127.0.0.1, with a tooltip explaining where data lives.
+- Persona editor modal: edit name/tagline/mode/language/instructions/voice, replace photo,
+  add/replace/remove custom voice sample, manage memory notes (list/add/delete), delete persona
+  with inline confirmation.
+- Mode-aware empty-conversation suggestions for companion, coach, assistant and presenter.
+- Video replies now cross-fade back to the original photo (360 ms) instead of jumping.
 
 ### Not yet implemented
 

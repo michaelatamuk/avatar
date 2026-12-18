@@ -544,6 +544,23 @@ a:focus-visible {
   color: var(--text);
 }
 
+.edit-persona-button {
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(20, 18, 27, 0.7);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.edit-persona-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
 .presenter-button {
   display: inline-flex;
   align-items: center;
@@ -712,7 +729,17 @@ a:focus-visible {
 }
 
 .presence-video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   background: #05050a;
+  opacity: 1;
+  transition: opacity 320ms ease;
+}
+
+.presence-video.is-fading {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .video-busy {
@@ -1361,8 +1388,104 @@ a:focus-visible {
   color: var(--dim);
 }
 
-.presenter-modal {
+.presenter-modal,
+.persona-editor {
   width: min(700px, 100%);
+}
+
+.voice-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.memory-section {
+  gap: 7px;
+}
+
+.memory-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.memory-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.memory-delete {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+
+.memory-form {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.memory-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+.memory-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 93, 143, 0.12);
+}
+
+.editor-actions {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.actions-spacer {
+  flex: 1;
+}
+
+.danger-button {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 139, 134, 0.4);
+  background: transparent;
+  color: #ffb3ae;
+  font-weight: 600;
+  font-size: 13px;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.danger-button:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: rgba(255, 139, 134, 0.12);
+  color: #ffd7d4;
+}
+
+.danger-button.is-confirming {
+  border-color: var(--danger);
+  background: rgba(255, 139, 134, 0.16);
+  color: #ffd7d4;
 }
 
 .presenter-script {
