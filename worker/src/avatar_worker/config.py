@@ -33,6 +33,7 @@ class WorkerSettings(BaseSettings):
 
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
+    preload: bool = False
 
     hf_home: Path | None = None
     cache_dir: Path | None = None

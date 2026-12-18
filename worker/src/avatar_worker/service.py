@@ -126,6 +126,41 @@ class WorkerService:
             default_voice = "vivian"
         return VoicesResponse(voices=voices, default_voice=default_voice)
 
+    def warmup(self) -> None:
+        """Load heavy models ahead of the first request (best effort, never raises)."""
+
+        self._ensure_engines()
+        if self._stt is not None:
+            with self._stt_lock:
+                if self._stt_state.state in {"not_loaded", "error"}:
+                    self._stt_state.state = "loading"
+                    loader = getattr(self._stt, "load", None)
+                    if callable(loader):
+                        try:
+                            loader()
+                            self._stt_state.state = "ready"
+                            self._stt_state.error = None
+                        except Exception as exc:
+                            self._stt_state.state = "error"
+                            self._stt_state.error = str(exc)
+                    else:
+                        self._stt_state.state = "ready"
+        if self._tts is not None:
+            with self._tts_lock:
+                if self._tts_state.state in {"not_loaded", "error"}:
+                    self._tts_state.state = "loading"
+                    loader = getattr(self._tts, "load", None)
+                    if callable(loader):
+                        try:
+                            loader()
+                            self._tts_state.state = "ready"
+                            self._tts_state.error = None
+                        except Exception as exc:
+                            self._tts_state.state = "error"
+                            self._tts_state.error = str(exc)
+                    else:
+                        self._tts_state.state = "ready"
+
     def transcribe(self, audio_path: Path) -> Transcript:
         self._ensure_engines()
         if self._stt is None:

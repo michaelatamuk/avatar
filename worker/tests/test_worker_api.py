@@ -93,6 +93,25 @@ def test_stt_rejects_bad_type_empty_and_large() -> None:
     assert large.status_code == 413
 
 
+def test_warmup_loads_fakes_once() -> None:
+    from avatar_worker.config import WorkerSettings
+    from avatar_worker.service import WorkerService
+
+    settings = WorkerSettings(device="cpu", _env_file=None)  # type: ignore[call-arg]
+    stt = FakeTTS()
+    tts = FakeTTS()
+    service = WorkerService(settings, stt_engine=stt, tts_engine=tts)  # type: ignore[arg-type]
+    service._stt_state.state = "not_loaded"
+    service._tts_state.state = "not_loaded"
+    service.warmup()
+    service.warmup()
+    assert stt.loaded == 1
+    assert tts.loaded == 1
+    health = service.health()
+    assert health.models["stt"].state == "ready"
+    assert health.models["tts"].state == "ready"
+
+
 def test_token_auth_when_configured() -> None:
     client, _, _ = make_client(token="secret-token")
     assert client.get("/health").status_code == 401

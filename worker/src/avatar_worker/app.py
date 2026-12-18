@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import tempfile
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, status
@@ -35,10 +38,20 @@ def create_app(
     settings = settings or WorkerSettings()
     service = service or WorkerService(settings)
 
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        if settings.preload:
+            thread = threading.Thread(
+                target=service.warmup, name="avatar-worker-warmup", daemon=True
+            )
+            thread.start()
+        yield
+
     app = FastAPI(
         title="Avatar Worker",
         version=__version__,
         description="Speech recognition, synthesis and lip-sync for Avatar.",
+        lifespan=lifespan,
     )
     app.state.settings = settings
     app.state.service = service

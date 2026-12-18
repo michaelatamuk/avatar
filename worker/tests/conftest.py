@@ -16,6 +16,10 @@ from avatar_worker.service import WorkerService
 class FakeSTT:
     model_name: str = "fake-stt"
     calls: list[Path] = field(default_factory=list)
+    loaded: int = 0
+
+    def load(self) -> None:
+        self.loaded += 1
 
     def transcribe(self, audio_path: Path) -> Transcript:
         self.calls.append(audio_path)
@@ -26,6 +30,10 @@ class FakeSTT:
 class FakeTTS:
     model_name: str = "fake-tts"
     calls: list[tuple[str, str, str, Path | None]] = field(default_factory=list)
+    loaded: int = 0
+
+    def load(self) -> None:
+        self.loaded += 1
 
     def synthesize(
         self,
