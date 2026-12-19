@@ -789,6 +789,70 @@ GPU cost and UI scope.
       mobile, check horizontal overflow and sidebar/bottom nav fit.
 - [ ] Commit and push after verification; keep plan status updated.
 
+## Local model reality check
+
+Every ability in this plan is designed to run **inference locally**. No ability adds a cloud API
+fallback: worker URLs must be loopback, and when a local model is missing the UI either uses a
+deterministic local fallback or stays honestly disabled ("needs local worker"). Two practical
+caveats are important for planning:
+
+1. **Weights must be obtained once during setup.** Open-weight models are downloaded from their
+   model host (for example Hugging Face) into the local cache on the GPU/worker machine, like
+   MuseTalk and Qwen3-TTS today. After that, generation is offline. For air-gapped installs, an
+   operator can pre-seed the cache or point the model path at a local directory; no user input
+   leaves the machine either way.
+2. **Local availability and quality vary by ability.** Not every listed model is equally mature,
+   light or permissively licensed. The table below classifies the committed abilities. Anything
+   marked "licence check" must be reviewed before it is bundled or recommended in README, and
+   anything marked "research-grade" is not promised as a first-class feature until tested.
+
+| Ability | Local open weights available today? | Hardware class | Notes / risks |
+| --- | --- | --- | --- |
+| Imagine (built) | Yes (SD-Turbo, SDXL, FLUX.1-schnell; FLUX.1-dev non-commercial) | Small–medium GPU (4–12 GB) | Loopback worker or built-in Pillow fallback |
+| Animate (built) | Yes (LTX-Video, Wan 2.2 TI2V-5B, SVD) | Medium GPU (8–12 GB) | Built-in Pillow + ffmpeg fallback |
+| Look (built) | Yes (Qwen2.5-VL 3B/7B, Qwen3-VL, MiniCPM-V); or local Ollama/llama.cpp endpoint | Small–medium GPU (4–12 GB) | Built-in Pillow inspector fallback; non-loopback ignored |
+| Sing (built, Wave 1) | Yes (ACE-Step v1 3.5B; check model card licence) | Medium GPU (8–12 GB) | Built-in synth melody fallback; lip-sync clip needs MuseTalk |
+| Sound (Wave 1) | Yes (Stable Audio Open, Tango 2, AudioGen) | Medium GPU (6–8 GB) | Licence check (Stability Community / model terms); built-in synth fallback |
+| Sculpt (Wave 1) | Yes (TripoSR, Stable Fast 3D, Hunyuan3D-2) | Medium GPU (6–10 GB) | Licence check; 3D viewer/GLB scope; honest disabled state offline |
+| Enhance (Wave 1) | Yes (Real-ESRGAN, GFPGAN/CodeFormer, DeOldify/DDColor) | CPU–small GPU (2–6 GB) | CodeFormer/DeOldify terms vary; Pillow Lanczos basic upscale fallback |
+| Clean (Wave 1) | Yes (Demucs MIT, DeepFilterNet/RNNoise) | CPU–small GPU (2–4 GB) | Separation needs GPU for speed; basic filter fallback only |
+| Edit (Wave 1) | Yes (InstructPix2Pix, Qwen-Image-Edit; FLUX.1 Kontext non-commercial) | Medium–large GPU (8–20 GB) | Disabled with honest notice without worker |
+| Watch (Wave 1) | Yes (Qwen2.5-VL / Qwen3-VL video, VideoLLaMA) | Medium–large GPU (8–16 GB) | Frame-sampling fallback in local inspector |
+| Speech-to-speech (Wave 1) | Yes, composed from local STT + LLM + TTS; SeamlessM4T v2 is a heavier single model | Small–medium GPU / CPU-friendly composition | SeamlessM4T licence is non-commercial — check before recommending; composition path avoids it |
+| Singing voice conversion (Wave 1) | Yes (RVC, Seed-VC, so-vits-svc) | Small–medium GPU (2–6 GB) | Consent + licence/anti-impersonation guardrails mandatory |
+| Cutout (Wave 2) | Yes (SAM 2, BiRefNet, rembg/U2-Net, RobustVideoMatting) | CPU–small GPU (1–4 GB) | SAM 2 model licence and BiRefNet/rembg terms check |
+| Scribe (Wave 2) | Yes (pyannote.audio, NeMo diarization, WhisperX) | CPU–small GPU (1–4 GB) | pyannote pretrained models are gated with terms; fallback STT without labels |
+| Scan (Wave 2) | Yes (PaddleOCR, TrOCR, dots.ocr, olmOCR) | CPU–small GPU (2–8 GB) | Surya/olmOCR terms check; no fake OCR fallback |
+| Verify (Wave 2) | Partly (AASIST, open image detectors + provenance) | CPU–small GPU (1–4 GB) | Detectors are probabilistic and limited; never a definitive verdict; provenance path always local |
+| Revoice (Wave 2) | Yes (Seed-VC, OpenVoice, RVC speech) | Small–medium GPU (2–6 GB) | Licence check + consent gate; TTS-transcript fallback |
+| Pronunciation scoring (Wave 2) | Yes (wav2vec2 phoneme models + forced alignment) | CPU–small GPU (1–2 GB) | Quality varies by language; text-diff fallback with honest caveat |
+| Mirror (Wave 2) | Yes (MediaPipe Apache-2.0; LivePortrait; DWPose/RTMPose; MimicMotion/UniAnimate/Wan Animate) | CPU–small GPU live (tracking) / 8–16 GB recorded transfer | LivePortrait/motion-transfer model licences check; camera frames stay local |
+| Gesture (Wave 2) | Yes, research/community weights (EMAGE, TalkSHOW, EchoMimicV2, CyberHost, Sonic) | Large GPU (8–16 GB) | Quality/setup varies; lip-sync fallback; verify licences |
+| Dress (Wave 2) | Partly (IDM-VTON, CatVTON, OOTDiffusion) | Medium GPU (6–12 GB) | Many try-on weights are research/non-commercial — licence review; safety/consent gates; disabled offline |
+| Capture (Wave 2) | Yes (nerfstudio/gsplat, OpenSplat, COLMAP) | Large GPU (8–16 GB) | Heavy setup/time; 360 photo tour fallback |
+| Restyle (Wave 2) | Yes (Wan VACE, LTX-Video video-to-video, CogVideoX + ControlNet, AnimateDiff + ControlNet) | Large GPU (12–24 GB) | Heavy; licence check; basic colour-grade fallback only |
+| Sign (exploratory) | Research-grade, vocabulary-limited | Varies | Not in committed build order; never the only accessible output |
+
+**Hardware tiers used above**
+
+- **Light (CPU or 1–4 GB):** Cutout, Scan, Scribe, basic Enhance, Verify, Pronunciation, Mirror
+  tracking, small Revoice; also built-in demo fallbacks for Imagine/Animate/Look/Sing.
+- **Medium (6–12 GB):** Imagine diffusion, Animate, Sing, Sound, Sculpt, Edit (small), Gesture
+  (low end), Dress, SVC, Look VLM, Watch.
+- **Heavy (12–24 GB+):** Restyle, Capture, full SDXL/FLUX dev, larger video models, full ACE-Step
+  with offload disabled. These should ship with clear "needs GPU helper" status, optional
+  quantization/offload notes, and honest disabled states — never a silent cloud fallback.
+
+**Things that are not new ML models**
+
+- Studio orchestration, timelines, PDF/HTML/MP4 composition, SRT/VTT captions, slide shows and
+  exports use existing local code: ffmpeg, Pillow, browser APIs and JSON project storage. They are
+  deterministic, work offline (with ffmpeg/GIF/HTML fallbacks), and do not add model dependencies.
+- Verify's provenance/signature/metadata checks use existing HMAC/audit code; only the detector
+  signals need optional local models.
+- Pronunciation scoring and diarization are small acoustic/alignment models, not LLMs; they are
+  planned as add-ons rather than standalone apps.
+
 ## Open decisions before building
 
 - **Next ability:** Sound (recommended) vs Sculpt (if 3D viewer/GLB scope is accepted first).
