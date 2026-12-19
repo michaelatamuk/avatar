@@ -338,3 +338,29 @@ SCENARIOS.update(
         ),
     }
 )
+
+
+SCENARIOS["research-interview"] = CoachScenario(
+    id="research-interview",
+    title="Avatar-led research interview",
+    description=(
+        "Practise being interviewed about your experience with structured, adaptive questions."
+    ),
+    level="Any",
+    role=(
+        "You are a friendly user-researcher running a structured voice interview. Ask one "
+        "open question at a time from the guide, follow up briefly on interesting answers and "
+        "summarize the key points at the end without inventing facts."
+    ),
+    rubric=(
+        ("Completeness", "Were the main interview topics covered?"),
+        ("Specific examples", "Were concrete details and examples shared?"),
+        ("Clarity", "Were answers clear and focused?"),
+        ("Reflection", "Did the learner summarise their key point?"),
+    ),
+    starters=("I'm ready for the first question.", "Can we start with my recent experience?"),
+    opening=(
+        "Thanks for joining. To start, tell me about the last time you used a product like "
+        "this and what stood out to you."
+    ),
+)

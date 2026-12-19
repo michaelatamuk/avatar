@@ -92,7 +92,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **A8 · P1 · M — Streaming TTS / faster first response.** Investigate lower-latency TTS paths
   (FlashHead is video; Qwen3-TTS streaming API not in current Python package; chunked playback
   already helps), optional CosyVoice/other multilingual voices for Chinese; benchmark on H100.
-- [ ] **A9 · P2 · M — Proactive presence and notifications.** Opt-in check-ins/daily recap/diary,
+- [x] **A9 · P2 · M — Proactive presence and notifications.** Opt-in check-ins/daily recap/diary,
   quiet hours, no guilt/streak pressure; desktop-pet/menubar/notification presence later.
 
 ### B. Agent, tools, approvals and audit
@@ -596,13 +596,13 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **K1 · P1 · M — Pronunciation Studio**: forced-alignment/phoneme scores (per sound, stress,
   intonation), model-vs-own replay, word colouring, saved “trouble sounds”; useful for language learners,
   accents and post-stroke clarity.
-- [ ] **K2 · P2 · M — Read-along coach (children, parent-consented)**: child reads decodable text aloud;
+- [x] **K2 · P2 · M — Read-along coach (children, parent-consented)**: child reads decodable text aloud;
   avatar follows word by word, waits, hints, occasionally ignores errors; parent dashboard and weekly
   letter; **no child face or voice cloning**.
 - [x] **K3 · P0 · S — “No-answer” Socratic gate + explain-back** (build before D2): explicit policy that
   refuses final answers, checks understanding with a new variant, uses slide/board callouts; cheap
   rubric + eval set.
-- [ ] **K4 · P2 · M — Error-cause mastery map**: local skill graph with prerequisite tracing, four mastery
+- [x] **K4 · P2 · M — Error-cause mastery map**: local skill graph with prerequisite tracing, four mastery
   bands, spaced re-quizzes; reports next-item correctness rather than quiz scores.
 
 ### L. Legacy, family and children
@@ -632,7 +632,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### N. Wellness and accessibility
 
-- [ ] **N1 · P2 · M — Voice-first check-in and local journal**: opt-in morning/evening voice check-in,
+- [x] **N1 · P2 · M — Voice-first check-in and local journal**: opt-in morning/evening voice check-in,
   hands-free logging of mood, sleep and habits into structured local notes with memory candidates;
   coach style (warm, balanced, direct); **not therapy, no diagnosis**. Extends A9.
 - [x] **N2 · P1 · S/M — Elder / clear-speech mode**: slower rate, one question per turn,
@@ -643,12 +643,12 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### O. Roleplay, sales and enterprise
 
-- [ ] **O1 · P2 · M — Avatar-led interview or survey**: structured voice interview with adaptive
+- [x] **O1 · P2 · M — Avatar-led interview or survey**: structured voice interview with adaptive
   follow-ups, visible consent, skip/stop always available, structured JSON/CSV + summary; exit
   interviews, research, oral-history intake.
 - [ ] **O2 · P2 · L — Multi-persona and screen-aware roleplay**: two or three role cards in one session
   (buying committee, family mediation, shift handover) plus practice while sharing a slide/demo under A5.
-- [ ] **O3 · P1 · M — Pre-call warm-up + coach-avatar debrief**: paste an agenda, email or prior mistake
+- [x] **O3 · P1 · M — Pre-call warm-up + coach-avatar debrief**: paste an agenda, email or prior mistake
   → 3–5 minute drill, concept-based scorecard with timestamped evidence, then a separate coach persona
   the learner can question.
 

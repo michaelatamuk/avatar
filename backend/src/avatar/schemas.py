@@ -303,6 +303,17 @@ class PresenterExportRequest(BaseModel):
     include_video: bool = True
 
 
+class MasteryRecordRequest(BaseModel):
+    skill: str = Field(min_length=1, max_length=40)
+    correct: bool
+    error: str = Field(default="", max_length=160)
+
+
+class CoachWarmupRequest(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    context: str = Field(min_length=1, max_length=4000)
+
+
 class AguiRunInput(BaseModel):
     threadId: str = Field(default="", max_length=100)
     runId: str = Field(default="", max_length=100)

@@ -5,6 +5,13 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Journal check-ins, read-along coach, mastery map, research interview scenario and warm-up brief (A9, N1, K2, K4, O1, O3)
+
+- `services/journal.py` + `POST /api/journal/check-ins` (text or voice audio transcribed locally) stores opt-in local `note-journal-*.md` entries with mood/source and audit; `GET /api/journal/recap?date=YYYY-MM-DD` returns daily counts and journal previews.
+- `services/learning.py`: shared pronunciation comparison; `POST /api/coach/read-along` returns word status, score, praise and next focus; `GET /api/coach/mastery` and `POST /api/coach/mastery/record` maintain a local four-level skill graph with prerequisite locks and error notes.
+- Coach scenario `research-interview` (structured adaptive interview with rubric) and `POST /api/coach/warmup` (LLM-generated 3-point warm-up brief + opening question from an agenda/email/mistake, injection-screened, audited).
+- Docs/tests: CHANGELOG; new `backend/tests/test_learning_journal_slice.py`; plan checkboxes updated.
+
 ### Added ? Code slice: scam rehearsal (M1), pronunciation feedback (K1), clear-speech mode (N2), provider presets (I4)
 
 - **M1/M2** coach scenarios `scam-rehearsal` (escalating safe scammer roleplay with refusal/verification rubric) and `message-verification` (patient digital-safety coach for suspicious messages).
