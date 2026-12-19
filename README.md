@@ -156,7 +156,7 @@ suggestions to the persona's type.
 - **Audit filter.** `GET /api/audit?event=memory_added&limit=20` filters the local audit log
   by event name while keeping newest-first ordering.
 - **Audit trail.** The local hash-chained audit log can be verified at `GET /api/audit/verify`
-  and downloaded in full as JSON Lines at `GET /api/audit/export`.
+  and downloaded in full (or filtered by `?event=`) as JSON Lines at `GET /api/audit/export`.
 - **Backup and restore.** `avatar backup [--output backup.zip]` snapshots the local database,
   audit log, notes, media and settings into one verified ZIP; `avatar restore --from backup.zip`
   validates every checksum and keeps an existing home aside (`--force`) instead of overwriting it.

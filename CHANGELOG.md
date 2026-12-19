@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Audit export event filter
+
+- `GET /api/audit/export?event=?` downloads only matching audit entries as JSON Lines (the
+  unfiltered export is unchanged).
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_audit_export_filter.py`.
+
 ### Added ? Single share-link read endpoint
 
 - `GET /api/shares/{share_id}` returns one share link's metadata (`ShareLinkRead`, no password

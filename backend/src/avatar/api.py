@@ -1847,8 +1847,11 @@ def verify_audit_log(settings: Settings = Depends(get_settings)) -> dict[str, An
 
 
 @router.get("/audit/export")
-def export_audit_log(settings: Settings = Depends(get_settings)) -> Response:
-    """Download the complete local audit log as JSON Lines (metadata only)."""
+def export_audit_log(
+    settings: Settings = Depends(get_settings),
+    event: str | None = Query(default=None, max_length=64),
+) -> Response:
+    """Download the complete local audit log (or one event type) as JSON Lines."""
     now = _now()
     path = settings.home / "audit.jsonl"
     body = ""
@@ -1857,6 +1860,18 @@ def export_audit_log(settings: Settings = Depends(get_settings)) -> Response:
             body = path.read_text(encoding="utf-8")
         except OSError:
             body = ""
+    if event:
+        kept = []
+        for line in body.splitlines():
+            if not line.strip():
+                continue
+            try:
+                item = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(item, dict) and item.get("event") == event:
+                kept.append(line)
+        body = "\n".join(kept) + ("\n" if kept else "")
     filename = f"avatar-audit-{now.strftime('%Y%m%d-%H%M%S')}.jsonl"
     return Response(
         content=body,
