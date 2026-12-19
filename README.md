@@ -7,7 +7,7 @@
 <p align="center"><b>Your character studio: a face, a voice, a memory — and a photo that starts talking.</b></p>
 
 <p align="center">
-  <a href="#core-avatar">Core Avatar</a> ·
+  <a href="#avatar-apps">Avatar Apps</a> ·
   <a href="#avatar-studios">Avatar Studios</a> ·
   <a href="#other-tools">Other tools</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -18,10 +18,10 @@
 Open Avatar and you land on one simple thing: **upload a photo → type one line → get a lip-sync
 talking clip** in about a minute. No setup, no script editor, no sidebar.
 
-That is the core of the product: characters with a face, a voice, a memory and a personality —
-talking clips, spoken chat and video replies. Around that core sit **Avatar Studios** (workflows
-that reuse Avatar's persona, voice or chat engine) and **Other tools** (useful pieces that share
-the same local studio and privacy rules, but are not part of Avatar at all).
+That is what Avatar is about: characters with a face, a voice, a memory and a personality —
+talking clips, spoken chat and video replies. Alongside **Avatar Apps** live **Avatar Studios**
+(workflows that reuse Avatar's persona, voice or chat engine) and **Other tools** (useful pieces
+that share the same local studio and privacy rules, but are not part of Avatar at all).
 
 <p align="center">
   <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Upload a photo, type one line, pick a voice — press Create my clip" width="49%" />
@@ -31,11 +31,11 @@ the same local studio and privacy rules, but are not part of Avatar at all).
 <p align="center"><i>Photo + one line in — a lip-sync talking clip out.
 <a href="docs/assets/video-reply-demo.mp4">Download the MP4</a>.</i></p>
 
-## Core Avatar
+## Avatar Apps
 
-One app with four modes — a character with a face, a voice and a memory you can see and hear.
+The everyday character apps — a face, a voice and a memory you can see and hear.
 
-| # | Mode | Scenario |
+| # | App | Scenario |
 | --- | --- | --- |
 | 1 | **Photo Clip** | You want a talking clip from an ordinary photo → upload one photo, type one line and pick a voice; you get a captioned clip you can download or share by link. |
 | 2 | **Talk & Play** | You want to ask something or talk without typing → write or speak to your persona and hear replies in its voice; you can also get a short video reply or call the persona for a live voice conversation. |
@@ -113,8 +113,8 @@ visitor kiosk and docent pages, stream overlay and export verification.
 
 <p align="center">
   <picture>
-    <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg?v=5">
-    <img src="docs/assets/architecture/avatar-architecture.svg?v=5" alt="Avatar architecture: Studio → Avatar API control plane on this machine → ~/.avatar; Core Avatar (Photo Clip, Talk & Play, Personas & Casting, Present); Avatar Studios (Practice, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio, Podcast / Interview); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Photo clip & render, Coach & feedback, Knowledge & search, Studio & tool packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
+    <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg?v=6">
+    <img src="docs/assets/architecture/avatar-architecture.svg?v=6" alt="Avatar architecture: Browser → Avatar API control plane on this machine → ~/.avatar; Avatar Apps (Photo Clip, Talk & Play, Personas & Casting, Present); Avatar Studios (Practice, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio, Podcast / Interview); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Photo clip & render, Coach & feedback, Knowledge & search, Studio & tool packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
   </picture>
 </p>
 
@@ -173,7 +173,7 @@ $env:AVATAR_LLM_MODEL    = "qwen2.5:7b"
 
 | Setup | Extra install | What it unlocks |
 | --- | --- | --- |
-| **Text studio** | Python + Node only | Core Avatar text chat, Present scripts, Practice, Ask, Memoir, Storybook text, Docent, Care, Library, Settings/Labs; demo model or your configured model |
+| **Text studio** | Python + Node only | Avatar Apps text chat, Present scripts, Practice, Ask, Memoir, Storybook text, Docent, Care, Library, Settings/Labs; demo model or your configured model |
 | **+ Voice** | GPU worker (`worker/`, NVIDIA GPU recommended) | Spoken replies, live voice calls, preset voices, consented voice cloning, Storybook narration |
 | **+ Video** | MuseTalk renderer (`deploy/setup-musetalk.sh`, ~5.5 GB weights) | Photo → lip-sync clips, Present previews/renders, chat video replies |
 | **+ Assistant tools** | Backend `agent` extra + OpenAI-compatible model | openJiuwen ReActAgent tools with on-screen approval cards |
