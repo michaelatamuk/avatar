@@ -206,6 +206,7 @@ class WorkerService:
         voice_id: str = "default",
         reference_audio_path: Path | None = None,
         reference_text: str = "",
+        instruct: str = "",
     ) -> bytes:
         self._ensure_engines()
         if self._tts is None:
@@ -214,7 +215,7 @@ class WorkerService:
             self._tts_state.state = "loading"
             try:
                 audio = self._tts.synthesize(
-                    text, language, voice_id, reference_audio_path, reference_text
+                    text, language, voice_id, reference_audio_path, reference_text, instruct
                 )
             except EngineError as exc:
                 self._tts_state.state = "error"

@@ -85,6 +85,7 @@ def create_app(
         language: str = Form(default="en"),
         voice_id: str = Form(default="default"),
         reference_text: str = Form(default=""),
+        instruct: str = Form(default=""),
         reference_audio: UploadFile | None = File(default=None),
         svc: WorkerService = Depends(get_service),
     ) -> Response:
@@ -97,6 +98,12 @@ def create_app(
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=f"Text is longer than {settings.max_tts_chars} characters",
+            )
+        cleaned_instruct = " ".join(instruct.split())
+        if len(cleaned_instruct) > 240:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Style instruction is longer than 240 characters",
             )
         temp_path: Path | None = None
         try:
@@ -117,6 +124,7 @@ def create_app(
                 voice_id,
                 temp_path,
                 reference_text,
+                cleaned_instruct,
             )
         except WorkerError as exc:
             raise HTTPException(

@@ -142,6 +142,7 @@ def render_persona_video(
     text: str,
     language: str,
     voice_id: str = "default",
+    instruct: str = "",
 ) -> bytes:
     """Synthesize speech and lip-synced video for a persona (shared by replies and Presenter)."""
     from avatar.services.voice import VoiceUnavailable
@@ -181,6 +182,7 @@ def render_persona_video(
             voice_id=effective_voice or "default",
             reference_audio=reference_audio,
             reference_text=reference_text,
+            instruct=instruct,
         )
         return bytes(
             voice.lipsync(

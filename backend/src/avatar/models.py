@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from avatar.db import Base
@@ -285,6 +285,10 @@ class Message(Base):
     )
     role: Mapped[str] = mapped_column(String(16))
     content: Mapped[str] = mapped_column(Text)
+    emotion: Mapped[str] = mapped_column(String(24), default="neutral")
+    intensity: Mapped[float] = mapped_column(Float, default=0.5)
+    gesture: Mapped[str] = mapped_column(String(24), default="none")
+    pause_ms: Mapped[int] = mapped_column(Integer, default=0)
     audio_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     video_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

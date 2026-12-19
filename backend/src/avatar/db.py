@@ -50,6 +50,18 @@ def apply_light_migrations(engine: Engine) -> None:
             if column not in columns:
                 with engine.begin() as connection:
                     connection.execute(text(f"ALTER TABLE channels ADD COLUMN {column} {ddl}"))
+    if "messages" in tables:
+        columns = {column["name"] for column in inspector.get_columns("messages")}
+        additions = {
+            "emotion": "VARCHAR(24) NOT NULL DEFAULT 'neutral'",
+            "intensity": "FLOAT NOT NULL DEFAULT 0.5",
+            "gesture": "VARCHAR(24) NOT NULL DEFAULT 'none'",
+            "pause_ms": "INTEGER NOT NULL DEFAULT 0",
+        }
+        for column, ddl in additions.items():
+            if column not in columns:
+                with engine.begin() as connection:
+                    connection.execute(text(f"ALTER TABLE messages ADD COLUMN {column} {ddl}"))
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

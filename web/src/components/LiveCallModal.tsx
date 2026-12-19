@@ -14,6 +14,7 @@ type CallState = 'connecting' | 'listening' | 'thinking' | 'speaking' | 'ended' 
 interface Caption {
   role: 'user' | 'assistant';
   text: string;
+  mood?: string;
 }
 
 const STATE_LABEL: Record<CallState, string> = {
@@ -133,10 +134,18 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
       } else if (type === 'reply') {
         const userText = String(payload.user_text ?? '');
         const assistantText = String(payload.text ?? '');
+        const emotion = typeof payload.emotion === 'string' ? payload.emotion : 'neutral';
+        const gesture = typeof payload.gesture === 'string' ? payload.gesture : 'none';
+        const mood = [
+          emotion !== 'neutral' ? emotion : '',
+          gesture !== 'none' ? gesture.replace('_', ' ') : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
         setCaptions((previous) => [
           ...previous,
           { role: 'user', text: userText },
-          { role: 'assistant', text: assistantText },
+          { role: 'assistant', text: assistantText, mood },
         ]);
         bargeRef.current = false;
         onTurnSaved?.();
@@ -313,6 +322,7 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
             captions.map((caption, index) => (
               <p key={index} className={`live-caption live-caption-${caption.role}`}>
                 <strong>{caption.role === 'user' ? 'You' : persona.name}:</strong> {caption.text}
+                {caption.mood && <span className="live-mood">{caption.mood}</span>}
               </p>
             ))
           )}

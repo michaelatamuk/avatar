@@ -5,6 +5,36 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Emotion/gesture side-channel for replies, speech and avatar presence (plan D7, first slice)
+
+- `services/sidechannel.py`: the model may append at most one hidden directive
+  `[[avatar_state:{"emotion":"warm","intensity":0.6,"gesture":"smile","pause":300}]]` to a reply.
+  Every directive (including malformed or repeated ones) is stripped before the reply is stored,
+  shown or spoken; the parsed delivery is validated against small allowlists (`emotions`:
+  neutral/warm/happy/playful/calm/concerned/serious/excited/sad; `gestures`: none/smile/nod/wave/
+  lean_in/think/tilt; intensity 0–1; pause 0–3000 ms) and falls back to neutral/none with no pause.
+  An inner `text` field is used only when the visible reply would otherwise be empty.
+- `messages` table gains additive columns `emotion`, `intensity`, `gesture`, `pause_ms` (SQLite
+  light migration for existing databases); `MessageRead` exposes them with neutral defaults.
+- Chat orchestration (regular chat, vision `send_message`, openJiuwen assistant turns, approval
+  follow-ups, live call and embed chat) appends a short delivery prompt and persists the stripped
+  reply with its metadata; side-channel never leaks into transcripts, memory extraction or TTS.
+- Voice style mapping: emotion + intensity become a short TTS style instruction (e.g. “Speak
+  happily with a bright smile, with pronounced expression.”) sent as `instruct` on `POST /api/tts`
+  and video replies (`/api/personas/{id}/video`); neutral sends no instruction. The worker accepts
+  and validates `instruct` (≤240 chars) and forwards it to Qwen3-TTS `generate_custom_voice` for
+  preset voices (cloned voices ignore it). Live call replies include the delivery fields and use
+  the same style instruction.
+- Studio: the presence card shows the last reply’s mood/gesture chip and emotion-tinted glow, small
+  gesture animations (`nod`, `wave`, `smile`, `lean_in`, `think`, `tilt`), a subtle idle gaze
+  drift, breathing portrait and periodic blink (disabled while speaking and by reduced-motion);
+  speech waits for the reply’s `pause` before starting; **▶ Video reply** forwards the message mood;
+  each assistant message shows a small mood tag; live-call captions show the same tag. Calm mode
+  still hides the presence panel entirely.
+- Tests in `backend/tests/test_sidechannel.py`, an agent-side test in
+  `tests/test_openjiuwen_agent.py`, and worker `instruct` forwarding/validation tests in
+  `worker/tests/test_worker_api.py`.
+
 ### Added — Local task centre with reminders and approval-gated `set_reminder` tool (plan B6, first slice)
 
 - `background_tasks` table and `services/tasks.py` (`TaskScheduler` daemon polling SQLite, plus

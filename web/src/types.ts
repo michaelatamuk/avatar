@@ -41,11 +41,20 @@ export interface Conversation {
   updated_at: string;
 }
 
+export interface VoiceDelivery {
+  emotion?: string;
+  intensity?: number;
+}
+
 export interface Message {
   id: string;
   conversation_id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
+  emotion?: string;
+  intensity?: number;
+  gesture?: string;
+  pause_ms?: number;
   created_at: string;
 }
 

@@ -92,6 +92,7 @@ class TTSEngine(Protocol):
         voice_id: str = "default",
         reference_audio_path: Path | None = None,
         reference_text: str = "",
+        instruct: str = "",
     ) -> bytes: ...
 
 
@@ -274,6 +275,7 @@ class Qwen3TTS:
         voice_id: str = "default",
         reference_audio_path: Path | None = None,
         reference_text: str = "",
+        instruct: str = "",
     ) -> bytes:
         language_name = resolve_qwen3_language(language)
         try:
@@ -295,11 +297,16 @@ class Qwen3TTS:
             speaker = VOICE_PRESETS[voice]["speaker"]
             if self._model is None:
                 self.load()
-            wavs, sample_rate = self._model.generate_custom_voice(
-                text=text,
-                language=language_name,
-                speaker=speaker,
-            )
+            style = " ".join(instruct.split())[:200]
+            custom_kwargs: dict[str, Any] = {
+                "text": text,
+                "language": language_name,
+                "speaker": speaker,
+            }
+            if style:
+                # Preset voices (CustomVoice models) honour a short natural-language style prompt.
+                custom_kwargs["instruct"] = style
+            wavs, sample_rate = self._model.generate_custom_voice(**custom_kwargs)
             return self._to_wav(wavs, sample_rate)
         except EngineError:
             raise

@@ -2001,11 +2001,28 @@ function Studio() {
     () => modes.find((item) => item.id === activePersona?.mode),
     [modes, activePersona],
   );
+  const lastAssistant = useMemo(
+    () => [...messages].reverse().find((message) => message.role === 'assistant') ?? null,
+    [messages],
+  );
+  const presenceDelivery = useMemo(
+    () => ({
+      emotion: lastAssistant?.emotion || 'neutral',
+      intensity: lastAssistant?.intensity ?? 0.5,
+      gesture: lastAssistant?.gesture || 'none',
+    }),
+    [lastAssistant],
+  );
+  const moodLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (presenceDelivery.emotion !== 'neutral') parts.push(presenceDelivery.emotion);
+    if (presenceDelivery.gesture !== 'none') parts.push(presenceDelivery.gesture.replace('_', ' '));
+    return parts.join(' · ');
+  }, [presenceDelivery]);
   const presenterSeed = useMemo(() => {
-    const lastAssistant = [...messages].reverse().find((message) => message.role === 'assistant');
     if (lastAssistant) return lastAssistant.content;
     return `Hello! I'm ${activePersona?.name ?? 'Avatar'}. I'm here to help, listen and bring ideas to life.`;
-  }, [messages, activePersona]);
+  }, [lastAssistant, activePersona]);
   const personaConversations = useMemo(
     () =>
       conversations
@@ -2243,6 +2260,7 @@ function Studio() {
         message.content,
         speechLanguage(message.content, activePersona.language),
         effectiveVoiceId === 'custom' ? undefined : effectiveVoiceId,
+        { emotion: message.emotion, intensity: message.intensity },
       );
       const url = URL.createObjectURL(blob);
       videoUrlRef.current = url;
@@ -2272,27 +2290,46 @@ function Studio() {
     setSpeaking(false);
   }
 
-  async function speak(text: string, persona: Persona) {
+  async function speak(
+    text: string,
+    persona: Persona,
+    delivery?: { emotion?: string; intensity?: number; pause_ms?: number },
+  ) {
     if (!voiceStatus?.available || !voiceStatus.tts || !voiceEnabled) return;
     stopSpeech();
     const run = speechRunRef.current;
     const chunks = splitSpeech(text);
     if (chunks.length === 0) return;
+    const pauseMs = Math.min(3000, Math.max(0, delivery?.pause_ms ?? 0));
+    if (pauseMs > 0) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, pauseMs));
+      if (speechRunRef.current !== run) return;
+    }
     const language = speechLanguage(text, persona.language);
     const voiceForPersona = persona.voice_ready
       ? undefined
       : persona.voice_id || defaultVoiceId || undefined;
+    const voiceDelivery = {
+      emotion: delivery?.emotion ?? 'neutral',
+      intensity: delivery?.intensity ?? 0.5,
+    };
     setSynthesizing(true);
     let pendingBlob: Promise<Blob> | null = null;
     try {
       for (let index = 0; index < chunks.length; index += 1) {
         const blob = await (pendingBlob ??
-          api.synthesize(chunks[index], language, persona.id, voiceForPersona));
+          api.synthesize(chunks[index], language, persona.id, voiceForPersona, voiceDelivery));
         pendingBlob = null;
         if (speechRunRef.current !== run) return;
         setSynthesizing(false);
         if (index + 1 < chunks.length) {
-          const prefetch = api.synthesize(chunks[index + 1], language, persona.id, voiceForPersona);
+          const prefetch = api.synthesize(
+            chunks[index + 1],
+            language,
+            persona.id,
+            voiceForPersona,
+            voiceDelivery,
+          );
           prefetch.catch(() => undefined);
           pendingBlob = prefetch;
         }
@@ -2418,7 +2455,7 @@ function Studio() {
       setApproving(false);
       refreshNotifications();
       if (result.assistant_message.content) {
-        void speak(result.assistant_message.content, activePersona);
+        void speak(result.assistant_message.content, activePersona, result.assistant_message);
       }
     } catch (approvalError) {
       setApproving(false);
@@ -2561,7 +2598,7 @@ function Studio() {
       setSafetyCard(response.safety ?? null);
       setThinking(false);
       if (!response.pending_action) {
-        void speak(response.assistant_message.content, activePersona);
+        void speak(response.assistant_message.content, activePersona, response.assistant_message);
       }
     } catch (sendError) {
       setError(errorMessage(sendError));
@@ -2645,7 +2682,7 @@ function Studio() {
       setBusy(false);
       cancelLook();
       if (!response.pending_action) {
-        void speak(response.assistant_message.content, activePersona);
+        void speak(response.assistant_message.content, activePersona, response.assistant_message);
       }
       return;
     } catch (lookFailure) {
@@ -2738,7 +2775,7 @@ function Studio() {
       setMessages([result.assistant_message]);
       setDraft('');
       if (result.assistant_message.content) {
-        void speak(result.assistant_message.content, activePersona);
+        void speak(result.assistant_message.content, activePersona, result.assistant_message);
       }
       textareaRef.current?.focus();
     } catch (startError) {
@@ -3195,7 +3232,10 @@ function Studio() {
               <div
                 className={`presence-card ${thinking ? 'is-thinking' : ''} ${
                   speaking ? 'is-speaking' : ''
-                }`}
+                } emotion-${presenceDelivery.emotion} gesture-${presenceDelivery.gesture}`}
+                data-emotion={presenceDelivery.emotion}
+                data-gesture={presenceDelivery.gesture}
+                data-intensity={presenceDelivery.intensity}
               >
                 <div className="presence-grid" aria-hidden="true" />
                 <div className="presence-glow" aria-hidden="true" />
@@ -3211,6 +3251,8 @@ function Studio() {
                       {initials(activePersona.name)}
                     </div>
                   )}
+                  <div className="presence-gaze" aria-hidden="true" />
+                  <div className="presence-blink" aria-hidden="true" />
                   {videoUrl && (
                     <video
                       className={`presence-video ${videoFading ? 'is-fading' : ''}`}
@@ -3239,6 +3281,14 @@ function Studio() {
                   <span className="presence-mode">{activeMode?.label ?? activePersona.mode}</span>
                   {activePersona.voice_ready && (
                     <span className="presence-mode presence-voice-badge">Custom voice</span>
+                  )}
+                  {moodLabel && (
+                    <span
+                      className="presence-mode presence-mood"
+                      title="Delivery mood from the last reply (emotion side-channel)"
+                    >
+                      {moodLabel}
+                    </span>
                   )}
                   <button
                     type="button"
@@ -3319,11 +3369,32 @@ function Studio() {
                   </div>
                 ) : (
                   messages.map((message) => (
-                    <article key={message.id} className={`message message-${message.role}`}>
+                    <article
+                      key={message.id}
+                      className={`message message-${message.role}`}
+                      data-emotion={message.emotion || 'neutral'}
+                      data-gesture={message.gesture || 'none'}
+                    >
                       <div className="message-meta">
                         <span>
                           {message.role === 'assistant' ? activePersona.name : 'You'}
                         </span>
+                        {message.role === 'assistant' &&
+                          ((message.emotion && message.emotion !== 'neutral') ||
+                            (message.gesture && message.gesture !== 'none')) && (
+                            <span className="message-mood">
+                              {[
+                                message.emotion && message.emotion !== 'neutral'
+                                  ? message.emotion
+                                  : '',
+                                message.gesture && message.gesture !== 'none'
+                                  ? message.gesture.replace('_', ' ')
+                                  : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
+                          )}
                         <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
                       </div>
                       <p className="message-content">{message.content}</p>

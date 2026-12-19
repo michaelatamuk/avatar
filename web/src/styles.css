@@ -3926,3 +3926,218 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Emotion / gesture side-channel (D7) ---------- */
+
+.presence-gaze {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(42% 32% at 46% 34%, rgba(255, 255, 255, 0.14), transparent 70%);
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
+  animation: gaze-drift 11s ease-in-out infinite;
+}
+
+.presence-blink {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 37%;
+  height: 12%;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(7, 6, 11, 0.72) 45%,
+    rgba(7, 6, 11, 0.72) 55%,
+    transparent
+  );
+  opacity: 0;
+  animation: idle-blink 6.4s ease-in-out infinite;
+}
+
+.presence-card:not(.is-speaking):not(.is-thinking) .presence-photo {
+  animation: idle-breathe 7.5s ease-in-out infinite;
+}
+
+.presence-card.is-speaking .presence-gaze,
+.presence-card.is-speaking .presence-blink {
+  opacity: 0;
+  animation: none;
+}
+
+.presence-card.emotion-warm .presence-glow {
+  background: radial-gradient(circle, rgba(245, 194, 107, 0.28), rgba(255, 93, 143, 0.08) 50%, transparent 72%);
+}
+
+.presence-card.emotion-happy .presence-glow,
+.presence-card.emotion-excited .presence-glow {
+  background: radial-gradient(circle, rgba(255, 130, 168, 0.34), rgba(245, 194, 107, 0.14) 50%, transparent 72%);
+}
+
+.presence-card.emotion-playful .presence-glow {
+  background: radial-gradient(circle, rgba(214, 140, 255, 0.3), rgba(255, 93, 143, 0.1) 50%, transparent 72%);
+}
+
+.presence-card.emotion-calm .presence-glow {
+  background: radial-gradient(circle, rgba(143, 227, 200, 0.26), rgba(143, 227, 200, 0.06) 50%, transparent 72%);
+}
+
+.presence-card.emotion-concerned .presence-glow,
+.presence-card.emotion-sad .presence-glow {
+  background: radial-gradient(circle, rgba(146, 178, 255, 0.26), rgba(143, 227, 200, 0.05) 50%, transparent 72%);
+}
+
+.presence-card.emotion-serious .presence-glow {
+  background: radial-gradient(circle, rgba(178, 166, 255, 0.25), rgba(255, 93, 143, 0.06) 50%, transparent 72%);
+}
+
+.presence-card.gesture-nod .presence-frame {
+  animation: gesture-nod 720ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.presence-card.gesture-wave .presence-frame {
+  animation: gesture-wave 900ms ease;
+}
+
+.presence-card.gesture-smile .presence-frame {
+  animation: gesture-smile 900ms ease;
+}
+
+.presence-card.gesture-lean_in .presence-frame {
+  animation: gesture-lean 900ms ease;
+}
+
+.presence-card.gesture-think .presence-frame {
+  transform: rotate(-1.1deg);
+}
+
+.presence-card.gesture-tilt .presence-frame {
+  transform: rotate(1.3deg);
+}
+
+.presence-footer {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.presence-mood {
+  border-color: rgba(245, 194, 107, 0.42);
+  background: rgba(245, 194, 107, 0.1);
+  color: var(--warn);
+}
+
+.message-mood,
+.live-mood {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 194, 107, 0.35);
+  background: rgba(245, 194, 107, 0.1);
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+.message-mood {
+  margin-right: auto;
+}
+
+.live-mood {
+  margin-left: 8px;
+  font-size: 8px;
+}
+
+@keyframes idle-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.012);
+  }
+}
+
+@keyframes gaze-drift {
+  0%,
+  100% {
+    transform: translate(-1.5%, -1%);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate(1.5%, 1%);
+    opacity: 0.85;
+  }
+}
+
+@keyframes idle-blink {
+  0%,
+  92%,
+  100% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  95% {
+    opacity: 0.9;
+    transform: scaleY(1);
+  }
+  97.5% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+
+@keyframes gesture-nod {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(7px);
+  }
+  65% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes gesture-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-1.6deg);
+  }
+  55% {
+    transform: rotate(1.4deg);
+  }
+  80% {
+    transform: rotate(-0.8deg);
+  }
+}
+
+@keyframes gesture-smile {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-3px) scale(1.012);
+  }
+}
+
+@keyframes gesture-lean {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40%,
+  70% {
+    transform: scale(1.025);
+  }
+}

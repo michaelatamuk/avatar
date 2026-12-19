@@ -67,6 +67,10 @@ suggestions to the persona's type.
   speech and renders a lip-synced MP4. With the persistent MuseTalk renderer a short reply takes
   about 7 seconds on our H100 NVL (see [benchmarks](docs/benchmarks.md)); when playback ends or
   fails, the view cross-fades back to the persona's photo.
+- **Mood in the delivery, not in the text.** Replies carry a hidden emotion/gesture side-channel
+  (`emotion`, `intensity`, `gesture`, `pause`) that is stripped before display or speech: it tunes
+  the voice style, adds a short beat before speaking, tints the presence glow, plays small gestures
+  and drives idle blink/gaze — neutral by default, and never shown as raw tags in the transcript.
 - **A live call you can interrupt.** Press **◉ Live call** to talk hands-free: your voice streams
   to Avatar, its reply is spoken back with live captions, and starting to talk while it thinks or
   speaks cancels the turn (barge-in). Each finished turn is saved to the conversation; interrupted

@@ -18,6 +18,7 @@ from avatar.services.openjiuwen_agent import (
     OpenJiuwenManager,
     PendingAction,
 )
+from avatar.services.sidechannel import SIDE_CHANNEL_INSTRUCTION, parse_sidechannel
 
 
 class ChatError(RuntimeError):
@@ -50,6 +51,7 @@ def build_system_prompt(persona: Persona, extra_addendum: str = "") -> str:
         spec.addendum,
         extra_addendum.strip(),
         language_line,
+        SIDE_CHANNEL_INSTRUCTION,
     ]
     memories = sorted(persona.memories, key=lambda m: m.created_at)
     if memories:
@@ -183,11 +185,16 @@ def send_agent_message(
 
     system_prompt = build_system_prompt(persona) + "\n\n" + TOOLS_PROMPT
     result = manager.run_turn(conversation.id, text, persona.name, system_prompt)
+    delivery = parse_sidechannel(result.text)
 
     assistant_message = Message(
         conversation_id=conversation.id,
         role="assistant",
-        content=result.text,
+        content=delivery.text,
+        emotion=delivery.emotion,
+        intensity=delivery.intensity,
+        gesture=delivery.gesture,
+        pause_ms=delivery.pause_ms,
     )
     conversation.messages.append(assistant_message)
     touch_conversation(conversation)
@@ -265,11 +272,16 @@ def send_message(
         summary,
     )
     reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
+    delivery = parse_sidechannel(reply)
 
     assistant_message = Message(
         conversation_id=conversation.id,
         role="assistant",
-        content=reply,
+        content=delivery.text,
+        emotion=delivery.emotion,
+        intensity=delivery.intensity,
+        gesture=delivery.gesture,
+        pause_ms=delivery.pause_ms,
     )
     conversation.messages.append(assistant_message)
     touch_conversation(conversation)

@@ -93,6 +93,34 @@ def _assistant_persona_id(client: TestClient) -> str:
     return next(p["id"] for p in personas if p["mode"] == "assistant")
 
 
+def test_agent_reply_sidechannel_is_stripped_and_stored(tmp_path: Path) -> None:
+    responses = [
+        _text_message(
+            'Agent hello. [[avatar_state:{"emotion":"warm","intensity":0.7,'
+            '"gesture":"nod","pause":150}]]'
+        )
+    ]
+    client, _model = _scripted_client(tmp_path, responses)
+    try:
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
+        response = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Hello agent"},
+        )
+        assert response.status_code == 200
+        assistant = response.json()["assistant_message"]
+        assert assistant["content"] == "Agent hello."
+        assert assistant["emotion"] == "warm"
+        assert assistant["intensity"] == 0.7
+        assert assistant["gesture"] == "nod"
+        assert assistant["pause_ms"] == 150
+    finally:
+        client.__exit__(None, None, None)
+
+
 def test_save_note_requires_approval_then_saves(tmp_path: Path) -> None:
     responses = [
         _tool_call_message("save_note", "call_save", {"note": "Buy milk"}),

@@ -95,6 +95,10 @@ class MessageRead(BaseModel):
     conversation_id: str
     role: MessageRole
     content: str
+    emotion: str = "neutral"
+    intensity: float = 0.5
+    gesture: str = "none"
+    pause_ms: int = 0
     created_at: datetime
 
 
@@ -156,12 +160,16 @@ class TTSRequest(BaseModel):
     language: str = Field(default="en", min_length=2, max_length=16)
     voice_id: str = Field(default="default", max_length=80)
     persona_id: str | None = Field(default=None, max_length=36)
+    emotion: str = Field(default="neutral", max_length=24)
+    intensity: float = Field(default=0.5, ge=0.0, le=1.0)
 
 
 class VideoRequest(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     language: str = Field(default="auto", min_length=2, max_length=16)
     voice_id: str = Field(default="default", max_length=80)
+    emotion: str = Field(default="neutral", max_length=24)
+    intensity: float = Field(default=0.5, ge=0.0, le=1.0)
 
 
 class PresenterDraftRequest(BaseModel):

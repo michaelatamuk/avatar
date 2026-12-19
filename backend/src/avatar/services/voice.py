@@ -104,6 +104,7 @@ class VoiceClient:
         voice_id: str = "default",
         reference_audio: tuple[str, bytes, str] | None = None,
         reference_text: str = "",
+        instruct: str = "",
     ) -> bytes:
         if not self.configured:
             raise VoiceUnavailable("Voice worker is not configured")
@@ -112,6 +113,8 @@ class VoiceClient:
             "language": language,
             "voice_id": voice_id,
         }
+        if instruct.strip():
+            data["instruct"] = instruct.strip()[:240]
         files: dict[str, tuple[str, bytes, str]] | None = None
         if reference_audio is not None:
             files = {"reference_audio": reference_audio}

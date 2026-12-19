@@ -23,6 +23,7 @@ import type {
   PresenterStyle,
   ProvenanceManifest,
   RenderJob,
+  VoiceDelivery,
   SavedNote,
   ShareLink,
   SharedConversation,
@@ -192,6 +193,7 @@ export const api = {
     language: string,
     personaId?: string,
     voiceId?: string,
+    delivery?: VoiceDelivery,
   ): Promise<Blob> => {
     const response = await fetch('/api/tts', {
       method: 'POST',
@@ -200,6 +202,8 @@ export const api = {
         language,
         persona_id: personaId ?? null,
         voice_id: voiceId ?? 'default',
+        emotion: delivery?.emotion ?? 'neutral',
+        intensity: delivery?.intensity ?? 0.5,
       }),
     });
     await ensureOk(response);
@@ -215,10 +219,17 @@ export const api = {
     text: string,
     language: string,
     voiceId?: string,
+    delivery?: VoiceDelivery,
   ): Promise<Blob> => {
     const response = await fetch(`/api/personas/${personaId}/video`, {
       method: 'POST',
-      ...jsonBody({ text, language, voice_id: voiceId ?? 'default' }),
+      ...jsonBody({
+        text,
+        language,
+        voice_id: voiceId ?? 'default',
+        emotion: delivery?.emotion ?? 'neutral',
+        intensity: delivery?.intensity ?? 0.5,
+      }),
     });
     await ensureOk(response);
     return response.blob();

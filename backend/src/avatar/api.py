@@ -216,6 +216,7 @@ from avatar.services.shares import (
     new_share_token,
     verify_password,
 )
+from avatar.services.sidechannel import parse_sidechannel, style_instruction
 from avatar.services.swarm_bridge import SwarmBridge, SwarmError
 from avatar.services.tasks import TaskScheduler, as_utc, create_reminder_task
 from avatar.services.vision import (
@@ -787,6 +788,7 @@ def text_to_speech(
             voice_id=effective_voice or "default",
             reference_audio=reference_audio,
             reference_text=reference_text,
+            instruct=style_instruction(payload.emotion, payload.intensity),
         )
     except VoiceUnavailable as exc:
         raise HTTPException(
@@ -1013,7 +1015,13 @@ def persona_video(
         )
     try:
         video = render_persona_video(
-            settings, voice, persona, payload.text, payload.language, payload.voice_id
+            settings,
+            voice,
+            persona,
+            payload.text,
+            payload.language,
+            payload.voice_id,
+            style_instruction(payload.emotion, payload.intensity),
         )
     except PresenterError as exc:
         message = str(exc)
@@ -3128,10 +3136,15 @@ def approve_action(
                 )
             else:
                 text = "Approved after restart — the action ran."
+    delivery = parse_sidechannel(text)
     assistant_message = Message(
         conversation_id=conversation.id,
         role="assistant",
-        content=text,
+        content=delivery.text,
+        emotion=delivery.emotion,
+        intensity=delivery.intensity,
+        gesture=delivery.gesture,
+        pause_ms=delivery.pause_ms,
     )
     conversation.messages.append(assistant_message)
     touch_conversation(conversation)
@@ -3212,10 +3225,16 @@ def _live_generate(
         provider_messages = build_messages(
             persona, conversation, history, settings.context_messages, extra_addendum
         )
-        reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
+        raw_reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
+        delivery = parse_sidechannel(raw_reply)
         return {
-            "reply": reply,
-            "language": resolve_speech_language(reply, persona.language),
+            "reply": delivery.text,
+            "language": resolve_speech_language(delivery.text, persona.language),
+            "emotion": delivery.emotion,
+            "intensity": delivery.intensity,
+            "gesture": delivery.gesture,
+            "pause_ms": delivery.pause_ms,
+            "instruct": style_instruction(delivery.emotion, delivery.intensity),
         }
     finally:
         session.close()
@@ -3225,7 +3244,7 @@ def _live_persist(
     session_factory: sessionmaker[Session],
     conversation_id: str,
     user_text: str,
-    reply: str,
+    reply: dict[str, Any],
 ) -> dict[str, Any]:
     session = session_factory()
     try:
@@ -3237,7 +3256,13 @@ def _live_persist(
         if conversation.title == "New conversation":
             conversation.title = make_title(user_text)
         assistant_message = Message(
-            conversation_id=conversation.id, role="assistant", content=reply
+            conversation_id=conversation.id,
+            role="assistant",
+            content=str(reply["reply"]),
+            emotion=str(reply.get("emotion", "neutral")),
+            intensity=float(reply.get("intensity", 0.5)),
+            gesture=str(reply.get("gesture", "none")),
+            pause_ms=int(reply.get("pause_ms", 0)),
         )
         conversation.messages.append(assistant_message)
         touch_conversation(conversation)
@@ -3339,6 +3364,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                     voice_id=effective_voice,
                     reference_audio=reference_audio,
                     reference_text=reference_text,
+                    instruct=str(result.get("instruct", "")),
                 )
                 audio_b64 = base64.b64encode(audio).decode("ascii")
             except VoiceUnavailable:
@@ -3346,7 +3372,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
             if turn["cancelled"] or state["turn"] is not turn:
                 return
             persisted = await run_in_threadpool(
-                _live_persist, session_factory, conversation_id, transcript, reply_text
+                _live_persist, session_factory, conversation_id, transcript, result
             )
             if turn["cancelled"] or state["turn"] is not turn:
                 return
@@ -3359,6 +3385,10 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                     "text": reply_text,
                     "audio": audio_b64,
                     "language": result["language"],
+                    "emotion": result["emotion"],
+                    "intensity": result["intensity"],
+                    "gesture": result["gesture"],
+                    "pause_ms": result["pause_ms"],
                     "user_message": persisted["user_message"],
                     "assistant_message": persisted["assistant_message"],
                 }
