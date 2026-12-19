@@ -324,6 +324,31 @@ export interface VoiceConsentInfo {
   active: boolean;
 }
 
+export interface PersonaDataSummary {
+  persona_id: string;
+  counts: {
+    conversations: number;
+    messages: number;
+    memories: number;
+    renders: number;
+    share_links: number;
+    channels: number;
+    coach_sessions: number;
+    pending_approvals: number;
+  };
+  bytes: { photo: number; voice_sample: number; renders: number };
+  voice: { custom: boolean; consented: boolean };
+  scopes: { memories: number; conversations: number; renders: number; voice: number; shares: number };
+}
+
+export interface ForgetReceipt {
+  receipt_id: string;
+  persona_id: string;
+  scopes: string[];
+  deleted: Record<string, number>;
+  created_at: string;
+}
+
 export interface Channel {
   id: string;
   persona_id: string;

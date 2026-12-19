@@ -12,10 +12,12 @@ import type {
   Conversation,
   ConversationDetail,
   EgressPolicy,
+  ForgetReceipt,
   Memory,
   Meta,
   Persona,
   PersonaCreateInput,
+  PersonaDataSummary,
   PresenterStyle,
   ProvenanceManifest,
   RenderJob,
@@ -127,6 +129,13 @@ export const api = {
   },
   importPersona: (card: unknown) =>
     request<Persona>('/api/personas/import', { method: 'POST', ...jsonBody(card) }),
+  personaDataSummary: (personaId: string) =>
+    request<PersonaDataSummary>(`/api/personas/${personaId}/data-summary`),
+  forgetPersonaData: (personaId: string, scopes: string[]) =>
+    request<ForgetReceipt>(`/api/personas/${personaId}/forget`, {
+      method: 'POST',
+      ...jsonBody({ scopes }),
+    }),
   uploadPersonaVoice: async (personaId: string, file: File | Blob, consent: boolean, filename = 'voice.webm') => {
     const form = new FormData();
     form.append('voice_sample', file, filename);

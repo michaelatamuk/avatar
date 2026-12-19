@@ -279,6 +279,12 @@ menu.
 - **Optional cloud redaction.** Set `AVATAR_REDACT_CLOUD=true` to strip obvious API keys/tokens and
   payment-card numbers from the copy sent to an external model provider; your local transcript is
   unchanged.
+- **Forget by scope, with a receipt.** The **Privacy** panel shows what is stored for a persona
+  (conversations/messages, memories, voice sample + consent, rendered clips, share links) and lets
+  you forget each scope separately with a two-step confirmation. Every deletion returns a
+  timestamped, downloadable receipt and is recorded in the local audit log; revoking a voice clone
+  also deletes clips rendered with it. Deleting the whole persona removes everything including its
+  photo.
 - **"Look at this" never keeps your images.** Attach one image with **Look** and tick explicit
   consent: the image is sent once to the configured vision model, never written to disk or the
   database, and the panel auto-clears after the reply. Without a vision model configured the

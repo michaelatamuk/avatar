@@ -14,6 +14,7 @@ import { ChannelsModal } from './components/ChannelsModal';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
 import { EmbedPage } from './components/EmbedPage';
 import { ImportPersonaModal } from './components/ImportPersonaModal';
+import { PrivacyModal } from './components/PrivacyModal';
 import { LiveCallModal } from './components/LiveCallModal';
 import { ProvenanceModal } from './components/ProvenanceModal';
 import { ShareDialog } from './components/ShareDialog';
@@ -1772,6 +1773,7 @@ function Studio() {
   const [coachOpen, setCoachOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
   const [liveOpen, setLiveOpen] = useState(false);
@@ -2511,6 +2513,26 @@ function Studio() {
     }
   }
 
+  async function handlePrivacyChanged(scopes: string[]) {
+    if (!activePersona) return;
+    try {
+      const refreshed = await api.persona(activePersona.id);
+      handlePersonaUpdated(refreshed);
+      const items = await api.conversations();
+      setConversations(items);
+      if (
+        scopes.includes('conversations') ||
+        (activeConversationId && !items.some((item) => item.id === activeConversationId))
+      ) {
+        setActiveConversationId(null);
+        setMessages([]);
+        setPendingAction(null);
+      }
+    } catch (refreshError) {
+      setError(errorMessage(refreshError));
+    }
+  }
+
   async function rememberMessage(message: Message) {
     if (!activeConversationId || rememberedIds.has(message.id)) return;
     setError(null);
@@ -2806,6 +2828,19 @@ function Studio() {
                 title="Create visitor channels and embed this persona on a website"
               >
                 Channels
+              </button>
+            )}
+            {activePersona && (
+              <button
+                type="button"
+                className="edit-persona-button"
+                onClick={() => {
+                  stopSpeech();
+                  setPrivacyOpen(true);
+                }}
+                title="Review and delete this persona’s data with receipts"
+              >
+                Privacy
               </button>
             )}
             {activePersona?.mode === 'coach' && activeConversationId && (
@@ -3466,6 +3501,13 @@ function Studio() {
         <ImportPersonaModal
           onClose={() => setImportOpen(false)}
           onImported={handlePersonaCreated}
+        />
+      )}
+      {privacyOpen && activePersona && (
+        <PrivacyModal
+          persona={activePersona}
+          onClose={() => setPrivacyOpen(false)}
+          onChanged={handlePrivacyChanged}
         />
       )}
     </div>

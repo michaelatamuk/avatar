@@ -414,6 +414,20 @@ class AuthCredentials(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class ForgetRequest(BaseModel):
+    scopes: list[Literal["memories", "conversations", "renders", "voice", "shares"]] = Field(
+        min_length=1
+    )
+
+
+class ForgetReceiptRead(BaseModel):
+    receipt_id: str
+    persona_id: str
+    scopes: list[str]
+    deleted: dict[str, int]
+    created_at: datetime
+
+
 class ChannelCreate(BaseModel):
     persona_id: str = Field(min_length=1, max_length=36)
     name: str = Field(default="Website chat", max_length=80)

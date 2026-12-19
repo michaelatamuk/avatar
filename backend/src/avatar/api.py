@@ -10,6 +10,7 @@ import io
 import json
 import re
 import sys
+import uuid
 import wave
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -81,6 +82,8 @@ from avatar.schemas import (
     EmbedFeatures,
     EmbedPersonaInfo,
     EmbedSpeechRequest,
+    ForgetReceiptRead,
+    ForgetRequest,
     HealthRead,
     MemoryCreate,
     MemoryRead,
@@ -1074,6 +1077,22 @@ def embed_speech(
 # --- Presenter jobs, share links, exports and coach ---------------------------
 
 
+def _delete_persona_renders(session: Session, settings: Settings, persona_id: str) -> int:
+    """Delete all rendered clips (files, rows and render share links) for one persona."""
+    jobs = list(session.scalars(select(RenderJob).where(RenderJob.persona_id == persona_id)))
+    for job in jobs:
+        render_job_path(settings, job.id).unlink(missing_ok=True)
+    if jobs:
+        session.execute(
+            delete(ShareLink).where(
+                ShareLink.resource_type == "render",
+                ShareLink.resource_id.in_([job.id for job in jobs]),
+            )
+        )
+        session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
+    return len(jobs)
+
+
 def _job_read(job: RenderJob) -> RenderJobRead:
     video_url = f"/api/presenter/jobs/{job.id}/video" if job.status == "ready" else None
     return RenderJobRead(
@@ -1904,17 +1923,7 @@ def delete_persona_voice(
     ).all()
     for record in records:
         record.revoked_at = now
-    jobs = list(session.scalars(select(RenderJob).where(RenderJob.persona_id == persona.id)))
-    for job in jobs:
-        render_job_path(settings, job.id).unlink(missing_ok=True)
-    if jobs:
-        session.execute(
-            delete(ShareLink).where(
-                ShareLink.resource_type == "render",
-                ShareLink.resource_id.in_([job.id for job in jobs]),
-            )
-        )
-        session.execute(delete(RenderJob).where(RenderJob.persona_id == persona.id))
+    renders_deleted = _delete_persona_renders(session, settings, persona.id)
     remove_persona_voice(settings.media_root, persona.id)
     persona.voice_sample_path = None
     persona.voice_id = ""
@@ -1924,7 +1933,7 @@ def delete_persona_voice(
         "consent_revoked",
         persona_id=persona.id,
         kind="voice",
-        renders_deleted=len(jobs),
+        renders_deleted=renders_deleted,
     )
 
 
@@ -1937,6 +1946,231 @@ def persona_provenance(
     """ "How this was made" manifest: AI label, models, voice/consent, hashes and audit tip."""
     persona = _get_persona(session, persona_id)
     return build_persona_manifest(session, settings, persona)
+
+
+@router.get("/personas/{persona_id}/data-summary")
+def persona_data_summary(
+    persona_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Counts and byte sizes for each deletable data scope of one persona (no content)."""
+    persona = _get_persona(session, persona_id)
+    conversation_ids = list(
+        session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id))
+    )
+    job_ids = list(session.scalars(select(RenderJob.id).where(RenderJob.persona_id == persona_id)))
+    message_count = 0
+    if conversation_ids:
+        message_count = int(
+            session.scalar(
+                select(func.count())
+                .select_from(Message)
+                .where(Message.conversation_id.in_(conversation_ids))
+            )
+            or 0
+        )
+    memory_count = int(
+        session.scalar(
+            select(func.count()).select_from(Memory).where(Memory.persona_id == persona_id)
+        )
+        or 0
+    )
+    render_bytes = 0
+    for job_id in job_ids:
+        path = render_job_path(settings, job_id)
+        try:
+            render_bytes += path.stat().st_size
+        except OSError:
+            continue
+    media_root = settings.media_root.resolve()
+    photo_bytes = 0
+    if persona.photo_path:
+        candidate = (settings.media_root / persona.photo_path).resolve()
+        if candidate.is_relative_to(media_root) and candidate.is_file():
+            photo_bytes = candidate.stat().st_size
+    voice_bytes = 0
+    if persona.voice_sample_path:
+        candidate = (settings.media_root / persona.voice_sample_path).resolve()
+        if candidate.is_relative_to(media_root) and candidate.is_file():
+            voice_bytes = candidate.stat().st_size
+    active_voice_consent = bool(
+        session.scalars(
+            select(ConsentRecord).where(
+                ConsentRecord.persona_id == persona_id,
+                ConsentRecord.kind == "voice",
+                ConsentRecord.revoked_at.is_(None),
+            )
+        ).first()
+    )
+    conversation_set, job_set = set(conversation_ids), set(job_ids)
+    share_count = 0
+    for link in session.scalars(select(ShareLink).where(ShareLink.revoked.is_(False))):
+        if (link.resource_type == "conversation" and link.resource_id in conversation_set) or (
+            link.resource_type == "render" and link.resource_id in job_set
+        ):
+            share_count += 1
+    channel_count = int(
+        session.scalar(
+            select(func.count()).select_from(Channel).where(Channel.persona_id == persona_id)
+        )
+        or 0
+    )
+    coach_count = int(
+        session.scalar(
+            select(func.count())
+            .select_from(CoachSession)
+            .where(CoachSession.persona_id == persona_id)
+        )
+        or 0
+    )
+    pending_approvals = 0
+    if conversation_ids:
+        pending_approvals = int(
+            session.scalar(
+                select(func.count())
+                .select_from(ApprovalRecord)
+                .where(
+                    ApprovalRecord.conversation_id.in_(conversation_ids),
+                    ApprovalRecord.status == "pending",
+                )
+            )
+            or 0
+        )
+    return {
+        "persona_id": persona_id,
+        "counts": {
+            "conversations": len(conversation_ids),
+            "messages": message_count,
+            "memories": memory_count,
+            "renders": len(job_ids),
+            "share_links": share_count,
+            "channels": channel_count,
+            "coach_sessions": coach_count,
+            "pending_approvals": pending_approvals,
+        },
+        "bytes": {
+            "photo": photo_bytes,
+            "voice_sample": voice_bytes,
+            "renders": render_bytes,
+        },
+        "voice": {
+            "custom": bool(persona.voice_sample_path),
+            "consented": active_voice_consent,
+        },
+        "scopes": {
+            "memories": memory_count,
+            "conversations": len(conversation_ids),
+            "renders": len(job_ids),
+            "voice": 1 if (persona.voice_sample_path or persona.voice_id == "custom") else 0,
+            "shares": share_count,
+        },
+    }
+
+
+@router.post("/personas/{persona_id}/forget", response_model=ForgetReceiptRead)
+def forget_persona_data(
+    persona_id: str,
+    payload: ForgetRequest,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> ForgetReceiptRead:
+    """Delete selected data scopes for one persona and return a timestamped receipt."""
+    persona = _get_persona(session, persona_id)
+    scopes: list[str] = list(dict.fromkeys(payload.scopes))
+    now = _now()
+    conversation_ids = list(
+        session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id))
+    )
+    job_ids = list(session.scalars(select(RenderJob.id).where(RenderJob.persona_id == persona_id)))
+    conversation_set, job_set = set(conversation_ids), set(job_ids)
+    deleted: dict[str, int] = {}
+
+    if "shares" in scopes:
+        share_ids = [
+            link.id
+            for link in session.scalars(select(ShareLink))
+            if (link.resource_type == "conversation" and link.resource_id in conversation_set)
+            or (link.resource_type == "render" and link.resource_id in job_set)
+        ]
+        if share_ids:
+            session.execute(delete(ShareLink).where(ShareLink.id.in_(share_ids)))
+        deleted["share_links"] = len(share_ids)
+
+    voice_revoked_renders = 0
+    if "voice" in scopes:
+        records = list(
+            session.scalars(
+                select(ConsentRecord).where(
+                    ConsentRecord.persona_id == persona.id,
+                    ConsentRecord.kind == "voice",
+                    ConsentRecord.revoked_at.is_(None),
+                )
+            )
+        )
+        for record in records:
+            record.revoked_at = now
+        had_voice = bool(persona.voice_sample_path) or persona.voice_id == "custom"
+        remove_persona_voice(settings.media_root, persona.id)
+        persona.voice_sample_path = None
+        persona.voice_id = ""
+        persona.updated_at = now
+        deleted["voice_samples"] = 1 if had_voice else 0
+        deleted["consents_revoked"] = len(records)
+        voice_revoked_renders = _delete_persona_renders(session, settings, persona.id)
+        deleted["renders"] = voice_revoked_renders
+
+    if "renders" in scopes and "voice" not in scopes:
+        deleted["renders"] = _delete_persona_renders(session, settings, persona.id)
+
+    if "memories" in scopes:
+        memory_ids = list(session.scalars(select(Memory.id).where(Memory.persona_id == persona.id)))
+        if memory_ids:
+            session.execute(
+                delete(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids))
+            )
+            session.execute(delete(Memory).where(Memory.id.in_(memory_ids)))
+        deleted["memories"] = len(memory_ids)
+
+    if "conversations" in scopes:
+        message_count = 0
+        if conversation_ids:
+            message_count = int(
+                session.scalar(
+                    select(func.count())
+                    .select_from(Message)
+                    .where(Message.conversation_id.in_(conversation_ids))
+                )
+                or 0
+            )
+            _delete_conversations(session, conversation_ids)
+        deleted["conversations"] = len(conversation_ids)
+        deleted["messages"] = message_count
+
+    session.commit()
+
+    receipt = ForgetReceiptRead(
+        receipt_id=str(uuid.uuid4()),
+        persona_id=persona.id,
+        scopes=scopes,
+        deleted=deleted,
+        created_at=now,
+    )
+    AuditLog(settings.home).record(
+        "data_forgotten",
+        persona_id=persona.id,
+        scopes=scopes,
+        deleted=deleted,
+        receipt_id=receipt.receipt_id,
+    )
+    if "voice" in scopes and deleted.get("consents_revoked", 0):
+        AuditLog(settings.home).record(
+            "consent_revoked",
+            persona_id=persona.id,
+            kind="voice",
+            renders_deleted=voice_revoked_renders,
+        )
+    return receipt
 
 
 @router.get("/presenter/jobs/{job_id}/provenance")

@@ -5,6 +5,23 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Data & privacy controls with scoped deletion and receipts (plan J19 / F5 / F1)
+
+- `GET /api/personas/{id}/data-summary`: content-free counts and byte sizes per deletable scope —
+  conversations, messages, memories, renders + render bytes, active share links, visitor channels,
+  coach sessions, pending approvals, photo/voice sample bytes and voice consent status.
+- `POST /api/personas/{id}/forget` with `{scopes: ["memories" | "conversations" | "renders" |
+  "voice" | "shares"]}` deletes exactly those scopes and returns a timestamped receipt
+  (`receipt_id`, scopes, deleted counts). Voice revocation marks consent records revoked, deletes
+  the sample and any clips rendered with the persona's voice; conversations scope also removes
+  visitor-channel chats, messages, summaries, scorecards, pending approvals and chat share links;
+  renders scope deletes clip files and clip share links. Audit records a metadata-only
+  `data_forgotten` event (scopes, counts, receipt id) plus `consent_revoked` when applicable.
+- Studio **Privacy** modal (header button): per-scope cards with counts/sizes, plain-language
+  consequences, two-step confirmation, live summary refresh and downloadable deletion receipts;
+  parent studio state refreshes persona, conversations and clears the active chat when it was
+  deleted. Docs/README privacy section updated; tests in `backend/tests/test_privacy.py`.
+
 ### Added — CycloneDX SBOM generator and CI artifact (plan G2 / G7)
 
 - `scripts/generate_sbom.py` builds a CycloneDX 1.5 JSON SBOM: declared Python dependencies from
