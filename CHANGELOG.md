@@ -5,6 +5,18 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed ? Mark ten more shipped backlog items as done in the plan
+
+- `docs/plan.md` checks off **B1** durable approvals + audit, **B2** approval card, **B3** risk
+  tiers/policy engine, **C1** memory provenance screen, **C3** rolling summaries, **D1** persona
+  studio polish (photo crop, in-browser voice recorder, preview, starter prompts), **D3**
+  Presenter Studio 2.0 (brand kit, frames, captions, preview, saved scripts, retry, queue,
+  atomic publish, label/metadata), **F9** GB 45438-2025 profile (AIGC metadata, visible mark,
+  opening banner, spoken notice, persistent label; label-removal is not offered), **F10**
+  layered provenance (visible mark, audio watermark, signed manifest, public verification) and
+  **G4** published latency/quality benchmarks.
+- `backend/tests/test_plan_progress.py` now guards 30 checked items and their evidence files.
+
 ### Changed ? Mark eight more shipped backlog items as done in the plan
 
 - `docs/plan.md` checks off **A5** one-shot consented vision with no retention, **A13** iOS/Safari
