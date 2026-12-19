@@ -5,6 +5,14 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Language-mix analysis, presenter chapters, A/V sync SLO, endpointing corpus and visual assist (I1, B9, J10, J11, N3)
+
+- `POST /api/language/mix` returns zh/en/ru token ratios, dominant language, mixed flag and zh-en code-switch score.
+- `POST /api/presenter/chapters` splits a script into timestamped chapters (title, text, start/end seconds, total).
+- `POST /api/presenter/sync-check` validates an offset against the +/-80 ms A/V sync SLO and +45/-125 ms hard bounds.
+- `EndpointDetector` pure VAD state machine (energy threshold, min speech, silence window, 15 s cap) covered by an endpointing corpus test.
+- `POST /api/coach/visual-assist` one-shot consented image question via the configured vision model (stores nothing, audited metadata only, 503 when unconfigured).
+
 ### Added ? Journal check-ins, read-along coach, mastery map, research interview scenario and warm-up brief (A9, N1, K2, K4, O1, O3)
 
 - `services/journal.py` + `POST /api/journal/check-ins` (text or voice audio transcribed locally) stores opt-in local `note-journal-*.md` entries with mood/source and audit; `GET /api/journal/recap?date=YYYY-MM-DD` returns daily counts and journal previews.

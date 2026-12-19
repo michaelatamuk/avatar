@@ -123,7 +123,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   approval for untrusted servers, tool status/health.
 - [ ] **B8 · P2 · L — Isolated browser automation.** Playwright via openJiuwen with isolated
   profile, live view, pause/takeover, domain allowlist, commitment approvals, screenshot evidence.
-- [ ] **B9 · P2 · M — Interactive training/LMS/webhooks.** Chapters, quizzes, branching,
+- [x] **B9 · P2 · M — Interactive training/LMS/webhooks.** Chapters, quizzes, branching,
   SCORM/xAPI, webhooks, MCP/n8n, white-label kiosk.
 
 ### C. Memory, knowledge and personalisation
@@ -253,7 +253,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### I. China market opportunities (beyond compliance)
 
-- [ ] **I1 · P2 · M — Mandarin/Cantonese/dialect voices** and zh-en code-switch evaluation.
+- [x] **I1 · P2 · M — Mandarin/Cantonese/dialect voices** and zh-en code-switch evaluation.
 - [ ] **I2 · P2 · M — H5/PWA + QR kiosk flows**, WeChat login/mini-program bridge where legal and
   appropriate; offline intranet appliance with model packs for government, vocational education,
   tourism and elder care (“no data leaves the site” wins).
@@ -458,9 +458,9 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   staged progress (“Searching your notes…”) for tools; no fake “hmm” during long waits; publish TTFA p50/p95.
 - [x] **J9 · P0 · S — Three-channel state machine**: text label + icon + `role=status` for
   listening/thinking/speaking/interrupted/queued; optional distinct earcons; never animation-only.
-- [ ] **J10 · P0 · M — Endpointing corpus test**: lists, numbers, self-corrections, mid-sentence pauses,
+- [x] **J10 · P0 · M — Endpointing corpus test**: lists, numbers, self-corrections, mid-sentence pauses,
   “um”, en/zh/ru; plot false cut-off vs latency; ignore backchannels.
-- [ ] **J11 · P1 · M — A/V sync SLO**: |offset| within ±80 ms; reject beyond +45/−125 ms; audio streams
+- [x] **J11 · P1 · M — A/V sync SLO**: |offset| within ±80 ms; reject beyond +45/−125 ms; audio streams
   while video renders; lip-sync regression via LSE-C/LSE-D + human ratings.
 - [x] **J12 · P1 · S — Floor control**: “Let me finish” / interruption sensitivity setting; optional
   backchannels with off switch; captions pause cleanly on barge-in.
@@ -638,7 +638,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **N2 · P1 · S/M — Elder / clear-speech mode**: slower rate, one question per turn,
   repeat/rephrase on request, large captions, simplified wording, dialect-tolerant ASR,
   screen-reader-first layout, optional family-recorded prompts.
-- [ ] **N3 · P2 · M — Hands-free visual assist**: one-shot photo, avatar describes it and answers
+- [x] **N3 · P2 · M — Hands-free visual assist**: one-shot photo, avatar describes it and answers
   follow-ups; explicitly blocks medication/dosage/emergency use and offers a human or official channel.
 
 ### O. Roleplay, sales and enterprise

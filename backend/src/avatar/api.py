@@ -114,6 +114,7 @@ from avatar.schemas import (
     KnowledgeDocumentRead,
     KnowledgeSearchRead,
     KnowledgeSearchRequest,
+    LanguageMixRequest,
     MasteryRecordRequest,
     McpApprovalRead,
     McpApprovalResolve,
@@ -142,6 +143,7 @@ from avatar.schemas import (
     PersonaUpdate,
     PresenterBatchCreate,
     PresenterBrandUpdate,
+    PresenterChaptersRequest,
     PresenterDraftRead,
     PresenterDraftRequest,
     PresenterExportRequest,
@@ -171,6 +173,7 @@ from avatar.schemas import (
     SwarmChatRead,
     SwarmChatRequest,
     SwarmStatusRead,
+    SyncCheckRequest,
     TaskCreate,
     TaskRead,
     TaskRename,
@@ -306,6 +309,11 @@ from avatar.services.knowledge import (
     search_knowledge,
 )
 from avatar.services.knowledge import delete_document as delete_knowledge_document
+from avatar.services.language_mix import (
+    analyze_language_mix,
+    build_chapters,
+    validate_av_offset,
+)
 from avatar.services.learning import (
     mastery_snapshot,
     read_along_feedback,
@@ -3193,6 +3201,79 @@ def coach_warmup(
         "coach_warmup_generated", persona_id=persona.id, characters=len(cleaned)
     )
     return {"persona_id": persona.id, "brief": cleaned, "characters": len(cleaned)}
+
+
+@router.post("/language/mix")
+def language_mix(payload: LanguageMixRequest) -> dict[str, Any]:
+    """Analyse zh/en/ru language mix and zh-en code-switch ratio."""
+    try:
+        return analyze_language_mix(payload.text)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.post("/presenter/chapters")
+def presenter_chapters(payload: PresenterChaptersRequest) -> dict[str, Any]:
+    """Split a script into timestamped Presenter chapters."""
+    try:
+        return build_chapters(payload.script, payload.max_chapters)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.post("/presenter/sync-check")
+def presenter_sync_check(payload: SyncCheckRequest) -> dict[str, Any]:
+    """Validate an audio/video offset against the +/-80 ms SLO and hard bounds."""
+    return validate_av_offset(payload.offset_ms)
+
+
+@router.post("/coach/visual-assist")
+async def coach_visual_assist(
+    request: Request,
+    image: UploadFile = File(...),
+    question: str = Form(default="Describe this image simply.", max_length=400),
+    consent: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Hands-free one-shot visual assist: describe or answer one question, store nothing."""
+    if not consent:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Explicit consent is required before sending an image to the vision model",
+        )
+    content_type = (image.content_type or "").split(";")[0].strip().lower()
+    if content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Image must be a JPEG, PNG or WebP file",
+        )
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Image is larger than the allowed limit",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Image is empty")
+    vision: VisionClient | None = getattr(request.app.state, "vision", None)
+    if vision is None or not vision.configured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Vision model is not configured",
+        )
+    prompt = " ".join(question.split()) or "Describe this image simply."
+    try:
+        answer = vision.describe(data, content_type, prompt)
+    except VisionUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("visual_assist", bytes=len(data), prompt_chars=len(prompt))
+    return {"question": prompt, "answer": answer}
 
 
 # --- Visitor channels and public embed widget ---------------------------------

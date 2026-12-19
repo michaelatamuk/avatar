@@ -303,6 +303,19 @@ class PresenterExportRequest(BaseModel):
     include_video: bool = True
 
 
+class LanguageMixRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class PresenterChaptersRequest(BaseModel):
+    script: str = Field(min_length=1, max_length=8000)
+    max_chapters: int = Field(default=6, ge=1, le=12)
+
+
+class SyncCheckRequest(BaseModel):
+    offset_ms: float = Field(ge=-5000, le=5000)
+
+
 class MasteryRecordRequest(BaseModel):
     skill: str = Field(min_length=1, max_length=40)
     correct: bool
