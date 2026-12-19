@@ -215,6 +215,35 @@ export interface PersonaCreateInput {
   knowledge_enabled?: boolean;
 }
 
+export interface AnalyticsTopQuestion {
+  question: string;
+  count: number;
+}
+
+export interface AnalyticsPersonaRow {
+  persona_id: string;
+  persona_name: string;
+  share_views: number;
+  embed_opens: number;
+  embed_messages: number;
+  live_calls: number;
+  call_seconds: number;
+}
+
+export interface AnalyticsSummary {
+  enabled: boolean;
+  days: number;
+  total_events: number;
+  share_views: number;
+  embed_opens: number;
+  embed_messages: number;
+  live_calls: number;
+  call_seconds: number;
+  call_minutes: number;
+  top_questions: AnalyticsTopQuestion[];
+  by_persona: AnalyticsPersonaRow[];
+}
+
 export interface KnowledgeDocument {
   id: string;
   persona_id: string;

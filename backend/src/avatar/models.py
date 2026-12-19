@@ -302,6 +302,32 @@ class KnowledgeChunk(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
+class LocalSetting(Base):
+    """Small key/value store for local opt-in preferences (e.g. local analytics)."""
+
+    __tablename__ = "local_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class AnalyticsEvent(Base):
+    """Opt-in local analytics event (never leaves this machine)."""
+
+    __tablename__ = "analytics_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, index=True)
+    event: Mapped[str] = mapped_column(String(32), index=True)
+    persona_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    resource_type: Mapped[str] = mapped_column(String(16), default="")
+    resource_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    channel_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    duration_seconds: Mapped[float] = mapped_column(Float, default=0.0)
+    question: Mapped[str] = mapped_column(String(320), default="")
+
+
 class ShareLink(Base):
     """Read-only, revocable share link for a conversation or a rendered clip."""
 

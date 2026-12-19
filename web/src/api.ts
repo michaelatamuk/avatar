@@ -1,4 +1,5 @@
 import type {
+  AnalyticsSummary,
   ApprovalResponse,
   AuditEntry,
   AuthStatus,
@@ -426,6 +427,20 @@ export const api = {
   acknowledgeTask: (taskId: string) =>
     request<BackgroundTask>(`/api/tasks/${taskId}/acknowledge`, { method: 'POST' }),
   cancelTask: (taskId: string) => request<void>(`/api/tasks/${taskId}`, { method: 'DELETE' }),
+  analyticsSummary: (days = 30) =>
+    request<AnalyticsSummary>(`/api/analytics/summary?days=${days}`),
+  setAnalyticsEnabled: (enabled: boolean) =>
+    request<{ enabled: boolean }>('/api/analytics/settings', {
+      method: 'PUT',
+      ...jsonBody({ enabled }),
+    }),
+  clearAnalytics: () =>
+    request<{ deleted: number }>('/api/analytics/events', { method: 'DELETE' }),
+  analyticsCsv: async (days = 30): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch(`/api/analytics/export.csv?days=${days}`);
+    await ensureOk(response);
+    return { blob: await response.blob(), filename: 'avatar-analytics.csv' };
+  },
   mcpConnectors: () => request<McpConnector[]>('/api/mcp/connectors'),
   createMcpConnector: (input: {
     name: string;

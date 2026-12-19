@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { ApiError, api } from './api';
+import { AnalyticsModal } from './components/AnalyticsModal';
 import { AuditModal } from './components/AuditModal';
 import { AuthScreen } from './components/AuthScreen';
 import { ChannelsModal } from './components/ChannelsModal';
@@ -2423,6 +2424,7 @@ function Studio() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [tasksOpen, setTasksOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [notifications, setNotifications] = useState<BackgroundTask[]>([]);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
@@ -3591,6 +3593,17 @@ function Studio() {
             >
               MCP
             </button>
+            <button
+              type="button"
+              className="edit-persona-button"
+              onClick={() => {
+                stopSpeech();
+                setAnalyticsOpen(true);
+              }}
+              title="Opt-in local analytics: share views, visitor questions, call minutes and CSV export"
+            >
+              Analytics
+            </button>
             {activePersona?.mode === 'coach' && activeConversationId && (
               <button
                 type="button"
@@ -4322,6 +4335,7 @@ function Studio() {
         />
       )}
       {mcpOpen && <ConnectorsModal onClose={() => setMcpOpen(false)} />}
+      {analyticsOpen && <AnalyticsModal onClose={() => setAnalyticsOpen(false)} />}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import io
 import json
 import re
 import sys
+import time
 import uuid
 import wave
 from collections.abc import Iterator
@@ -42,6 +43,7 @@ from starlette.concurrency import run_in_threadpool
 from avatar import APP_NAME, __version__
 from avatar.config import Settings
 from avatar.models import (
+    AnalyticsEvent,
     ApprovalRecord,
     BackgroundTask,
     Channel,
@@ -66,6 +68,7 @@ from avatar.models import (
 )
 from avatar.modes import MODES
 from avatar.schemas import (
+    AnalyticsSettingUpdate,
     ApprovalRequest,
     ApprovalResponse,
     AuthCredentials,
@@ -155,6 +158,24 @@ from avatar.schemas import (
     VoiceOption,
     VoicesRead,
     VoiceStatus,
+)
+from avatar.services.analytics import (
+    clear_events as clear_analytics_events,
+)
+from avatar.services.analytics import (
+    export_csv as export_analytics_csv,
+)
+from avatar.services.analytics import (
+    record_event as record_analytics_event,
+)
+from avatar.services.analytics import (
+    record_event_isolated as record_analytics_event_isolated,
+)
+from avatar.services.analytics import (
+    set_enabled as set_analytics_enabled,
+)
+from avatar.services.analytics import (
+    summary as analytics_summary,
 )
 from avatar.services.audit import AuditLog
 from avatar.services.auth import (
@@ -676,6 +697,51 @@ def cancel_task(
     task.completed_at = _now()
     session.commit()
     AuditLog(settings.home).record("task_cancelled", task_id=task.id)
+
+
+# --- Opt-in local analytics (E5) ------------------------------------------------
+
+
+@router.get("/analytics/summary")
+def get_analytics_summary(
+    days: int = Query(default=30, ge=1, le=365),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    return analytics_summary(session, days)
+
+
+@router.put("/analytics/settings")
+def update_analytics_settings(
+    payload: AnalyticsSettingUpdate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    enabled = set_analytics_enabled(session, payload.enabled)
+    AuditLog(settings.home).record("analytics_toggled", enabled=enabled)
+    return {"enabled": enabled}
+
+
+@router.get("/analytics/export.csv")
+def export_analytics(
+    days: int = Query(default=30, ge=1, le=365),
+    session: Session = Depends(get_session),
+) -> Response:
+    csv_text = export_analytics_csv(session, days)
+    return Response(
+        content=csv_text,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="avatar-analytics.csv"'},
+    )
+
+
+@router.delete("/analytics/events")
+def clear_analytics(
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    deleted = clear_analytics_events(session)
+    AuditLog(settings.home).record("analytics_cleared", deleted=deleted)
+    return {"deleted": deleted}
 
 
 # --- MCP connector manager (B7) -------------------------------------------------
@@ -1962,6 +2028,12 @@ def _delete_conversations(session: Session, conversation_ids: list[str]) -> None
             WatermarkRecord.content_id.in_(conversation_ids),
         )
     )
+    session.execute(
+        delete(AnalyticsEvent).where(
+            AnalyticsEvent.resource_type == "conversation",
+            AnalyticsEvent.resource_id.in_(conversation_ids),
+        )
+    )
     session.execute(delete(Conversation).where(Conversation.id.in_(conversation_ids)))
 
 
@@ -2041,6 +2113,15 @@ def delete_channel(
         )
     )
     session.execute(delete(EmbedSession).where(EmbedSession.channel_id == channel.id))
+    session.execute(
+        delete(AnalyticsEvent).where(
+            (AnalyticsEvent.channel_id == channel.id)
+            | (
+                (AnalyticsEvent.resource_type == "channel")
+                & (AnalyticsEvent.resource_id == channel.id)
+            )
+        )
+    )
     _delete_conversations(session, conversation_ids)
     session.delete(channel)
     session.commit()
@@ -2051,6 +2132,15 @@ def delete_channel(
 def embed_config(token: str, session: Session = Depends(get_session)) -> EmbedConfigRead:
     channel = _get_channel_by_token(session, token)
     persona = _get_persona(session, channel.persona_id)
+    record_analytics_event(
+        session,
+        event="embed_open",
+        persona_id=persona.id,
+        resource_type="channel",
+        resource_id=channel.id,
+        channel_id=channel.id,
+    )
+    session.commit()
     return EmbedConfigRead(
         channel=EmbedChannelInfo(
             title=channel.title or f"Chat with {persona.name}",
@@ -2149,6 +2239,15 @@ def embed_chat(
     if reply_text != assistant_message.content:
         assistant_message.content = reply_text
     embed_row.last_seen_at = _now()
+    record_analytics_event(
+        session,
+        event="embed_message",
+        persona_id=persona.id,
+        resource_type="channel",
+        resource_id=channel.id,
+        channel_id=channel.id,
+        question=text,
+    )
     session.commit()
     return EmbedChatRead(
         session_id=embed_row.id,
@@ -2238,6 +2337,12 @@ def _delete_persona_renders(session: Session, settings: Settings, persona_id: st
             delete(WatermarkRecord).where(
                 WatermarkRecord.content_type == "presenter_render",
                 WatermarkRecord.content_id.in_(job_ids),
+            )
+        )
+        session.execute(
+            delete(AnalyticsEvent).where(
+                AnalyticsEvent.resource_type == "render",
+                AnalyticsEvent.resource_id.in_(job_ids),
             )
         )
         session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
@@ -2431,6 +2536,12 @@ def delete_presenter_job(
             WatermarkRecord.content_id == job.id,
         )
     )
+    session.execute(
+        delete(AnalyticsEvent).where(
+            AnalyticsEvent.resource_type == "render",
+            AnalyticsEvent.resource_id == job.id,
+        )
+    )
     session.delete(job)
     session.commit()
 
@@ -2568,6 +2679,13 @@ def read_share(
             )
         persona = session.get(Persona, conversation.persona_id)
         share.views += 1
+        record_analytics_event(
+            session,
+            event="share_view",
+            persona_id=conversation.persona_id,
+            resource_type="conversation",
+            resource_id=conversation.id,
+        )
         session.commit()
         return ShareConversationRead(
             title=conversation.title,
@@ -2585,6 +2703,13 @@ def read_share(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found")
     persona = session.get(Persona, job.persona_id)
     share.views += 1
+    record_analytics_event(
+        session,
+        event="share_view",
+        persona_id=job.persona_id,
+        resource_type="render",
+        resource_id=job.id,
+    )
     session.commit()
     video_url = f"/api/share/{token}/video"
     if password:
@@ -3001,6 +3126,7 @@ def delete_persona(
     session.execute(delete(MemoryProvenance).where(MemoryProvenance.persona_id == persona_id))
     session.execute(delete(MemoryCandidate).where(MemoryCandidate.persona_id == persona_id))
     session.execute(delete(WatermarkRecord).where(WatermarkRecord.persona_id == persona_id))
+    session.execute(delete(AnalyticsEvent).where(AnalyticsEvent.persona_id == persona_id))
     session.execute(delete(ConsentRecord).where(ConsentRecord.persona_id == persona_id))
     session.execute(
         delete(ConversationSummary).where(
@@ -4523,6 +4649,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
     """
 
     await websocket.accept()
+    started_at = time.monotonic()
     app = websocket.app
     settings: Settings = app.state.settings
     session_factory: sessionmaker[Session] = app.state.session_factory
@@ -4734,3 +4861,11 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
         state["turn"] = None
         for task in list(tasks):
             task.cancel()
+        record_analytics_event_isolated(
+            session_factory,
+            event="live_call",
+            persona_id=persona_id_live,
+            resource_type="conversation",
+            resource_id=conversation_id,
+            duration_seconds=max(0.0, time.monotonic() - started_at),
+        )

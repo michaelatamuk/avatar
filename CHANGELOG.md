@@ -5,6 +5,29 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Opt-in local analytics with zero telemetry, summaries, CSV and cleanup (plan E5, first slice)
+
+- New `local_settings` (toggle) and `analytics_events` tables; analytics is **off by default**
+  and records nothing until explicitly enabled. Events stay in the local SQLite database:
+  `share_view` (conversation/render share pages), `embed_open` (embed config loads),
+  `embed_message` (visitor chat turns, trimmed question text for the top-questions list) and
+  `live_call` (duration in seconds when a live-call WebSocket closes).
+- `services/analytics.py`: `record_event` (no-op when disabled), 30/7/90-day summaries with
+  totals, call seconds/minutes, top questions and per-persona rows, formula-safe CSV export,
+  and `clear_events`.
+- API: `GET /api/analytics/summary?days=…`, `PUT /api/analytics/settings` (`{enabled}`),
+  `GET /api/analytics/export.csv` (attachment), `DELETE /api/analytics/events`. Audit records
+  `analytics_toggled` and `analytics_cleared`; events are removed with their channel,
+  conversation, render job or persona (channel deletion, conversation forget/delete, render
+  cleanup, persona deletion).
+- Studio: header **Analytics** button opens the local analytics panel — opt-in toggle, period
+  selector, stat cards (share views, embed opens, visitor messages, live calls, call time), top
+  visitor questions, per-persona breakdown, **Export CSV** and confirmed **Clear local events**.
+- Docs/tests: CHANGELOG/README; tests in `backend/tests/test_analytics.py` (disabled records
+  nothing and CSV has only headers; enabled share/embed/live-call events, top questions,
+  per-persona breakdown, CSV rows with formula neutralisation, clear + disable; cleanup on
+  channel delete, conversation forget and persona delete).
+
 ### Added — Opt-in local document RAG with FTS5 citations and guarded excerpts (plan C4, first slice)
 
 - New `knowledge_documents` / `knowledge_chunks` tables plus a SQLite FTS5 virtual table

@@ -522,6 +522,10 @@ class TaskRead(BaseModel):
     completed_at: datetime | None = None
 
 
+class AnalyticsSettingUpdate(BaseModel):
+    enabled: bool
+
+
 class KnowledgeDocumentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

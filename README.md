@@ -101,6 +101,10 @@ suggestions to the persona's type.
   metadata box (C2PA-shaped assertions included). Upload an Avatar MP4 or WAV to the public
   **`/verify`** page to check the manifest signature, media hash or registered watermark token;
   Presenter cards also offer a **Manifest** download.
+- **Local analytics you switch on (zero telemetry by default).** The **Analytics** panel counts
+  share-page views, embed opens and visitor questions plus live-call minutes, shows top
+  questions and per-persona totals, exports CSV and clears all local events. Off by default;
+  nothing leaves the machine.
 - **Share, export and embed.** Download any conversation as Markdown, TXT or JSON. Create
   read-only share links for conversations or rendered clips with optional password, expiry, view
   limit and revoke — every page carries an **AI-generated content** label. Create **visitor
