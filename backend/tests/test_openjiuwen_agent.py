@@ -193,6 +193,91 @@ def test_pending_approval_expires(tmp_path: Path) -> None:
         assert any(entry["event"] == "approval_expired" for entry in audit)
 
 
+def test_approval_arguments_can_be_edited(tmp_path: Path) -> None:
+    responses = [
+        _tool_call_message("save_note", "call_edit", {"note": "Buy milk"}),
+        _text_message("Saved the edited note."),
+    ]
+    client, _model = _scripted_client(tmp_path, responses)
+    try:
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
+        first = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Save a note: Buy milk"},
+        )
+        pending = first.json()["pending_action"]
+        assert pending["arguments"] == {"note": "Buy milk"}
+        assert pending["risk"] == "confirm"
+        assert pending["editable_fields"] == ["note"]
+        assert pending["expires_at"]
+        edited = client.post(
+            f"/api/conversations/{conversation_id}/approvals",
+            json={"approved": True, "arguments": {"note": "Buy oat milk"}},
+        )
+        assert edited.status_code == 200
+        assert edited.json()["pending_action"] is None
+        files = list((tmp_path / "home" / "notes").glob("*.md"))
+        assert len(files) == 1
+        assert "Buy oat milk" in files[0].read_text(encoding="utf-8")
+        audit = client.get("/api/audit").json()
+        assert any(entry["event"] == "approval_arguments_edited" for entry in audit)
+        assert any(
+            entry["event"] == "approval_resolved" and entry.get("edited") is True for entry in audit
+        )
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_approval_survives_api_restart_via_durable_record(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    model = ScriptedModel(
+        [
+            _tool_call_message("save_note", "call_durable", {"note": "Before restart"}),
+            _text_message("unused"),
+        ]
+    )
+    with (
+        patch("openjiuwen.core.foundation.llm.model.Model.invoke", new=model.invoke),
+        patch("openjiuwen.core.foundation.llm.model.Model.stream", new=model.stream),
+    ):
+        with TestClient(create_app(settings)) as first_client:
+            persona_id = _assistant_persona_id(first_client)
+            conversation_id = first_client.post(
+                "/api/conversations", json={"persona_id": persona_id}
+            ).json()["id"]
+            first = first_client.post(
+                f"/api/conversations/{conversation_id}/messages",
+                json={"content": "Save a note: Before restart"},
+            )
+            assert first.status_code == 200
+            assert first.json()["pending_action"]["arguments"] == {"note": "Before restart"}
+        # A brand-new app and manager simulate the API process restarting while approval is pending.
+        with TestClient(create_app(settings)) as second_client:
+            approved = second_client.post(
+                f"/api/conversations/{conversation_id}/approvals",
+                json={"approved": True, "arguments": {"note": "Edited after restart"}},
+            )
+            assert approved.status_code == 200
+            body = approved.json()
+            assert body["pending_action"] is None
+            assert "saved" in body["assistant_message"]["content"].lower()
+            files = list((tmp_path / "home" / "notes").glob("*.md"))
+            assert len(files) == 1
+            assert "Edited after restart" in files[0].read_text(encoding="utf-8")
+            audit = second_client.get("/api/audit").json()
+            assert any(
+                entry["event"] == "approval_resolved" and entry.get("recovered") is True
+                for entry in audit
+            )
+            duplicate = second_client.post(
+                f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
+            )
+            assert duplicate.status_code == 502
+
+
 def test_safe_time_tool_runs_without_approval(tmp_path: Path) -> None:
     responses = [
         _tool_call_message("get_current_time", "call_time", {}),

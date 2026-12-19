@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -102,6 +102,9 @@ class PendingActionRead(BaseModel):
     summary: str
     interrupt_kind: str = "confirm"
     expires_at: datetime | None = None
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    risk: str = "confirm"
+    editable_fields: list[str] = Field(default_factory=list)
 
 
 class ChatResponse(BaseModel):
@@ -113,6 +116,7 @@ class ChatResponse(BaseModel):
 
 class ApprovalRequest(BaseModel):
     approved: bool
+    arguments: dict[str, Any] | None = None
 
 
 class ApprovalResponse(BaseModel):
@@ -137,10 +141,156 @@ class VideoRequest(BaseModel):
 class PresenterDraftRequest(BaseModel):
     persona_id: str = Field(min_length=1, max_length=36)
     brief: str = Field(min_length=1, max_length=1800)
+    style: str = Field(default="neutral", max_length=32)
 
 
 class PresenterDraftRead(BaseModel):
     script: str
+
+
+class PresenterStyleRead(BaseModel):
+    id: str
+    name: str
+    description: str
+
+
+class PresenterStylesRead(BaseModel):
+    styles: list[PresenterStyleRead]
+
+
+class PresenterSubtitlesRequest(BaseModel):
+    script: str = Field(min_length=1, max_length=8000)
+    format: Literal["srt", "vtt"] = "srt"
+    words_per_minute: int = Field(default=150, ge=80, le=260)
+
+
+class PresenterJobItem(BaseModel):
+    title: str = Field(default="Presenter clip", max_length=120)
+    script: str = Field(min_length=1, max_length=2000)
+    language: str = Field(default="auto", min_length=2, max_length=16)
+    voice_id: str = Field(default="default", max_length=80)
+
+
+class PresenterJobCreate(PresenterJobItem):
+    persona_id: str = Field(min_length=1, max_length=36)
+    style: str = Field(default="neutral", max_length=32)
+
+
+class PresenterBatchCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    items: list[PresenterJobItem] = Field(min_length=1, max_length=10)
+
+
+class RenderJobRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    persona_id: str
+    title: str
+    script: str
+    style: str
+    language: str
+    voice_id: str
+    status: str
+    error: str | None = None
+    created_at: datetime
+    updated_at: datetime
+    video_url: str | None = None
+
+
+class ShareLinkCreate(BaseModel):
+    resource_type: Literal["conversation", "render"]
+    resource_id: str
+    label: str = Field(default="", max_length=120)
+    password: str | None = Field(default=None, max_length=128)
+    expires_hours: int | None = Field(default=None, ge=1, le=24 * 365)
+    max_views: int | None = Field(default=None, ge=1, le=100000)
+
+
+class ShareLinkRead(BaseModel):
+    id: str
+    token: str
+    url: str
+    resource_type: str
+    resource_id: str
+    label: str
+    protected: bool = False
+    expires_at: datetime | None = None
+    max_views: int | None = None
+    views: int = 0
+    revoked: bool = False
+    created_at: datetime
+
+
+class ShareConversationRead(BaseModel):
+    kind: Literal["conversation"] = "conversation"
+    title: str
+    persona_name: str
+    persona_tagline: str = ""
+    mode: str
+    created_at: datetime
+    messages: list[MessageRead]
+    label: str = "AI-generated content"
+
+
+class ShareRenderRead(BaseModel):
+    kind: Literal["render"] = "render"
+    title: str
+    persona_name: str
+    persona_tagline: str = ""
+    script: str
+    status: str
+    video_url: str | None = None
+    label: str = "AI-generated content"
+
+
+class CoachScenarioRead(BaseModel):
+    id: str
+    title: str
+    description: str
+    level: str
+    role: str
+    rubric: list[dict[str, str]]
+    starters: list[str] = Field(default_factory=list)
+
+
+class CoachSessionCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    scenario_id: str = Field(min_length=1, max_length=48)
+    conversation_id: str | None = Field(default=None, max_length=36)
+
+
+class CoachScoreItem(BaseModel):
+    criterion: str
+    score: int = Field(ge=1, le=5)
+    evidence: str = ""
+
+
+class CoachScorecardRead(BaseModel):
+    scenario_id: str
+    scenario_title: str = ""
+    overall: int = Field(ge=1, le=5)
+    scores: list[CoachScoreItem] = Field(default_factory=list)
+    strengths: list[str] = Field(default_factory=list)
+    improvements: list[str] = Field(default_factory=list)
+    next_drill: str = ""
+    created_at: datetime | None = None
+
+
+class CoachSessionRead(BaseModel):
+    id: str
+    persona_id: str
+    conversation_id: str
+    scenario: CoachScenarioRead
+    created_at: datetime
+    completed_at: datetime | None = None
+    scorecard: CoachScorecardRead | None = None
+
+
+class CoachSessionStartRead(BaseModel):
+    session: CoachSessionRead
+    conversation: ConversationRead
+    assistant_message: MessageRead
 
 
 class NoteRead(BaseModel):
@@ -216,3 +366,40 @@ class HealthRead(BaseModel):
     version: str
     llm_provider: str
     llm_configured: bool
+
+
+class AuthUserRead(BaseModel):
+    id: str
+    username: str
+    role: str
+
+
+class AuthStatusRead(BaseModel):
+    auth_mode: str
+    authenticated: bool
+    user: AuthUserRead | None = None
+    registration_open: bool = True
+
+
+class AuthCredentials(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class SwarmStatusRead(BaseModel):
+    configured: bool
+    reachable: bool
+    url: str
+    detail: str | None = None
+
+
+class SwarmChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=8000)
+    system_prompt: str = Field(default="", max_length=4000)
+    session_id: str | None = Field(default=None, max_length=128)
+
+
+class SwarmChatRead(BaseModel):
+    reply: str
+    session_id: str = ""
+    source: str = "jiuwenswarm"

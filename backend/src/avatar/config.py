@@ -36,12 +36,36 @@ class Settings(BaseSettings):
     assistant_runtime: str = "openjiuwen"
     assistant_timeout_seconds: float = 180.0
     approval_ttl_seconds: int = 600
+    # Comma-separated tool allowlist; empty means the built-in policies.
+    allowed_tools: str = ""
     auto_memory: bool = True
 
     # GPU worker for speech recognition, speech synthesis and lip-sync (optional)
     worker_url: str = ""
     worker_token: str = ""
     worker_timeout_seconds: float = 180.0
+
+    # Live call mode: PCM16 16 kHz mono over WebSocket with energy VAD and barge-in.
+    live_vad_threshold: int = 450
+    live_silence_ms: int = 700
+    live_min_speech_ms: int = 250
+    live_max_utterance_ms: int = 15000
+
+    # Optional bridge to a separately running JiuwenSwarm service (never started or modified
+    # by Avatar). Leave swarm_url empty to keep the bridge disabled.
+    swarm_url: str = ""
+    swarm_token: str = ""
+    swarm_model: str = "default"
+    swarm_timeout_seconds: float = 120.0
+
+    # Optional accounts for hosted deployments. "local" keeps the studio account-free.
+    auth_mode: str = "local"
+    registration_open: bool = True
+    session_ttl_hours: int = 168
+
+    # Per-IP sliding-window rate limit for /api (0 disables; recommended for hosted instances).
+    rate_limit_requests: int = 0
+    rate_limit_window_seconds: int = 60
 
     # Limits
     max_upload_bytes: int = 8 * 1024 * 1024

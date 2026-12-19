@@ -10,8 +10,11 @@ from avatar import APP_NAME, __version__
 from avatar.api import router as api_router
 from avatar.config import Settings
 from avatar.db import Base, create_db_engine, create_session_factory
+from avatar.middleware import AuthMiddleware, RateLimitMiddleware
 from avatar.presets import seed_presets
 from avatar.services.llm import build_llm
+from avatar.services.presenter import RenderQueue
+from avatar.services.swarm_bridge import SwarmBridge
 from avatar.services.voice import VoiceClient
 
 
@@ -39,6 +42,8 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     app.state.session_factory = session_factory
     app.state.llm = llm
     app.state.voice = voice or VoiceClient(settings)
+    app.state.render_queue = RenderQueue(session_factory, settings, app.state.voice)
+    app.state.swarm = SwarmBridge(settings)
 
     app.add_middleware(
         CORSMiddleware,
@@ -47,6 +52,8 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(AuthMiddleware, settings=settings, session_factory=session_factory)
+    app.add_middleware(RateLimitMiddleware, settings=settings)
     app.include_router(api_router, prefix="/api")
 
     if settings.web_dist is not None and settings.web_dist.is_dir():

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import importlib.util
+import json
 import threading
 import time
 import uuid
@@ -20,6 +21,13 @@ from typing import Any
 
 from avatar.config import Settings
 from avatar.services.audit import AuditLog
+from avatar.services.policy import (
+    TOOL_POLICIES,
+    PolicyError,
+    allowed_tool_names,
+    tool_policy,
+    validate_tool_arguments,
+)
 
 TOOLS_PROMPT = (
     "You have two tools. get_current_time returns the current local date and time and is safe. "
@@ -40,6 +48,9 @@ class PendingAction:
     summary: str
     interrupt_kind: str = "confirm"
     expires_at: datetime | None = None
+    arguments: dict[str, Any] = field(default_factory=dict)
+    risk: str = "confirm"
+    editable_fields: tuple[str, ...] = field(default_factory=tuple)
 
 
 @dataclass(frozen=True)
@@ -56,6 +67,25 @@ class _PendingRun:
     conversation_id: str = ""
     tool_name: str = "tool"
     expires_at: float = 0.0
+    arguments: dict[str, Any] = field(default_factory=dict)
+
+    def editable_arguments(self, new_args: dict[str, Any] | None) -> dict[str, Any] | None:
+        """Merge user edits into the pending tool arguments, restricted to editable fields."""
+        if not new_args:
+            return None
+        try:
+            policy = tool_policy(self.tool_name)
+        except PolicyError as exc:
+            raise AgentError(str(exc)) from exc
+        merged = dict(self.arguments)
+        for key, value in new_args.items():
+            if key not in policy.editable_fields:
+                raise AgentError(f"Argument {key!r} cannot be edited for {self.tool_name}")
+            merged[key] = value
+        try:
+            return validate_tool_arguments(self.tool_name, merged)
+        except PolicyError as exc:
+            raise AgentError(str(exc)) from exc
 
 
 def _extract_interrupts(result: dict[str, Any]) -> list[tuple[str, Any]]:
@@ -93,12 +123,16 @@ def _extract_answer_text(result: dict[str, Any]) -> str:
     return str(output)
 
 
-def _action_summary(tool_name: str) -> str:
-    if tool_name == "save_note":
-        return "Save a note to the local Avatar notes folder"
-    if tool_name == "get_current_time":
-        return "Read the current local time"
-    return f"Run {tool_name}"
+def _parse_tool_args(raw: Any) -> dict[str, Any]:
+    if isinstance(raw, dict):
+        return dict(raw)
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+        except ValueError:
+            return {}
+        return dict(parsed) if isinstance(parsed, dict) else {}
+    return {}
 
 
 class OpenJiuwenManager:
@@ -162,9 +196,37 @@ class OpenJiuwenManager:
         from openjiuwen.core.runner import Runner
         from openjiuwen.core.single_agent.agents.react_agent import ReActAgent, ReActAgentConfig
         from openjiuwen.core.single_agent.schema.agent_card import AgentCard
-        from openjiuwen.harness.rails.interrupt import ConfirmInterruptRail
+        from openjiuwen.harness.rails.interrupt.confirm_rail import ConfirmInterruptRail
 
         manager = self
+
+        class AvatarConfirmRail(ConfirmInterruptRail):
+            """Confirmation rail that also accepts user-edited arguments for editable fields."""
+
+            async def resolve_interrupt(
+                self,
+                ctx: Any,
+                tool_call: Any,
+                user_input: Any,
+                auto_confirm_config: dict[str, bool] | None = None,
+            ) -> Any:
+                if (
+                    isinstance(user_input, dict)
+                    and user_input.get("approved")
+                    and isinstance(user_input.get("new_args"), dict)
+                    and tool_call is not None
+                ):
+                    try:
+                        clean = validate_tool_arguments(
+                            str(tool_call.name), dict(user_input["new_args"])
+                        )
+                    except (PolicyError, TypeError, ValueError):
+                        clean = None
+                    if clean is not None:
+                        return self.approve(new_args=json.dumps(clean))
+                return await super().resolve_interrupt(
+                    ctx, tool_call, user_input, auto_confirm_config
+                )
 
         class GetCurrentTimeTool(Tool):
             def __init__(self) -> None:
@@ -246,10 +308,19 @@ class OpenJiuwenManager:
         config.configure_prompt_template([{"role": "system", "content": system_prompt}])
         config.configure_max_iterations(6)
         agent.configure(config)
-        for tool in (GetCurrentTimeTool(), SaveNoteTool()):
+        allowed = allowed_tool_names(self._settings.allowed_tools)
+        factories: dict[str, Any] = {
+            "get_current_time": GetCurrentTimeTool,
+            "save_note": SaveNoteTool,
+        }
+        for name, factory in factories.items():
+            if name not in allowed:
+                continue
+            tool = factory()
             Runner.resource_mgr.add_tool(tool)
             agent.ability_manager.add(tool.card)
-        await agent.register_rail(ConfirmInterruptRail(tool_names=["save_note"]))
+        approval_tools = [name for name in allowed if TOOL_POLICIES[name].approval_required]
+        await agent.register_rail(AvatarConfirmRail(tool_names=approval_tools))
         return agent
 
     def _handle_result(
@@ -259,6 +330,7 @@ class OpenJiuwenManager:
             interrupts = _extract_interrupts(result)
             tool_name = "tool"
             kind = "confirm"
+            raw_args: Any = None
             for _key, value in interrupts:
                 candidate = str(getattr(value, "tool_name", "") or "")
                 if candidate:
@@ -266,6 +338,15 @@ class OpenJiuwenManager:
                 interrupt_kind = str(getattr(value, "interrupt_kind", "") or "")
                 if interrupt_kind:
                     kind = interrupt_kind
+                candidate_args = getattr(value, "tool_args", None)
+                if candidate_args is not None:
+                    raw_args = candidate_args
+            arguments = _parse_tool_args(raw_args)
+            try:
+                policy = tool_policy(tool_name, allowed_tool_names(self._settings.allowed_tools))
+                arguments = validate_tool_arguments(tool_name, arguments)
+            except PolicyError as exc:
+                raise AgentError(str(exc)) from exc
             expires_at_epoch = time.time() + max(0, self._settings.approval_ttl_seconds)
             expires_at = datetime.fromtimestamp(expires_at_epoch, UTC)
             with self._pending_lock:
@@ -275,18 +356,26 @@ class OpenJiuwenManager:
                     conversation_id=conversation_id,
                     tool_name=tool_name,
                     expires_at=expires_at_epoch,
+                    arguments=arguments,
                 )
             self.audit.record(
                 "approval_requested",
                 conversation_id=conversation_id,
                 tool_name=tool_name,
+                risk=policy.risk,
                 interrupt_kind=kind,
+                args_sha256=hashlib.sha256(
+                    json.dumps(arguments, sort_keys=True).encode("utf-8")
+                ).hexdigest(),
             )
             action = PendingAction(
                 tool_name=tool_name,
-                summary=_action_summary(tool_name),
+                summary=policy.summary,
                 interrupt_kind=kind,
                 expires_at=expires_at,
+                arguments=arguments,
+                risk=policy.risk,
+                editable_fields=policy.editable_fields,
             )
             text = (
                 f"Approval needed before I can run {tool_name}: {action.summary}. "
@@ -314,16 +403,23 @@ class OpenJiuwenManager:
         )
         return self._handle_result(conversation_id, agent, result)
 
-    async def _resume(self, pending: _PendingRun, approved: bool) -> AgentTurnResult:
+    async def _resume(
+        self,
+        pending: _PendingRun,
+        approved: bool,
+        arguments: dict[str, Any] | None = None,
+    ) -> AgentTurnResult:
         await self._ensure_runner_started()
         from openjiuwen.core.runner import Runner
         from openjiuwen.core.session import InteractiveInput
 
         interactive = InteractiveInput()
-        payload = {
+        payload: dict[str, Any] = {
             "approved": approved,
             "feedback": "" if approved else "Declined in the Avatar console.",
         }
+        if approved and arguments is not None:
+            payload["new_args"] = arguments
         for key in pending.resume_keys:
             interactive.update(key, payload)
         result = await Runner.run_agent(
@@ -350,26 +446,69 @@ class OpenJiuwenManager:
         except Exception as exc:
             raise AgentError(f"Agent run failed ({exc.__class__.__name__})") from exc
 
-    def resolve(self, conversation_id: str, approved: bool) -> AgentTurnResult:
+    def has_pending(self, conversation_id: str) -> bool:
         with self._pending_lock:
-            pending = self._pending.pop(conversation_id, None)
+            return conversation_id in self._pending
+
+    def execute_recovered_tool(self, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        """Run an approved tool after an API restart when the in-memory agent is gone."""
+        try:
+            policy = tool_policy(tool_name, allowed_tool_names(self._settings.allowed_tools))
+            if not policy.approval_required:
+                raise PolicyError(f"Tool {tool_name!r} does not use approvals")
+            clean = validate_tool_arguments(tool_name, arguments)
+        except PolicyError as exc:
+            raise AgentError(str(exc)) from exc
+        if tool_name == "save_note":
+            return self._write_note(str(clean["note"]))
+        raise AgentError(f"Tool {tool_name!r} cannot be recovered after a restart")
+
+    def resolve(
+        self,
+        conversation_id: str,
+        approved: bool,
+        new_args: dict[str, Any] | None = None,
+    ) -> AgentTurnResult:
+        with self._pending_lock:
+            pending = self._pending.get(conversation_id)
         if pending is None:
             raise AgentError("No pending approval for this conversation")
         if time.time() > pending.expires_at:
+            with self._pending_lock:
+                self._pending.pop(conversation_id, None)
             self.audit.record(
                 "approval_expired",
                 conversation_id=conversation_id,
                 tool_name=pending.tool_name,
             )
             raise AgentError("Approval request expired; please ask the assistant again")
-        self.audit.record(
-            "approval_resolved",
-            conversation_id=conversation_id,
-            tool_name=pending.tool_name,
-            approved=approved,
-        )
+        edited: dict[str, Any] | None = None
+        if approved and new_args is not None:
+            edited = pending.editable_arguments(new_args)  # raises AgentError when not editable
+        with self._pending_lock:
+            self._pending.pop(conversation_id, None)
+        if edited is not None:
+            self.audit.record(
+                "approval_arguments_edited",
+                conversation_id=conversation_id,
+                tool_name=pending.tool_name,
+            )
+            self.audit.record(
+                "approval_resolved",
+                conversation_id=conversation_id,
+                tool_name=pending.tool_name,
+                approved=True,
+                edited=edited != pending.arguments,
+            )
+        else:
+            self.audit.record(
+                "approval_resolved",
+                conversation_id=conversation_id,
+                tool_name=pending.tool_name,
+                approved=approved,
+            )
         try:
-            return self._submit(self._resume(pending, approved))
+            return self._submit(self._resume(pending, approved, edited))
         except AgentError:
             raise
         except Exception as exc:

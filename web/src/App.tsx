@@ -7,9 +7,20 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { api } from './api';
+import { ApiError, api } from './api';
+import { AuditModal } from './components/AuditModal';
+import { AuthScreen } from './components/AuthScreen';
+import { CoachFeedbackModal } from './components/CoachFeedbackModal';
+import { LiveCallModal } from './components/LiveCallModal';
+import { ShareDialog } from './components/ShareDialog';
+import { SharePage } from './components/SharePage';
+import { VoiceRecorder } from './components/VoiceRecorder';
+import { downloadBlob } from './download';
 import { formatTime, initials, speechLanguage, splitSpeech } from './format';
+import { preparePhoto, type PreparedPhoto } from './media';
 import type {
+  AuthStatus,
+  CoachScenario,
   Conversation,
   Memory,
   Message,
@@ -18,10 +29,17 @@ import type {
   Persona,
   PendingAction,
   PersonaCreateInput,
+  PresenterStyle,
+  RenderJob,
   SavedNote,
   VoiceOption,
   VoiceStatus,
 } from './types';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 const FALLBACK_MODES: Meta['modes'] = [
   {
@@ -77,6 +95,7 @@ interface CreatePersonaModalProps {
   modes: Meta['modes'];
   voices: VoiceOption[];
   defaultVoiceId: string;
+  ttsReady: boolean;
   onClose: () => void;
   onCreated: (persona: Persona) => void;
 }
@@ -85,6 +104,7 @@ function CreatePersonaModal({
   modes,
   voices,
   defaultVoiceId,
+  ttsReady,
   onClose,
   onCreated,
 }: CreatePersonaModalProps) {
@@ -98,13 +118,22 @@ function CreatePersonaModal({
       : voices[0]?.id ?? 'default',
   );
   const [systemPrompt, setSystemPrompt] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [voiceFile, setVoiceFile] = useState<File | null>(null);
+  const [photoSource, setPhotoSource] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [cropSquare, setCropSquare] = useState(true);
+  const [voiceFile, setVoiceFile] = useState<Blob | null>(null);
+  const [voiceName, setVoiceName] = useState('voice-sample.webm');
+  const [voicePreview, setVoicePreview] = useState<string | null>(null);
   const [voiceConsent, setVoiceConsent] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
+  const latestPhotoRef = useRef<string | null>(null);
+  const latestVoiceRef = useRef<string | null>(null);
+  latestPhotoRef.current = photo?.previewUrl ?? null;
+  latestVoiceRef.current = voicePreview;
 
   useEffect(() => {
     firstFieldRef.current?.focus();
@@ -112,28 +141,85 @@ function CreatePersonaModal({
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (latestPhotoRef.current) URL.revokeObjectURL(latestPhotoRef.current);
+      if (latestVoiceRef.current) URL.revokeObjectURL(latestVoiceRef.current);
+    };
   }, [onClose]);
 
-  useEffect(() => {
-    if (!photo) {
-      setPreviewUrl(null);
-      return;
+  async function applyPhoto(file: File, crop: boolean) {
+    setPhotoBusy(true);
+    setFormError(null);
+    try {
+      const prepared = await preparePhoto(file, crop);
+      setPhoto((previous) => {
+        if (previous) URL.revokeObjectURL(previous.previewUrl);
+        return prepared;
+      });
+    } catch (photoError) {
+      setPhoto((previous) => {
+        if (previous) URL.revokeObjectURL(previous.previewUrl);
+        return null;
+      });
+      setPhotoSource(null);
+      setFormError(errorMessage(photoError));
+    } finally {
+      setPhotoBusy(false);
     }
-    const url = URL.createObjectURL(photo);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+  }
 
   function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
-    setPhoto(file);
+    setPhotoSource(file);
+    if (file) void applyPhoto(file, cropSquare);
+  }
+
+  function handleCropChange(checked: boolean) {
+    setCropSquare(checked);
+    if (photoSource) void applyPhoto(photoSource, checked);
+  }
+
+  function setVoice(blob: Blob | null, filename = 'voice-sample.webm') {
+    setVoiceFile(blob);
+    setVoiceName(filename);
+    setVoicePreview((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return blob ? URL.createObjectURL(blob) : null;
+    });
+    if (!blob) setVoiceConsent(false);
   }
 
   function handleVoiceFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
-    setVoiceFile(file);
-    if (!file) setVoiceConsent(false);
+    if (file) setVoice(file, file.name);
+    else setVoice(null);
+  }
+
+  async function previewVoice() {
+    if (!ttsReady || previewing) return;
+    setPreviewing(true);
+    setFormError(null);
+    try {
+      const previewText = 'Hello! This is how I sound.';
+      const previewLanguage =
+        language.trim() && language.trim() !== 'auto' ? speechLanguage(previewText, language) : 'en';
+      const blob = await api.synthesize(
+        previewText,
+        previewLanguage,
+        undefined,
+        voiceId === 'default' ? undefined : voiceId,
+      );
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.onerror = () => URL.revokeObjectURL(url);
+      await audio.play();
+    } catch (previewError) {
+      setFormError(errorMessage(previewError));
+    } finally {
+      setPreviewing(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -161,10 +247,10 @@ function CreatePersonaModal({
     try {
       created = await api.createPersona(input);
       if (photo) {
-        created = await api.uploadPersonaPhoto(created.id, photo);
+        created = await api.uploadPersonaPhoto(created.id, photo.blob, photo.filename);
       }
       if (voiceFile) {
-        created = await api.uploadPersonaVoice(created.id, voiceFile, voiceConsent);
+        created = await api.uploadPersonaVoice(created.id, voiceFile, voiceConsent, voiceName);
       }
       onCreated(created);
       onClose();
@@ -205,10 +291,10 @@ function CreatePersonaModal({
 
         <div className="modal-photo-row">
           <div className="photo-preview">
-            {previewUrl ? (
-              <img src={previewUrl} alt="Selected persona portrait preview" />
+            {photo ? (
+              <img src={photo.previewUrl} alt="Selected persona portrait preview" />
             ) : (
-              <span>{initials(name)}</span>
+              <span>{photoBusy ? '…' : initials(name)}</span>
             )}
           </div>
           <div className="photo-copy">
@@ -221,27 +307,59 @@ function CreatePersonaModal({
               accept="image/jpeg,image/png,image/webp"
               onChange={handlePhoto}
             />
+            <label className="checkbox-inline">
+              <input
+                type="checkbox"
+                checked={cropSquare}
+                onChange={(event) => handleCropChange(event.target.checked)}
+              />
+              <span>Crop to a square in the browser (recommended)</span>
+            </label>
             <p className="field-hint">
-              JPEG, PNG or WebP up to 8 MB. Stored locally on this machine. Add a photo to enable
-              lip-synced video replies.
+              JPEG, PNG or WebP up to 8 MB and at least 200×200 px.{' '}
+              {photo
+                ? `${photo.width}×${photo.height}${photo.cropped ? ' · cropped square' : ' · original'}. `
+                : ''}
+              Stored locally on this machine. A photo enables lip-synced video replies.
             </p>
           </div>
         </div>
 
         <div className="modal-voice-row">
           <div className="voice-copy">
-            <label className="field-label" htmlFor="persona-voice">
-              Voice sample <span className="optional">optional</span>
-            </label>
-            <input
-              id="persona-voice"
-              type="file"
-              accept="audio/wav,audio/webm,audio/mpeg,audio/ogg,audio/mp4,audio/aac,audio/flac"
-              onChange={handleVoiceFile}
-            />
+            <div className="voice-row-head">
+              <label className="field-label" htmlFor="persona-voice">
+                Voice sample <span className="optional">optional</span>
+              </label>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void previewVoice()}
+                disabled={previewing || !ttsReady}
+                title={ttsReady ? 'Hear the selected preset voice' : 'Voice preview needs the GPU worker'}
+              >
+                {previewing ? 'Previewing…' : '▶ Preview voice'}
+              </button>
+            </div>
+            <div className="voice-input-row">
+              <input
+                id="persona-voice"
+                type="file"
+                accept="audio/wav,audio/webm,audio/mpeg,audio/ogg,audio/mp4,audio/aac,audio/flac"
+                onChange={handleVoiceFile}
+              />
+              <VoiceRecorder
+                onRecorded={(blob, filename) => setVoice(blob, filename)}
+                disabled={submitting}
+              />
+            </div>
+            {voicePreview && (
+              <audio className="voice-preview-audio" controls src={voicePreview} aria-label="Recorded voice sample preview" />
+            )}
             <p className="field-hint">
-              10–20 seconds of clear speech. Cloned locally on the GPU worker; the sample and
-              consent record stay on this machine.
+              10–20 seconds of clear speech — record here or upload a file. Cloned locally on the GPU
+              worker; the sample and consent record stay on this machine. Leave empty to use the
+              preset voice.
             </p>
             <label className="consent-label">
               <input
@@ -474,6 +592,7 @@ interface PersonaEditorModalProps {
   modes: Meta['modes'];
   voices: VoiceOption[];
   defaultVoiceId: string;
+  ttsReady: boolean;
   onClose: () => void;
   onUpdated: (persona: Persona) => void;
   onDeleted: (personaId: string) => void;
@@ -484,6 +603,7 @@ function PersonaEditorModal({
   modes,
   voices,
   defaultVoiceId,
+  ttsReady,
   onClose,
   onUpdated,
   onDeleted,
@@ -498,10 +618,15 @@ function PersonaEditorModal({
   const [voiceId, setVoiceId] = useState(
     persona.voice_id && persona.voice_id !== 'custom' ? persona.voice_id : fallbackVoice,
   );
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [voiceFile, setVoiceFile] = useState<File | null>(null);
+  const [photoSource, setPhotoSource] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [cropSquare, setCropSquare] = useState(true);
+  const [voiceFile, setVoiceFile] = useState<Blob | null>(null);
+  const [voiceName, setVoiceName] = useState('voice-sample.webm');
+  const [voicePreview, setVoicePreview] = useState<string | null>(null);
   const [voiceConsent, setVoiceConsent] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [memories, setMemories] = useState<Memory[]>([]);
   const [newMemory, setNewMemory] = useState('');
   const [memoryBusy, setMemoryBusy] = useState(false);
@@ -511,13 +636,21 @@ function PersonaEditorModal({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const latestPhotoRef = useRef<string | null>(null);
+  const latestVoiceRef = useRef<string | null>(null);
+  latestPhotoRef.current = photo?.previewUrl ?? null;
+  latestVoiceRef.current = voicePreview;
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (latestPhotoRef.current) URL.revokeObjectURL(latestPhotoRef.current);
+      if (latestVoiceRef.current) URL.revokeObjectURL(latestVoiceRef.current);
+    };
   }, [onClose]);
 
   useEffect(() => {
@@ -535,15 +668,79 @@ function PersonaEditorModal({
     };
   }, [persona.id]);
 
-  useEffect(() => {
-    if (!photo) {
-      setPreviewUrl(null);
-      return;
+  async function applyPhoto(file: File, crop: boolean) {
+    setPhotoBusy(true);
+    setError(null);
+    try {
+      const prepared = await preparePhoto(file, crop);
+      setPhoto((previous) => {
+        if (previous) URL.revokeObjectURL(previous.previewUrl);
+        return prepared;
+      });
+    } catch (photoError) {
+      setPhoto((previous) => {
+        if (previous) URL.revokeObjectURL(previous.previewUrl);
+        return null;
+      });
+      setPhotoSource(null);
+      setError(errorMessage(photoError));
+    } finally {
+      setPhotoBusy(false);
     }
-    const url = URL.createObjectURL(photo);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+  }
+
+  function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setPhotoSource(file);
+    if (file) void applyPhoto(file, cropSquare);
+  }
+
+  function handleCropChange(checked: boolean) {
+    setCropSquare(checked);
+    if (photoSource) void applyPhoto(photoSource, checked);
+  }
+
+  function setVoice(blob: Blob | null, filename = 'voice-sample.webm') {
+    setVoiceFile(blob);
+    setVoiceName(filename);
+    setVoicePreview((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return blob ? URL.createObjectURL(blob) : null;
+    });
+    if (!blob) setVoiceConsent(false);
+  }
+
+  function handleVoiceFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (file) setVoice(file, file.name);
+    else setVoice(null);
+  }
+
+  async function previewVoice() {
+    if (!ttsReady || previewing) return;
+    setPreviewing(true);
+    setError(null);
+    try {
+      const previewText = 'Hello! This is how I sound.';
+      const previewLanguage =
+        language.trim() && language.trim() !== 'auto' ? speechLanguage(previewText, language) : 'en';
+      const blob = await api.synthesize(
+        previewText,
+        previewLanguage,
+        persona.id,
+        persona.voice_ready ? undefined : voiceId === 'default' ? undefined : voiceId,
+      );
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.onerror = () => URL.revokeObjectURL(url);
+      await audio.play();
+    } catch (previewError) {
+      setError(errorMessage(previewError));
+    } finally {
+      setPreviewing(false);
+    }
+  }
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
@@ -567,8 +764,10 @@ function PersonaEditorModal({
         system_prompt: systemPrompt.trim(),
         voice_id: voiceId === 'default' ? '' : voiceId,
       });
-      if (photo) updated = await api.uploadPersonaPhoto(persona.id, photo);
-      if (voiceFile) updated = await api.uploadPersonaVoice(persona.id, voiceFile, voiceConsent);
+      if (photo) updated = await api.uploadPersonaPhoto(persona.id, photo.blob, photo.filename);
+      if (voiceFile) {
+        updated = await api.uploadPersonaVoice(persona.id, voiceFile, voiceConsent, voiceName);
+      }
       onUpdated(updated);
       onClose();
     } catch (saveError) {
@@ -584,7 +783,7 @@ function PersonaEditorModal({
     try {
       await api.deletePersonaVoice(persona.id);
       const refreshed = await api.persona(persona.id);
-      setVoiceFile(null);
+      setVoice(null);
       setVoiceConsent(false);
       setVoiceId(fallbackVoice);
       onUpdated(refreshed);
@@ -666,12 +865,12 @@ function PersonaEditorModal({
 
         <div className="modal-photo-row">
           <div className="photo-preview">
-            {previewUrl ? (
-              <img src={previewUrl} alt="New persona portrait preview" />
+            {photo ? (
+              <img src={photo.previewUrl} alt="New persona portrait preview" />
             ) : persona.photo_url ? (
               <img src={persona.photo_url} alt={`${persona.name} portrait`} />
             ) : (
-              <span>{initials(name)}</span>
+              <span>{photoBusy ? '…' : initials(name)}</span>
             )}
           </div>
           <div className="photo-copy">
@@ -682,10 +881,22 @@ function PersonaEditorModal({
               id="edit-persona-photo"
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
+              onChange={handlePhoto}
             />
+            <label className="checkbox-inline">
+              <input
+                type="checkbox"
+                checked={cropSquare}
+                onChange={(event) => handleCropChange(event.target.checked)}
+              />
+              <span>Crop to a square in the browser (recommended)</span>
+            </label>
             <p className="field-hint">
-              JPEG, PNG or WebP up to 8 MB. A photo enables lip-synced video replies.
+              JPEG, PNG or WebP up to 8 MB and at least 200×200 px.{' '}
+              {photo
+                ? `${photo.width}×${photo.height}${photo.cropped ? ' · cropped square' : ' · original'}. `
+                : ''}
+              A photo enables lip-synced video replies.
             </p>
           </div>
         </div>
@@ -774,26 +985,46 @@ function PersonaEditorModal({
                 {persona.voice_ready ? 'Replace custom voice' : 'Custom voice sample'}{' '}
                 <span className="optional">optional</span>
               </label>
-              {persona.voice_ready && (
+              <div className="voice-head-actions">
                 <button
                   type="button"
                   className="text-button"
-                  onClick={() => void removeVoice()}
-                  disabled={removingVoice || saving}
+                  onClick={() => void previewVoice()}
+                  disabled={previewing || saving || !ttsReady}
+                  title={ttsReady ? 'Hear this persona’s current voice' : 'Voice preview needs the GPU worker'}
                 >
-                  {removingVoice ? 'Removing…' : 'Remove custom voice'}
+                  {previewing ? 'Previewing…' : '▶ Preview voice'}
                 </button>
-              )}
+                {persona.voice_ready && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => void removeVoice()}
+                    disabled={removingVoice || saving}
+                  >
+                    {removingVoice ? 'Removing…' : 'Remove custom voice'}
+                  </button>
+                )}
+              </div>
             </div>
-            <input
-              id="edit-persona-voice"
-              type="file"
-              accept="audio/wav,audio/webm,audio/mpeg,audio/ogg,audio/mp4,audio/aac,audio/flac"
-              onChange={(event) => setVoiceFile(event.target.files?.[0] ?? null)}
-            />
+            <div className="voice-input-row">
+              <input
+                id="edit-persona-voice"
+                type="file"
+                accept="audio/wav,audio/webm,audio/mpeg,audio/ogg,audio/mp4,audio/aac,audio/flac"
+                onChange={handleVoiceFile}
+              />
+              <VoiceRecorder
+                onRecorded={(blob, filename) => setVoice(blob, filename)}
+                disabled={saving}
+              />
+            </div>
+            {voicePreview && (
+              <audio className="voice-preview-audio" controls src={voicePreview} aria-label="Recorded voice sample preview" />
+            )}
             <p className="field-hint">
-              10–20 seconds of clear speech. Cloned locally on the GPU worker; the sample and
-              consent record stay on this machine.
+              10–20 seconds of clear speech — record here or upload a file. Cloned locally on the GPU
+              worker; the sample and consent record stay on this machine.
             </p>
             <label className="consent-label">
               <input
@@ -897,6 +1128,15 @@ interface PresenterModalProps {
   onClose: () => void;
 }
 
+function titleFromScript(script: string): string {
+  const cleaned = script
+    .replace(/[#*_`>\-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const words = cleaned.split(' ').slice(0, 7).join(' ');
+  return (words.length > 60 ? `${words.slice(0, 57)}…` : words) || 'Presenter clip';
+}
+
 function PresenterModal({
   persona,
   voices,
@@ -906,15 +1146,21 @@ function PresenterModal({
 }: PresenterModalProps) {
   const [script, setScript] = useState(initialText.slice(0, 2000));
   const [voiceId, setVoiceId] = useState(initialVoiceId);
+  const [styles, setStyles] = useState<PresenterStyle[]>([]);
+  const [styleId, setStyleId] = useState('neutral');
+  const [jobs, setJobs] = useState<RenderJob[]>([]);
+  const [queueBusy, setQueueBusy] = useState(false);
+  const [shareJobId, setShareJobId] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [polishing, setPolishing] = useState(false);
+  const [subtitleBusy, setSubtitleBusy] = useState<'srt' | 'vtt' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const videoUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape' && !shareJobId) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -924,7 +1170,41 @@ function PresenterModal({
         videoUrlRef.current = null;
       }
     };
-  }, [onClose]);
+  }, [onClose, shareJobId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .presenterStyles()
+      .then((result) => {
+        if (!cancelled) setStyles(result.styles);
+      })
+      .catch(() => undefined);
+    api
+      .presenterJobs(persona.id)
+      .then((items) => {
+        if (!cancelled) setJobs(items);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [persona.id]);
+
+  const activeJobs = jobs.some((job) => job.status === 'queued' || job.status === 'rendering');
+  useEffect(() => {
+    if (!activeJobs) return;
+    const timer = window.setInterval(() => {
+      api
+        .presenterJobs(persona.id)
+        .then(setJobs)
+        .catch(() => undefined);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [activeJobs, persona.id]);
+
+  const slug =
+    persona.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'avatar';
 
   async function polishScript() {
     const brief = script.trim();
@@ -932,7 +1212,7 @@ function PresenterModal({
     setPolishing(true);
     setError(null);
     try {
-      const result = await api.draftPresenter(persona.id, brief);
+      const result = await api.draftPresenter(persona.id, brief, styleId);
       setScript(result.script.slice(0, 2000));
     } catch (draftError) {
       setError(errorMessage(draftError));
@@ -964,7 +1244,78 @@ function PresenterModal({
     }
   }
 
-  const downloadName = `${persona.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'avatar'}-presenter.mp4`;
+  async function downloadSubtitles(format: 'srt' | 'vtt') {
+    const text = script.trim();
+    if (!text) return;
+    setSubtitleBusy(format);
+    setError(null);
+    try {
+      const body = await api.presenterSubtitles(text, format);
+      downloadBlob(
+        new Blob([body], {
+          type: format === 'srt' ? 'application/x-subrip;charset=utf-8' : 'text/vtt;charset=utf-8',
+        }),
+        `${slug}-subtitles.${format}`,
+      );
+    } catch (subtitleError) {
+      setError(errorMessage(subtitleError));
+    } finally {
+      setSubtitleBusy(null);
+    }
+  }
+
+  async function addToQueue() {
+    const raw = script.trim();
+    if (!raw || queueBusy || !persona.photo_url) return;
+    setQueueBusy(true);
+    setError(null);
+    try {
+      const parts = raw
+        .split(/\n\s*---\s*\n/)
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .slice(0, 10);
+      const voiceForJob = persona.voice_ready ? 'default' : voiceId;
+      if (parts.length <= 1) {
+        const job = await api.createPresenterJob({
+          persona_id: persona.id,
+          title: titleFromScript(raw),
+          script: raw,
+          language: speechLanguage(raw, persona.language),
+          voice_id: voiceForJob,
+          style: styleId,
+        });
+        setJobs((previous) => [job, ...previous.filter((item) => item.id !== job.id)]);
+      } else {
+        const created = await api.createPresenterBatch(
+          persona.id,
+          parts.map((part, index) => ({
+            title: `${titleFromScript(part)} (${index + 1})`,
+            script: part,
+            language: speechLanguage(part, persona.language),
+            voice_id: voiceForJob,
+          })),
+        );
+        setJobs((previous) => [...created, ...previous]);
+      }
+    } catch (queueError) {
+      setError(errorMessage(queueError));
+    } finally {
+      setQueueBusy(false);
+    }
+  }
+
+  async function removeJob(jobId: string) {
+    setError(null);
+    try {
+      await api.deletePresenterJob(jobId);
+      setJobs((previous) => previous.filter((item) => item.id !== jobId));
+    } catch (removeError) {
+      setError(errorMessage(removeError));
+    }
+  }
+
+  const downloadName = `${slug}-presenter.mp4`;
 
   return (
     <div
@@ -992,8 +1343,36 @@ function PresenterModal({
 
         <p className="field-hint">
           {persona.name} appears with your photo and speaks this script with a lip-synced video.
-          Rendering runs on the GPU worker and takes about 20–30 seconds.
+          Rendering runs on the GPU worker and takes about 20–30 seconds per clip.
         </p>
+
+        <div className="presenter-tools">
+          <label className="field presenter-style-field">
+            <span className="field-label">Script style</span>
+            <select value={styleId} onChange={(event) => setStyleId(event.target.value)}>
+              {(styles.length > 0
+                ? styles
+                : [{ id: 'neutral', name: 'Clear & natural', description: '' }]
+              ).map((style) => (
+                <option key={style.id} value={style.id}>
+                  {style.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {voices.length > 0 && !persona.voice_ready && (
+            <label className="field presenter-style-field">
+              <span className="field-label">Voice</span>
+              <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
+                {voices.map((voice) => (
+                  <option key={voice.id} value={voice.id}>
+                    {voice.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
 
         <div className="field">
           <div className="presenter-script-head">
@@ -1019,21 +1398,30 @@ function PresenterModal({
             maxLength={2000}
             placeholder="Write what the persona should say, or a rough brief to polish with AI…"
           />
-          <span className="char-count">{script.length} / 2000</span>
+          <div className="presenter-script-foot">
+            <span className="char-count">{script.length} / 2000</span>
+            <div className="presenter-subtitle-row">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void downloadSubtitles('srt')}
+                disabled={!script.trim() || subtitleBusy !== null}
+                title="Download estimated SRT subtitles for this script"
+              >
+                {subtitleBusy === 'srt' ? 'Preparing…' : 'Download SRT'}
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void downloadSubtitles('vtt')}
+                disabled={!script.trim() || subtitleBusy !== null}
+                title="Download estimated WebVTT subtitles for this script"
+              >
+                {subtitleBusy === 'vtt' ? 'Preparing…' : 'Download VTT'}
+              </button>
+            </div>
+          </div>
         </div>
-
-        {voices.length > 0 && !persona.voice_ready && (
-          <label className="field">
-            <span className="field-label">Voice</span>
-            <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
-              {voices.map((voice) => (
-                <option key={voice.id} value={voice.id}>
-                  {voice.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
 
         {error && (
           <p className="form-error" role="alert">
@@ -1057,6 +1445,75 @@ function PresenterModal({
           </div>
         )}
 
+        <section className="presenter-queue" aria-label="Render queue">
+          <div className="presenter-queue-head">
+            <span className="field-label">Render queue</span>
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => void addToQueue()}
+              disabled={queueBusy || !script.trim() || !persona.photo_url}
+              title={
+                persona.photo_url
+                  ? 'Queue this script for background rendering'
+                  : 'Add a photo to this persona first'
+              }
+            >
+              {queueBusy ? 'Adding…' : '＋ Add to queue'}
+            </button>
+          </div>
+          <p className="field-hint">
+            Clips render one at a time in the background and appear here when ready. Put a line
+            containing <code>---</code> between scripts to queue a batch of up to 10.
+          </p>
+          {jobs.length === 0 ? (
+            <p className="field-hint">Nothing queued yet.</p>
+          ) : (
+            <ul className="job-list">
+              {jobs.map((job) => (
+                <li key={job.id} className="job-item">
+                  <div className="job-copy">
+                    <span className="job-title">{job.title}</span>
+                    <span className="note-meta">
+                      <span className={`job-status job-status-${job.status}`}>{job.status}</span>
+                      {job.status === 'failed' && job.error ? ` · ${job.error}` : ''}
+                    </span>
+                  </div>
+                  <div className="job-actions">
+                    {job.status === 'ready' && job.video_url && (
+                      <a
+                        className="download-link"
+                        href={job.video_url}
+                        download={`${slug}-${job.id.slice(0, 6)}.mp4`}
+                      >
+                        Download
+                      </a>
+                    )}
+                    {job.status === 'ready' && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => setShareJobId(job.id)}
+                      >
+                        Share
+                      </button>
+                    )}
+                    {job.status !== 'rendering' && (
+                      <button
+                        type="button"
+                        className="text-button danger-text"
+                        onClick={() => void removeJob(job.id)}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <div className="modal-actions">
           <button type="button" className="ghost-button" onClick={onClose} disabled={generating}>
             Close
@@ -1070,12 +1527,32 @@ function PresenterModal({
             {generating ? 'Rendering video…' : videoUrl ? 'Regenerate video' : 'Generate video'}
           </button>
         </div>
+        {shareJobId && (
+          <ShareDialog
+            resourceType="render"
+            resourceId={shareJobId}
+            label={persona.name}
+            onClose={() => setShareJobId(null)}
+          />
+        )}
       </div>
     </div>
   );
 }
 
 export default function App() {
+  const shareMatch = /^\/share\/([^/?#]+)/.exec(window.location.pathname);
+  if (shareMatch) {
+    return <SharePage token={decodeURIComponent(shareMatch[1])} />;
+  }
+  return <Studio />;
+}
+
+function Studio() {
+  const [auth, setAuth] = useState<AuthStatus | null>(null);
+  const [authEpoch, setAuthEpoch] = useState(0);
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -1092,6 +1569,12 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [presenterOpen, setPresenterOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
+  const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
+  const [liveOpen, setLiveOpen] = useState(false);
+  const [approvalDraft, setApprovalDraft] = useState('');
   const [editingPersonaId, setEditingPersonaId] = useState<string | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
@@ -1182,20 +1665,36 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     async function load() {
+      setLoading(true);
       try {
-        const [metaResult, personasResult, conversationsResult, voiceResult, voicesResult] =
-          await Promise.all([
-            api.meta(),
-            api.personas(),
-            api.conversations(),
-            api.voiceStatus().catch(() => null),
-            api.voices().catch(() => null),
-          ]);
+        const status = await api.authStatus();
+        if (cancelled) return;
+        setAuth(status);
+        if (!status.authenticated) {
+          setLoading(false);
+          return;
+        }
+        const [
+          metaResult,
+          personasResult,
+          conversationsResult,
+          voiceResult,
+          voicesResult,
+          coachResult,
+        ] = await Promise.all([
+          api.meta(),
+          api.personas(),
+          api.conversations(),
+          api.voiceStatus().catch(() => null),
+          api.voices().catch(() => null),
+          api.coachScenarios().catch(() => []),
+        ]);
         if (cancelled) return;
         setMeta(metaResult);
         setPersonas(personasResult);
         setConversations(conversationsResult);
         setVoiceStatus(voiceResult);
+        setCoachScenarios(coachResult);
         setPendingAction(null);
         if (voicesResult) {
           setVoices(voicesResult.voices);
@@ -1214,7 +1713,17 @@ export default function App() {
           }
         }
       } catch (loadError) {
-        if (!cancelled) setError(errorMessage(loadError));
+        if (cancelled) return;
+        if (loadError instanceof ApiError && loadError.status === 401) {
+          setAuth({
+            auth_mode: 'accounts',
+            authenticated: false,
+            user: null,
+            registration_open: false,
+          });
+        } else {
+          setError(errorMessage(loadError));
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -1241,7 +1750,33 @@ export default function App() {
       }
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
+  }, [authEpoch]);
+
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    const onInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('beforeinstallprompt', onInstall);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('beforeinstallprompt', onInstall);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!pendingAction) {
+      setApprovalDraft('');
+      return;
+    }
+    const initial = pendingAction.arguments?.note;
+    setApprovalDraft(typeof initial === 'string' ? initial : '');
+  }, [pendingAction]);
 
   function clearVideo() {
     if (videoFadeTimerRef.current !== null) {
@@ -1450,13 +1985,13 @@ export default function App() {
     if (node) node.scrollTo({ top: node.scrollHeight, behavior: 'smooth' });
   }, [messages, thinking]);
 
-  async function resolveApproval(approved: boolean) {
+  async function resolveApproval(approved: boolean, args?: Record<string, unknown>) {
     if (!activeConversationId || !pendingAction || !activePersona || approving) return;
     stopSpeech();
     setApproving(true);
     setError(null);
     try {
-      const result = await api.approveAction(activeConversationId, approved);
+      const result = await api.approveAction(activeConversationId, approved, args);
       setMessages((previous) => [...previous, result.assistant_message]);
       setConversations((previous) => [
         result.conversation,
@@ -1621,6 +2156,119 @@ export default function App() {
     }
   }
 
+  function approveWithEdits() {
+    if (!pendingAction) return;
+    const original = pendingAction.arguments?.note;
+    if (typeof original === 'string' && (pendingAction.editable_fields ?? []).includes('note')) {
+      const edited = approvalDraft.trim();
+      if (!edited) {
+        setError('Note text cannot be empty. Edit it or decline.');
+        return;
+      }
+      void resolveApproval(true, edited === original ? undefined : { note: edited });
+      return;
+    }
+    void resolveApproval(true);
+  }
+
+  async function exportConversation() {
+    if (!activeConversationId) return;
+    try {
+      const { blob, filename } = await api.exportConversation(activeConversationId, 'md');
+      downloadBlob(blob, filename);
+    } catch (exportError) {
+      setError(errorMessage(exportError));
+    }
+  }
+
+  async function startCoachScenario(scenario: CoachScenario) {
+    if (!activePersona || busy) return;
+    stopSpeech();
+    clearVideo();
+    setPendingAction(null);
+    setError(null);
+    setBusy(true);
+    setThinking(true);
+    try {
+      const result = await api.startCoachSession(activePersona.id, scenario.id);
+      setConversations((previous) => [
+        result.conversation,
+        ...previous.filter((item) => item.id !== result.conversation.id),
+      ]);
+      setActiveConversationId(result.conversation.id);
+      setMessages([result.assistant_message]);
+      setDraft('');
+      if (result.assistant_message.content) {
+        void speak(result.assistant_message.content, activePersona);
+      }
+      textareaRef.current?.focus();
+    } catch (startError) {
+      setError(errorMessage(startError));
+    } finally {
+      setBusy(false);
+      setThinking(false);
+    }
+  }
+
+  async function startLiveCall() {
+    if (!activePersona || busy || !canRecord || !voiceReady) return;
+    stopSpeech();
+    clearVideo();
+    setError(null);
+    try {
+      let conversationId = activeConversationId;
+      if (!conversationId) {
+        const created = await api.createConversation(activePersona.id);
+        conversationId = created.id;
+        setActiveConversationId(created.id);
+        setConversations((previous) => [created, ...previous]);
+      }
+      setLiveOpen(true);
+    } catch (liveError) {
+      setError(errorMessage(liveError));
+    }
+  }
+
+  function closeLiveCall() {
+    setLiveOpen(false);
+    if (activeConversationId) {
+      void api
+        .conversation(activeConversationId)
+        .then((detail) => setMessages(detail.messages))
+        .catch(() => undefined);
+      void api.conversations().then(setConversations).catch(() => undefined);
+    }
+  }
+
+  async function signOut() {
+    try {
+      await api.authLogout();
+    } catch {
+      // ignore sign-out transport errors and return to the login screen anyway
+    }
+    stopSpeech();
+    clearVideo();
+    setAuth({ auth_mode: 'accounts', authenticated: false, user: null, registration_open: true });
+    setAuthEpoch((value) => value + 1);
+  }
+
+  async function installApp() {
+    if (!installPrompt) return;
+    try {
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+    } catch {
+      // The browser withdrew the install prompt; nothing else to do.
+    }
+    setInstallPrompt(null);
+  }
+
+  const showingAuthGate = Boolean(auth && auth.auth_mode === 'accounts' && !auth.authenticated);
+
+  if (showingAuthGate && auth) {
+    return <AuthScreen status={auth} onAuthed={() => setAuthEpoch((value) => value + 1)} />;
+  }
+
   return (
     <div className="app-shell">
       <aside className="rail" aria-label="Studio navigation">
@@ -1720,6 +2368,11 @@ export default function App() {
             {providerLabel}
           </span>
           <span className="version">v{meta?.version ?? '0.1.0'}</span>
+          {installPrompt && (
+            <button type="button" className="text-button install-button" onClick={() => void installApp()}>
+              Install app
+            </button>
+          )}
         </footer>
       </aside>
 
@@ -1778,6 +2431,62 @@ export default function App() {
                 Notes
               </button>
             )}
+            {meta?.capabilities.tools && (
+              <button
+                type="button"
+                className="edit-persona-button"
+                onClick={() => {
+                  stopSpeech();
+                  setAuditOpen(true);
+                }}
+                title="Hash-chained local audit log of approvals and tool actions"
+              >
+                Audit
+              </button>
+            )}
+            {activePersona?.mode === 'coach' && activeConversationId && (
+              <button
+                type="button"
+                className="edit-persona-button"
+                onClick={() => {
+                  stopSpeech();
+                  setCoachOpen(true);
+                }}
+                title="Get a rubric scorecard with evidence and see progress history"
+              >
+                Coach feedback
+              </button>
+            )}
+            {activeConversationId && (
+              <button
+                type="button"
+                className="edit-persona-button"
+                onClick={() => void exportConversation()}
+                title="Download this conversation as a Markdown transcript"
+              >
+                Export
+              </button>
+            )}
+            {activeConversationId && (
+              <button
+                type="button"
+                className="edit-persona-button"
+                onClick={() => setShareOpen(true)}
+                title="Create a read-only share link for this conversation"
+              >
+                Share
+              </button>
+            )}
+            {auth?.auth_mode === 'accounts' && auth.user && (
+              <button
+                type="button"
+                className="edit-persona-button"
+                onClick={() => void signOut()}
+                title={`Signed in as ${auth.user.username}`}
+              >
+                Sign out
+              </button>
+            )}
             {lipsyncReady && activePersona && (
               <button
                 type="button"
@@ -1822,6 +2531,13 @@ export default function App() {
             </span>
           </div>
         </header>
+
+        {!online && (
+          <div className="offline-banner" role="status">
+            You&apos;re offline — messages and calls will work again when the connection returns.
+            Your draft is kept.
+          </div>
+        )}
 
         {error && (
           <div className="error-banner" role="alert">
@@ -1916,6 +2632,28 @@ export default function App() {
                     <h2>
                       {activeMode?.description ?? 'Say hello to get started.'}
                     </h2>
+                    {activePersona.mode === 'coach' && coachScenarios.length > 0 && (
+                      <div className="scenario-grid" aria-label="Coach scenarios">
+                        {coachScenarios.map((scenario) => (
+                          <button
+                            key={scenario.id}
+                            type="button"
+                            className="scenario-card"
+                            onClick={() => void startCoachScenario(scenario)}
+                            disabled={busy}
+                          >
+                            <span className="scenario-card-head">
+                              <span className="scenario-title">{scenario.title}</span>
+                              <span className="scenario-level">{scenario.level}</span>
+                            </span>
+                            <span className="scenario-desc">{scenario.description}</span>
+                            <span className="scenario-criteria">
+                              {scenario.rubric.map((item) => item.label).join(' · ')}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="suggestions">
                       {(SUGGESTIONS_BY_MODE[activePersona.mode] ?? SUGGESTIONS_BY_MODE.companion).map((suggestion) => (
                         <button
@@ -1970,8 +2708,30 @@ export default function App() {
                   <div className="approval-card" role="group" aria-label="Approval required">
                     <p className="approval-title">
                       Approval required · {pendingAction.tool_name}
+                      {pendingAction.risk && (
+                        <span className={`risk-badge risk-${pendingAction.risk}`}>
+                          {pendingAction.risk === 'safe'
+                            ? 'read-only'
+                            : pendingAction.risk === 'dangerous'
+                              ? 'high risk'
+                              : 'needs approval'}
+                        </span>
+                      )}
                     </p>
                     <p className="approval-summary">{pendingAction.summary}</p>
+                    {typeof pendingAction.arguments?.note === 'string' &&
+                      (pendingAction.editable_fields ?? []).includes('note') && (
+                        <label className="field approval-edit">
+                          <span className="field-label">Note to save (editable before approving)</span>
+                          <textarea
+                            value={approvalDraft}
+                            onChange={(event) => setApprovalDraft(event.target.value)}
+                            rows={2}
+                            maxLength={2000}
+                            disabled={approving}
+                          />
+                        </label>
+                      )}
                     {pendingAction.expires_at && (
                       <p className="approval-expiry">
                         Ask again if not decided by {formatTime(pendingAction.expires_at)}
@@ -1981,7 +2741,7 @@ export default function App() {
                       <button
                         type="button"
                         className="primary-button"
-                        onClick={() => void resolveApproval(true)}
+                        onClick={() => approveWithEdits()}
                         disabled={approving}
                       >
                         {approving ? 'Working…' : 'Approve'}
@@ -1995,6 +2755,9 @@ export default function App() {
                         Decline
                       </button>
                     </div>
+                    <p className="approval-note">
+                      Decisions only happen on this screen — never by voice or automatically.
+                    </p>
                   </div>
                 )}
               </div>
@@ -2030,6 +2793,18 @@ export default function App() {
                         />
                       </svg>
                     )}
+                  </button>
+                )}
+                {canRecord && voiceReady && (
+                  <button
+                    type="button"
+                    className="live-call-button"
+                    onClick={() => void startLiveCall()}
+                    disabled={busy || transcribing || recording || !online}
+                    title="Live call: talk hands-free and interrupt by speaking"
+                    aria-label="Start live call"
+                  >
+                    <span aria-hidden="true">◉</span> Live call
                   </button>
                 )}
                 <label className="sr-only" htmlFor="composer-input">
@@ -2070,6 +2845,7 @@ export default function App() {
           modes={modes}
           voices={voices}
           defaultVoiceId={defaultVoiceId}
+          ttsReady={voiceReady}
           onClose={() => setModalOpen(false)}
           onCreated={handlePersonaCreated}
         />
@@ -2090,12 +2866,38 @@ export default function App() {
           modes={modes}
           voices={voices}
           defaultVoiceId={defaultVoiceId}
+          ttsReady={voiceReady}
           onClose={() => setEditingPersonaId(null)}
           onUpdated={handlePersonaUpdated}
           onDeleted={handlePersonaDeleted}
         />
       )}
       {notesOpen && <NotesModal onClose={() => setNotesOpen(false)} />}
+      {auditOpen && <AuditModal onClose={() => setAuditOpen(false)} />}
+      {shareOpen && activeConversationId && activePersona && (
+        <ShareDialog
+          resourceType="conversation"
+          resourceId={activeConversationId}
+          label={`${activePersona.name} · ${activeConversationId}`}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
+      {coachOpen && activePersona && (
+        <CoachFeedbackModal
+          persona={activePersona}
+          conversationId={activeConversationId}
+          onClose={() => {
+            setCoachOpen(false);
+          }}
+        />
+      )}
+      {liveOpen && activePersona && activeConversationId && (
+        <LiveCallModal
+          persona={activePersona}
+          conversationId={activeConversationId}
+          onClose={closeLiveCall}
+        />
+      )}
     </div>
   );
 }

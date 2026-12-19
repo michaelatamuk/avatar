@@ -8,3 +8,12 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+const isProduction = Boolean(
+  (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD,
+);
+if (isProduction && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}

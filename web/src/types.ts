@@ -55,11 +55,20 @@ export interface SavedNote {
   created_at: string;
 }
 
+export interface AuditEntry {
+  ts: string;
+  event: string;
+  [key: string]: unknown;
+}
+
 export interface PendingAction {
   tool_name: string;
   summary: string;
   interrupt_kind: string;
   expires_at?: string | null;
+  arguments?: Record<string, unknown>;
+  risk?: string;
+  editable_fields?: string[];
 }
 
 export interface ChatResponse {
@@ -133,4 +142,124 @@ export interface PersonaCreateInput {
   language: string;
   system_prompt: string;
   voice_id?: string;
+}
+
+export interface PresenterStyle {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface RenderJob {
+  id: string;
+  persona_id: string;
+  title: string;
+  script: string;
+  style: string;
+  language: string;
+  voice_id: string;
+  status: 'queued' | 'rendering' | 'ready' | 'failed' | string;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+  video_url: string | null;
+}
+
+export interface ShareLink {
+  id: string;
+  token: string;
+  url: string;
+  resource_type: 'conversation' | 'render';
+  resource_id: string;
+  label: string;
+  protected: boolean;
+  expires_at: string | null;
+  max_views: number | null;
+  views: number;
+  revoked: boolean;
+  created_at: string;
+}
+
+export interface SharedConversation {
+  kind: 'conversation';
+  title: string;
+  persona_name: string;
+  persona_tagline: string;
+  mode: ModeName;
+  created_at: string;
+  messages: Message[];
+  label: string;
+}
+
+export interface SharedRender {
+  kind: 'render';
+  title: string;
+  persona_name: string;
+  persona_tagline: string;
+  script: string;
+  status: string;
+  video_url: string | null;
+  label: string;
+}
+
+export interface CoachRubricItem {
+  id: string;
+  label: string;
+  description: string;
+}
+
+export interface CoachScenario {
+  id: string;
+  title: string;
+  description: string;
+  level: string;
+  role: string;
+  rubric: CoachRubricItem[];
+  starters: string[];
+}
+
+export interface CoachScoreItem {
+  criterion: string;
+  score: number;
+  evidence: string;
+}
+
+export interface CoachScorecard {
+  scenario_id: string;
+  scenario_title: string;
+  overall: number;
+  scores: CoachScoreItem[];
+  strengths: string[];
+  improvements: string[];
+  next_drill: string;
+  created_at?: string | null;
+}
+
+export interface CoachSession {
+  id: string;
+  persona_id: string;
+  conversation_id: string;
+  scenario: CoachScenario;
+  created_at: string;
+  completed_at: string | null;
+  scorecard: CoachScorecard | null;
+}
+
+export interface CoachSessionStart {
+  session: CoachSession;
+  conversation: Conversation;
+  assistant_message: Message;
+}
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  role: string;
+}
+
+export interface AuthStatus {
+  auth_mode: 'local' | 'accounts' | string;
+  authenticated: boolean;
+  user?: AuthUser | null;
+  registration_open: boolean;
 }

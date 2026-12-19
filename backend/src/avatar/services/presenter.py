@@ -1,0 +1,323 @@
+"""Presenter studio helpers: script styles, subtitle export and the render queue."""
+
+from __future__ import annotations
+
+import re
+import threading
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from avatar.config import Settings
+from avatar.models import Persona, RenderJob
+from avatar.services.media import PHOTO_CONTENT_TYPES, read_persona_voice
+
+PRESENTER_STYLES: list[dict[str, str]] = [
+    {
+        "id": "neutral",
+        "name": "Clear & natural",
+        "description": "Balanced everyday spoken copy.",
+        "instructions": "Use a clear, natural, conversational tone.",
+    },
+    {
+        "id": "warm",
+        "name": "Warm & friendly",
+        "description": "Welcoming, personal and upbeat.",
+        "instructions": "Use a warm, friendly and personal tone as if greeting a guest.",
+    },
+    {
+        "id": "professional",
+        "name": "Professional briefing",
+        "description": "Calm, precise executive update.",
+        "instructions": "Use a calm, precise and professional briefing tone. Lead with the point.",
+    },
+    {
+        "id": "energetic",
+        "name": "Energetic promo",
+        "description": "Punchy, high-energy announcement.",
+        "instructions": "Use short punchy sentences and an energetic, enthusiastic promo tone.",
+    },
+    {
+        "id": "storytelling",
+        "name": "Storytelling hook",
+        "description": "Open with a small story or image.",
+        "instructions": "Open with a vivid short story or image, then land the key message.",
+    },
+    {
+        "id": "explainer",
+        "name": "Simple explainer",
+        "description": "Step-by-step, jargon-free teaching.",
+        "instructions": "Explain simply, in short logical steps, with no jargon.",
+    },
+    {
+        "id": "concise",
+        "name": "Short & crisp",
+        "description": "Two or three sentences only.",
+        "instructions": (
+            "Be extremely concise: two or three short sentences that get straight to the point."
+        ),
+    },
+]
+
+STYLE_BY_ID = {item["id"]: item for item in PRESENTER_STYLES}
+
+
+class PresenterError(RuntimeError):
+    """User-safe Presenter studio error."""
+
+
+def style_instructions(style_id: str) -> str:
+    style = STYLE_BY_ID.get(style_id.strip().lower())
+    return style["instructions"] if style else PRESENTER_STYLES[0]["instructions"]
+
+
+def resolve_speech_language(text: str, language: str) -> str:
+    requested = language.strip().lower().replace("_", "-")
+    if requested and requested != "auto":
+        return requested.split("-")[0] or "en"
+    if any("\u4e00" <= char <= "\u9fff" for char in text):
+        return "zh"
+    if any("\u0400" <= char <= "\u04ff" for char in text):
+        return "ru"
+    return "en"
+
+
+def render_persona_video(
+    settings: Settings,
+    voice: Any,
+    persona: Persona,
+    text: str,
+    language: str,
+    voice_id: str = "default",
+) -> bytes:
+    """Synthesize speech and lip-synced video for a persona (shared by replies and Presenter)."""
+    from avatar.services.voice import VoiceUnavailable
+
+    if not persona.photo_path:
+        raise PresenterError("Add a photo to this persona to enable lip-synced video replies")
+    media_root = settings.media_root.resolve()
+    photo_path = (settings.media_root / persona.photo_path).resolve()
+    if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
+        raise PresenterError("Persona photo not found")
+    cleaned = text.strip()
+    if not cleaned:
+        raise PresenterError("Text cannot be empty")
+    speech_language = resolve_speech_language(cleaned, language)
+    photo_bytes = photo_path.read_bytes()
+    photo_type = PHOTO_CONTENT_TYPES.get(photo_path.suffix.lower(), "image/png")
+    reference_audio: tuple[str, bytes, str] | None = None
+    reference_text = ""
+    effective_voice = voice_id
+    if persona.voice_sample_path:
+        try:
+            custom = read_persona_voice(settings.media_root, persona.id, persona.voice_sample_path)
+        except OSError:
+            custom = None
+        if custom is not None:
+            sample_bytes, filename, content_type, reference_text = custom
+            reference_audio = (filename, sample_bytes, content_type)
+    if (
+        reference_audio is None
+        and effective_voice in {"", "default"}
+        and persona.voice_id.strip() not in {"", "custom"}
+    ):
+        effective_voice = persona.voice_id.strip()
+    try:
+        audio = voice.synthesize(
+            cleaned,
+            language=speech_language,
+            voice_id=effective_voice or "default",
+            reference_audio=reference_audio,
+            reference_text=reference_text,
+        )
+        return bytes(
+            voice.lipsync(
+                photo_bytes,
+                f"avatar{photo_path.suffix.lower()}",
+                photo_type,
+                audio,
+                "speech.wav",
+                "audio/wav",
+            )
+        )
+    except VoiceUnavailable as exc:
+        raise PresenterError(str(exc)) from exc
+
+
+# --- Subtitles ----------------------------------------------------------------
+
+
+def _srt_ts(seconds: float) -> str:
+    millis = max(0, int(round(seconds * 1000)))
+    hours, millis = divmod(millis, 3_600_000)
+    minutes, millis = divmod(millis, 60_000)
+    secs, millis = divmod(millis, 1000)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d},{millis:03d}"
+
+
+def _vtt_ts(seconds: float) -> str:
+    return _srt_ts(seconds).replace(",", ".")
+
+
+def _caption_chunks(script: str, max_chars: int = 84) -> list[str]:
+    text = " ".join(script.split())
+    if not text:
+        return []
+    sentences = [
+        part.strip() for part in re.split(r"(?<=[.!?。！？…;；:])\s+", text) if part.strip()
+    ]
+    chunks: list[str] = []
+    for sentence in sentences:
+        if len(sentence) <= max_chars:
+            chunks.append(sentence)
+            continue
+        words = sentence.split()
+        current = ""
+        for word in words:
+            candidate = f"{current} {word}".strip()
+            if current and len(candidate) > max_chars:
+                chunks.append(current)
+                current = word
+            else:
+                current = candidate
+        if current:
+            chunks.append(current)
+    return chunks
+
+
+def generate_subtitles(
+    script: str,
+    fmt: str = "srt",
+    words_per_minute: int = 150,
+) -> str:
+    """Create SRT or WebVTT cues timed by estimated speaking pace (review before publishing)."""
+    chunks = _caption_chunks(script)
+    if fmt not in {"srt", "vtt"}:
+        raise PresenterError("Unsupported subtitle format")
+    lines: list[str] = []
+    if fmt == "vtt":
+        lines.append("WEBVTT")
+        lines.append("")
+    cursor = 0.0
+    stamp: Callable[[float], str] = _srt_ts if fmt == "srt" else _vtt_ts
+    for index, chunk in enumerate(chunks, start=1):
+        words = max(1, len(chunk.split()))
+        duration = max(1.4, round(words / max(60, words_per_minute) * 60 + 0.35, 2))
+        start, end = cursor, cursor + duration
+        cursor = end + 0.12
+        if fmt == "srt":
+            lines.append(str(index))
+        lines.append(f"{stamp(start)} --> {stamp(end)}")
+        lines.append(chunk)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+# --- Render queue -------------------------------------------------------------
+
+
+class RenderQueue:
+    """Sequential background renderer for Presenter batch jobs.
+
+    A single daemon thread drains queued jobs one at a time so the GPU worker is never
+    oversubscribed; job status lives in SQLite and survives an API restart (queued jobs are
+    picked up again when the queue starts).
+    """
+
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        settings: Settings,
+        voice: Any,
+    ) -> None:
+        self._session_factory = session_factory
+        self._settings = settings
+        self._voice = voice
+        self._wake = threading.Event()
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+        self._stop = False
+
+    def start(self) -> None:
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                return
+            self._stop = False
+            self._thread = threading.Thread(
+                target=self._run, name="avatar-presenter-queue", daemon=True
+            )
+            self._thread.start()
+
+    def notify(self) -> None:
+        self.start()
+        self._wake.set()
+
+    def stop(self) -> None:
+        self._stop = True
+        self._wake.set()
+
+    def _next_job_id(self) -> str | None:
+        session = self._session_factory()
+        try:
+            stmt = (
+                select(RenderJob)
+                .where(RenderJob.status == "queued")
+                .order_by(RenderJob.created_at, RenderJob.id)
+            )
+            job = session.scalars(stmt).first()
+            if job is None:
+                return None
+            job.status = "rendering"
+            job.updated_at = datetime.now(UTC)
+            session.commit()
+            return job.id
+        finally:
+            session.close()
+
+    def process_job(self, job_id: str) -> None:
+        session = self._session_factory()
+        try:
+            job = session.get(RenderJob, job_id)
+            if job is None:
+                return
+            persona = session.get(Persona, job.persona_id)
+            try:
+                if persona is None:
+                    raise PresenterError("Persona not found")
+                video = render_persona_video(
+                    self._settings,
+                    self._voice,
+                    persona,
+                    job.script,
+                    job.language,
+                    job.voice_id,
+                )
+                directory = self._settings.home / "renders"
+                directory.mkdir(parents=True, exist_ok=True)
+                (directory / f"{job.id}.mp4").write_bytes(video)
+                job.status = "ready"
+                job.error = None
+            except Exception as exc:  # noqa: BLE001 - recorded for the UI
+                job.status = "failed"
+                job.error = str(exc)[:480] or exc.__class__.__name__
+            job.updated_at = datetime.now(UTC)
+            session.commit()
+        finally:
+            session.close()
+
+    def _run(self) -> None:
+        while not self._stop:
+            self._wake.clear()
+            job_id = self._next_job_id()
+            if job_id is not None:
+                self.process_job(job_id)
+                continue
+            self._wake.wait(timeout=2.0)
+
+
+def render_job_path(settings: Settings, job_id: str) -> Path:
+    return settings.home / "renders" / f"{job_id}.mp4"

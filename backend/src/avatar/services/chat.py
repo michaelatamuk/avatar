@@ -8,8 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from avatar.config import Settings
-from avatar.models import Conversation, Message, Persona
+from avatar.models import CoachSession, Conversation, Message, Persona
 from avatar.modes import require_mode
+from avatar.services.coach import SCENARIOS, scenario_prompt
 from avatar.services.llm import ChatMessage, LLMProvider
 from avatar.services.openjiuwen_agent import (
     TOOLS_PROMPT,
@@ -33,7 +34,7 @@ def make_title(text: str) -> str:
     return cleaned[:45].rstrip() + "..."
 
 
-def build_system_prompt(persona: Persona) -> str:
+def build_system_prompt(persona: Persona, extra_addendum: str = "") -> str:
     """Compose the system prompt from persona, mode, language preference and memories."""
 
     spec = require_mode(persona.mode)
@@ -43,7 +44,12 @@ def build_system_prompt(persona: Persona) -> str:
         else f"Prefer replying in language code '{persona.language}' unless the user clearly asks "
         "for another language."
     )
-    system_parts = [persona.system_prompt.strip(), spec.addendum, language_line]
+    system_parts = [
+        persona.system_prompt.strip(),
+        spec.addendum,
+        extra_addendum.strip(),
+        language_line,
+    ]
     memories = sorted(persona.memories, key=lambda m: m.created_at)
     if memories:
         memory_lines = "\n".join(f"- {m.content}" for m in memories)
@@ -56,10 +62,13 @@ def build_messages(
     conversation: Conversation,
     history: list[Message],
     context_messages: int,
+    extra_addendum: str = "",
 ) -> list[ChatMessage]:
     """Compose the provider context from persona, mode, memories and recent history."""
 
-    result: list[ChatMessage] = [ChatMessage(role="system", content=build_system_prompt(persona))]
+    result: list[ChatMessage] = [
+        ChatMessage(role="system", content=build_system_prompt(persona, extra_addendum))
+    ]
     recent = history[-context_messages:] if context_messages > 0 else history
     for message in recent:
         if message.role in {"user", "assistant"}:
@@ -138,7 +147,17 @@ def send_message(
 
     history = list_messages(session, conversation.id)
     # The freshly added user message is already included in history.
-    provider_messages = build_messages(persona, conversation, history, settings.context_messages)
+    extra_addendum = ""
+    coach_session = session.scalars(
+        select(CoachSession).where(CoachSession.conversation_id == conversation.id)
+    ).first()
+    if coach_session is not None:
+        scenario = SCENARIOS.get(coach_session.scenario_id)
+        if scenario is not None:
+            extra_addendum = scenario_prompt(scenario)
+    provider_messages = build_messages(
+        persona, conversation, history, settings.context_messages, extra_addendum
+    )
     reply = llm.complete(provider_messages)
 
     assistant_message = Message(

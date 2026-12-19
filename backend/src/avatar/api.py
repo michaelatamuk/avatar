@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import array
+import asyncio
+import base64
 import importlib.util
+import io
+import json
 import re
+import sys
+import wave
 from collections.abc import Iterator
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
+from urllib.parse import quote
 
 from fastapi import (
     APIRouter,
@@ -18,21 +26,42 @@ from fastapi import (
     Query,
     Request,
     UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
     status,
 )
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
 
 from avatar import APP_NAME, __version__
 from avatar.config import Settings
-from avatar.models import Conversation, Memory, Message, Persona
+from avatar.models import (
+    ApprovalRecord,
+    CoachSession,
+    Conversation,
+    Memory,
+    Message,
+    Persona,
+    RenderJob,
+    ShareLink,
+    User,
+)
 from avatar.modes import MODES
 from avatar.schemas import (
     ApprovalRequest,
     ApprovalResponse,
+    AuthCredentials,
+    AuthStatusRead,
+    AuthUserRead,
     Capabilities,
     ChatResponse,
+    CoachScenarioRead,
+    CoachScorecardRead,
+    CoachSessionCreate,
+    CoachSessionRead,
+    CoachSessionStartRead,
     ConversationCreate,
     ConversationDetail,
     ConversationRead,
@@ -48,9 +77,22 @@ from avatar.schemas import (
     PersonaCreate,
     PersonaRead,
     PersonaUpdate,
+    PresenterBatchCreate,
     PresenterDraftRead,
     PresenterDraftRequest,
+    PresenterJobCreate,
+    PresenterStyleRead,
+    PresenterStylesRead,
+    PresenterSubtitlesRequest,
     ProviderInfo,
+    RenderJobRead,
+    ShareConversationRead,
+    ShareLinkCreate,
+    ShareLinkRead,
+    ShareRenderRead,
+    SwarmChatRead,
+    SwarmChatRequest,
+    SwarmStatusRead,
     TranscriptionRead,
     TTSRequest,
     VideoRequest,
@@ -59,16 +101,37 @@ from avatar.schemas import (
     VoiceStatus,
 )
 from avatar.services.audit import AuditLog
+from avatar.services.auth import (
+    SESSION_COOKIE,
+    AuthError,
+    authenticate,
+    create_session,
+    delete_session,
+    register_user,
+    user_for_token,
+)
 from avatar.services.chat import (
     ChatError,
+    build_messages,
     list_messages,
+    make_title,
     send_agent_message,
     send_message,
     touch_conversation,
 )
+from avatar.services.coach import (
+    SCENARIOS,
+    CoachError,
+    build_feedback_prompt,
+    fallback_scorecard,
+    get_scenario,
+    list_scenarios,
+    parse_scorecard,
+    scenario_prompt,
+    scenario_to_dict,
+)
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.media import (
-    PHOTO_CONTENT_TYPES,
     MediaError,
     read_persona_voice,
     read_voice_upload,
@@ -78,6 +141,18 @@ from avatar.services.media import (
     save_persona_voice,
 )
 from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
+from avatar.services.presenter import (
+    PRESENTER_STYLES,
+    PresenterError,
+    RenderQueue,
+    generate_subtitles,
+    render_job_path,
+    render_persona_video,
+    resolve_speech_language,
+    style_instructions,
+)
+from avatar.services.shares import hash_password, new_share_token, verify_password
+from avatar.services.swarm_bridge import SwarmBridge, SwarmError
 from avatar.services.voice import VoiceClient, VoiceUnavailable
 
 router = APIRouter()
@@ -147,6 +222,9 @@ def _pending_action_read(action: PendingAction | None) -> PendingActionRead | No
         summary=action.summary,
         interrupt_kind=action.interrupt_kind,
         expires_at=action.expires_at,
+        arguments=dict(action.arguments),
+        risk=action.risk,
+        editable_fields=list(action.editable_fields),
     )
 
 
@@ -196,6 +274,159 @@ def health(settings: Settings = Depends(get_settings)) -> HealthRead:
         version=__version__,
         llm_provider=settings.llm_provider,
         llm_configured=settings.llm_configured,
+    )
+
+
+def _accounts_enabled(settings: Settings) -> bool:
+    return settings.auth_mode.strip().lower() == "accounts"
+
+
+def _auth_user_read(user: User) -> AuthUserRead:
+    return AuthUserRead(id=user.id, username=user.username, role=user.role)
+
+
+def _set_session_cookie(
+    response: Response, request: Request, settings: Settings, token: str
+) -> None:
+    forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    secure = request.url.scheme == "https" or forwarded == "https"
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=settings.session_ttl_hours * 3600,
+        httponly=True,
+        samesite="lax",
+        secure=secure,
+        path="/",
+    )
+
+
+@router.get("/auth/status", response_model=AuthStatusRead)
+def auth_status(
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> AuthStatusRead:
+    accounts = _accounts_enabled(settings)
+    user = None
+    if accounts:
+        user = user_for_token(
+            request.app.state.session_factory, request.cookies.get(SESSION_COOKIE)
+        )
+    user_count = session.scalar(select(func.count()).select_from(User)) or 0
+    return AuthStatusRead(
+        auth_mode="accounts" if accounts else "local",
+        authenticated=(not accounts) or user is not None,
+        user=_auth_user_read(user) if user is not None else None,
+        registration_open=settings.registration_open or user_count == 0,
+    )
+
+
+@router.post("/auth/register", response_model=AuthUserRead, status_code=status.HTTP_201_CREATED)
+def auth_register(
+    payload: AuthCredentials,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> AuthUserRead:
+    if not _accounts_enabled(settings):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Accounts are disabled in local mode",
+        )
+    try:
+        user = register_user(
+            session,
+            payload.username,
+            payload.password,
+            registration_open=settings.registration_open,
+        )
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    token, _row = create_session(session, user, settings.session_ttl_hours)
+    _set_session_cookie(response, request, settings, token)
+    return _auth_user_read(user)
+
+
+@router.post("/auth/login", response_model=AuthUserRead)
+def auth_login(
+    payload: AuthCredentials,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> AuthUserRead:
+    if not _accounts_enabled(settings):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Accounts are disabled in local mode",
+        )
+    try:
+        user = authenticate(session, payload.username, payload.password)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    token, _row = create_session(session, user, settings.session_ttl_hours)
+    _set_session_cookie(response, request, settings, token)
+    return _auth_user_read(user)
+
+
+@router.post("/auth/logout")
+def auth_logout(
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_session),
+) -> dict[str, str]:
+    delete_session(session, request.cookies.get(SESSION_COOKIE))
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return {"status": "signed out"}
+
+
+@router.get("/auth/me", response_model=AuthUserRead)
+def auth_me(
+    request: Request,
+    settings: Settings = Depends(get_settings),
+) -> AuthUserRead:
+    if not _accounts_enabled(settings):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Accounts are disabled in local mode"
+        )
+    user = user_for_token(request.app.state.session_factory, request.cookies.get(SESSION_COOKIE))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not signed in")
+    return _auth_user_read(user)
+
+
+@router.get("/swarm/status", response_model=SwarmStatusRead)
+def swarm_status(request: Request) -> SwarmStatusRead:
+    swarm: SwarmBridge = request.app.state.swarm
+    return SwarmStatusRead(**swarm.status())
+
+
+@router.post("/swarm/chat", response_model=SwarmChatRead)
+def swarm_chat(
+    payload: SwarmChatRequest,
+    request: Request,
+    settings: Settings = Depends(get_settings),
+) -> SwarmChatRead:
+    """Forward one turn to a separately running JiuwenSwarm service (never auto-approves tools)."""
+    swarm: SwarmBridge = request.app.state.swarm
+    try:
+        result = swarm.chat(
+            payload.message,
+            system_prompt=payload.system_prompt,
+            session_id=payload.session_id,
+        )
+    except SwarmError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    AuditLog(settings.home).record(
+        "swarm_forwarded",
+        session_id=result.get("session_id") or "",
+        characters=len(result["reply"]),
+    )
+    return SwarmChatRead(
+        reply=result["reply"],
+        session_id=result.get("session_id") or "",
     )
 
 
@@ -350,15 +581,32 @@ def text_to_speech(
     return Response(content=audio, media_type="audio/wav")
 
 
-def _resolve_speech_language(text: str, language: str) -> str:
-    requested = language.strip().lower().replace("_", "-")
-    if requested and requested != "auto":
-        return requested.split("-")[0] or "en"
-    if any("\u4e00" <= char <= "\u9fff" for char in text):
-        return "zh"
-    if any("\u0400" <= char <= "\u04ff" for char in text):
-        return "ru"
-    return "en"
+@router.get("/presenter/styles", response_model=PresenterStylesRead)
+def presenter_styles() -> PresenterStylesRead:
+    return PresenterStylesRead(
+        styles=[
+            PresenterStyleRead(id=item["id"], name=item["name"], description=item["description"])
+            for item in PRESENTER_STYLES
+        ]
+    )
+
+
+@router.post("/presenter/subtitles")
+def presenter_subtitles(payload: PresenterSubtitlesRequest) -> Response:
+    try:
+        body = generate_subtitles(payload.script, payload.format, payload.words_per_minute)
+    except PresenterError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    media_type = (
+        "application/x-subrip; charset=utf-8"
+        if payload.format == "srt"
+        else "text/vtt; charset=utf-8"
+    )
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="subtitles.{payload.format}"'},
+    )
 
 
 @router.post("/presenter/draft", response_model=PresenterDraftRead)
@@ -378,9 +626,11 @@ def presenter_draft(
         if persona.system_prompt.strip()
         else ""
     )
+    style_line = style_instructions(payload.style)
     system_prompt = (
         "You are an editor preparing a short spoken script for a talking avatar video. "
         f"The presenter's name is {persona.name}.{tone} "
+        f"Style: {style_line} "
         "Rewrite the user's brief as 2–5 short, natural, easy-to-speak sentences. "
         "Write for the ear: no markdown, no headings, no emoji, no scene directions, "
         "no quotes around the script. Output only the spoken words, at most 1200 characters."
@@ -420,46 +670,16 @@ def persona_video(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Add a photo to this persona to enable lip-synced video replies",
         )
-    media_root = settings.media_root.resolve()
-    photo_path = (settings.media_root / persona.photo_path).resolve()
-    if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Persona photo not found")
-    text = payload.text.strip()
-    if not text:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
-        )
-    language = _resolve_speech_language(text, payload.language)
-    photo_bytes = photo_path.read_bytes()
-    photo_type = PHOTO_CONTENT_TYPES.get(photo_path.suffix.lower(), "image/png")
-    reference_audio: tuple[str, bytes, str] | None = None
-    reference_text = ""
-    effective_voice = payload.voice_id
-    custom = _persona_voice_audio(persona, settings)
-    if custom is not None:
-        sample_bytes, filename, content_type, reference_text = custom
-        reference_audio = (filename, sample_bytes, content_type)
-    elif effective_voice in {"", "default"} and persona.voice_id.strip() not in {"", "custom"}:
-        effective_voice = persona.voice_id.strip()
     try:
-        audio = voice.synthesize(
-            text,
-            language=language,
-            voice_id=effective_voice or "default",
-            reference_audio=reference_audio,
-            reference_text=reference_text,
+        video = render_persona_video(
+            settings, voice, persona, payload.text, payload.language, payload.voice_id
         )
-        video = voice.lipsync(
-            photo_bytes,
-            f"avatar{photo_path.suffix.lower()}",
-            photo_type,
-            audio,
-            "speech.wav",
-            "audio/wav",
-        )
-    except VoiceUnavailable as exc:
+    except PresenterError as exc:
+        message = str(exc)
+        if "photo" in message.lower():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message) from exc
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message
         ) from exc
     return Response(content=video, media_type="video/mp4")
 
@@ -499,6 +719,554 @@ async def speech_to_text(
         language=result.get("language"),
         duration_seconds=result.get("duration_seconds"),
     )
+
+
+# --- Presenter jobs, share links, exports and coach ---------------------------
+
+
+def _job_read(job: RenderJob) -> RenderJobRead:
+    video_url = f"/api/presenter/jobs/{job.id}/video" if job.status == "ready" else None
+    return RenderJobRead(
+        id=job.id,
+        persona_id=job.persona_id,
+        title=job.title,
+        script=job.script,
+        style=job.style,
+        language=job.language,
+        voice_id=job.voice_id,
+        status=job.status,
+        error=job.error,
+        created_at=job.created_at,
+        updated_at=job.updated_at,
+        video_url=video_url,
+    )
+
+
+def _queue_job(
+    session: Session,
+    persona: Persona,
+    title: str,
+    script: str,
+    style: str,
+    language: str,
+    voice_id: str,
+) -> RenderJob:
+    if not persona.photo_path:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a photo to this persona to enable lip-synced video replies",
+        )
+    cleaned = script.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
+        )
+    job = RenderJob(
+        persona_id=persona.id,
+        title=(title.strip() or "Presenter clip")[:120],
+        script=cleaned,
+        style=style.strip().lower() or "neutral",
+        language=language.strip() or "auto",
+        voice_id=voice_id.strip() or "default",
+        status="queued",
+    )
+    session.add(job)
+    return job
+
+
+@router.post("/presenter/jobs", response_model=RenderJobRead, status_code=status.HTTP_201_CREATED)
+def create_presenter_job(
+    payload: PresenterJobCreate,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> RenderJobRead:
+    persona = _get_persona(session, payload.persona_id)
+    job = _queue_job(
+        session,
+        persona,
+        payload.title,
+        payload.script,
+        payload.style,
+        payload.language,
+        payload.voice_id,
+    )
+    session.commit()
+    session.refresh(job)
+    queue: RenderQueue = request.app.state.render_queue
+    queue.notify()
+    return _job_read(job)
+
+
+@router.post(
+    "/presenter/jobs/batch",
+    response_model=list[RenderJobRead],
+    status_code=status.HTTP_201_CREATED,
+)
+def create_presenter_batch(
+    payload: PresenterBatchCreate,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> list[RenderJobRead]:
+    persona = _get_persona(session, payload.persona_id)
+    jobs = [
+        _queue_job(
+            session,
+            persona,
+            item.title,
+            item.script,
+            "neutral",
+            item.language,
+            item.voice_id,
+        )
+        for item in payload.items
+    ]
+    session.commit()
+    for job in jobs:
+        session.refresh(job)
+    queue: RenderQueue = request.app.state.render_queue
+    queue.notify()
+    return [_job_read(job) for job in jobs]
+
+
+@router.get("/presenter/jobs", response_model=list[RenderJobRead])
+def list_presenter_jobs(
+    persona_id: str | None = Query(default=None, max_length=36),
+    session: Session = Depends(get_session),
+) -> list[RenderJobRead]:
+    stmt = select(RenderJob).order_by(RenderJob.created_at.desc()).limit(100)
+    if persona_id:
+        stmt = stmt.where(RenderJob.persona_id == persona_id)
+    return [_job_read(job) for job in session.scalars(stmt)]
+
+
+@router.get("/presenter/jobs/{job_id}", response_model=RenderJobRead)
+def get_presenter_job(job_id: str, session: Session = Depends(get_session)) -> RenderJobRead:
+    job = session.get(RenderJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
+    return _job_read(job)
+
+
+@router.delete("/presenter/jobs/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_presenter_job(
+    job_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    job = session.get(RenderJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
+    if job.status == "rendering":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This clip is rendering right now; try again when it finishes",
+        )
+    render_job_path(settings, job.id).unlink(missing_ok=True)
+    session.execute(
+        delete(ShareLink).where(
+            ShareLink.resource_type == "render", ShareLink.resource_id == job.id
+        )
+    )
+    session.delete(job)
+    session.commit()
+
+
+@router.get("/presenter/jobs/{job_id}/video")
+def presenter_job_video(
+    job_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    job = session.get(RenderJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
+    if job.status != "ready":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Render job is {job.status}",
+        )
+    path = render_job_path(settings, job.id)
+    if not path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Rendered video not found"
+        )
+    return FileResponse(path, media_type="video/mp4", filename=f"{job.id}.mp4")
+
+
+def _share_read(share: ShareLink) -> ShareLinkRead:
+    return ShareLinkRead(
+        id=share.id,
+        token=share.token,
+        url=f"/share/{share.token}",
+        resource_type=share.resource_type,
+        resource_id=share.resource_id,
+        label=share.label,
+        protected=bool(share.password_hash),
+        expires_at=share.expires_at,
+        max_views=share.max_views,
+        views=share.views,
+        revoked=share.revoked,
+        created_at=share.created_at,
+    )
+
+
+@router.post("/shares", response_model=ShareLinkRead, status_code=status.HTTP_201_CREATED)
+def create_share(
+    payload: ShareLinkCreate,
+    session: Session = Depends(get_session),
+) -> ShareLinkRead:
+    title = ""
+    if payload.resource_type == "conversation":
+        conversation = _get_conversation(session, payload.resource_id)
+        title = conversation.title
+    else:
+        job = session.get(RenderJob, payload.resource_id)
+        if job is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found"
+            )
+        title = job.title
+    expires_at = _now() + timedelta(hours=payload.expires_hours) if payload.expires_hours else None
+    share = ShareLink(
+        token=new_share_token(),
+        resource_type=payload.resource_type,
+        resource_id=payload.resource_id,
+        label=(payload.label.strip() or title)[:120],
+        password_hash=hash_password(payload.password) if payload.password else None,
+        expires_at=expires_at,
+        max_views=payload.max_views,
+    )
+    session.add(share)
+    session.commit()
+    session.refresh(share)
+    return _share_read(share)
+
+
+@router.get("/shares", response_model=list[ShareLinkRead])
+def list_shares(
+    resource_type: str | None = Query(default=None, max_length=16),
+    resource_id: str | None = Query(default=None, max_length=36),
+    session: Session = Depends(get_session),
+) -> list[ShareLinkRead]:
+    stmt = select(ShareLink).order_by(ShareLink.created_at.desc()).limit(200)
+    if resource_type:
+        stmt = stmt.where(ShareLink.resource_type == resource_type)
+    if resource_id:
+        stmt = stmt.where(ShareLink.resource_id == resource_id)
+    return [_share_read(share) for share in session.scalars(stmt)]
+
+
+@router.delete("/shares/{share_id}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_share(share_id: str, session: Session = Depends(get_session)) -> None:
+    share = session.get(ShareLink, share_id)
+    if share is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
+    share.revoked = True
+    session.commit()
+
+
+def _get_valid_share(session: Session, token: str, password: str | None) -> ShareLink:
+    share = session.scalars(select(ShareLink).where(ShareLink.token == token)).first()
+    if share is None or share.revoked:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
+    if share.expires_at is not None:
+        expires_at = share.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=UTC)
+        if _now() > expires_at:
+            raise HTTPException(status_code=status.HTTP_410_GONE, detail="Share link has expired")
+    if share.max_views is not None and share.views >= share.max_views:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE, detail="Share link view limit reached"
+        )
+    if share.password_hash:
+        if not password:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Password required"
+            )
+        if not verify_password(password, share.password_hash):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid password")
+    return share
+
+
+@router.get("/share/{token}", response_model=ShareConversationRead | ShareRenderRead)
+def read_share(
+    token: str,
+    password: str | None = Query(default=None, max_length=128),
+    session: Session = Depends(get_session),
+) -> ShareConversationRead | ShareRenderRead:
+    share = _get_valid_share(session, token, password)
+    if share.resource_type == "conversation":
+        conversation = session.get(Conversation, share.resource_id)
+        if conversation is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found"
+            )
+        persona = session.get(Persona, conversation.persona_id)
+        share.views += 1
+        session.commit()
+        return ShareConversationRead(
+            title=conversation.title,
+            persona_name=persona.name if persona else "Avatar",
+            persona_tagline=persona.tagline if persona else "",
+            mode=conversation.mode,
+            created_at=conversation.created_at,
+            messages=[
+                MessageRead.model_validate(message)
+                for message in list_messages(session, conversation.id)
+            ],
+        )
+    job = session.get(RenderJob, share.resource_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found")
+    persona = session.get(Persona, job.persona_id)
+    share.views += 1
+    session.commit()
+    video_url = f"/api/share/{token}/video"
+    if password:
+        video_url += f"?password={quote(password, safe='')}"
+    return ShareRenderRead(
+        title=job.title,
+        persona_name=persona.name if persona else "Avatar",
+        persona_tagline=persona.tagline if persona else "",
+        script=job.script,
+        status=job.status,
+        video_url=video_url if job.status == "ready" else None,
+    )
+
+
+@router.get("/share/{token}/video")
+def read_share_video(
+    token: str,
+    password: str | None = Query(default=None, max_length=128),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    share = _get_valid_share(session, token, password)
+    if share.resource_type != "render":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No video for this share")
+    job = session.get(RenderJob, share.resource_id)
+    if job is None or job.status != "ready":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video not ready")
+    path = render_job_path(settings, job.id)
+    if not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video not found")
+    return FileResponse(path, media_type="video/mp4")
+
+
+@router.get("/conversations/{conversation_id}/export")
+def export_conversation(
+    conversation_id: str,
+    format: Literal["md", "json", "txt"] = Query(default="md"),
+    session: Session = Depends(get_session),
+) -> Response:
+    conversation = _get_conversation(session, conversation_id)
+    persona = _get_persona(session, conversation.persona_id)
+    messages = list_messages(session, conversation.id)
+    exported = _now().isoformat(timespec="seconds")
+    if format == "json":
+        body = json.dumps(
+            {
+                "title": conversation.title,
+                "mode": conversation.mode,
+                "persona": {"id": persona.id, "name": persona.name, "tagline": persona.tagline},
+                "exported_at": exported,
+                "label": "AI-generated content",
+                "messages": [
+                    {
+                        "role": message.role,
+                        "content": message.content,
+                        "created_at": message.created_at.isoformat(),
+                    }
+                    for message in messages
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        media_type = "application/json; charset=utf-8"
+    elif format == "txt":
+        lines = [
+            f"{conversation.title}",
+            f"Persona: {persona.name} ({conversation.mode})",
+            f"Exported: {exported}",
+            "AI-generated content",
+            "",
+        ]
+        for message in messages:
+            speaker = "You" if message.role == "user" else persona.name
+            lines.append(f"[{message.created_at.isoformat(timespec='seconds')}] {speaker}:")
+            lines.append(message.content)
+            lines.append("")
+        body = "\n".join(lines).rstrip() + "\n"
+        media_type = "text/plain; charset=utf-8"
+    else:
+        lines = [
+            f"# {conversation.title}",
+            "",
+            f"**Persona:** {persona.name} · **Mode:** {conversation.mode} · "
+            f"**Exported:** {exported}",
+            "",
+            "> AI-generated content. Review before sharing.",
+            "",
+        ]
+        for message in messages:
+            speaker = "You" if message.role == "user" else persona.name
+            lines.append(f"### {speaker} · {message.created_at.isoformat(timespec='seconds')}")
+            lines.append("")
+            lines.append(message.content)
+            lines.append("")
+        body = "\n".join(lines).rstrip() + "\n"
+        media_type = "text/markdown; charset=utf-8"
+    safe_name = (
+        re.sub(r"[^A-Za-z0-9._-]+", "-", conversation.title).strip("-")[:50] or "conversation"
+    )
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}.{format}"'},
+    )
+
+
+def _coach_session_read(row: CoachSession) -> CoachSessionRead:
+    scenario = SCENARIOS.get(row.scenario_id) or next(iter(SCENARIOS.values()))
+    scorecard: CoachScorecardRead | None = None
+    if row.scorecard_json:
+        try:
+            data = json.loads(row.scorecard_json)
+            if isinstance(data, dict):
+                scorecard = CoachScorecardRead(**data, created_at=row.completed_at)
+        except (ValueError, TypeError):
+            scorecard = None
+    return CoachSessionRead(
+        id=row.id,
+        persona_id=row.persona_id,
+        conversation_id=row.conversation_id,
+        scenario=CoachScenarioRead(**scenario_to_dict(scenario)),
+        created_at=row.created_at,
+        completed_at=row.completed_at,
+        scorecard=scorecard,
+    )
+
+
+@router.get("/coach/scenarios", response_model=list[CoachScenarioRead])
+def coach_scenarios() -> list[CoachScenarioRead]:
+    return [CoachScenarioRead(**item) for item in list_scenarios()]
+
+
+@router.post(
+    "/coach/sessions", response_model=CoachSessionStartRead, status_code=status.HTTP_201_CREATED
+)
+def start_coach_session(
+    payload: CoachSessionCreate,
+    session: Session = Depends(get_session),
+) -> CoachSessionStartRead:
+    persona = _get_persona(session, payload.persona_id)
+    if persona.mode != "coach":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Coach scenarios need a Practice & feedback persona",
+        )
+    try:
+        scenario = get_scenario(payload.scenario_id)
+    except CoachError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    if payload.conversation_id:
+        conversation = _get_conversation(session, payload.conversation_id)
+        if conversation.persona_id != persona.id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Conversation belongs to another persona",
+            )
+        coach_row = session.scalars(
+            select(CoachSession).where(CoachSession.conversation_id == conversation.id)
+        ).first()
+        if coach_row is None:
+            coach_row = CoachSession(
+                persona_id=persona.id, conversation_id=conversation.id, scenario_id=scenario.id
+            )
+            session.add(coach_row)
+        else:
+            coach_row.scenario_id = scenario.id
+        coach_row.scorecard_json = None
+        coach_row.completed_at = None
+    else:
+        conversation = Conversation(
+            persona_id=persona.id, mode=persona.mode, title=f"{scenario.title}"[:120]
+        )
+        session.add(conversation)
+        session.flush()
+        coach_row = CoachSession(
+            persona_id=persona.id, conversation_id=conversation.id, scenario_id=scenario.id
+        )
+        session.add(coach_row)
+    assistant_message = Message(
+        conversation_id=conversation.id, role="assistant", content=scenario.opening
+    )
+    conversation.messages.append(assistant_message)
+    touch_conversation(conversation)
+    session.commit()
+    session.refresh(coach_row)
+    session.refresh(conversation)
+    session.refresh(assistant_message)
+    return CoachSessionStartRead(
+        session=_coach_session_read(coach_row),
+        conversation=ConversationRead.model_validate(conversation),
+        assistant_message=MessageRead.model_validate(assistant_message),
+    )
+
+
+@router.get("/coach/sessions", response_model=list[CoachSessionRead])
+def list_coach_sessions(
+    persona_id: str | None = Query(default=None, max_length=36),
+    session: Session = Depends(get_session),
+) -> list[CoachSessionRead]:
+    stmt = select(CoachSession).order_by(CoachSession.created_at.desc()).limit(100)
+    if persona_id:
+        stmt = stmt.where(CoachSession.persona_id == persona_id)
+    return [_coach_session_read(row) for row in session.scalars(stmt)]
+
+
+@router.post("/coach/conversations/{conversation_id}/feedback", response_model=CoachScorecardRead)
+def coach_feedback(
+    conversation_id: str,
+    session: Session = Depends(get_session),
+    llm: LLMProvider = Depends(get_llm),
+) -> CoachScorecardRead:
+    conversation = _get_conversation(session, conversation_id)
+    coach_row = session.scalars(
+        select(CoachSession).where(CoachSession.conversation_id == conversation.id)
+    ).first()
+    if coach_row is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Start a coach scenario for this conversation first",
+        )
+    scenario = SCENARIOS.get(coach_row.scenario_id)
+    if scenario is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown scenario")
+    persona = _get_persona(session, conversation.persona_id)
+    history = list_messages(session, conversation.id)
+    if not any(message.role == "user" and message.content.strip() for message in history):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Practise at least one reply before asking for feedback",
+        )
+    system, user = build_feedback_prompt(scenario, persona.name, history)
+    data: dict[str, Any] | None = None
+    try:
+        raw = llm.complete(
+            [ChatMessage(role="system", content=system), ChatMessage(role="user", content=user)]
+        )
+        data = parse_scorecard(raw, scenario)
+    except LLMError:
+        data = None
+    if data is None:
+        data = fallback_scorecard(scenario, history)
+    coach_row.scorecard_json = json.dumps(data, ensure_ascii=False)
+    coach_row.completed_at = _now()
+    session.commit()
+    return CoachScorecardRead(**data, created_at=coach_row.completed_at)
 
 
 # --- Personas -----------------------------------------------------------------
@@ -556,6 +1324,33 @@ def delete_persona(
     settings: Settings = Depends(get_settings),
 ) -> None:
     persona = _get_persona(session, persona_id)
+    conversation_ids = list(
+        session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id))
+    )
+    job_ids = list(session.scalars(select(RenderJob.id).where(RenderJob.persona_id == persona_id)))
+    if conversation_ids:
+        session.execute(
+            delete(ApprovalRecord).where(ApprovalRecord.conversation_id.in_(conversation_ids))
+        )
+        session.execute(
+            delete(CoachSession).where(CoachSession.conversation_id.in_(conversation_ids))
+        )
+        session.execute(
+            delete(ShareLink).where(
+                ShareLink.resource_type == "conversation",
+                ShareLink.resource_id.in_(conversation_ids),
+            )
+        )
+    if job_ids:
+        session.execute(
+            delete(ShareLink).where(
+                ShareLink.resource_type == "render", ShareLink.resource_id.in_(job_ids)
+            )
+        )
+        for job_id in job_ids:
+            render_job_path(settings, job_id).unlink(missing_ok=True)
+    session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
+    session.execute(delete(CoachSession).where(CoachSession.persona_id == persona_id))
     session.delete(persona)
     session.commit()
     remove_persona_media(settings.media_root, persona_id)
@@ -736,6 +1531,14 @@ def get_conversation(
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_conversation(conversation_id: str, session: Session = Depends(get_session)) -> None:
     conversation = _get_conversation(session, conversation_id)
+    session.execute(delete(ApprovalRecord).where(ApprovalRecord.conversation_id == conversation_id))
+    session.execute(delete(CoachSession).where(CoachSession.conversation_id == conversation_id))
+    session.execute(
+        delete(ShareLink).where(
+            ShareLink.resource_type == "conversation",
+            ShareLink.resource_id == conversation_id,
+        )
+    )
     session.delete(conversation)
     session.commit()
 
@@ -808,12 +1611,37 @@ def post_message(
             payload.content,
             assistant_message.content,
         )
+    if pending is not None:
+        session.add(
+            ApprovalRecord(
+                conversation_id=conversation.id,
+                tool_name=pending.tool_name,
+                tool_args=json.dumps(pending.arguments, ensure_ascii=False),
+                summary=pending.summary,
+                risk=pending.risk,
+                interrupt_kind=pending.interrupt_kind,
+                expires_at=pending.expires_at or (_now()),
+            )
+        )
+        session.commit()
     return ChatResponse(
         conversation=ConversationRead.model_validate(conversation),
         user_message=MessageRead.model_validate(user_message),
         assistant_message=MessageRead.model_validate(assistant_message),
         pending_action=_pending_action_read(pending),
     )
+
+
+def _latest_pending_record(session: Session, conversation_id: str) -> ApprovalRecord | None:
+    stmt = (
+        select(ApprovalRecord)
+        .where(
+            ApprovalRecord.conversation_id == conversation_id,
+            ApprovalRecord.status == "pending",
+        )
+        .order_by(ApprovalRecord.created_at.desc())
+    )
+    return session.scalars(stmt).first()
 
 
 @router.post("/conversations/{conversation_id}/approvals", response_model=ApprovalResponse)
@@ -825,14 +1653,108 @@ def approve_action(
 ) -> ApprovalResponse:
     conversation = _get_conversation(session, conversation_id)
     manager = get_agent_manager(request)
-    try:
-        result = manager.resolve(conversation_id, payload.approved)
-    except AgentError as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    settings = get_settings(request)
+    audit = AuditLog(settings.home)
+    record = _latest_pending_record(session, conversation.id)
+    pending_out: PendingAction | None = None
+    if manager.has_pending(conversation_id):
+        try:
+            result = manager.resolve(conversation_id, payload.approved, payload.arguments)
+        except AgentError as exc:
+            message = str(exc)
+            if record is not None and "expired" in message.lower():
+                record.status = "expired"
+                record.resolved_at = _now()
+                session.commit()
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=message) from exc
+        text = result.text
+        pending_out = result.pending_action
+        if record is not None:
+            record.status = "approved" if payload.approved else "declined"
+            record.resolved_at = _now()
+            if payload.approved and payload.arguments:
+                stored = json.loads(record.tool_args or "{}")
+                if isinstance(stored, dict):
+                    stored.update(payload.arguments)
+                    record.tool_args = json.dumps(stored, ensure_ascii=False)
+            session.commit()
+    else:
+        # The API restarted after the approval was requested: recover the durable record and
+        # execute the approved, policy-checked tool directly.
+        if record is None:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="No pending approval for this conversation",
+            )
+        expires_at = record.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=UTC)
+        if _now() > expires_at:
+            record.status = "expired"
+            record.resolved_at = _now()
+            session.commit()
+            audit.record(
+                "approval_expired",
+                conversation_id=conversation.id,
+                tool_name=record.tool_name,
+                recovered=True,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Approval request expired; please ask the assistant again",
+            )
+        try:
+            stored = json.loads(record.tool_args or "{}")
+            if not isinstance(stored, dict):
+                stored = {}
+        except ValueError:
+            stored = {}
+        if not payload.approved:
+            record.status = "declined"
+            record.resolved_at = _now()
+            session.commit()
+            audit.record(
+                "approval_resolved",
+                conversation_id=conversation.id,
+                tool_name=record.tool_name,
+                approved=False,
+                recovered=True,
+            )
+            text = "Okay, I did not run that action."
+        else:
+            merged = dict(stored)
+            if payload.arguments:
+                merged.update(payload.arguments)
+            try:
+                tool_result = manager.execute_recovered_tool(record.tool_name, merged)
+            except AgentError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+                ) from exc
+            edited = payload.arguments is not None and merged != stored
+            record.status = "approved"
+            record.tool_args = json.dumps(merged, ensure_ascii=False)
+            record.resolved_at = _now()
+            session.commit()
+            audit.record(
+                "approval_resolved",
+                conversation_id=conversation.id,
+                tool_name=record.tool_name,
+                approved=True,
+                recovered=True,
+                edited=edited,
+            )
+            if record.tool_name == "save_note" and tool_result.get("success"):
+                text = (
+                    "Approved after restart — I saved the note to your local notes folder "
+                    f"({tool_result.get('file')})."
+                )
+            else:
+                text = "Approved after restart — the action ran."
     assistant_message = Message(
         conversation_id=conversation.id,
         role="assistant",
-        content=result.text,
+        content=text,
     )
     conversation.messages.append(assistant_message)
     touch_conversation(conversation)
@@ -842,5 +1764,322 @@ def approve_action(
     return ApprovalResponse(
         conversation=ConversationRead.model_validate(conversation),
         assistant_message=MessageRead.model_validate(assistant_message),
-        pending_action=_pending_action_read(result.pending_action),
+        pending_action=_pending_action_read(pending_out),
     )
+
+
+# --- Live call (streaming PCM over WebSocket with server VAD and barge-in) -----
+
+LIVE_SAMPLE_RATE = 16000
+
+
+def _pcm_rms(data: bytes) -> float:
+    usable = len(data) - (len(data) % 2)
+    if usable < 2:
+        return 0.0
+    samples = array.array("h")
+    samples.frombytes(data[:usable])
+    if sys.byteorder != "little":
+        samples.byteswap()
+    if not samples:
+        return 0.0
+    total = 0.0
+    for value in samples:
+        total += float(value) * float(value)
+    return (total / len(samples)) ** 0.5
+
+
+def _pcm_to_wav(pcm: bytes) -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(LIVE_SAMPLE_RATE)
+        handle.writeframes(pcm)
+    return buffer.getvalue()
+
+
+def _live_stt(voice: VoiceClient, wav_bytes: bytes) -> str:
+    transcript = voice.transcribe(wav_bytes, "live.wav", "audio/wav")
+    return str(transcript.get("text", "")).strip()
+
+
+def _live_generate(
+    session_factory: sessionmaker[Session],
+    settings: Settings,
+    llm: LLMProvider,
+    conversation_id: str,
+    text: str,
+) -> dict[str, Any]:
+    """Generate a reply without writing anything yet, so interrupted turns leave no trace."""
+    session = session_factory()
+    try:
+        conversation = session.get(Conversation, conversation_id)
+        if conversation is None:
+            raise RuntimeError("Conversation not found")
+        persona = session.get(Persona, conversation.persona_id)
+        if persona is None:
+            raise RuntimeError("Persona not found")
+        history = list_messages(session, conversation.id)
+        history.append(Message(conversation_id=conversation.id, role="user", content=text))
+        extra_addendum = ""
+        coach_row = session.scalars(
+            select(CoachSession).where(CoachSession.conversation_id == conversation.id)
+        ).first()
+        if coach_row is not None:
+            scenario = SCENARIOS.get(coach_row.scenario_id)
+            if scenario is not None:
+                extra_addendum = scenario_prompt(scenario)
+        provider_messages = build_messages(
+            persona, conversation, history, settings.context_messages, extra_addendum
+        )
+        reply = llm.complete(provider_messages)
+        return {
+            "reply": reply,
+            "language": resolve_speech_language(reply, persona.language),
+        }
+    finally:
+        session.close()
+
+
+def _live_persist(
+    session_factory: sessionmaker[Session],
+    conversation_id: str,
+    user_text: str,
+    reply: str,
+) -> dict[str, Any]:
+    session = session_factory()
+    try:
+        conversation = session.get(Conversation, conversation_id)
+        if conversation is None:
+            raise RuntimeError("Conversation not found")
+        user_message = Message(conversation_id=conversation.id, role="user", content=user_text)
+        conversation.messages.append(user_message)
+        if conversation.title == "New conversation":
+            conversation.title = make_title(user_text)
+        assistant_message = Message(
+            conversation_id=conversation.id, role="assistant", content=reply
+        )
+        conversation.messages.append(assistant_message)
+        touch_conversation(conversation)
+        session.commit()
+        session.refresh(user_message)
+        session.refresh(assistant_message)
+        return {
+            "user_message": MessageRead.model_validate(user_message).model_dump(mode="json"),
+            "assistant_message": MessageRead.model_validate(assistant_message).model_dump(
+                mode="json"
+            ),
+        }
+    finally:
+        session.close()
+
+
+@router.websocket("/conversations/{conversation_id}/live")
+async def live_call(websocket: WebSocket, conversation_id: str) -> None:
+    """Audio-first live call: client streams PCM16 16 kHz mono frames.
+
+    The server segments utterances by energy, transcribes, replies and streams synthesized audio
+    back. Speech detected while the avatar is thinking or speaking cancels the active turn
+    (barge-in) and starts a new utterance without waiting for the old reply to finish.
+    """
+
+    await websocket.accept()
+    app = websocket.app
+    settings: Settings = app.state.settings
+    session_factory: sessionmaker[Session] = app.state.session_factory
+    voice: VoiceClient = app.state.voice
+    llm: LLMProvider = app.state.llm
+
+    session = session_factory()
+    try:
+        conversation = session.get(Conversation, conversation_id)
+        if conversation is None:
+            await websocket.send_json({"type": "error", "detail": "Conversation not found"})
+            await websocket.close(code=1008)
+            return
+        persona = session.get(Persona, conversation.persona_id)
+        if persona is None:
+            await websocket.send_json({"type": "error", "detail": "Persona not found"})
+            await websocket.close(code=1008)
+            return
+        effective_voice = persona.voice_id.strip() if persona.voice_id.strip() else "default"
+        custom = _persona_voice_audio(persona, settings)
+    finally:
+        session.close()
+
+    reference_audio: tuple[str, bytes, str] | None = None
+    reference_text = ""
+    if custom is not None:
+        sample_bytes, filename, content_type, reference_text = custom
+        reference_audio = (filename, sample_bytes, content_type)
+        effective_voice = "default"
+
+    async def safe_send(payload: dict[str, Any]) -> bool:
+        try:
+            await websocket.send_json(payload)
+            return True
+        except Exception:
+            return False
+
+    state: dict[str, Any] = {"mode": "listening", "turn": None, "generation": 0}
+    tasks: set[asyncio.Task[Any]] = set()
+
+    async def set_state(mode: str) -> None:
+        state["mode"] = mode
+        await safe_send({"type": "state", "state": mode})
+
+    async def fail_turn(message: str, error_type: str = "error") -> None:
+        state["turn"] = None
+        await set_state("listening")
+        await safe_send({"type": error_type, "detail": message})
+
+    async def process_turn(turn: dict[str, Any], pcm: bytes) -> None:
+        wav_bytes = _pcm_to_wav(pcm)
+        try:
+            transcript = await run_in_threadpool(_live_stt, voice, wav_bytes)
+            if turn["cancelled"] or state["turn"] is not turn:
+                return
+            if not transcript:
+                state["turn"] = None
+                await set_state("listening")
+                await safe_send({"type": "notice", "text": "I didn't catch that."})
+                return
+            result = await run_in_threadpool(
+                _live_generate, session_factory, settings, llm, conversation_id, transcript
+            )
+            if turn["cancelled"] or state["turn"] is not turn:
+                return
+            reply_text = str(result["reply"])
+            audio_b64: str | None = None
+            try:
+                audio = await run_in_threadpool(
+                    voice.synthesize,
+                    reply_text,
+                    language=str(result["language"]),
+                    voice_id=effective_voice,
+                    reference_audio=reference_audio,
+                    reference_text=reference_text,
+                )
+                audio_b64 = base64.b64encode(audio).decode("ascii")
+            except VoiceUnavailable:
+                audio_b64 = None
+            if turn["cancelled"] or state["turn"] is not turn:
+                return
+            persisted = await run_in_threadpool(
+                _live_persist, session_factory, conversation_id, transcript, reply_text
+            )
+            if turn["cancelled"] or state["turn"] is not turn:
+                return
+            await set_state("speaking")
+            await safe_send(
+                {
+                    "type": "reply",
+                    "turn_id": turn["id"],
+                    "user_text": transcript,
+                    "text": reply_text,
+                    "audio": audio_b64,
+                    "language": result["language"],
+                    "user_message": persisted["user_message"],
+                    "assistant_message": persisted["assistant_message"],
+                }
+            )
+        except VoiceUnavailable as exc:
+            if state["turn"] is turn and not turn["cancelled"]:
+                await fail_turn(str(exc))
+        except Exception as exc:  # noqa: BLE001 - reported to the client
+            if state["turn"] is turn and not turn["cancelled"]:
+                await fail_turn(f"Live turn failed ({exc.__class__.__name__})")
+
+    utterance = bytearray()
+    speech_started = False
+    silence_ms = 0.0
+    speech_ms = 0.0
+    min_speech_bytes = int(LIVE_SAMPLE_RATE * 2 * settings.live_min_speech_ms / 1000)
+
+    async def cancel_current_turn() -> None:
+        turn = state["turn"]
+        if turn is not None and not turn["cancelled"]:
+            turn["cancelled"] = True
+            state["turn"] = None
+            await set_state("listening")
+            await safe_send({"type": "interrupted", "turn_id": turn["id"]})
+
+    async def finalize_utterance() -> None:
+        nonlocal utterance, speech_started, silence_ms, speech_ms
+        pcm = bytes(utterance)
+        had_enough = len(pcm) >= min_speech_bytes
+        utterance = bytearray()
+        speech_started = False
+        silence_ms = 0.0
+        speech_ms = 0.0
+        if not had_enough:
+            return
+        await cancel_current_turn()
+        state["generation"] += 1
+        turn = {"id": state["generation"], "cancelled": False}
+        state["turn"] = turn
+        await set_state("thinking")
+        task = asyncio.create_task(process_turn(turn, pcm))
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+
+    await set_state("listening")
+    try:
+        while True:
+            message = await websocket.receive()
+            if message["type"] == "websocket.disconnect":
+                break
+            data = message.get("bytes")
+            if data is not None:
+                if len(data) < 2:
+                    continue
+                rms = _pcm_rms(data)
+                frame_ms = (len(data) // 2) / LIVE_SAMPLE_RATE * 1000.0
+                speaking_now = rms >= settings.live_vad_threshold
+                active = state["turn"] is not None and not state["turn"]["cancelled"]
+                if active and speaking_now and state["mode"] in {"thinking", "speaking"}:
+                    await cancel_current_turn()
+                if speaking_now:
+                    speech_started = True
+                    speech_ms += frame_ms
+                    silence_ms = 0.0
+                    utterance.extend(data)
+                elif speech_started:
+                    silence_ms += frame_ms
+                    utterance.extend(data)
+                if speech_started and (
+                    silence_ms >= settings.live_silence_ms
+                    or speech_ms >= settings.live_max_utterance_ms
+                ):
+                    await finalize_utterance()
+                continue
+            text = message.get("text")
+            if not text:
+                continue
+            try:
+                payload = json.loads(text)
+            except ValueError:
+                continue
+            if not isinstance(payload, dict):
+                continue
+            kind = payload.get("type")
+            if kind == "interrupt":
+                await cancel_current_turn()
+            elif kind == "playback_done":
+                turn = state["turn"]
+                if (
+                    turn is not None
+                    and turn["id"] == payload.get("turn_id")
+                    and not turn["cancelled"]
+                ):
+                    state["turn"] = None
+                    await set_state("listening")
+            elif kind == "ping":
+                await safe_send({"type": "pong"})
+    except WebSocketDisconnect:
+        pass
+    finally:
+        state["turn"] = None
+        for task in list(tasks):
+            task.cancel()

@@ -1,13 +1,25 @@
 import type {
   ApprovalResponse,
+  AuditEntry,
+  AuthStatus,
+  AuthUser,
   ChatResponse,
+  CoachScenario,
+  CoachScorecard,
+  CoachSession,
+  CoachSessionStart,
   Conversation,
   ConversationDetail,
   Memory,
   Meta,
   Persona,
   PersonaCreateInput,
+  PresenterStyle,
+  RenderJob,
   SavedNote,
+  ShareLink,
+  SharedConversation,
+  SharedRender,
   Transcription,
   VoicesResponse,
   VoiceStatus,
@@ -63,10 +75,10 @@ export const api = {
   updatePersona: (personaId: string, patch: Partial<PersonaCreateInput>) =>
     request<Persona>(`/api/personas/${personaId}`, { method: 'PATCH', ...jsonBody(patch) }),
   voices: () => request<VoicesResponse>('/api/voices'),
-  draftPresenter: (personaId: string, brief: string) =>
+  draftPresenter: (personaId: string, brief: string, style = 'neutral') =>
     request<{ script: string }>('/api/presenter/draft', {
       method: 'POST',
-      ...jsonBody({ persona_id: personaId, brief }),
+      ...jsonBody({ persona_id: personaId, brief, style }),
     }),
   memories: (personaId: string) => request<Memory[]>(`/api/personas/${personaId}/memories`),
   addMemory: (personaId: string, content: string) =>
@@ -76,9 +88,9 @@ export const api = {
     }),
   deleteMemory: (personaId: string, memoryId: string) =>
     request<void>(`/api/personas/${personaId}/memories/${memoryId}`, { method: 'DELETE' }),
-  uploadPersonaPhoto: async (personaId: string, file: File) => {
+  uploadPersonaPhoto: async (personaId: string, file: File | Blob, filename = 'photo.jpg') => {
     const form = new FormData();
-    form.append('photo', file);
+    form.append('photo', file, filename);
     return request<Persona>(`/api/personas/${personaId}/photo`, {
       method: 'POST',
       body: form,
@@ -86,9 +98,9 @@ export const api = {
   },
   deletePersona: (personaId: string) =>
     request<void>(`/api/personas/${personaId}`, { method: 'DELETE' }),
-  uploadPersonaVoice: async (personaId: string, file: File, consent: boolean) => {
+  uploadPersonaVoice: async (personaId: string, file: File | Blob, consent: boolean, filename = 'voice.webm') => {
     const form = new FormData();
-    form.append('voice_sample', file);
+    form.append('voice_sample', file, filename);
     form.append('consent', consent ? 'true' : 'false');
     return request<Persona>(`/api/personas/${personaId}/voice`, {
       method: 'POST',
@@ -109,11 +121,17 @@ export const api = {
       `/api/conversations/${conversationId}/messages`,
       { method: 'POST', ...jsonBody({ content }) },
     ),
-  approveAction: (conversationId: string, approved: boolean) =>
+  approveAction: (conversationId: string, approved: boolean, args?: Record<string, unknown>) =>
     request<ApprovalResponse>(
       `/api/conversations/${conversationId}/approvals`,
-      { method: 'POST', ...jsonBody({ approved }) },
+      {
+        method: 'POST',
+        ...jsonBody(args ? { approved, arguments: args } : { approved }),
+      },
     ),
+  deleteConversation: (conversationId: string) =>
+    request<void>(`/api/conversations/${conversationId}`, { method: 'DELETE' }),
+  audit: (limit = 100) => request<AuditEntry[]>(`/api/audit?limit=${limit}`),
   notes: () => request<SavedNote[]>('/api/notes'),
   deleteNote: (noteId: string) =>
     request<void>(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' }),
@@ -153,5 +171,100 @@ export const api = {
     });
     await ensureOk(response);
     return response.blob();
+  },
+  presenterStyles: () => request<{ styles: PresenterStyle[] }>('/api/presenter/styles'),
+  presenterSubtitles: async (script: string, format: 'srt' | 'vtt'): Promise<string> => {
+    const response = await fetch('/api/presenter/subtitles', {
+      method: 'POST',
+      ...jsonBody({ script, format }),
+    });
+    await ensureOk(response);
+    return response.text();
+  },
+  presenterJobs: (personaId?: string) =>
+    request<RenderJob[]>(
+      personaId
+        ? `/api/presenter/jobs?persona_id=${encodeURIComponent(personaId)}`
+        : '/api/presenter/jobs',
+    ),
+  createPresenterJob: (input: {
+    persona_id: string;
+    title: string;
+    script: string;
+    language?: string;
+    voice_id?: string;
+    style?: string;
+  }) => request<RenderJob>('/api/presenter/jobs', { method: 'POST', ...jsonBody(input) }),
+  createPresenterBatch: (
+    personaId: string,
+    items: { title: string; script: string; language?: string; voice_id?: string }[],
+  ) =>
+    request<RenderJob[]>('/api/presenter/jobs/batch', {
+      method: 'POST',
+      ...jsonBody({ persona_id: personaId, items }),
+    }),
+  deletePresenterJob: (jobId: string) =>
+    request<void>(`/api/presenter/jobs/${jobId}`, { method: 'DELETE' }),
+  shares: (resourceType?: string, resourceId?: string) => {
+    const params = new URLSearchParams();
+    if (resourceType) params.set('resource_type', resourceType);
+    if (resourceId) params.set('resource_id', resourceId);
+    const query = params.toString();
+    return request<ShareLink[]>(`/api/shares${query ? `?${query}` : ''}`);
+  },
+  createShare: (input: {
+    resource_type: 'conversation' | 'render';
+    resource_id: string;
+    label?: string;
+    password?: string;
+    expires_hours?: number;
+    max_views?: number;
+  }) => request<ShareLink>('/api/shares', { method: 'POST', ...jsonBody(input) }),
+  revokeShare: (shareId: string) =>
+    request<void>(`/api/shares/${shareId}`, { method: 'DELETE' }),
+  share: (token: string, password?: string) =>
+    request<SharedConversation | SharedRender>(
+      `/api/share/${encodeURIComponent(token)}${password ? `?password=${encodeURIComponent(password)}` : ''}`,
+    ),
+  exportConversation: async (
+    conversationId: string,
+    format: 'md' | 'json' | 'txt',
+  ): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch(`/api/conversations/${conversationId}/export?format=${format}`);
+    await ensureOk(response);
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    return { blob: await response.blob(), filename: match?.[1] ?? `conversation.${format}` };
+  },
+  coachScenarios: () => request<CoachScenario[]>('/api/coach/scenarios'),
+  coachSessions: (personaId?: string) =>
+    request<CoachSession[]>(
+      personaId ? `/api/coach/sessions?persona_id=${encodeURIComponent(personaId)}` : '/api/coach/sessions',
+    ),
+  startCoachSession: (personaId: string, scenarioId: string, conversationId?: string) =>
+    request<CoachSessionStart>('/api/coach/sessions', {
+      method: 'POST',
+      ...jsonBody({
+        persona_id: personaId,
+        scenario_id: scenarioId,
+        conversation_id: conversationId ?? null,
+      }),
+    }),
+  coachFeedback: (conversationId: string) =>
+    request<CoachScorecard>(`/api/coach/conversations/${conversationId}/feedback`, {
+      method: 'POST',
+    }),
+  authStatus: () => request<AuthStatus>('/api/auth/status'),
+  authRegister: (username: string, password: string) =>
+    request<AuthUser>('/api/auth/register', {
+      method: 'POST',
+      ...jsonBody({ username, password }),
+    }),
+  authLogin: (username: string, password: string) =>
+    request<AuthUser>('/api/auth/login', { method: 'POST', ...jsonBody({ username, password }) }),
+  authLogout: () => request<{ status: string }>('/api/auth/logout', { method: 'POST' }),
+  liveSocketUrl: (conversationId: string) => {
+    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${scheme}://${window.location.host}/api/conversations/${conversationId}/live`;
   },
 };

@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1
+# Avatar GPU worker (speech recognition, speech synthesis and lip-sync client).
+# Build from the repository root:
+#   docker build -f Dockerfile.worker -t avatar-worker .
+# For a real NVIDIA GPU add `--build-arg BASE_IMAGE=nvidia/cuda:12.1.1-runtime-ubuntu22.04`
+# (or run the worker directly on the GPU host as in worker/.env.example).
+# MuseTalk runs in its own Python 3.10 environment — see deploy/setup-musetalk.sh and
+# set AVATAR_WORKER_MUSETALK_SERVER_URL to the persistent renderer.
+
+ARG BASE_IMAGE=python:3.11-slim
+FROM ${BASE_IMAGE}
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+WORKDIR /app
+RUN if command -v apt-get >/dev/null 2>&1; then \
+      apt-get update && apt-get install -y --no-install-recommends ffmpeg curl && \
+      rm -rf /var/lib/apt/lists/*; \
+    fi
+COPY worker/pyproject.toml ./
+COPY worker/src ./src
+ARG WORKER_EXTRAS=all
+RUN pip install ".[${WORKER_EXTRAS}]"
+ENV AVATAR_WORKER_HOST=0.0.0.0 \
+    AVATAR_WORKER_PORT=8793
+EXPOSE 8793
+CMD ["avatar-worker"]

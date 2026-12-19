@@ -1,0 +1,56 @@
+# Avatar self-hosting profiles.
+#
+#   docker compose up -d --build                 # laptop/CPU text studio (mock LLM by default)
+#   docker compose --profile gpu up -d --build   # also start the optional GPU worker container
+#
+# Copy .env.example to .env and fill in your LLM/worker settings first. The API and web studio
+# listen on 127.0.0.1:8787 only; put a reverse proxy (Caddy/nginx) in front for HTTPS.
+
+services:
+  avatar:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: avatar-runtime:local
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      AVATAR_HOME: /data
+      AVATAR_LLM_PROVIDER: ${AVATAR_LLM_PROVIDER:-mock}
+      AVATAR_LLM_BASE_URL: ${AVATAR_LLM_BASE_URL:-}
+      AVATAR_LLM_API_KEY: ${AVATAR_LLM_API_KEY:-}
+      AVATAR_LLM_MODEL: ${AVATAR_LLM_MODEL:-}
+      AVATAR_WORKER_URL: ${AVATAR_WORKER_URL:-}
+      AVATAR_WORKER_TOKEN: ${AVATAR_WORKER_TOKEN:-}
+      AVATAR_AUTH_MODE: ${AVATAR_AUTH_MODE:-local}
+      AVATAR_RATE_LIMIT_REQUESTS: ${AVATAR_RATE_LIMIT_REQUESTS:-0}
+    volumes:
+      - avatar-data:/data
+    restart: unless-stopped
+
+  worker:
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: avatar-worker:local
+    environment:
+      AVATAR_WORKER_HOST: 0.0.0.0
+      AVATAR_WORKER_PORT: 8793
+      AVATAR_WORKER_TOKEN: ${AVATAR_WORKER_TOKEN:-}
+      AVATAR_WORKER_DEVICE: ${AVATAR_WORKER_DEVICE:-cuda}
+      AVATAR_WORKER_PRELOAD: ${AVATAR_WORKER_PRELOAD:-1}
+      AVATAR_WORKER_MUSETALK_DIR: ${AVATAR_WORKER_MUSETALK_DIR:-}
+      AVATAR_WORKER_MUSETALK_SERVER_URL: ${AVATAR_WORKER_MUSETALK_SERVER_URL:-}
+    # Uncomment on a host with the NVIDIA Container Toolkit:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  avatar-data:
