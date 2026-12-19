@@ -1,0 +1,126 @@
+/*
+ * Avatar design tokens (P1-07).
+ * Daylight is the default theme: warm paper, ink, one terracotta accent, sage trust.
+ * Evening/Stage is the optional dark theme. Components consume these --ds-* variables so the
+ * legacy night-studio stylesheet can be retired view by view without changing values here.
+ */
+:root {
+  color-scheme: light;
+
+  /* Colors: Daylight */
+  --ds-canvas: #f7f4ef;
+  --ds-surface: #ffffff;
+  --ds-subtle: #f1ede6;
+  --ds-ink: #1e1c19;
+  --ds-ink-secondary: #5e5a52;
+  --ds-ink-tertiary: #756f65;
+  --ds-line: #e5dfd5;
+  --ds-line-strong: #cfc6b8;
+  --ds-accent: #d9553f;
+  --ds-accent-hover: #c24732;
+  --ds-accent-soft: #fbe9e4;
+  --ds-trust: #2f6f5e;
+  --ds-trust-soft: #e5f0eb;
+  --ds-warning: #a96a16;
+  --ds-danger: #b4453b;
+  --ds-info: #3767a6;
+  --ds-focus: #d9553f;
+
+  /* Spacing */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-10: 40px;
+
+  /* Radii */
+  --ds-radius-sm: 8px;
+  --ds-radius-control: 12px;
+  --ds-radius-card: 18px;
+  --ds-radius-pill: 999px;
+
+  /* Shadows */
+  --ds-shadow-sm: 0 1px 2px rgba(30, 28, 25, 0.06);
+  --ds-shadow-md: 0 8px 24px rgba(30, 28, 25, 0.1);
+  --ds-shadow-lg: 0 24px 60px rgba(30, 28, 25, 0.16);
+
+  /* Typography */
+  --ds-font-display: 'Fraunces', 'Newsreader', Georgia, 'Times New Roman', serif;
+  --ds-font-body: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system,
+    'Helvetica Neue', Arial, sans-serif;
+  --ds-font-mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas,
+    'Liberation Mono', monospace;
+  --ds-text-display: 2.25rem; /* 36px */
+  --ds-text-h1: 1.75rem; /* 28px */
+  --ds-text-h2: 1.25rem; /* 20px */
+  --ds-text-h3: 1rem; /* 16px */
+  --ds-text-body: 0.9375rem; /* 15px */
+  --ds-text-secondary: 0.8125rem; /* 13px */
+  --ds-text-meta: 0.75rem; /* 12px */
+
+  /* Layout and layering */
+  --ds-sidebar-width: 250px;
+  --ds-bottom-nav-height: 64px;
+  --ds-z-base: 1;
+  --ds-z-sticky: 100;
+  --ds-z-sheet: 1000;
+  --ds-z-modal: 1100;
+  --ds-z-toast: 1200;
+
+  /* Motion */
+  --ds-motion-fast: 160ms;
+  --ds-motion-base: 200ms;
+  --ds-motion-slow: 220ms;
+  --ds-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root[data-theme='evening'],
+.stage-dark {
+  color-scheme: dark;
+  --ds-canvas: #161513;
+  --ds-surface: #1f1d1a;
+  --ds-subtle: #292622;
+  --ds-ink: #f3ede3;
+  --ds-ink-secondary: #b7ae9f;
+  --ds-ink-tertiary: #938b7e;
+  --ds-line: #35312b;
+  --ds-line-strong: #4a443b;
+  --ds-accent: #ff7a61;
+  --ds-accent-hover: #ff957f;
+  --ds-accent-soft: rgba(255, 122, 97, 0.14);
+  --ds-trust: #8fd1b8;
+  --ds-trust-soft: rgba(143, 209, 184, 0.12);
+  --ds-warning: #e0a95e;
+  --ds-danger: #f08b82;
+  --ds-info: #8db8ec;
+  --ds-focus: #ff7a61;
+  --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ds-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --ds-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] {
+    color-scheme: dark;
+    --ds-canvas: #161513;
+    --ds-surface: #1f1d1a;
+    --ds-subtle: #292622;
+    --ds-ink: #f3ede3;
+    --ds-ink-secondary: #b7ae9f;
+    --ds-ink-tertiary: #938b7e;
+    --ds-line: #35312b;
+    --ds-line-strong: #4a443b;
+    --ds-accent: #ff7a61;
+    --ds-accent-hover: #ff957f;
+    --ds-accent-soft: rgba(255, 122, 97, 0.14);
+    --ds-trust: #8fd1b8;
+    --ds-trust-soft: rgba(143, 209, 184, 0.12);
+    --ds-warning: #e0a95e;
+    --ds-danger: #f08b82;
+    --ds-info: #8db8ec;
+    --ds-focus: #ff7a61;
+  }
+}

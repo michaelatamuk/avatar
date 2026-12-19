@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api';
 import type { ComplianceStatus, WellbeingStatus } from '../types';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 interface WellbeingModalProps {
   status: WellbeingStatus;
@@ -94,27 +96,14 @@ export function WellbeingModal({ status, onClose, onUpdated }: WellbeingModalPro
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <form
-        className="modal wellbeing-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="wellbeing-title"
-        onSubmit={save}
-      >
+    <Modal titleId="wellbeing-title" className="wellbeing-modal" onClose={onClose} as="form" onSubmit={save}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Wellbeing &amp; safeguards</p>
             <h2 id="wellbeing-title">Minor mode, time limits and quiet hours</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -273,7 +262,6 @@ export function WellbeingModal({ status, onClose, onUpdated }: WellbeingModalPro
             {saving ? 'Saving…' : 'Save wellbeing settings'}
           </button>
         </div>
-      </form>
-    </div>
+    </Modal>
   );
 }

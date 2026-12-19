@@ -1,6 +1,7 @@
 import { render, type RenderOptions, type RenderResult } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 
 export interface RenderWithProvidersResult extends RenderResult {
   user: ReturnType<typeof userEvent.setup>;
@@ -12,9 +13,10 @@ export interface RenderWithProvidersResult extends RenderResult {
  */
 export function renderWithProviders(
   ui: ReactElement,
-  options?: RenderOptions,
+  options?: RenderOptions & { route?: string },
 ): RenderWithProvidersResult {
   const user = userEvent.setup();
-  const result = render(ui, options);
+  const { route = '/', ...renderOptions } = options ?? {};
+  const result = render(<MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>, renderOptions);
   return { ...result, user };
 }

@@ -3,6 +3,8 @@ import { api } from '../api';
 import { absoluteUrl, copyText } from '../download';
 import { formatTime } from '../format';
 import type { Channel, Persona } from '../types';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 interface ChannelsModalProps {
   persona: Persona;
@@ -154,21 +156,14 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="modal channels-modal" role="dialog" aria-modal="true" aria-labelledby="channels-title">
+    <Modal titleId="channels-title" className="channels-modal" onClose={onClose}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Visitor channels</p>
             <h2 id="channels-title">Embed {persona.name} on a website</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -355,7 +350,6 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

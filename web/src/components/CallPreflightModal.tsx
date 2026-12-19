@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 interface CallPreflightModalProps {
   onClose: () => void;
@@ -225,26 +227,14 @@ export function CallPreflightModal({
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="modal preflight-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="preflight-title"
-      >
+    <Modal titleId="preflight-title" className="preflight-modal" onClose={onClose}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Live call check</p>
             <h2 id="preflight-title">Ready to go live?</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -345,7 +335,6 @@ export function CallPreflightModal({
           )}
         </div>
         {!canStartCall && startHint && <p className="field-hint">{startHint}</p>}
-      </div>
-    </div>
+    </Modal>
   );
 }

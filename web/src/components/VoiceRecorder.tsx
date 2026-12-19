@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../ui/Icon';
 
 interface VoiceRecorderProps {
   onRecorded: (blob: Blob, filename: string) => void;
@@ -93,7 +94,15 @@ export function VoiceRecorder({ onRecorded, disabled, maxSeconds = 30 }: VoiceRe
         disabled={disabled}
         aria-pressed={recording}
       >
-        {recording ? `■ Stop recording (${seconds}s)` : '● Record voice sample'}
+        {recording ? (
+          <>
+            <Icon name="stop" size={14} /> Stop recording ({seconds}s)
+          </>
+        ) : (
+          <>
+            <Icon name="record" size={14} /> Record voice sample
+          </>
+        )}
       </button>
       {recording && (
         <span className="field-hint" role="status">

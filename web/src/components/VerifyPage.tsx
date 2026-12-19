@@ -3,6 +3,7 @@ import { api } from '../api';
 import { downloadBlob } from '../download';
 import { formatTime } from '../format';
 import type { VerifyResult } from '../types';
+import { Icon } from '../ui/Icon';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -117,7 +118,15 @@ export function VerifyPage() {
             >
               <div className="verify-result-head">
                 <span className="verify-badge">
-                  {result.verified ? '✓ Verified' : '✕ Not verified'}
+                  {result.verified ? (
+                    <>
+                      <Icon name="check" size={14} /> Verified
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="close" size={14} /> Not verified
+                    </>
+                  )}
                 </span>
                 <span className="note-meta">
                   {result.kind === 'video'

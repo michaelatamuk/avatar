@@ -6112,3 +6112,226 @@ body {
     font-size: 10px;
   }
 }
+
+/* ---------- Phase 0: presenter result/draft UI, modal layer, icons, a11y ---------- */
+
+.presenter-disclosure {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 4px 0;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.presenter-disclosure > summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.presenter-disclosure[open] > summary {
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.presenter-batch-help summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.presenter-actions {
+  position: sticky;
+  bottom: -22px;
+  z-index: 5;
+  margin: 6px -22px -22px;
+  padding: 12px 22px max(12px, env(safe-area-inset-bottom));
+  background: #14121b;
+  border-top: 1px solid var(--line);
+}
+
+.presenter-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(143, 227, 200, 0.28);
+  border-radius: 16px;
+  background: rgba(143, 227, 200, 0.05);
+}
+
+.presenter-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.job-error-card {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 139, 134, 0.4);
+  background: rgba(255, 139, 134, 0.1);
+  color: #ffd7d4;
+  font-size: 12px;
+}
+
+.job-error-card a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.end-call-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 194, 107, 0.4);
+  background: rgba(245, 194, 107, 0.1);
+}
+
+.end-call-confirm p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+.modal-layer {
+  position: relative;
+  z-index: 1000;
+}
+
+.modal-backdrop {
+  z-index: 1000;
+}
+
+.modal[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* Higher-contrast muted text and metadata floor of 12px. */
+:root {
+  --muted: #c6bed0;
+  --dim: #b0a7bb;
+}
+
+.eyebrow,
+.note-meta,
+.field-hint,
+.composer-hint,
+.status-badge,
+.local-badge,
+.provider-pill,
+.version,
+.message-meta,
+.char-count,
+.risk-badge,
+.analytics-stat-label,
+.presence-mode,
+.install-button,
+.score-evidence,
+.memory-provenance,
+.conversation-time,
+.persona-tagline,
+.scenario-level,
+.scenario-criteria {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+
+@media (max-width: 560px) {
+  .presenter-actions {
+    bottom: -18px;
+    margin: 6px -18px -18px;
+    padding: 12px 18px max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Coach inline feedback (P0-54..58) */
+.coach-inline-prompt,
+.coach-inline-card {
+  margin: 4px 0;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(143, 227, 200, 0.32);
+  background: rgba(143, 227, 200, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.coach-inline-prompt {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.coach-inline-prompt p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.coach-inline-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.coach-inline-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.coach-inline-score {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--mint);
+}
+
+.coach-inline-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.coach-inline-quote {
+  margin: 8px 0 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--mint);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.coach-inline-quote span {
+  display: block;
+  margin-top: 2px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.coach-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .coach-inline-grid {
+    grid-template-columns: 1fr;
+  }
+}

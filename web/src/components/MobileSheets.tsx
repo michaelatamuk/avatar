@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { formatTime, initials } from '../format';
 import type { Conversation, Persona } from '../types';
+import { Icon } from '../ui/Icon';
 
 function useSheetEscape(open: boolean, onClose: () => void) {
   useEffect(() => {
@@ -53,7 +54,7 @@ export function RecentsSheet({
         <div className="sheet-head">
           <h2 id="recents-sheet-title">Recent conversations</h2>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close recents">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <button type="button" className="primary-button sheet-primary" onClick={onNew} disabled={busy}>
@@ -83,7 +84,7 @@ export function RecentsSheet({
                   disabled={busy}
                   aria-label={`Delete conversation: ${conversation.title}`}
                 >
-                  ✕
+                  <Icon name="close" size={18} />
                 </button>
               </li>
             ))}
@@ -132,7 +133,7 @@ export function CastSheet({
         <div className="sheet-head">
           <h2 id="cast-sheet-title">Who&apos;s helping?</h2>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close personas">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <ul className="sheet-list">

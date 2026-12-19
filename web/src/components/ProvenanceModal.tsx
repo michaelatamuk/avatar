@@ -3,6 +3,8 @@ import { api } from '../api';
 import { downloadBlob } from '../download';
 import { formatTime } from '../format';
 import type { Persona, ProvenanceManifest } from '../types';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 interface ProvenanceModalProps {
   persona: Persona;
@@ -64,26 +66,14 @@ export function ProvenanceModal({ persona, onClose }: ProvenanceModalProps) {
   const consent = voice?.consent;
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="modal provenance-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="provenance-title"
-      >
+    <Modal titleId="provenance-title" className="provenance-modal" onClose={onClose}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Trust &amp; provenance</p>
             <h2 id="provenance-title">How this was made</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         {loading && <p className="field-hint">Gathering provenance details…</p>}
@@ -214,7 +204,6 @@ export function ProvenanceModal({ persona, onClose }: ProvenanceModalProps) {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { PresenterModal } from '../App';
 import { installFetchMock, type FetchMock } from '../test/fetchMock';
 import { makePersona } from '../test/fixtures';
@@ -13,13 +13,14 @@ const lyra = makePersona({
   photo_url: '/favicon.svg',
 });
 
-function installPresenterMock(): FetchMock {
+function installPresenterMock(jobs: unknown[] = []): FetchMock {
   return installFetchMock([
     {
       path: '/api/presenter/styles',
       body: { styles: [{ id: 'neutral', name: 'Clear & natural', description: '' }] },
     },
-    { path: '/api/presenter/jobs', body: [] },
+    { path: '/api/presenter/jobs', body: jobs },
+    { path: '/api/shares', body: [] },
     {
       path: '/api/presenter/scripts',
       body: [
@@ -99,6 +100,56 @@ describe('PresenterModal', () => {
       expect(fetchMock.calls.some((call) => call.method === 'POST' && call.url === '/api/presenter/scripts')).toBe(
         true,
       );
+    } finally {
+      fetchMock.restore();
+    }
+  });
+
+  it('stacks ShareDialog above Presenter and Escape closes only the share', async () => {
+    const onClose = vi.fn();
+    const fetchMock = installPresenterMock([
+      {
+        id: 'job-ready',
+        persona_id: 'persona-lyra',
+        title: 'Course intro',
+        script: 'Welcome to the course.',
+        style: 'neutral',
+        language: 'en',
+        voice_id: 'default',
+        status: 'ready',
+        error: null,
+        created_at: '2026-01-15T10:00:00Z',
+        updated_at: '2026-01-15T10:00:00Z',
+        video_url: '/api/presenter/jobs/job-ready/video',
+      },
+    ]);
+    try {
+      const { user } = renderWithProviders(
+        <PresenterModal
+          persona={lyra}
+          voices={[]}
+          initialVoiceId="default"
+          initialText=""
+          renderAvailable
+          setupHint={null}
+          onClose={onClose}
+        />,
+      );
+      expect(await screen.findByText('Course intro')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Share' }));
+      expect(await screen.findByRole('heading', { name: 'Share this clip' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('dialog', { name: 'Turn a script into a video', hidden: true }),
+      ).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      await waitFor(() =>
+        expect(screen.queryByRole('heading', { name: 'Share this clip' })).not.toBeInTheDocument(),
+      );
+      expect(
+        screen.getByRole('dialog', { name: 'Turn a script into a video' }),
+      ).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
     } finally {
       fetchMock.restore();
     }

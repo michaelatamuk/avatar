@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { downloadBlob } from '../download';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 type ExportFormat = 'zip' | 'md' | 'txt' | 'json' | 'srt' | 'vtt';
 
@@ -80,26 +82,14 @@ export function ExportDialog({ conversationId, conversationTitle, onClose }: Exp
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="modal export-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="export-title"
-      >
+    <Modal titleId="export-title" className="export-dialog" onClose={onClose}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Export conversation</p>
             <h2 id="export-title">Download “{conversationTitle}”</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -157,7 +147,6 @@ export function ExportDialog({ conversationId, conversationTitle, onClose }: Exp
             {busy ? 'Preparing…' : 'Download'}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -108,7 +108,8 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
         return HTMLResponse(accessibility_html())
 
     if settings.web_dist is not None and settings.web_dist.is_dir():
-        index_file = settings.web_dist / "index.html"
+        web_dist = settings.web_dist.resolve()
+        index_file = web_dist / "index.html"
         if index_file.is_file():
 
             @app.get("/share/{token}", include_in_schema=False)
@@ -122,5 +123,20 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
             def verify_page() -> FileResponse:
                 return FileResponse(index_file)
 
-        app.mount("/", StaticFiles(directory=str(settings.web_dist), html=True), name="web")
+            @app.get("/{full_path:path}", include_in_schema=False)
+            def spa_fallback(full_path: str) -> FileResponse:
+                candidate = (web_dist / full_path).resolve()
+                try:
+                    candidate.relative_to(web_dist)
+                except ValueError as exc:
+                    raise HTTPException(status_code=404, detail="Not found") from exc
+                if full_path and candidate.is_file():
+                    return FileResponse(candidate)
+                first_segment = full_path.split("/", 1)[0]
+                last_segment = full_path.rsplit("/", 1)[-1]
+                if first_segment in {"api", "assets"} or "." in last_segment:
+                    raise HTTPException(status_code=404, detail="Not found")
+                return FileResponse(index_file)
+
+        app.mount("/", StaticFiles(directory=str(web_dist), html=True), name="web")
     return app

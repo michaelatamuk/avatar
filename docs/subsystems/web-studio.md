@@ -8,8 +8,13 @@ desktop and mobile, plus a few small public pages that share the same bundle.
 | Path | Role |
 | --- | --- |
 | `web/src/App.tsx` | The studio shell and stateful flows: personas, conversations, sending, voice playback, live call, presenter, and modal wiring. |
-| `web/src/api.ts` | Typed HTTP client for the API. |
+| `web/src/api.ts` | Typed HTTP client for the API; re-exports `ApiError` and uses `api/http.ts`. |
+| `web/src/api/http.ts` | Shared HTTP core: `ApiError`, `ensureOk`, `jsonBody`, `request`, `requestBlob`, AbortSignal support. |
+| `web/src/routes.ts` | Typed route path helpers, app/public route patterns and `isAppRoute`. |
 | `web/src/types.ts` | Shared response and entity types. |
+| `web/src/ui/` | Phase 1 primitives: `Modal`, `Icon`, `Sheet`/`useMediaQuery`, `Toast`/`useAsyncAction`, design-system primitives. |
+| `web/src/shell/` | Phase 1 shell foundation: `AppShell`, `Sidebar`, `MobileTopBar`, `CommandPalette`. |
+| `web/src/styles/tokens.css`, `styles/base.css` | Daylight/Evening design tokens and reset/base layer for the new UI. |
 | `web/src/media.ts`, `format.ts` | Audio helpers, speech chunking, formatting. |
 | `web/src/components/` | Self-contained modal panels, public pages, `OverflowMenu`, `DemoBanner`, `WelcomePanel`, `EmptyConversation` and `MobileSheets` (`RecentsSheet`, `CastSheet`). |
 | `web/src/presenterTemplates.ts` | Presenter template definitions and pure template → frame/captions/style/starter mapping. |
@@ -103,7 +108,10 @@ single visible home:
   renderer/voice helper is unavailable, Presenter studio explains what is missing, links to the
   setup guide, and lets the user draft, polish, save scripts and download SRT/VTT; preview/render
   buttons are replaced by a **Save script** action and queueing is disabled. With rendering
-  available, the footer keeps **Preview 3s** and **Generate video**.
+  available, the sticky footer keeps **Preview 3s** and **Generate video**; Brand kit, import
+  sources, translate/dub and batch tips live in disclosures. Rendered clips show a result card
+  (Download MP4/SRT/VTT, Export pack, Share, Verify provenance, Make another like this) above
+  **Recent renders**, and failed jobs show a reason card with Retry and Setup guide.
 
 Key state lives in `App.tsx` with refs for speech runs, audio elements and timers. A speech run
 counter invalidates queued TTS chunks when the user changes persona, closes a call or starts a new
@@ -132,13 +140,49 @@ inside the tap gesture, then reused for the first synthesized chunk.
   16 kHz PCM16 frames, captions, mute, barge-in and end-call controls. `CallPreflightModal` checks
   WebSocket ping, microphone, playback and TURN connectivity advice before a call.
 
+## Routing, shell foundation and accessibility (Phase 1)
+
+- `main.tsx` wraps `App` in `BrowserRouter`. `App` uses a route table from `routes.ts`:
+  public routes (`/verify`, `/share/:token`, `/embed/:token`) render outside any shell; app routes
+  (`/`, `/welcome`, `/practice`, `/practice/s/:id`, `/practice/s/:id/review`, `/present`,
+  `/present/new`, `/present/:clipId`, `/ask`, `/ask/t/:threadId`, `/studios`, `/studios/:studioId?`,
+  `/library`, `/personas/:id/:tab?`, `/settings/:section?`, `/labs`, `/login`, `/register`) render
+  the Studio today and will be replaced view by view in later Phase 1 slices; `/studio` redirects
+  to `/`; unknown paths render `NotFound` with a Home link. Auth gate logic stays inside Studio.
+- FastAPI serves the built `web/dist/index.html` for app deep links via an SPA fallback (with tests
+  for app routes, static assets, missing-asset 404s, `/api` 404s and server-rendered `/kiosk`,
+  `/overlay`, `/puppet`, `/traces`, `/accessibility` priority). The service worker cache is bumped
+  to `avatar-shell-v2` and falls back to cached `/index.html` or `/` for offline navigation while
+  never caching `/api`.
+- `AppShell` (used by the new views as they migrate) provides a 250px sidebar, main outlet, mobile
+  bottom nav (Home, Practice, Present, Ask, Library), skip link and global `Ctrl/⌘+K` palette.
+  `Sidebar` holds the Create outcome menu, primary/backstage nav, personas cast with role labels and
+  context pill; `MobileTopBar` shows a contextual title, persona/chat sheet with Settings/Labs links
+  and palette button; `CommandPalette` filters pages, actions and personas with arrows/Enter/Escape.
+- Design foundation lives in `styles/tokens.css` (`--ds-*` Daylight light tokens plus Evening/Stage
+  dark overrides) and `styles/base.css` (reset, focus-visible, reduced-motion/Calm guards, primitive
+  and shell styles). Reusable primitives in `ui/primitives.tsx`: Button, IconButton, Card, Badge,
+  Tabs, Stepper, Spinner, Field, Callout, EmptyState, Avatar, ProgressBar; `ToastProvider`/
+  `useToast`; `useAsyncAction`; `useMediaQuery`/`useIsMobile`; `Sheet`; `Icon` SVG set.
+- Dialogs use the shared `Modal` primitive: portal layer, `role="dialog"`, `aria-modal`,
+  `aria-labelledby`, focus trap and restore, topmost-only Escape (unless busy), background
+  `inert`/`aria-hidden` with state restoration, nested-dialog stacking and optional form wrapper.
+  All existing modals were migrated. `LiveCallModal` asks for confirmation before ending an active
+  call and releases media/socket on end and unmount. Axe-core WCAG A/AA checks run in Playwright for
+  the studio and a modal; metadata text has a 12px floor.
+- **Coach inline flow:** after 3+ user turns a coach conversation shows an inline *End & get
+  feedback* card (also in the room `⋯` menu). `CoachInlineFeedback` renders the headline, overall
+  score, What worked with quotes, Try next, next drill and actions *Try drill now*, *Ask Vera about
+  this*, *Turn into clip script*, *Score again*. The active coach scenario and session number appear
+  in the header context; the old header/menu Coach feedback button is gone.
+
 ## Public pages
 
-`main.tsx` mounts `App`, which chooses a page by location:
+`main.tsx` mounts `App` inside `BrowserRouter`; routes choose the public page or the app shell:
 
 | Path | Component | Purpose |
 | --- | --- | --- |
-| `/` | Studio | Private workspace. |
+| `/` (and app routes) | Studio | Private workspace; app routes are handled by the React router. |
 | `/share/{token}` | `SharePage` | Read-only conversation or clip share with password/expiry/limit handling and AI label. |
 | `/embed/{token}` | `EmbedPage` | Visitor chat widget and `<avatar-stage>` host page. |
 | `/verify` | `VerifyPage` | Upload MP4, PNG or WAV to check provenance, AIGC metadata and watermark. |

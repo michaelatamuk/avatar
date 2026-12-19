@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { downloadBlob } from '../download';
 import type { AnalyticsSummary } from '../types';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 interface AnalyticsModalProps {
   onClose: () => void;
@@ -92,26 +94,14 @@ export function AnalyticsModal({ onClose }: AnalyticsModalProps) {
   const enabled = summary?.enabled ?? false;
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="modal analytics-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="analytics-title"
-      >
+    <Modal titleId="analytics-title" className="analytics-modal" onClose={onClose}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Local insights · off by default</p>
             <h2 id="analytics-title">Local insights</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -240,7 +230,6 @@ export function AnalyticsModal({ onClose }: AnalyticsModalProps) {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

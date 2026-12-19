@@ -121,13 +121,13 @@ feedback — all without changing backend contracts.
 
 ### 0E Presenter emergency fix (still modal in Phase 0)
 
-- [ ] **P0-34** Add a sticky action footer to `PresenterModal` (mobile safe-area aware) so the current primary action is always visible; move main actions out of the bottom of the scroll body.
+- [x] **P0-34** Add a sticky action footer to `PresenterModal` (mobile safe-area aware) so the current primary action is always visible; move main actions out of the bottom of the scroll body.
 - [x] **P0-35** Add a template row at the top of Presenter (Course intro 45s/16:9/captions, Weekly update, Product explainer, Lesson clip, Custom) that prefills style, frame, captions and starter brief locally.
 - [x] **P0-36** Add a Vitest test for template→settings mapping and for persisted saved scripts loading unchanged.
-- [ ] **P0-37** Collapse Brand kit, file/URL/audio importers, translation/dubbing, segments/proofreading and batch into a "More options" disclosure; keep existing API calls/state intact.
-- [ ] **P0-38** Replace the visible `---` batch syntax help in the primary flow; keep batch functionality behind the disclosure if retained.
-- [ ] **P0-39** Render a result card after preview/render with Download MP4/SRT/thumbnail, Export pack, Share, Verify and "Make another like this"; show the render queue beneath as "Recent renders".
-- [ ] **P0-40** Add explicit unavailable/error cards for missing photo, offline renderer, failed job (reason + retry/guide), never only a disabled button with tooltip.
+- [x] **P0-37** Collapse Brand kit, file/URL/audio importers, translation/dubbing, segments/proofreading and batch into a "More options" disclosure; keep existing API calls/state intact.
+- [x] **P0-38** Replace the visible `---` batch syntax help in the primary flow; keep batch functionality behind the disclosure if retained.
+- [x] **P0-39** Render a result card after preview/render with Download MP4/SRT/thumbnail, Export pack, Share, Verify and "Make another like this"; show the render queue beneath as "Recent renders".
+- [x] **P0-40** Add explicit unavailable/error cards for missing photo, offline renderer, failed job (reason + retry/guide), never only a disabled button with tooltip.
 
 ### 0F Mobile emergency fixes
 
@@ -140,26 +140,26 @@ feedback — all without changing backend contracts.
 
 ### 0G Accessibility patch
 
-- [ ] **P0-47** Build shared `Modal` primitive (portal, `role="dialog"`, `aria-modal`, title labelling, focus trap, initial focus, focus restore, Escape unless busy, background `inert`/`aria-hidden`) + unit tests.
-- [ ] **P0-48** Migrate current dialogs to `Modal`: Notes, Audit, CallPreflight, Channels, CoachFeedback, Connectors, ExportDialog, ImportPersona, LiveCall, Privacy, Provenance, Share, Tasks, Wellbeing, plus inline create/edit/Presenter dialogs.
-- [ ] **P0-49** Support nested `ShareDialog` inside `PresenterModal` (stacking, inert only the background, Escape closes topmost) + test.
-- [ ] **P0-50** Add Escape handling and end-call confirmation to `LiveCallModal`; ensure tracks/sockets are released on unmount; test with mocked media.
-- [ ] **P0-51** Add shared inline SVG `Icon` component and replace Unicode/emoji control glyphs (send, mic, speaker, close, play, check, chevrons, overflow) across shell/composer/modals; status dot only for live/recording.
-- [ ] **P0-52** Raise metadata text to ≥12px and fix low-contrast muted text on the dark theme; add axe-core checks for the main studio, composer and one modal.
-- [ ] **P0-53** Add keyboard/focus tests: menu navigation, modal trap/restore, Escape on nested share, composer shortcut behavior.
+- [x] **P0-47** Build shared `Modal` primitive (portal, `role="dialog"`, `aria-modal`, title labelling, focus trap, initial focus, focus restore, Escape unless busy, background `inert`/`aria-hidden`) + unit tests.
+- [x] **P0-48** Migrate current dialogs to `Modal`: Notes, Audit, CallPreflight, Channels, CoachFeedback, Connectors, ExportDialog, ImportPersona, LiveCall, Privacy, Provenance, Share, Tasks, Wellbeing, plus inline create/edit/Presenter dialogs.
+- [x] **P0-49** Support nested `ShareDialog` inside `PresenterModal` (stacking, inert only the background, Escape closes topmost) + test.
+- [x] **P0-50** Add Escape handling and end-call confirmation to `LiveCallModal`; ensure tracks/sockets are released on unmount; test with mocked media.
+- [x] **P0-51** Add shared inline SVG `Icon` component and replace Unicode/emoji control glyphs (send, mic, speaker, close, play, check, chevrons, overflow) across shell/composer/modals; status dot only for live/recording.
+- [x] **P0-52** Raise metadata text to ≥12px and fix low-contrast muted text on the dark theme; add axe-core checks for the main studio, composer and one modal.
+- [x] **P0-53** Add keyboard/focus tests: menu navigation, modal trap/restore, Escape on nested share, composer shortcut behavior.
 
 ### 0H Coach flow inline patch
 
-- [ ] **P0-54** Show an inline "End & get feedback" card in coach conversations after ≥3 user turns (non-blocking, always reachable in room menu) and remove the header "Coach feedback" button.
-- [ ] **P0-55** Render coach feedback inline in the session view via the existing scorecard fetch: headline, overall score, What worked with quotes, Try next, next drill; keep `CoachFeedbackModal` only for viewing older sessions.
-- [ ] **P0-56** Add "Try drill now" (starts/continues a coach turn with the suggested drill) and "Ask Vera about this" (sends feedback context as a user message) actions in the inline feedback card.
-- [ ] **P0-57** Show active coach session context in the header/context line ("Interview rehearsal · session N") after starting from a scenario card.
-- [ ] **P0-58** Add "Turn into clip script" action that opens Presenter prefilled with the user's last answer or feedback summary; add unit test for text handoff.
+- [x] **P0-54** Show an inline "End & get feedback" card in coach conversations after ≥3 user turns (non-blocking, always reachable in room menu) and remove the header "Coach feedback" button.
+- [x] **P0-55** Render coach feedback inline in the session view via the existing scorecard fetch: headline, overall score, What worked with quotes, Try next, next drill; keep `CoachFeedbackModal` only for viewing older sessions.
+- [x] **P0-56** Add "Try drill now" (starts/continues a coach turn with the suggested drill) and "Ask Vera about this" (sends feedback context as a user message) actions in the inline feedback card.
+- [x] **P0-57** Show active coach session context in the header/context line ("Interview rehearsal · session N") after starting from a scenario card.
+- [x] **P0-58** Add "Turn into clip script" action that opens Presenter prefilled with the user's last answer or feedback summary; add unit test for text handoff.
 
 ### 0I Phase 0 release gate
 
-- [ ] **P0-59** Run frontend tests/build, Playwright smoke, backend pytest, originality guard; fix regressions and record bundle sizes before/after.
-- [ ] **P0-60** Update `CHANGELOG.md` and `docs/subsystems/web-studio.md`; commit slices with IDs and push to `main`.
+- [x] **P0-59** Run frontend tests/build, Playwright smoke, backend pytest, originality guard; fix regressions and record bundle sizes before/after.
+- [x] **P0-60** Update `CHANGELOG.md` and `docs/subsystems/web-studio.md`; commit slices with IDs and push to `main`.
 
 ---
 
@@ -171,28 +171,28 @@ stays reachable.
 
 ### 1A Router, SPA fallback and public routes
 
-- [ ] **P1-01** Add `react-router-dom`; mount `BrowserRouter` in `main.tsx` behind nothing (no feature flag needed after Phase 0) and create `web/src/routes.ts` with typed path helpers.
-- [ ] **P1-02** Define app routes: `/`, `/welcome`, `/practice`, `/practice/s/:id`, `/practice/s/:id/review`, `/present`, `/present/new`, `/present/:clipId`, `/ask`, `/ask/t/:threadId`, `/studios`, `/studios/:studioId?`, `/library`, `/personas/:id/:tab?`, `/settings/:section?`, `/labs`, and alias `/studio` → `/`.
-- [ ] **P1-03** Keep public routes outside the app shell: `/verify`, `/share/:token`, `/embed/:token`; keep auth gate redirect logic; add `/login`/`/register` handling around `AuthScreen` when accounts mode is on.
-- [ ] **P1-04** Backend: add SPA fallback in `app.py` for all non-`/api`, non-asset app routes returning `dist/index.html`; keep existing server-rendered `/kiosk`, `/overlay`, `/puppet`, `/traces`, `/accessibility` behavior; add pytest for each route and for missing assets returning 404.
-- [ ] **P1-05** Add `NotFound` route and sensible fallback to Home for unknown paths; verify deep-link reload works via Vite dev server and built preview.
-- [ ] **P1-06** Update service worker navigation fallback (if present) to serve the app shell for new routes while staying API-free; test offline shell boot.
+- [x] **P1-01** Add `react-router-dom`; mount `BrowserRouter` in `main.tsx` behind nothing (no feature flag needed after Phase 0) and create `web/src/routes.ts` with typed path helpers.
+- [x] **P1-02** Define app routes: `/`, `/welcome`, `/practice`, `/practice/s/:id`, `/practice/s/:id/review`, `/present`, `/present/new`, `/present/:clipId`, `/ask`, `/ask/t/:threadId`, `/studios`, `/studios/:studioId?`, `/library`, `/personas/:id/:tab?`, `/settings/:section?`, `/labs`, and alias `/studio` → `/`.
+- [x] **P1-03** Keep public routes outside the app shell: `/verify`, `/share/:token`, `/embed/:token`; keep auth gate redirect logic; add `/login`/`/register` handling around `AuthScreen` when accounts mode is on.
+- [x] **P1-04** Backend: add SPA fallback in `app.py` for all non-`/api`, non-asset app routes returning `dist/index.html`; keep existing server-rendered `/kiosk`, `/overlay`, `/puppet`, `/traces`, `/accessibility` behavior; add pytest for each route and for missing assets returning 404.
+- [x] **P1-05** Add `NotFound` route and sensible fallback to Home for unknown paths; verify deep-link reload works via Vite dev server and built preview.
+- [x] **P1-06** Update service worker navigation fallback (if present) to serve the app shell for new routes while staying API-free; test offline shell boot.
 
 ### 1B Shell, navigation, primitives
 
-- [ ] **P1-07** Create `web/src/styles/tokens.css` with Daylight light tokens and Evening/Stage dark tokens (colors, spacing, radii, shadows, type ramp, z-index, motion durations); document tokens at top of file.
-- [ ] **P1-08** Create `styles/base.css` (reset, body typography, link/button resets, focus-visible ring, selection, scrollbar, reduced-motion and Calm overrides, `sr-only`).
-- [ ] **P1-09** Build UI primitives under `web/src/ui/`: `Button`, `IconButton`, `Icon`, `Card`, `Badge`, `Tabs`, `Stepper`, `Spinner`, `Field`, `Callout`, `EmptyState`, `Avatar`, `ProgressBar`; each with a small test or usage snapshot.
-- [ ] **P1-10** Build `Toast` provider + `useToast` and `useAsyncAction` hook (loading/error/toast conventions used by all views).
-- [ ] **P1-11** Build `AppShell` layout: desktop 250px sidebar, main outlet, mobile bottom nav (Home, Practice, Present, Ask, Library), safe-area padding.
-- [ ] **P1-12** Sidebar: brand mark, `+ Create` outcome menu (New clip, Start a practice, Ask a question, New persona), nav items (Home, Practice, Present, Ask, Studios, Library), personas cast with role labels, divider, Settings, Labs & API, context pill placeholder; active-route states.
-- [ ] **P1-13** Mobile top bar: contextual title, persona switcher sheet (Cast + Chats), search/command button; remove old rail/carousel from shell; Settings reachable from persona sheet.
-- [ ] **P1-14** `CommandPalette` (`Ctrl/⌘+K`): navigate to routes/personas/recent threads/clips, run actions (start practice, new clip, ask, toggle Calm, open Data & privacy); full keyboard support; unit tests.
-- [ ] **P1-15** Add `useMediaQuery`/`useIsMobile` and `Sheet` primitive (focus-managed bottom sheet on mobile, side sheet on desktop) used by mobile docs/memory/share panels.
+- [x] **P1-07** Create `web/src/styles/tokens.css` with Daylight light tokens and Evening/Stage dark tokens (colors, spacing, radii, shadows, type ramp, z-index, motion durations); document tokens at top of file.
+- [x] **P1-08** Create `styles/base.css` (reset, body typography, link/button resets, focus-visible ring, selection, scrollbar, reduced-motion and Calm overrides, `sr-only`).
+- [x] **P1-09** Build UI primitives under `web/src/ui/`: `Button`, `IconButton`, `Icon`, `Card`, `Badge`, `Tabs`, `Stepper`, `Spinner`, `Field`, `Callout`, `EmptyState`, `Avatar`, `ProgressBar`; each with a small test or usage snapshot.
+- [x] **P1-10** Build `Toast` provider + `useToast` and `useAsyncAction` hook (loading/error/toast conventions used by all views).
+- [x] **P1-11** Build `AppShell` layout: desktop 250px sidebar, main outlet, mobile bottom nav (Home, Practice, Present, Ask, Library), safe-area padding.
+- [x] **P1-12** Sidebar: brand mark, `+ Create` outcome menu (New clip, Start a practice, Ask a question, New persona), nav items (Home, Practice, Present, Ask, Studios, Library), personas cast with role labels, divider, Settings, Labs & API, context pill placeholder; active-route states.
+- [x] **P1-13** Mobile top bar: contextual title, persona switcher sheet (Cast + Chats), search/command button; remove old rail/carousel from shell; Settings reachable from persona sheet.
+- [x] **P1-14** `CommandPalette` (`Ctrl/⌘+K`): navigate to routes/personas/recent threads/clips, run actions (start practice, new clip, ask, toggle Calm, open Data & privacy); full keyboard support; unit tests.
+- [x] **P1-15** Add `useMediaQuery`/`useIsMobile` and `Sheet` primitive (focus-managed bottom sheet on mobile, side sheet on desktop) used by mobile docs/memory/share panels.
 
 ### 1C State extraction and API split
 
-- [ ] **P1-16** Extract HTTP core from `api.ts` into `web/src/api/http.ts` (request, ensureOk, error normalization, JSON/FormData helpers, abort support).
+- [x] **P1-16** Extract HTTP core from `api.ts` into `web/src/api/http.ts` (request, ensureOk, error normalization, JSON/FormData helpers, abort support).
 - [ ] **P1-17** Split `api.ts` into domain modules (`api/personas.ts`, `conversations.ts`, `voice.ts`, `presenter.ts`, `coach.ts`, `knowledge.ts`, `memory.ts`, `trust.ts`, `shares.ts`, `tasks.ts`, `mcp.ts`, `channels.ts`, `auth.ts`, `studios.ts` stub); keep `api.ts` as a re-export barrel until migration ends.
 - [ ] **P1-18** Build `CapabilitiesProvider`/`useCapabilities`: loads `/api/meta`, `/api/voice/status`, `/api/auth/status`, live transport; exposes `mock`, `providerLabel`, `voiceReady`, `lipsyncReady`, `rendererAvailable`, and `whyUnavailable` reasons.
 - [ ] **P1-19** Build `PersonasProvider`: list/create/update/delete, photo/voice CRUD, active persona selection persisted and reflected in URL where relevant.

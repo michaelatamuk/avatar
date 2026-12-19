@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { installStudioApiMock } from './mockApi';
 
@@ -29,6 +30,19 @@ test('boots to the studio with a compact header and no admin toolbar', async ({ 
   const headerBox = await page.locator('header.stage-header').boundingBox();
   expect(headerBox).not.toBeNull();
   expect(headerBox!.height).toBeLessThanOrEqual(64);
+});
+
+test('main studio and a modal have no automated WCAG A/AA violations', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nova' })).toBeVisible();
+  const studio = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(studio.violations).toEqual([]);
+
+  await page.getByRole('button', { name: 'Studio menu' }).click();
+  await page.getByRole('menuitem', { name: 'Notes' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const modal = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(modal.violations).toEqual([]);
 });
 
 test('studio menu is grouped and opens existing tools', async ({ page }) => {
@@ -98,6 +112,21 @@ test('keeps the composer and menu in view without horizontal overflow', async ({
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('deep links load app routes, /studio redirects Home and unknown paths show NotFound', async ({
+  page,
+}) => {
+  await page.goto('/practice/s/demo/review');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nova' })).toBeVisible();
+
+  await page.goto('/studio');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nova' })).toBeVisible();
+
+  await page.goto('/some-unknown-path');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to Home' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Nova' })).toBeVisible();
 });
 
 test('fresh install starts with the goal-first welcome and Practice opens Vera', async ({

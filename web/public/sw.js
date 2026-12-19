@@ -1,5 +1,5 @@
 /* Avatar PWA service worker: offline app shell, never caches API responses. */
-const CACHE = 'avatar-shell-v1';
+const CACHE = 'avatar-shell-v2';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -35,7 +35,12 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE).then((cache) => cache.put('/index.html', copy)).catch(() => undefined);
           return response;
         })
-        .catch(() => caches.match('/index.html').then((cached) => cached || Response.error())),
+        .catch(() =>
+          caches
+            .match('/index.html')
+            .then((cached) => cached || caches.match('/'))
+            .then((cached) => cached || Response.error()),
+        ),
     );
     return;
   }

@@ -3,6 +3,8 @@ import { api } from '../api';
 import { downloadBlob } from '../download';
 import { formatTime } from '../format';
 import type { ForgetReceipt, Persona, PersonaDataSummary } from '../types';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 interface PrivacyModalProps {
   persona: Persona;
@@ -173,21 +175,14 @@ export function PrivacyModal({ persona, onClose, onChanged }: PrivacyModalProps)
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="modal privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+    <Modal titleId="privacy-title" className="privacy-modal" onClose={onClose}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Your data · {persona.name}</p>
             <h2 id="privacy-title">Privacy &amp; data controls</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -313,7 +308,6 @@ export function PrivacyModal({ persona, onClose, onChanged }: PrivacyModalProps)
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

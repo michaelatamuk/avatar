@@ -45,46 +45,9 @@ import type {
   VoiceStatus,
 } from './types';
 
-export class ApiError extends Error {
-  status: number;
+import { ensureOk, jsonBody, request } from './api/http';
 
-  constructor(message: string, status: number) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-  }
-}
-
-async function ensureOk(response: Response): Promise<void> {
-  if (!response.ok) {
-    let message = `Request failed (${response.status})`;
-    try {
-      const body = (await response.json()) as { detail?: unknown };
-      if (typeof body.detail === 'string') {
-        message = body.detail;
-      }
-    } catch {
-      // Keep the generic message for non-JSON errors.
-    }
-    throw new ApiError(message, response.status);
-  }
-}
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, init);
-  await ensureOk(response);
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return (await response.json()) as T;
-}
-
-function jsonBody(value: unknown): RequestInit {
-  return {
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(value),
-  };
-}
+export { ApiError } from './api/http';
 
 export const api = {
   meta: () => request<Meta>('/api/meta'),

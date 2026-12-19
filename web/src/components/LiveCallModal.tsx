@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import type { Persona } from '../types';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 interface LiveCallModalProps {
   persona: Persona;
@@ -435,6 +437,8 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
     });
   }
 
+  const [confirmEnd, setConfirmEnd] = useState(false);
+
   function endCall() {
     cleanup();
     setPhase('ended');
@@ -443,16 +447,23 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
 
   const active = callState === 'listening' || callState === 'thinking' || callState === 'speaking';
 
+  function requestEnd() {
+    if (active && !confirmEnd) {
+      setConfirmEnd(true);
+      return;
+    }
+    endCall();
+  }
+
   return (
-    <div className="modal-backdrop" role="presentation">
-      <div className="modal live-modal" role="dialog" aria-modal="true" aria-labelledby="live-title">
+    <Modal titleId="live-title" className="live-modal" onClose={requestEnd}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Live conversation · audio-first</p>
             <h2 id="live-title">Talk with {persona.name}</h2>
           </div>
-          <button type="button" className="icon-button" onClick={endCall} aria-label="End call">
-            ✕
+          <button type="button" className="icon-button" onClick={requestEnd} aria-label="End call">
+            <Icon name="close" size={18} />
           </button>
         </div>
         <div className={`live-state live-state-${callState}`} role="status" aria-live="polite">
@@ -509,15 +520,31 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
             {error}
           </p>
         )}
+        {confirmEnd && active && (
+          <div className="end-call-confirm" role="alert">
+            <p>End this live call? The microphone will stop and the call will be closed.</p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => setConfirmEnd(false)}
+              >
+                Keep talking
+              </button>
+              <button type="button" className="primary-button" onClick={endCall}>
+                End call
+              </button>
+            </div>
+          </div>
+        )}
         <div className="modal-actions">
           <button type="button" className="ghost-button" onClick={toggleMute} disabled={!active}>
             {muted ? 'Unmute mic' : 'Mute mic'}
           </button>
-          <button type="button" className="primary-button" onClick={endCall}>
+          <button type="button" className="primary-button" onClick={requestEnd}>
             End call
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -1,0 +1,129 @@
+import { describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { useLocation } from 'react-router-dom';
+import { makeConversation, makePersona } from '../test/fixtures';
+import { renderWithProviders } from '../test/render';
+import { AppShell, titleForPath } from './AppShell';
+
+function LocationProbe() {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname}</output>;
+}
+
+const personas = [
+  makePersona({ id: 'persona-vera', name: 'Vera', mode: 'coach', tagline: 'Speaking coach' }),
+  makePersona({ id: 'persona-nova', name: 'Nova', mode: 'companion', tagline: 'Companion' }),
+];
+
+describe('AppShell, Sidebar and MobileTopBar', () => {
+  it('marks active routes and builds the sidebar cast and create menu', async () => {
+    const onCreate = vi.fn();
+    const onSelectPersona = vi.fn();
+    const { user } = renderWithProviders(
+      <AppShell
+        personas={personas}
+        activePersonaId="persona-vera"
+        onSelectPersona={onSelectPersona}
+        onCreate={onCreate}
+        contextLabel="On this device"
+      >
+        <LocationProbe />
+      </AppShell>,
+      { route: '/practice' },
+    );
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(nav.querySelector('a[href="/practice"]')).toHaveClass('is-active');
+    expect(nav.querySelector('a[href="/"]')).not.toHaveClass('is-active');
+    expect(screen.getByText('Speaking coach')).toBeInTheDocument();
+    expect(screen.getByText('On this device')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Vera/ }));
+    expect(onSelectPersona).toHaveBeenCalledWith('persona-vera');
+
+    await user.click(screen.getByRole('button', { name: 'Create new' }));
+    await user.click(screen.getByRole('menuitem', { name: 'New clip' }));
+    expect(onCreate).toHaveBeenCalledWith('clip');
+  });
+
+  it('shows a mobile persona and chats sheet with settings access', async () => {
+    const onOpenConversation = vi.fn();
+    const { user } = renderWithProviders(
+      <AppShell
+        personas={personas}
+        activePersonaId="persona-nova"
+        conversations={[makeConversation({ id: 'c1', title: 'Morning check-in' })]}
+        onOpenConversation={onOpenConversation}
+      >
+        <LocationProbe />
+      </AppShell>,
+      { route: '/ask' },
+    );
+    await user.click(screen.getByRole('button', { name: 'Switch persona and chats' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Personas, chats and settings' });
+    expect(sheet).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Morning check-in/ }));
+    expect(onOpenConversation).toHaveBeenCalledWith('c1');
+
+    await user.click(screen.getByRole('button', { name: 'Switch persona and chats' }));
+    const settingsLink = screen.getByRole('link', { name: 'Settings' });
+    expect(settingsLink).toHaveAttribute('href', '/settings');
+  });
+
+  it('resolves contextual titles for app paths', () => {
+    expect(titleForPath('/')).toBe('Home');
+    expect(titleForPath('/practice/s/1/review')).toBe('Practice');
+    expect(titleForPath('/present/new')).toBe('Present');
+    expect(titleForPath('/ask/t/1')).toBe('Ask');
+    expect(titleForPath('/personas/p1/memory')).toBe('Persona');
+    expect(titleForPath('/settings/data-privacy')).toBe('Settings');
+    expect(titleForPath('/labs')).toBe('Labs & API');
+  });
+});
+
+describe('CommandPalette and shell shortcut', () => {
+  it('opens with Ctrl+K, filters commands and navigates with Enter', async () => {
+    const onToggleCalm = vi.fn();
+    const { user } = renderWithProviders(
+      <AppShell personas={personas} onToggleCalm={onToggleCalm}>
+        <LocationProbe />
+      </AppShell>,
+      { route: '/' },
+    );
+    await user.keyboard('{Control>}k{/Control}');
+    const input = await screen.findByRole('searchbox', { name: 'Search commands' });
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeInTheDocument();
+
+    await user.type(input, 'ask');
+    expect(screen.getByRole('option', { name: /Go to Ask/ })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/ask'));
+
+    await user.keyboard('{Control>}k{/Control}');
+    const inputAgain = await screen.findByRole('searchbox', { name: 'Search commands' });
+    await user.type(inputAgain, 'calm');
+    await user.keyboard('{Enter}');
+    expect(onToggleCalm).toHaveBeenCalledTimes(1);
+
+    await user.keyboard('{Control>}k{/Control}');
+    await screen.findByRole('searchbox', { name: 'Search commands' });
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Command palette' })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('navigates between filtered options with arrow keys', async () => {
+    const { user } = renderWithProviders(
+      <AppShell personas={personas}>
+        <LocationProbe />
+      </AppShell>,
+      { route: '/' },
+    );
+    await user.keyboard('{Control>}k{/Control}');
+    const input = await screen.findByRole('searchbox', { name: 'Search commands' });
+    await user.type(input, 'go to');
+    await user.keyboard('{ArrowDown}{Enter}');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/practice'));
+  });
+});

@@ -18,14 +18,23 @@ import { EmptyConversation } from './components/EmptyConversation';
 import { CastSheet, RecentsSheet } from './components/MobileSheets';
 import { OverflowMenu, type OverflowMenuGroup } from './components/OverflowMenu';
 import { WelcomePanel, type WelcomePath } from './components/WelcomePanel';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { NotFound } from './components/NotFound';
 import {
   PRESENTER_TEMPLATES,
   applyPresenterTemplate,
   findPresenterTemplate,
 } from './presenterTemplates';
+import { APP_ROUTE_PATTERNS, ROUTES } from './routes';
+import { Modal } from './ui/Modal';
 import { ChannelsModal } from './components/ChannelsModal';
 import { ConnectorsModal } from './components/ConnectorsModal';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
+import { CoachInlineFeedback } from './components/CoachInlineFeedback';
+import {
+  buildCoachClipScript,
+  buildCoachFeedbackMessage,
+} from './coachFeedback';
 import { EmbedPage } from './components/EmbedPage';
 import { ImportPersonaModal } from './components/ImportPersonaModal';
 import { PrivacyModal } from './components/PrivacyModal';
@@ -45,6 +54,8 @@ import type {
   AuthStatus,
   BackgroundTask,
   CoachScenario,
+  CoachScorecard,
+  CoachSession,
   Conversation,
   KnowledgeDocument,
   Memory,
@@ -64,6 +75,7 @@ import type {
   VoiceStatus,
   WellbeingStatus,
 } from './types';
+import { Icon } from './ui/Icon';
 
 function breakCopy(language: string): { message: string; breakLabel: string; continueLabel: string } {
   const code = language.trim().toLowerCase().slice(0, 2);
@@ -318,27 +330,19 @@ function CreatePersonaModal({
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <Modal
+      titleId="create-persona-title"
+      onClose={onClose}
+      as="form"
+      onSubmit={handleSubmit}
     >
-      <form
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="create-persona-title"
-        onSubmit={handleSubmit}
-      >
         <div className="modal-head">
           <div>
             <p className="eyebrow">Persona studio</p>
             <h2 id="create-persona-title">Create a persona</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
 
@@ -527,8 +531,7 @@ function CreatePersonaModal({
             {submitting ? 'Creating…' : 'Create persona'}
           </button>
         </div>
-      </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -575,26 +578,14 @@ function NotesModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="modal notes-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="notes-modal-title"
-      >
+    <Modal titleId="notes-modal-title" className="notes-modal" onClose={onClose}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Assistant tools</p>
             <h2 id="notes-modal-title">Saved notes</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -629,7 +620,7 @@ function NotesModal({ onClose }: { onClose: () => void }) {
                   disabled={deletingId === note.id}
                   aria-label={`Delete note: ${note.content.slice(0, 60)}`}
                 >
-                  ✕
+                  <Icon name="close" size={18} />
                 </button>
               </li>
             ))}
@@ -640,8 +631,7 @@ function NotesModal({ onClose }: { onClose: () => void }) {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -1099,27 +1089,20 @@ function PersonaEditorModal({
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <Modal
+      titleId="edit-persona-title"
+      className="persona-editor"
+      onClose={onClose}
+      as="form"
+      onSubmit={handleSave}
     >
-      <form
-        className="modal persona-editor"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="edit-persona-title"
-        onSubmit={handleSave}
-      >
         <div className="modal-head">
           <div>
             <p className="eyebrow">Persona studio</p>
             <h2 id="edit-persona-title">Edit {persona.name}</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
 
@@ -1475,7 +1458,7 @@ function PersonaEditorModal({
                             aria-label={`Delete memory: ${memory.content}`}
                             title="Delete memory"
                           >
-                            ✕
+                            <Icon name="close" size={18} />
                           </button>
                         </div>
                       </>
@@ -1645,8 +1628,7 @@ function PersonaEditorModal({
             {saving ? 'Saving…' : 'Save changes'}
           </button>
         </div>
-      </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -2270,26 +2252,18 @@ export function PresenterModal({
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <Modal
+      titleId="presenter-modal-title"
+      className="presenter-modal"
+      onClose={onClose}
     >
-      <div
-        className="modal presenter-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="presenter-modal-title"
-      >
         <div className="modal-head">
           <div>
             <p className="eyebrow">Presenter studio</p>
             <h2 id="presenter-modal-title">Turn a script into a video</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
 
@@ -2383,6 +2357,8 @@ export function PresenterModal({
           </label>
         </div>
 
+        <details className="presenter-disclosure">
+          <summary>Brand kit</summary>
         <section className="presenter-brand" aria-label="Brand kit">
           <div className="presenter-queue-head">
             <span className="field-label">Brand kit</span>
@@ -2455,7 +2431,10 @@ export function PresenterModal({
             AI-generated content label always stays visible.
           </span>
         </section>
+        </details>
 
+        <details className="presenter-disclosure">
+          <summary>More options — import from a file, link or recording</summary>
         <div className="presenter-source-row" aria-label="Draft from a URL or notes">
           <label className="field">
             <span className="field-label">Draft from a public URL or notes</span>
@@ -2528,6 +2507,7 @@ export function PresenterModal({
             {audioBusy ? 'Transcribing…' : 'Transcribe'}
           </button>
         </div>
+        </details>
 
         <div className="field">
           <div className="presenter-script-head">
@@ -2666,6 +2646,8 @@ export function PresenterModal({
           </section>
         )}
 
+        <details className="presenter-disclosure">
+          <summary>More options — translate or dub</summary>
         <div className="presenter-dub-row" aria-label="Translate or dub this script">
           <label className="field">
             <span className="field-label">Dub / translate into</span>
@@ -2714,6 +2696,7 @@ export function PresenterModal({
             </button>
           </p>
         )}
+        </details>
 
         {error && (
           <p className="form-error" role="alert">
@@ -2742,7 +2725,8 @@ export function PresenterModal({
         )}
 
         {videoUrl && (
-          <div className="presenter-result">
+          <div className="presenter-result presenter-result-card" aria-label="Rendered clip">
+            <p className="eyebrow">Clip ready</p>
             <video
               className="presenter-video"
               src={videoUrl}
@@ -2751,12 +2735,71 @@ export function PresenterModal({
               playsInline
               aria-label={`${persona.name} presenter video`}
             />
-            <a className="download-link" href={videoUrl} download={downloadName}>
-              Download MP4
-            </a>
-            <a className="text-button" href="/verify" target="_blank" rel="noreferrer">
-              Verify export
-            </a>
+            <div className="presenter-result-actions">
+              <a className="download-link" href={videoUrl} download={downloadName}>
+                Download MP4
+              </a>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void downloadSubtitles('srt')}
+                disabled={!script.trim() || subtitleBusy !== null}
+              >
+                {subtitleBusy === 'srt' ? 'Preparing…' : 'Download SRT'}
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void downloadSubtitles('vtt')}
+                disabled={!script.trim() || subtitleBusy !== null}
+              >
+                {subtitleBusy === 'vtt' ? 'Preparing…' : 'Download VTT'}
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void exportPack()}
+                disabled={
+                  exportPackBusy ||
+                  !jobs.some((job) => job.status === 'ready' && job.video_url)
+                }
+                title="Export ready clips, subtitles, thumbnails and provenance as a ZIP"
+              >
+                {exportPackBusy ? 'Preparing pack…' : 'Export pack'}
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  const ready = jobs.find((job) => job.status === 'ready');
+                  if (ready) setShareJobId(ready.id);
+                }}
+                disabled={!jobs.some((job) => job.status === 'ready')}
+                title={
+                  jobs.some((job) => job.status === 'ready')
+                    ? 'Create a read-only share link'
+                    : 'Queue the clip to get a sharable render link'
+                }
+              >
+                Share
+              </button>
+              <a className="text-button" href="/verify" target="_blank" rel="noreferrer">
+                Verify provenance
+              </a>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setVideoUrl(null);
+                  setPreviewUrl(null);
+                  setPreviewText('');
+                  setScript('');
+                  setTemplateId('custom');
+                }}
+              >
+                Make another like this
+              </button>
+            </div>
           </div>
         )}
 
@@ -2809,9 +2852,9 @@ export function PresenterModal({
           )}
         </section>
 
-        <section className="presenter-queue" aria-label="Render queue">
+        <section className="presenter-queue" aria-label="Recent renders">
           <div className="presenter-queue-head">
-            <span className="field-label">Render queue</span>
+            <span className="field-label">Recent renders</span>
             <div className="presenter-queue-actions">
               <button
                 type="button"
@@ -2840,10 +2883,13 @@ export function PresenterModal({
               </button>
             </div>
           </div>
-          <p className="field-hint">
-            Clips render one at a time in the background and appear here when ready. Put a line
-            containing <code>---</code> between scripts to queue a batch of up to 10.
-          </p>
+          <details className="presenter-batch-help">
+            <summary>Batch tips</summary>
+            <p className="field-hint">
+              Clips render one at a time in the background and appear here when ready. Put a line
+              containing <code>---</code> between scripts to queue a batch of up to 10.
+            </p>
+          </details>
           {jobs.length === 0 ? (
             <p className="field-hint">Nothing queued yet.</p>
           ) : (
@@ -2864,8 +2910,20 @@ export function PresenterModal({
                       <span className={`job-status job-status-${job.status}`}>{job.status}</span>
                       {job.aspect && job.aspect !== 'original' ? ` · ${job.aspect}` : ''}
                       {job.captions === 'burned' ? ' · CC burned in' : ''}
-                      {job.status === 'failed' && job.error ? ` · ${job.error}` : ''}
                     </span>
+                    {job.status === 'failed' && (
+                      <p className="job-error-card" role="alert">
+                        <strong>Render failed:</strong> {job.error || 'The renderer returned an error.'}{' '}
+                        <a
+                          className="text-button"
+                          href="https://github.com/michaelatamuk/avatar#readme"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Setup guide
+                        </a>
+                      </p>
+                    )}
                   </div>
                   <div className="job-actions">
                     {job.status === 'ready' && job.video_url && (
@@ -3005,24 +3063,36 @@ export function PresenterModal({
             onClose={() => setShareJobId(null)}
           />
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }
 
+function ShareRoute() {
+  const { token = '' } = useParams();
+  return <SharePage token={decodeURIComponent(token)} />;
+}
+
+function EmbedRoute() {
+  const { token = '' } = useParams();
+  return <EmbedPage token={decodeURIComponent(token)} />;
+}
+
 export default function App() {
-  if (/^\/verify\/?$/.test(window.location.pathname)) {
-    return <VerifyPage />;
-  }
-  const shareMatch = /^\/share\/([^/?#]+)/.exec(window.location.pathname);
-  if (shareMatch) {
-    return <SharePage token={decodeURIComponent(shareMatch[1])} />;
-  }
-  const embedMatch = /^\/embed\/([^/?#]+)/.exec(window.location.pathname);
-  if (embedMatch) {
-    return <EmbedPage token={decodeURIComponent(embedMatch[1])} />;
-  }
-  return <Studio />;
+  return (
+    <Routes>
+      <Route path={ROUTES.verify} element={<VerifyPage />} />
+      <Route path="/share/:token" element={<ShareRoute />} />
+      <Route path="/embed/:token" element={<EmbedRoute />} />
+      <Route
+        path={ROUTES.legacyStudio}
+        element={<Navigate to={ROUTES.home} replace />}
+      />
+      {APP_ROUTE_PATTERNS.filter((pattern) => pattern !== ROUTES.legacyStudio).map((pattern) => (
+        <Route key={pattern} path={pattern} element={<Studio />} />
+      ))}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
 }
 
 function Studio() {
@@ -3082,6 +3152,10 @@ function Studio() {
   const [likenessNotice, setLikenessNotice] = useState<string | null>(null);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
+  const [coachSessions, setCoachSessions] = useState<CoachSession[]>([]);
+  const [coachScorecard, setCoachScorecard] = useState<CoachScorecard | null>(null);
+  const [coachFeedbackBusy, setCoachFeedbackBusy] = useState(false);
+  const [coachFeedbackError, setCoachFeedbackError] = useState<string | null>(null);
   const [liveOpen, setLiveOpen] = useState(false);
   const [preflightOpen, setPreflightOpen] = useState(false);
   const [approvalDraft, setApprovalDraft] = useState('');
@@ -3173,6 +3247,30 @@ function Studio() {
     () => modes.find((item) => item.id === activePersona?.mode),
     [modes, activePersona],
   );
+  const activeCoachSession = useMemo(
+    () =>
+      activePersona?.mode === 'coach' && activeConversationId
+        ? coachSessions.find((session) => session.conversation_id === activeConversationId) ?? null
+        : null,
+    [activePersona, activeConversationId, coachSessions],
+  );
+  const coachSessionNumber = useMemo(() => {
+    if (!activeCoachSession || !activePersona) return 1;
+    const sameScenario = coachSessions
+      .filter(
+        (session) =>
+          session.persona_id === activePersona.id &&
+          session.scenario.id === activeCoachSession.scenario.id,
+      )
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const index = sameScenario.findIndex((session) => session.id === activeCoachSession.id);
+    return index >= 0 ? index + 1 : 1;
+  }, [activeCoachSession, activePersona, coachSessions]);
+  const userTurnCount = useMemo(
+    () => messages.filter((message) => message.role === 'user').length,
+    [messages],
+  );
+  const displayedCoachScorecard = coachScorecard ?? activeCoachSession?.scorecard ?? null;
   const lastAssistant = useMemo(
     () => [...messages].reverse().find((message) => message.role === 'assistant') ?? null,
     [messages],
@@ -3230,6 +3328,7 @@ function Studio() {
           voiceResult,
           voicesResult,
           coachResult,
+          coachSessionsResult,
         ] = await Promise.all([
           api.meta(),
           api.personas(),
@@ -3237,6 +3336,7 @@ function Studio() {
           api.voiceStatus().catch(() => null),
           api.voices().catch(() => null),
           api.coachScenarios().catch(() => []),
+          api.coachSessions().catch(() => []),
         ]);
         if (cancelled) return;
         setMeta(metaResult);
@@ -3244,6 +3344,7 @@ function Studio() {
         setConversations(conversationsResult);
         setVoiceStatus(voiceResult);
         setCoachScenarios(coachResult);
+        setCoachSessions(coachSessionsResult);
         setPendingAction(null);
         if (voicesResult) {
           setVoices(voicesResult.voices);
@@ -3710,6 +3811,8 @@ function Studio() {
     clearVideo();
     setPendingAction(null);
     setActivePersonaId(personaId);
+    setCoachScorecard(null);
+    setCoachFeedbackError(null);
     setError(null);
     const latest = conversations
       .filter((conversation) => conversation.persona_id === personaId)
@@ -3734,6 +3837,8 @@ function Studio() {
     stopSpeech();
     clearVideo();
     setPendingAction(null);
+    setCoachScorecard(null);
+    setCoachFeedbackError(null);
     setError(null);
     if (conversation.persona_id !== activePersonaId) {
       setActivePersonaId(conversation.persona_id);
@@ -3754,6 +3859,8 @@ function Studio() {
     setPendingAction(null);
     setActiveConversationId(null);
     setMessages([]);
+    setCoachScorecard(null);
+    setCoachFeedbackError(null);
     setError(null);
     setDraft('');
     textareaRef.current?.focus();
@@ -3850,10 +3957,10 @@ function Studio() {
     if (companion && companion.id !== activePersonaId) await selectPersona(companion.id);
   }
 
-  function openPresenter(templateId: string | null = null) {
+  function openPresenter(templateId: string | null = null, seed: string | null = null) {
     stopSpeech();
     const template = findPresenterTemplate(templateId);
-    setPresenterSeedOverride(template?.starter ?? null);
+    setPresenterSeedOverride(seed ?? template?.starter ?? null);
     setPresenterTemplateId(template?.id ?? null);
     setPresenterOpen(true);
   }
@@ -4073,6 +4180,8 @@ function Studio() {
     stopSpeech();
     clearVideo();
     setPendingAction(null);
+    setCoachScorecard(null);
+    setCoachFeedbackError(null);
     setError(null);
     setBusy(true);
     setThinking(true);
@@ -4084,6 +4193,11 @@ function Studio() {
       ]);
       setActiveConversationId(result.conversation.id);
       setMessages([result.assistant_message]);
+      setCoachSessions((previous) => [
+        ...previous.filter((session) => session.id !== result.session.id),
+        result.session,
+      ]);
+      setCoachScorecard(result.session.scorecard ?? null);
       setDraft('');
       if (result.assistant_message.content) {
         void speak(result.assistant_message.content, activePersona, result.assistant_message);
@@ -4095,6 +4209,51 @@ function Studio() {
       setBusy(false);
       setThinking(false);
     }
+  }
+
+  async function requestCoachFeedback() {
+    if (!activeConversationId || coachFeedbackBusy) return;
+    setCoachFeedbackBusy(true);
+    setCoachFeedbackError(null);
+    try {
+      const result = await api.coachFeedback(activeConversationId);
+      setCoachScorecard(result);
+      setCoachSessions((previous) =>
+        previous.map((session) =>
+          session.conversation_id === activeConversationId
+            ? {
+                ...session,
+                scorecard: result,
+                completed_at: result.created_at ?? session.completed_at,
+              }
+            : session,
+        ),
+      );
+    } catch (feedbackError) {
+      setCoachFeedbackError(errorMessage(feedbackError));
+    } finally {
+      setCoachFeedbackBusy(false);
+    }
+  }
+
+  function tryCoachDrill() {
+    const drill = displayedCoachScorecard?.next_drill?.trim();
+    if (!drill || busy) return;
+    setCoachScorecard(null);
+    setCoachFeedbackError(null);
+    void sendMessage(drill);
+  }
+
+  function askCoachAboutFeedback() {
+    if (!displayedCoachScorecard || busy) return;
+    void sendMessage(buildCoachFeedbackMessage(displayedCoachScorecard));
+  }
+
+  function turnCoachIntoClip() {
+    const lastUserAnswer =
+      [...messages].reverse().find((message) => message.role === 'user')?.content ?? null;
+    const script = buildCoachClipScript(displayedCoachScorecard, lastUserAnswer);
+    openPresenter(null, script || null);
   }
 
   async function startLiveCall() {
@@ -4307,19 +4466,6 @@ function Studio() {
         setAnalyticsOpen(true);
       },
     },
-    ...(activePersona?.mode === 'coach' && activeConversationId
-      ? [
-          {
-            id: 'coach-feedback',
-            label: 'Coach feedback',
-            title: 'Get a rubric scorecard with evidence and see progress history',
-            onSelect: () => {
-              stopSpeech();
-              setCoachOpen(true);
-            },
-          },
-        ]
-      : []),
   ];
   stageMenuGroups.push({ id: 'tools', label: 'Tools & records', items: toolsItems });
   stageMenuGroups.push({
@@ -4388,6 +4534,16 @@ function Studio() {
                   'Ask for a plain, out-of-character reply with no role-play, guilt or pressure',
                 onSelect: () => setRealTalk((value) => !value),
               },
+              ...(activePersona?.mode === 'coach' && activeConversationId
+                ? [
+                    {
+                      id: 'coach-feedback-request',
+                      label: 'Get coach feedback',
+                      title: 'Score this practice and show feedback inline',
+                      onSelect: () => void requestCoachFeedback(),
+                    },
+                  ]
+                : []),
             ],
           },
         ]
@@ -4546,7 +4702,11 @@ function Studio() {
                 </span>
               </button>
             )}
-            <p className="eyebrow">{activeMode?.label ?? 'Just talk'}</p>
+            <p className="eyebrow">
+              {activeCoachSession
+                ? `${activeCoachSession.scenario.title} · session ${coachSessionNumber}`
+                : activeMode?.label ?? 'Just talk'}
+            </p>
             {activePersona ? (
               <h1>
                 <button
@@ -4583,7 +4743,7 @@ function Studio() {
                     : presenterSetupHint ?? 'Draft, polish and save a script now'
                 }
               >
-                <span aria-hidden="true">▶</span> Presenter studio
+                <Icon name="play" size={14} /> Presenter studio
               </button>
             )}
             <span
@@ -4670,7 +4830,7 @@ function Studio() {
               onClick={() => setLikenessNotice(null)}
               aria-label="Dismiss likeness warning"
             >
-              ✕
+              <Icon name="close" size={18} />
             </button>
           </div>
         )}
@@ -4679,7 +4839,7 @@ function Studio() {
           <div className="error-banner" role="alert">
             <span>{error}</span>
             <button type="button" onClick={() => setError(null)} aria-label="Dismiss error">
-              ✕
+              <Icon name="close" size={18} />
             </button>
           </div>
         )}
@@ -4876,7 +5036,7 @@ function Studio() {
                               onClick={() => playMessage(message)}
                               title="Play this reply aloud on this device"
                             >
-                              ▶ Play reply
+                              <Icon name="play" size={14} /> Play reply
                             </button>
                           )}
                           {message.role === 'assistant' &&
@@ -4888,7 +5048,13 @@ function Studio() {
                                 onClick={() => void makeVideo(message)}
                                 disabled={videoBusy || busy}
                               >
-                                {videoBusy ? 'Rendering video…' : '▶ Video reply'}
+                                {videoBusy ? (
+                                  'Rendering video…'
+                                ) : (
+                                  <>
+                                    <Icon name="play" size={14} /> Video reply
+                                  </>
+                                )}
                               </button>
                             )}
                           {message.role === 'user' && (
@@ -4899,7 +5065,15 @@ function Studio() {
                               disabled={rememberedIds.has(message.id) || busy}
                               title={`Save this message to ${activePersona.name}'s memory with its source quote`}
                             >
-                              {rememberedIds.has(message.id) ? '✓ Remembered' : '＋ Remember this'}
+                              {rememberedIds.has(message.id) ? (
+                                <>
+                                  <Icon name="check" size={14} /> Remembered
+                                </>
+                              ) : (
+                                <>
+                                  <Icon name="plus" size={14} /> Remember this
+                                </>
+                              )}
                             </button>
                           )}
                         </div>
@@ -4914,6 +5088,47 @@ function Studio() {
                     <span />
                   </div>
                 )}
+                {activePersona.mode === 'coach' &&
+                  activeConversationId &&
+                  displayedCoachScorecard && (
+                    <CoachInlineFeedback
+                      scorecard={displayedCoachScorecard}
+                      personaName={activePersona.name}
+                      busy={coachFeedbackBusy}
+                      error={coachFeedbackError}
+                      onTryDrill={tryCoachDrill}
+                      onAskAbout={askCoachAboutFeedback}
+                      onTurnIntoClip={turnCoachIntoClip}
+                      onScoreAgain={() => void requestCoachFeedback()}
+                    />
+                  )}
+                {activePersona.mode === 'coach' &&
+                  activeConversationId &&
+                  !displayedCoachScorecard &&
+                  userTurnCount >= 3 && (
+                    <section className="coach-inline-prompt" aria-label="Practice feedback">
+                      <div>
+                        <p className="eyebrow">Practice check-in</p>
+                        <p>
+                          You&apos;ve had a few turns. Ready to see what worked and what to try
+                          next?
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => void requestCoachFeedback()}
+                        disabled={coachFeedbackBusy}
+                      >
+                        {coachFeedbackBusy ? 'Scoring…' : 'End & get feedback'}
+                      </button>
+                      {coachFeedbackError && (
+                        <p className="form-error" role="alert">
+                          {coachFeedbackError}
+                        </p>
+                      )}
+                    </section>
+                  )}
                 {pendingAction && (
                   <div className="approval-card" role="group" aria-label="Approval required">
                     <p className="approval-title">
@@ -5111,7 +5326,7 @@ function Studio() {
                       title="Share one image for this request only — not saved"
                       aria-label="Look at an image"
                     >
-                      <span aria-hidden="true">◫</span>
+                      <Icon name="image" size={16} />
                       <span className="button-label">Look</span>
                     </button>
                   </>
@@ -5127,18 +5342,9 @@ function Studio() {
                     title={recording ? 'Stop recording' : 'Record voice message'}
                   >
                     {recording ? (
-                      <span className="stop-square" aria-hidden="true" />
+                      <Icon name="stop" size={16} />
                     ) : (
-                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                        <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-                        <path
-                          d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                        />
-                      </svg>
+                      <Icon name="mic" size={18} />
                     )}
                   </button>
                 )}
@@ -5151,7 +5357,7 @@ function Studio() {
                       title="Test the connection, microphone and audio output before going live"
                       aria-label="Set up live call"
                     >
-                      <span aria-hidden="true">✓</span>
+                      <Icon name="check" size={16} />
                       <span className="button-label">Set up live</span>
                     </button>
                     <button
@@ -5162,7 +5368,7 @@ function Studio() {
                       title="Go live: talk hands-free and interrupt by speaking"
                       aria-label="Go live"
                     >
-                      <span aria-hidden="true">◉</span>
+                      <Icon name="record" size={16} />
                       <span className="button-label">Go live</span>
                     </button>
                   </>
@@ -5194,26 +5400,7 @@ function Studio() {
                       setVoiceEnabled((value) => !value);
                     }}
                   >
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
-                      {voiceEnabled ? (
-                        <path
-                          d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                        />
-                      ) : (
-                        <path
-                          d="M16 9l5 6M21 9l-5 6"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                        />
-                      )}
-                    </svg>
+                    <Icon name={voiceEnabled ? 'speakerOn' : 'speakerOff'} size={18} />
                   </button>
                 )}
                 <button
@@ -5222,7 +5409,7 @@ function Studio() {
                   disabled={busy || !draft.trim()}
                   aria-label="Send message"
                 >
-                  <span aria-hidden="true">↑</span>
+                  <Icon name="send" size={18} />
                 </button>
               </form>
               <p className="composer-hint">
@@ -5380,13 +5567,14 @@ function Studio() {
         />
       )}
       {wellbeingLimitReached && wellbeing && (
-        <div className="modal-backdrop" role="presentation">
-          <div
-            className="modal wellbeing-break-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="wellbeing-break-title"
-          >
+        <Modal
+          titleId="wellbeing-break-title"
+          className="wellbeing-break-modal"
+          onClose={() => {
+            setSessionSeconds(0);
+            setBreakReminder(false);
+          }}
+        >
             <p className="eyebrow">Wellbeing break</p>
             <h2 id="wellbeing-break-title">Time for a break</h2>
             <p className="field-hint">
@@ -5406,8 +5594,7 @@ function Studio() {
                 Start a new session
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
       <RecentsSheet
         open={recentsOpen}

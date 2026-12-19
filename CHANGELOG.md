@@ -5,6 +5,50 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - Phase 0 complete + Phase 1 foundation (35 slices)
+
+- **Presenter studio (P0-34, P0-37..P0-40):** sticky safe-area action footer; Brand kit, import
+  sources, translate/dub and batch help collapsed into disclosures while keeping the API/state
+  intact; result card with Download MP4/SRT/VTT, Export pack, Share, Verify and *Make another like
+  this*; render queue renamed **Recent renders**; explicit failed-job card with reason, Retry and
+  Setup guide; queueing disabled cleanly when rendering is unavailable.
+- **Accessibility (P0-47..P0-53):** shared `Modal` portal primitive with focus trap, focus restore,
+  inert/aria-hidden background, topmost-only Escape, nested-dialog stacking and busy/backdrop rules,
+  with unit tests; all existing dialogs migrated (Notes, Audit, CallPreflight, Channels,
+  CoachFeedback, Connectors, Export, ImportPersona, LiveCall, Privacy, Provenance, Share, Tasks,
+  Wellbeing, create/edit persona, Presenter, wellbeing break); nested `ShareDialog` inside
+  Presenter tested; `LiveCallModal` asks for confirmation before ending an active call, releases
+  mic tracks/socket on end and unmount (tested with mocked media); shared SVG `Icon` set replaces
+  control glyphs across shell/composer/modals/verify/voice recorder; metadata type floor raised to
+  12px with higher-contrast muted tokens; axe-core WCAG A/AA checks added for the studio and a modal
+  on desktop and mobile; composer Enter/Shift+Enter keyboard test added.
+- **Coach inline flow (P0-54..P0-58):** after 3+ user turns a coach conversation shows an inline
+  *End & get feedback* card (and room menu action); inline `CoachInlineFeedback` shows headline,
+  overall score, What worked with quotes, Try next, next drill and actions *Try drill now*,
+  *Ask Vera about this*, *Turn into clip script*, *Score again*; active coach scenario/session
+  number appears in the header context; `coachFeedback.ts` helpers and tests cover handoff into
+  Presenter; header/menu Coach feedback button removed.
+- **Routing and SPA fallback (P1-01..P1-06):** `react-router-dom` with `BrowserRouter`, typed
+  `routes.ts` helpers, all planned app routes, public routes outside the shell, `/login` and
+  `/register` handling, `/studio` → Home alias, `NotFound` fallback, and FastAPI SPA fallback for
+  app routes while preserving server pages and 404s for missing assets; service worker bumped to
+  `avatar-shell-v2` with shell fallback for deep links and tests.
+- **Design foundation (P1-07..P1-10, P1-15):** `styles/tokens.css` (Daylight default + Evening/Stage
+  dark), `styles/base.css` (reset, focus-visible, reduced-motion/Calm, base primitive styles);
+  `ui/primitives.tsx` (Button, IconButton, Card, Badge, Tabs, Stepper, Spinner, Field, Callout,
+  EmptyState, Avatar, ProgressBar), `ToastProvider`/`useToast`, `useAsyncAction`,
+  `useMediaQuery`/`useIsMobile` and focus-managed `Sheet`; each covered by tests.
+- **Shell and command palette (P1-11..P1-14):** `AppShell` (250px sidebar, main outlet, mobile
+  bottom nav, skip link, global `Ctrl/⌘+K`), `Sidebar` (brand, Create outcome menu, primary nav,
+  personas cast with role labels, Settings/Labs, context pill), `MobileTopBar` (contextual title,
+  persona/chat sheet with settings access, palette button), and keyboard-driven `CommandPalette`
+  (navigation, actions, personas, filtering, arrows/Enter/Escape) with tests.
+- **HTTP core (P1-16):** `api/http.ts` with `ApiError`, `ensureOk`, `jsonBody`, `request`,
+  `requestBlob` and AbortSignal propagation; `api.ts` now re-exports `ApiError` and consumes the
+  shared core; unit tests cover success/204/errors/abort/blob.
+- **Plan progress:** all 60 Phase 0 slices are checked; Phase 1 slices P1-01…P1-16 checked
+  (76 of 242 total).
+
 ### Studio redesign 2026 - Phase 0 onboarding, empty states, Presenter draft mode and mobile sheets (17 more slices)
 
 - **Goal-first welcome instead of the tour:** `WelcomePanel` asks *"What should your persona help

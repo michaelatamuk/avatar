@@ -1,0 +1,224 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '../routes';
+import type { Persona } from '../types';
+import { Modal } from '../ui/Modal';
+
+export interface PaletteCommand {
+  id: string;
+  label: string;
+  hint?: string;
+  keywords?: string;
+  run: () => void;
+}
+
+export interface CommandPaletteProps {
+  open: boolean;
+  onClose: () => void;
+  personas?: Persona[];
+  onSelectPersona?: (personaId: string) => void;
+  onToggleCalm?: () => void;
+  onOpenPrivacy?: () => void;
+}
+
+export function CommandPalette({
+  open,
+  onClose,
+  personas = [],
+  onSelectPersona,
+  onToggleCalm,
+  onOpenPrivacy,
+}: CommandPaletteProps) {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const commands = useMemo<PaletteCommand[]>(() => {
+    const go = (to: string) => () => navigate(to);
+    return [
+      {
+        id: 'nav-home',
+        label: 'Go to Home',
+        hint: 'Navigate',
+        keywords: 'start dashboard',
+        run: go(ROUTES.home),
+      },
+      {
+        id: 'nav-practice',
+        label: 'Go to Practice',
+        hint: 'Navigate',
+        keywords: 'coach rehearse',
+        run: go(ROUTES.practice),
+      },
+      {
+        id: 'nav-present',
+        label: 'Go to Present',
+        hint: 'Navigate',
+        keywords: 'video clip talking head',
+        run: go(ROUTES.present),
+      },
+      {
+        id: 'nav-ask',
+        label: 'Go to Ask',
+        hint: 'Navigate',
+        keywords: 'documents knowledge',
+        run: go(ROUTES.ask),
+      },
+      {
+        id: 'nav-studios',
+        label: 'Go to Studios',
+        hint: 'Navigate',
+        keywords: 'memoir storybook docent',
+        run: go(ROUTES.studios),
+      },
+      {
+        id: 'nav-library',
+        label: 'Go to Library',
+        hint: 'Navigate',
+        keywords: 'clips chats answers shares',
+        run: go(ROUTES.library),
+      },
+      {
+        id: 'action-practice',
+        label: 'Start a practice',
+        hint: 'Action',
+        keywords: 'new rehearse',
+        run: go(ROUTES.practice),
+      },
+      {
+        id: 'action-clip',
+        label: 'New clip',
+        hint: 'Action',
+        keywords: 'present video script',
+        run: go(ROUTES.presentNew),
+      },
+      {
+        id: 'action-ask',
+        label: 'Ask my documents',
+        hint: 'Action',
+        keywords: 'question files',
+        run: go(ROUTES.ask),
+      },
+      {
+        id: 'settings-privacy',
+        label: 'Go to Data & privacy',
+        hint: 'Settings',
+        keywords: 'privacy forget data export',
+        run: () => {
+          if (onOpenPrivacy) onOpenPrivacy();
+          else navigate(ROUTES.settings('data-privacy'));
+        },
+      },
+      ...(onToggleCalm
+        ? [
+            {
+              id: 'action-calm',
+              label: 'Toggle Calm mode',
+              hint: 'Action',
+              keywords: 'reduce motion hide avatar',
+              run: onToggleCalm,
+            },
+          ]
+        : []),
+      ...personas.map((persona) => ({
+        id: `persona-${persona.id}`,
+        label: `Open ${persona.name}`,
+        hint: 'Persona',
+        keywords: `${persona.tagline} ${persona.mode}`,
+        run: () => {
+          if (onSelectPersona) onSelectPersona(persona.id);
+          else navigate(ROUTES.persona(persona.id));
+        },
+      })),
+    ];
+  }, [navigate, onOpenPrivacy, onSelectPersona, onToggleCalm, personas]);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return commands;
+    return commands.filter((command) =>
+      `${command.label} ${command.keywords ?? ''}`.toLowerCase().includes(needle),
+    );
+  }, [commands, query]);
+
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setActiveIndex(0);
+      const timer = window.setTimeout(() => inputRef.current?.focus(), 0);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [open]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  function execute(command: PaletteCommand | undefined) {
+    if (!command) return;
+    onClose();
+    command.run();
+  }
+
+  return (
+    <Modal open={open} titleId="command-palette-title" className="ui-palette" onClose={onClose}>
+      <h2 id="command-palette-title" className="ui-sr-only">
+        Command palette
+      </h2>
+      <input
+        ref={inputRef}
+        className="ui-palette-input"
+        type="search"
+        value={query}
+        placeholder="Search pages, actions and personas…"
+        aria-label="Search commands"
+        aria-controls="command-palette-list"
+        aria-activedescendant={
+          filtered[activeIndex] ? `command-${filtered[activeIndex].id}` : undefined
+        }
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (filtered.length > 0) setActiveIndex((index) => (index + 1) % filtered.length);
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (filtered.length > 0) {
+              setActiveIndex((index) => (index - 1 + filtered.length) % filtered.length);
+            }
+          } else if (event.key === 'Enter') {
+            event.preventDefault();
+            execute(filtered[activeIndex]);
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            onClose();
+          }
+        }}
+      />
+      <ul id="command-palette-list" className="ui-palette-list" role="listbox" aria-label="Commands">
+        {filtered.length === 0 ? (
+          <li className="ui-field-hint">No matching commands.</li>
+        ) : (
+          filtered.map((command, index) => (
+            <li key={command.id}>
+              <button
+                id={`command-${command.id}`}
+                type="button"
+                role="option"
+                aria-selected={index === activeIndex}
+                className="ui-palette-option"
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => execute(command)}
+              >
+                <span>{command.label}</span>
+                {command.hint && <span className="ui-field-hint">{command.hint}</span>}
+              </button>
+            </li>
+          ))
+        )}
+      </ul>
+    </Modal>
+  );
+}

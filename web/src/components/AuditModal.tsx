@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { formatTime } from '../format';
 import type { AuditEntry, EgressPolicy } from '../types';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -57,21 +59,14 @@ export function AuditModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="modal audit-modal" role="dialog" aria-modal="true" aria-labelledby="audit-title">
+    <Modal titleId="audit-title" className="audit-modal" onClose={onClose}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Trust &amp; safety</p>
             <h2 id="audit-title">Audit log</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -158,7 +153,6 @@ export function AuditModal({ onClose }: { onClose: () => void }) {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

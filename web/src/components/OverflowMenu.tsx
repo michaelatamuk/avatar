@@ -7,6 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
+import { Icon } from '../ui/Icon';
 
 export interface OverflowMenuItem {
   id: string;
@@ -146,7 +147,7 @@ export function OverflowMenu({
         onClick={() => setOpen((value) => !value)}
         onKeyDown={onTriggerKeyDown}
       >
-        {triggerContent ?? <span aria-hidden="true">⋯</span>}
+        {triggerContent ?? <Icon name="more" size={20} />}
       </button>
       {open && (
         <div

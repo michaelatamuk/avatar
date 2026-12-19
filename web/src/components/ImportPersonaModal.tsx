@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { api } from '../api';
 import type { Persona } from '../types';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 interface ImportPersonaModalProps {
   onClose: () => void;
@@ -113,21 +115,14 @@ export function ImportPersonaModal({ onClose, onImported }: ImportPersonaModalPr
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <form className="modal import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title" onSubmit={submit}>
+    <Modal titleId="import-title" className="import-modal" onClose={onClose} as="form" onSubmit={submit}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Portable personas</p>
             <h2 id="import-title">Import a persona card</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -184,7 +179,6 @@ export function ImportPersonaModal({ onClose, onImported }: ImportPersonaModalPr
             {submitting ? 'Importing…' : 'Import persona'}
           </button>
         </div>
-      </form>
-    </div>
+    </Modal>
   );
 }

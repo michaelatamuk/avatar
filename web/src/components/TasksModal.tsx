@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { formatTime } from '../format';
 import type { BackgroundTask, Persona } from '../types';
+import { Modal } from '../ui/Modal';
+import { Icon } from '../ui/Icon';
 
 interface TasksModalProps {
   persona: Persona | null;
@@ -123,21 +125,14 @@ export function TasksModal({ persona, onClose, onChanged }: TasksModalProps) {
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="modal tasks-modal" role="dialog" aria-modal="true" aria-labelledby="tasks-title">
+    <Modal titleId="tasks-title" className="tasks-modal" onClose={onClose}>
         <div className="modal-head">
           <div>
             <p className="eyebrow">Local task centre</p>
             <h2 id="tasks-title">Reminders &amp; tasks</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
         <p className="field-hint">
@@ -224,7 +219,6 @@ export function TasksModal({ persona, onClose, onChanged }: TasksModalProps) {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
