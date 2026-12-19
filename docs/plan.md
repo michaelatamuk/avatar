@@ -71,7 +71,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   agent/TTS/render queues, advance epoch, restore idle within one frame; persist only the heard
   assistant prefix + `[Interrupted by user]`. Target p50 < 1.2 s from user-stop to avatar speech,
   publish p50/p95.
-- [ ] **A3 · P0 · M/L — Audio-first call UX.** Default push-to-talk; optional hands-free barge-in;
+- [x] **A3 · P0 · M/L — Audio-first call UX.** Default push-to-talk; optional hands-free barge-in;
   text fallback; explicit listening/thinking/speaking states; on-screen approvals (never spoken
   approval). Post-call transcript, summary and memory proposals; tasks can continue in text.
 - [ ] **A4 · P0 · M — Streaming lip-sync and idle.** Extend the persistent MuseTalk server to accept
@@ -83,7 +83,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **A5 · P1 · M — “Look at this” scoped screen/photo share.** One screenshot/photo per request
   by default (not continuous capture), persistent red indicator, auto-stop on stop-share, local
   OCR/VLM first; no cross-app capture or cloud upload without consent.
-- [ ] **A6 · P1 · M — Meeting companion.** Mic + system audio, consent banner, live captions,
+- [x] **A6 · P1 · M — Meeting companion.** Mic + system audio, consent banner, live captions,
   summary, action items; P2: calendar-invited Zoom/Meet/Teams bot with allowlist + recording
   notice; browser-source scene and OBS/virtual-camera guide first.
 - [ ] **A7 · P1 · M — Virtual camera / OBS presence.** Guide + helpers to feed Avatar into Zoom,
@@ -108,10 +108,10 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **B3 · P1 · M — Risk tiers and policy engine.** Read-only auto; reversible writes ask once per
   scope; external sends, spending, deletion, posting, meetings, checkout always ask; allow-list
   tools/domains; egress kill switch; prompt-injection checks on tool output/vision/RAG text.
-- [ ] **B4 · P1 · M — openJiuwen reuse.** Use openJiuwen MCP client (stdio/SSE/HTTP), LongTermMemory
+- [x] **B4 · P1 · M — openJiuwen reuse.** Use openJiuwen MCP client (stdio/SSE/HTTP), LongTermMemory
   (vector retrieve/delete), retrieval (Chroma/Milvus, hybrid/graph/rerank), approval hooks with
   title/reason/deadline, MCP elicitation; avoid building duplicate RAG where possible.
-- [ ] **B5 · P1 · M/L — Tool bridge and more tools.** Expose Avatar actions `avatar.say`,
+- [x] **B5 · P1 · M/L — Tool bridge and more tools.** Expose Avatar actions `avatar.say`,
   `avatar.show_asset`, `avatar.render_video`, `avatar.remember_candidate`, `avatar.start_call`;
   add calendar, email, tasks, notes, browser and meetings tools with risk tiers and receipts.
 - [x] **B6 · P1 · M — Foreground/background agent split.** ReActAgent stays the brain, decoupled
@@ -143,7 +143,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **C5 · P1 · S — “Remember this” control in chat** and post-call memory proposals; preview
   before save; delete clears DB, vectors, summaries, backups and exports.
 - [x] **C6 · P1 · S — Redact before cloud calls** (secrets/PII) for user-controlled privacy.
-- [ ] **C7 · P2 · M — Knowledge packs/templates** for Presenter/assistant, not v1 companion memory.
+- [x] **C7 · P2 · M — Knowledge packs/templates** for Presenter/assistant, not v1 companion memory.
 
 ### D. Creator, personas, coach and Presenter
 
@@ -186,7 +186,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **E4 · P1 · S — Exports pack.** Vertical video, SRT/VTT, thumbnails, batch export.
 - [x] **E5 · P1 · S — Local analytics (opt-in).** Views, completion, CTA clicks, call minutes,
   drop-off, top questions; CSV; zero telemetry by default.
-- [ ] **E6 · P2 · M/L — White-label kiosk / interactive training / SCORM/xAPI / webhooks / n8n.**
+- [x] **E6 · P2 · M/L — White-label kiosk / interactive training / SCORM/xAPI / webhooks / n8n.**
 - [ ] **E7 · P2 · M — OBS/virtual-camera guide and overlay scene.**
 
 ### F. Trust, safety, consent, provenance and compliance
@@ -218,7 +218,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   registration).
 - [x] **F7 · P1 · S — Audit/tamper evidence.** Hash-chained local audit log of tool calls,
   approvals, memory writes/deletes, renders and outbound data, linked to artifacts.
-- [ ] **F8 · P1 · S — Data hygiene.** Encryption at rest for photos/voice where feasible, no
+- [x] **F8 · P1 · S — Data hygiene.** Encryption at rest for photos/voice where feasible, no
   training on user data by default, retention/cleanup, preview-before-save; export/delete report.
 
 ### G. Operations, self-hosting and packaging
@@ -366,13 +366,13 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **A13 · P0 · S — iOS Safari audio-resilience module**: handle `visibilitychange` and `AudioContext.state === "interrupted"`, recreate context/element on user tap (never blindly await `resume()`), wake-lock/keep-visible call mode, explicit “tap to reconnect audio” after app switch, acceptance tests for WebKit bugs (291892/281955/281566).
 - [ ] **A14 · P2 · M — WHIP ingest + OBS WebSocket scene control** for Presenter/meeting scenes; integrate OBS via WebSocket/WHIP only (GPL-2.0, never bundle).
 - [ ] **A15 · P2 · M — OpenAI-Realtime-shaped adapter** for cloud/self-hosted fallbacks (Qwen-Omni-Realtime via DashScope, Gemini Live, vLLM-Omni `/v1/realtime`) behind one event contract; local Qwen3-TTS remains default.
-- [ ] **B10 · P1 · M — AG-UI 1.0 event bridge** for Studio/task centre (run lifecycle, tool calls, interrupts/resume, token usage, subagent attribution) replacing bespoke event names; **A2UI 1.0 allow-listed catalog** for approval cards, scorecards and tool results (no arbitrary HTML).
-- [ ] **B11 · P1 · S — MCP 2026-07-28 readiness**: `server/discover`, stateless Streamable HTTP, `subscriptions/listen`, Tasks extension for long renders/background jobs, URL/form-mode elicitation host-mediated; do not build on sampling; pin revision compatible with openJiuwen SDK.
+- [x] **B10 · P1 · M — AG-UI 1.0 event bridge** for Studio/task centre (run lifecycle, tool calls, interrupts/resume, token usage, subagent attribution) replacing bespoke event names; **A2UI 1.0 allow-listed catalog** for approval cards, scorecards and tool results (no arbitrary HTML).
+- [x] **B11 · P1 · S — MCP 2026-07-28 readiness**: `server/discover`, stateless Streamable HTTP, `subscriptions/listen`, Tasks extension for long renders/background jobs, URL/form-mode elicitation host-mediated; do not build on sampling; pin revision compatible with openJiuwen SDK.
 - [x] **B12 · P1 · S — OpenAPI 3.1 spec + generated TypeScript client + signed webhooks** (Standard Webhooks-style id/timestamp/signature, CloudEvents envelope) as foundation for `<avatar-stage>`, n8n, LMS and partners; **P2**: A2A agent card/endpoint for offloading Presenter renders/research to a local Avatar.
 - [x] **B13 · P1 · S/M — prompt-injection defence**: Prompt Guard 2 / LlamaFirewall-style AlignmentCheck on tool output, RAG chunks and vision OCR before entering ReActAgent; optional Llama Guard 4 on GPU (note licence).
 - [x] **B14 · P1 · M — local policy proxy with per-tool egress receipts** (domain allowlist, bytes out, redaction log) wired into the B1 audit chain; testable egress kill switch.
 - [ ] **B15 · P2 · M — sandbox untrusted MCP servers/code tools** with Docker MCP Gateway or microsandbox/e2b microVMs; per-session limits; plain-Windows stdio servers with allowlists otherwise.
-- [ ] **C8 · P1 · S/M — memory backend evaluation**: try openJiuwen `agent-memory`/JiuwenMemory MCP + Portal (host-API mediated, per-user/per-persona scope) before building more custom UI; default store `sqlite-vec` + FTS5 (single-file backup/verifiable deletion); Chroma optional local, Milvus only if already deployed.
+- [x] **C8 · P1 · S/M — memory backend evaluation**: try openJiuwen `agent-memory`/JiuwenMemory MCP + Portal (host-API mediated, per-user/per-persona scope) before building more custom UI; default store `sqlite-vec` + FTS5 (single-file backup/verifiable deletion); Chroma optional local, Milvus only if already deployed.
 - [x] **C9 · P1 · S/M — embedding tiering + local ingestion**: Qwen3-Embedding-0.6B default (Apache-2.0) via Ollama/llama.cpp; BGE-M3 via FlagEmbedding/infinity for sparse+ColBERT hybrid; Docling pipeline with page/bbox provenance, OCR and chunk hashes; MarkItDown cheap Office path.
 - [ ] **C10 · P2 · L — temporal facts via Graphiti** (Apache-2.0, opt-in) for “what changed / when did I say” with supersession and citations; not default.
 - [x] **F9 · P0 · S/M — China GB 45438-2025 export profile**: AIGC metadata JSON (Annex E) embedded in MP4/PNG/WAV metadata; visible mark ≥5% of shortest side, opening frame ≥2 s for video; audio spoken notice or short-long/short-short rhythm; persistent interface label; six-month logs when explicit label is removed on request.
@@ -476,16 +476,16 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 **Consent, provenance, transparency**
 
-- [ ] **J16 · P0 · S — Layered just-in-time cloning consent**: 3 screens (what we create → where it may
+- [x] **J16 · P0 · S — Layered just-in-time cloning consent**: 3 screens (what we create → where it may
   appear → how to revoke), scope chips, default expiry, expandable detail, teach-back check; store
   versioned evidence hash.
-- [ ] **J17 · P0 · S — Disclosure placement test**: persistent badge + first-turn spoken line + persona
+- [x] **J17 · P0 · S — Disclosure placement test**: persistent badge + first-turn spoken line + persona
   role; no footer-only; verify unaided recall at 30 s and 5 min.
 - [x] **J18 · P0 · M — “How this was made” panel** from badge/end-card: AI-generated, model, voice type
   (cloned/preset), edits, consent ID, C2PA manifest download; mark survives export/copy/share.
 - [x] **J19 · P0 · S — Deletion mental-model UI**: separate “chat”, “memory”, “voice clone”, “renders”,
   “backups” scopes with counts, what stops working, and a post-delete receipt with dates.
-- [ ] **J20 · P1 · S — Bystander notice kit**: visitor-channel/meeting join banner, recording indicator,
+- [x] **J20 · P1 · S — Bystander notice kit**: visitor-channel/meeting join banner, recording indicator,
   per-session consent receipt, 2-hour reminder for continuous companion use.
 
 **Safety and wellbeing**
@@ -500,17 +500,17 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   back whenever. Nothing is lost. [Take a break] [Keep going]”); optional local one-tap mood check.
 - [x] **J24 · P1 · M — Risk-based age assurance and minor mode**: companion/voice-clone 18+; guardian
   consent under 14; no virtual partner/relative personas for minors; “may not suit some minors” notice.
-- [ ] **J25 · P1 · S — Moderation transparency**: per-message Report, “Why did you say that?” (rule +
+- [x] **J25 · P1 · S — Moderation transparency**: per-message Report, “Why did you say that?” (rule +
   policy), appeal path, published crisis protocol, block persona.
 
 **Onboarding, mobile, localization**
 
-- [ ] **J26 · P1 · S — First-run “access needs” step** (captions, motion, text size, keyboard, language)
+- [x] **J26 · P1 · S — First-run “access needs” step** (captions, motion, text size, keyboard, language)
   and 3 starter prompts per mode; no mic required for first win.
 - [x] **J27 · P1 · S — Mobile/PWA accessibility**: `viewport-fit=cover` + `env(safe-area-inset-*)`,
   visualViewport-aware composer, iOS user-gesture audio unlock, reconnect state announced; test with
   VoiceOver/TalkBack.
-- [ ] **J28 · P1 · S — en/zh/ru QA gates**: CJK segmentation/line-break, Russian plural categories
+- [x] **J28 · P1 · S — en/zh/ru QA gates**: CJK segmentation/line-break, Russian plural categories
   (one/few/many), 30% text expansion, font fallback, locale formats, human-reviewed consent
   translations, logical CSS properties.
 
@@ -518,7 +518,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 - [x] **J29 · P1 · S — Import Character Card V2/V3** (PNG `chara`/`ccv3`, JSON, CHARX) as untrusted:
   strip `system_prompt`, tool grants, lorebook regex, embedded assets; show field-level diff.
-- [ ] **J30 · P2 · M — Streamer kit**: OBS browser source (transparent, separate audio), VTube Studio
+- [x] **J30 · P2 · M — Streamer kit**: OBS browser source (transparent, separate audio), VTube Studio
   bridge, pre-export checklist for YouTube “altered or synthetic” disclosure, C2PA-carrying export,
   persistent on-stream AI label.
 
@@ -599,7 +599,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **K2 · P2 · M — Read-along coach (children, parent-consented)**: child reads decodable text aloud;
   avatar follows word by word, waits, hints, occasionally ignores errors; parent dashboard and weekly
   letter; **no child face or voice cloning**.
-- [ ] **K3 · P0 · S — “No-answer” Socratic gate + explain-back** (build before D2): explicit policy that
+- [x] **K3 · P0 · S — “No-answer” Socratic gate + explain-back** (build before D2): explicit policy that
   refuses final answers, checks understanding with a new variant, uses slide/board callouts; cheap
   rubric + eval set.
 - [ ] **K4 · P2 · M — Error-cause mastery map**: local skill graph with prerequisite tracing, four mastery
@@ -626,7 +626,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **M1 · P1 · S/M — Scam-rehearsal roleplay (反诈演练)**: avatar plays escalating scammers (fake
   police, investment, romance, AI-face video call); learner practises stop–verify–call 96110; scorecard,
   retries, printable family checklist; dialect TTS and elder UI.
-- [ ] **M2 · P1 · M — Elder verification companion**: user speaks or pastes a suspicious message; avatar
+- [x] **M2 · P1 · M — Elder verification companion**: user speaks or pastes a suspicious message; avatar
   walks a fixed checklist, never asks for OTP, money or remote-control apps, always points to official
   96110 / 国家反诈AI; optional opt-in family digest; curated offline content only.
 
@@ -635,7 +635,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **N1 · P2 · M — Voice-first check-in and local journal**: opt-in morning/evening voice check-in,
   hands-free logging of mood, sleep and habits into structured local notes with memory candidates;
   coach style (warm, balanced, direct); **not therapy, no diagnosis**. Extends A9.
-- [ ] **N2 · P1 · S/M — Elder / clear-speech mode**: slower rate, one question per turn,
+- [x] **N2 · P1 · S/M — Elder / clear-speech mode**: slower rate, one question per turn,
   repeat/rephrase on request, large captions, simplified wording, dialect-tolerant ASR,
   screen-reader-first layout, optional family-recorded prompts.
 - [ ] **N3 · P2 · M — Hands-free visual assist**: one-shot photo, avatar describes it and answers
