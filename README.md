@@ -1,18 +1,23 @@
-# Avatar
+<p align="center">
+  <img src="docs/assets/banner-hero-v5.png" alt="Avatar — The Living Studio: one persona, four jobs on stage. A living AI persona with a face, a voice, a memory and a stage for Practice, Present, Ask and Talk." width="100%" />
+</p>
 
-**One persona. Four jobs. On stage.**
+<h1 align="center">Avatar</h1>
 
-### Give your persona a face, a voice, a memory and a stage.
+<p align="center"><b>One persona. Four jobs. On stage.</b></p>
+
+<p align="center">
+  <a href="#architecture">Architecture</a> ·
+  <a href="docs/architecture.md">Architecture walkthrough</a> ·
+  <a href="docs/design/studio-redesign-2026.md">The Open Studio design</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#docs">Docs</a>
+</p>
 
 Avatar turns one persistent AI persona into your rehearsal coach, on-camera presenter, document
 guide and thinking partner. Rehearse the conversations that matter, turn scripts into labelled
 talking-head clips, ask your own documents, and talk things through — with one character who keeps
 the same face, voice and memory across every stage.
-
-[Architecture walkthrough](docs/architecture.md) ·
-[The Open Studio design](docs/design/studio-redesign-2026.md) ·
-[Quick start](#quick-start) ·
-[Docs](#docs)
 
 ## What you can make happen
 
@@ -272,22 +277,38 @@ The check covers writable storage, disk space, SQLite, model configuration, egre
 hosted auth and rate-limit settings, worker health and model readiness, optional JiuwenSwarm
 reachability, and GPU/VRAM readiness. The same report is at `GET /api/system/doctor`.
 
-## Architecture at a glance
+## Architecture
 
-The full story — nine-step presentation walkthrough, Mermaid diagrams and the verified component
-inventory — is in **[docs/architecture.md](docs/architecture.md)**. In short:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/architecture-overview-dark.svg">
+    <img alt="Avatar overview: you choose a persona and ask by text or voice; Avatar Studio answers with a face, voice, memory, practice, present, ask and talk; a local data plane holds your studio; the voice worker, MuseTalk renderer and model endpoints are optional edges" src="docs/assets/architecture/architecture-overview.svg" width="100%">
+  </picture>
+</p>
 
-- **Studio and public pages:** one responsive React PWA plus small public pages for shares,
+One loopback FastAPI control plane sits beside a React PWA, local SQLite and media storage, and
+optional helpers you switch on when you want them:
+
+- **Studio and public pages:** one responsive React PWA plus focused public pages for shares,
   embeds, verification, kiosks, OBS overlays and other server-rendered surfaces.
 - **FastAPI control plane:** one loopback-bound API owns auth modes, personas, conversations,
-  knowledge, Presenter jobs, trust rules and integrations, serving the built studio when present.
+  knowledge, presenter jobs, trust rules and integrations, and serves the built studio.
 - **Service layer:** chat and context assembly, memory, retrieval, coaching, media and voice
-  proxies, Presenter rendering, provenance, audit, backup and vertical packs.
+  proxies, presenter rendering, provenance, audit, backup and vertical packs.
 - **Optional GPU processes:** the voice worker (faster-whisper STT, Qwen3-TTS presets and
   consented clone) and MuseTalk lip-sync (persistent server or subprocess), both token- or
   loopback-protected and separable from the text studio.
-- **Local data plane:** SQLite with WAL and a full-text index, media, notes, renders, audit log and
-  feature stores under `~/.avatar`. Only services you configure receive a request.
+- **Data plane:** SQLite with WAL and a full-text index, media, notes, renders, audit log and
+  feature stores under `~/.avatar`.
+- **Model and integration edges:** an OpenAI-compatible LLM (local or cloud), one-shot vision,
+  optional embeddings, MCP connectors, the external JiuwenSwarm bridge, webhooks, embeds and
+  public pages — each opt-in.
+
+Read the **[architecture walkthrough](docs/architecture.md)** for the nine-step presentation
+sequence (big picture → local turn → model path → agent tools → voice/live → Present/render → knowledge
+→ trust & egress → deployment topology), Mermaid diagrams and the exhaustive inventory of every
+non-Avatar component and model. [ARCHITECTURE.md](ARCHITECTURE.md) is the short map with subsystem
+links.
 
 ## Docs
 

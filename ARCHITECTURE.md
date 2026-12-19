@@ -1,16 +1,19 @@
 # Architecture
 
-Avatar is a private, self-hosted **answering persona** with a face, a voice and a memory: you ask by
-text (or optionally by microphone) and it replies with speech, lip-synced video, remembered context
-and Presenter clips. It is not a dictation or speech-to-text product; speech recognition is only an
-optional way to talk to the persona. A browser studio and a small set of public pages talk to one
+> **Presentation walkthrough:** for the full architecture story — a numbered nine-step sequence,
+> Mermaid diagrams, deployment ports and a verified inventory of every non-Avatar component and
+> model (local and external) — read **[docs/architecture.md](docs/architecture.md)**. This page is
+> the short map with subsystem links.
+
+Avatar is a **living studio for one persona with a face, a voice, a memory and four jobs**:
+Practice, Present, Ask and Talk. A browser studio and a small set of public pages talk to one
 FastAPI control plane; the control plane owns personas, conversations, memory, knowledge, trust
 rules and presenter workflows, while optional GPU processes handle speech synthesis, speech
-recognition and lip-sync. Everything durable lives in one directory, `~/.avatar`, and nothing
-leaves the machine unless the operator configures an outbound service.
+recognition and lip-sync. Everything durable lives in one directory, `~/.avatar`, and optional
+model endpoints, connectors and helpers activate only when you configure them.
 
-This page is the map. Each part has a short guide with code links, flow diagrams and failure
-modes in [docs/subsystems](docs/subsystems/README.md). Configuration and CLI commands are in
+Each part has a short guide with code links, flow diagrams and failure modes in
+[docs/subsystems](docs/subsystems/README.md). Configuration and CLI commands are in
 [docs/reference.md](docs/reference.md).
 
 <p align="center">
