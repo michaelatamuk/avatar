@@ -77,6 +77,11 @@ persona, face or voice; they share local storage, LLM, search, shares, trust and
 7. **Model licences.** Check the model card licence before bundling or recommending weights;
    record licence notes in the guide and README helper table.
 8. **No "Avatar Core" / "Core Avatar" wording** in docs or UI.
+9. **Cap the primary navigation.** Never append every new model ability to the sidebar/Home card
+   wall. Sidebar primary items stay at roughly 7–8 links max. New abilities become a mode/tab
+   inside an existing App, an Other tool, or a Studio feature by default. Only genuinely
+   daily-driver abilities earn a top-level App entry, and all Apps live in the searchable `/apps`
+   hub described under "Navigation when all basic abilities are built".
 
 ## Proposed new model abilities
 
@@ -696,9 +701,35 @@ what is synthetic, attach sources and publish disclosure pages."
 
 ## Navigation when all basic abilities are built
 
-Wave 1 + Wave 2 produce 15+ basic abilities/apps; the current sidebar (10 links) and mobile
-bottom nav cannot hold them all, and Home's 4x2 app grid stops fitting cleanly. When the app
-count passes ~10, implement an **Apps hub** instead of growing the sidebar further:
+The sidebar must **not** keep growing with every model ability. Wave 1 + Wave 2 produce 15+ model
+abilities, but the top-level App list should stay compact (about 8–10 entries). Proposed policy:
+
+**App entry cap and folding rules**
+
+- **Top-level Apps (daily drivers, capped ~8–10):** Photo Clip, Talk & Play, Imagine, Animate,
+  Look, Sing, Present, Personas & Casting Room, plus at most Sound and Sculpt/Enhance if user
+  testing shows they are used as standalone destinations.
+- **Fold into an existing App as a mode/tab:**
+  - Imagine → Create / Edit / Enhance tabs (Generate, instruction edit, upscale/restore/colorize).
+  - Animate → Motion / Restyle tabs (image-to-video motions, recorded motion transfer, video
+    restyle).
+  - Look → Photo / Video / Read tabs (VLM photo Q&A, Watch video questions, Scan OCR "read").
+  - Sing → Song / Cover tabs (ACE-Step songs, singing voice conversion karaoke with consent).
+  - Present → script/style/aspect plus optional Gesture toggle, Revoice delivery, Cutout overlay.
+  - Personas & Casting Room → photo/voice/memory/roles plus Dress "looks" as a tab.
+- **Put in Other tools (not persona-first destinations):** Cutout, Scan (standalone document
+  scanner), Verify, Clean, Revoice utility, Scribe/diarization utility — surfaced as tool cards
+  with clear labels, while their results are reused inside Apps/Studios.
+- **Keep inside Studios only:** Mirror (Live Show / Puppet Theater / Talk video calls), Capture
+  (Immersive Venue), Gesture (Present/Music Video), Dress (Lookbook/Campaign), Restyle
+  (Documentary/Music Video), Scribe (Briefing/Podcast).
+- **Create menu and command palette** stay curated (5–7 actions); the palette (`Ctrl+K`) can
+  search every app, mode and studio without cluttering the sidebar.
+- **Search/favorites/recent** replace a long static list: users pin 3–4 apps to the sidebar; the
+  rest live in `/apps` and are one Ctrl+K away.
+
+When the app count passes ~10 (or already with the 9th app), implement the **Apps hub** instead of
+growing the sidebar further:
 
 - **`/apps`** catalog page grouping apps by modality:
   - **Talk & stage:** Talk & Play, Photo Clip, Present
