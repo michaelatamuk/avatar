@@ -84,6 +84,7 @@ export interface SavedNote {
   id: string;
   content: string;
   created_at: string;
+  conversation_id?: string | null;
 }
 
 export interface AuditEntry {

@@ -195,6 +195,27 @@ export const api = {
     });
   },
   audit: (limit = 100) => request<AuditEntry[]>(`/api/audit?limit=${limit}`),
+  auditVerify: () =>
+    request<{
+      format?: string;
+      verified?: boolean;
+      entries?: number;
+      tail_hash?: string | null;
+      [key: string]: unknown;
+    }>('/api/audit/verify'),
+  auditExport: async (): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch('/api/audit/export');
+    await ensureOk(response);
+    return { blob: await response.blob(), filename: 'avatar-audit.jsonl' };
+  },
+  doctor: () =>
+    request<{
+      status: string;
+      generated_at?: string;
+      checks: { id: string; label: string; status: string; detail: string }[];
+      summary?: Record<string, number>;
+      vram_guide?: Record<string, unknown>;
+    }>('/api/doctor'),
   egressPolicy: () => request<EgressPolicy>('/api/egress/policy'),
   notes: () => request<SavedNote[]>('/api/notes'),
   deleteNote: (noteId: string) =>
@@ -394,6 +415,8 @@ export const api = {
         ? `/api/presenter/jobs?persona_id=${encodeURIComponent(personaId)}`
         : '/api/presenter/jobs',
     ),
+  presenterJob: (jobId: string) =>
+    request<RenderJob>(`/api/presenter/jobs/${encodeURIComponent(jobId)}`),
   createPresenterJob: (input: {
     persona_id: string;
     title: string;

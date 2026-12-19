@@ -1,13 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api } from '../api';
-import { formatTime } from '../format';
-import type { McpApproval, McpCallResult, McpConnector, McpToolPolicy } from '../types';
-import { Modal } from '../ui/Modal';
-import { Icon } from '../ui/Icon';
-
-interface ConnectorsModalProps {
-  onClose: () => void;
-}
+import { api } from '../../api';
+import { formatTime } from '../../format';
+import type { McpApproval, McpCallResult, McpConnector, McpToolPolicy } from '../../types';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -32,7 +26,7 @@ function policiesWith(
   };
 }
 
-export function ConnectorsModal({ onClose }: ConnectorsModalProps) {
+export function LabsConnectors() {
   const [connectors, setConnectors] = useState<McpConnector[]>([]);
   const [approvals, setApprovals] = useState<McpApproval[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,13 +57,7 @@ export function ConnectorsModal({ onClose }: ConnectorsModalProps) {
 
   useEffect(() => {
     void load();
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onClose]);
+  }, []);
 
   function replaceConnector(updated: McpConnector) {
     setConnectors((previous) =>
@@ -198,17 +186,12 @@ export function ConnectorsModal({ onClose }: ConnectorsModalProps) {
   }
 
   return (
-    <Modal titleId="connectors-title" className="connectors-modal" onClose={onClose}>
-        <div className="modal-head">
-          <div>
-            <p className="eyebrow">Connected tools · on this machine</p>
-            <h2 id="connectors-title">MCP connectors</h2>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-        <p className="field-hint">
+    <section className="labs-connectors" aria-label="MCP connectors">
+      <div className="labs-section-head">
+        <p className="eyebrow">Connected tools ? local studio</p>
+        <h2>MCP connectors</h2>
+      </div>
+      <p className="field-hint">
           Register remote MCP servers (Streamable HTTP). Connectors start <strong>disabled</strong>{' '}
           and <strong>untrusted</strong>: no tool is allow-listed until you check the server and
           tick it, and untrusted connectors (or tools marked ask approval) pause for an on-screen{' '}
@@ -500,11 +483,6 @@ export function ConnectorsModal({ onClose }: ConnectorsModalProps) {
             })}
           </ul>
         )}
-        <div className="modal-actions">
-          <button type="button" className="ghost-button" onClick={onClose}>
-            Close
-          </button>
-        </div>
-    </Modal>
+    </section>
   );
 }

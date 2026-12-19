@@ -247,7 +247,7 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
             />
           </div>
           <div className="persona-photo-copy">
-            <p className="field-hint">A photo puts {persona.name} on camera. It stays on this machine.</p>
+            <p className="field-hint">A photo puts {persona.name} on camera. You can swap or remove it anytime.</p>
             <div className="persona-action-row">
               <label className="ui-button ui-button-secondary ui-button-sm">
                 {photoBusy ? 'Uploading…' : persona.photo_url ? 'Replace photo' : 'Add photo'}
@@ -373,7 +373,7 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
             <details>
               <summary>What happens to my sample?</summary>
               <p className="field-hint">
-                Your sample stays on this machine, is never used to train models, and can be replaced
+                Your sample stays in your studio, is never used to train models, and can be replaced
                 or removed at any time.
               </p>
             </details>
@@ -412,7 +412,7 @@ function KnowledgeTab({ personaId }: { personaId: string }) {
       setStatusText(
         status?.configured
           ? 'Local semantic search · on'
-          : 'Keyword search on this machine',
+          : 'Keyword search',
       );
       setLoading(false);
     });
@@ -433,8 +433,8 @@ function KnowledgeTab({ personaId }: { personaId: string }) {
       <section className="persona-overview-card">
         <h3>Documents</h3>
         <p className="field-hint">
-          Upload local reference files (TXT, Markdown, PDF or PPTX). They are indexed on this machine
-          and used only when you turn them on. {statusText}
+          Upload reference files (TXT, Markdown, PDF or PPTX). They are indexed in your studio and
+          used only when you turn them on. {statusText}
         </p>
         <label className="checkbox-inline">
           <input

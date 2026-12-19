@@ -11,6 +11,7 @@ interface MockMessage {
 export interface StudioMockState {
   messages: MockMessage[];
   reply: string;
+  presenterJobs: Record<string, unknown>[];
   coachSessions: {
     id: string;
     persona_id: string;
@@ -179,6 +180,7 @@ export async function installStudioApiMock(
   const state: StudioMockState = {
     messages: [],
     reply: 'Hello from the demo studio.',
+    presenterJobs: [],
     coachSessions: [],
   };
 
@@ -346,7 +348,153 @@ export async function installStudioApiMock(
       });
     }
     if (method === 'GET' && path === '/api/presenter/scripts') return json(route, []);
-    if (method === 'GET' && path === '/api/presenter/jobs') return json(route, []);
+    if (method === 'GET' && path === '/api/presenter/jobs') return json(route, state.presenterJobs);
+    if (method === 'POST' && path === '/api/presenter/jobs') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      const job = {
+        id: `job-${state.presenterJobs.length + 1}`,
+        persona_id: (body.persona_id as string) || 'persona-lyra',
+        title: (body.title as string) || 'Course intro',
+        script: (body.script as string) || '',
+        style: (body.style as string) || 'neutral',
+        language: (body.language as string) || 'en',
+        voice_id: (body.voice_id as string) || 'default',
+        aspect: (body.aspect as string) || 'original',
+        captions: (body.captions as string) || 'none',
+        status: 'ready',
+        error: null,
+        created_at: NOW,
+        updated_at: NOW,
+        video_url: `/api/presenter/jobs/${state.presenterJobs.length + 1}/video`,
+        thumbnail_url: null,
+      };
+      state.presenterJobs.unshift(job);
+      return json(route, job, 201);
+    }
+    if (method === 'GET' && /^\/api\/presenter\/jobs\/[^/]+$/.test(path)) {
+      const job = state.presenterJobs.find((item) => item.id === path.split('/').pop());
+      if (job) return json(route, job);
+      return json(route, { detail: 'Clip not found' }, 404);
+    }
+    if (method === 'POST' && /^\/api\/presenter\/jobs\/[^/]+\/retry$/.test(path)) {
+      const job = state.presenterJobs.find((item) => item.id === path.split('/')[5]);
+      if (job) return json(route, { ...job, status: 'ready', error: null });
+      return json(route, { detail: 'Clip not found' }, 404);
+    }
+    if (method === 'DELETE' && /^\/api\/presenter\/jobs\/[^/]+$/.test(path)) {
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (method === 'POST' && path === '/api/presenter/draft') {
+      return json(route, { script: 'Welcome to the course. In this short introduction you will learn what the course covers.' });
+    }
+    if (method === 'POST' && path === '/api/presenter/preview') {
+      return route.fulfill({ status: 200, contentType: 'video/mp4', body: 'preview' });
+    }
+    if (method === 'POST' && path === '/api/presenter/scripts') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(route, {
+        id: 'script-1',
+        persona_id: body.persona_id,
+        title: body.title || 'Saved script',
+        script: body.script || '',
+        style: body.style || 'neutral',
+        language: body.language || 'en',
+        voice_id: body.voice_id || 'default',
+        created_at: NOW,
+      });
+    }
+    if (method === 'PUT' && path === '/api/presenter/brand') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(route, { ...body, overlay_available: true });
+    }
+    if (method === 'POST' && /^\/api\/presenter\/jobs\/[^/]+\/provenance$/.test(path)) {
+      return json(route, { label: 'AI-generated', generated_at: NOW });
+    }
+    if (method === 'GET' && /^\/api\/presenter\/jobs\/[^/]+\/provenance$/.test(path)) {
+      return json(route, {
+        label: 'AI-generated',
+        generated_at: NOW,
+        app: { name: 'Avatar', version: '0.1.0' },
+        persona: { id: 'persona-lyra', name: 'Lyra', mode: 'presenter', language: 'en' },
+        photo: { present: true, sha256: 'abc' },
+        voice: { type: 'preset', voice_id: 'default', consent: null },
+        memory: { count: 0 },
+        renders: { total: 1, ready: 1 },
+        shares: { active_render_links: 0 },
+        models: {},
+        tools: {},
+        audit: { tail_hash: null, verified: true },
+        content_id: 'content-1',
+        render: { job_id: path.split('/')[4], title: 'Clip', status: 'ready', style: 'neutral', language: 'en', script_sha256: 'hash', characters: 20, created_at: NOW, watermark_token: 'wm-1' },
+      });
+    }
+    if (method === 'POST' && /^\/api\/presenter\/jobs\/[^/]+\/subtitles$/.test(path)) {
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: '1\n00:00:00,000 --> 00:00:02,000\nHello' });
+    }
+    if (method === 'GET' && /^\/api\/presenter\/jobs\/[^/]+\/subtitles$/.test(path)) {
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: '1\n00:00:00,000 --> 00:00:02,000\nHello' });
+    }
+    if (method === 'POST' && path === '/api/conversations') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      const personaId = String(body.persona_id || 'persona-nova');
+      return json(route, {
+        id: 'conv-new',
+        persona_id: personaId,
+        title: 'New conversation',
+        mode: personaId === 'persona-atlas' ? 'assistant' : 'companion',
+        created_at: NOW,
+        updated_at: NOW,
+      });
+    }
+    if (method === 'GET' && path === '/api/conversations/conv-new') {
+      return json(route, {
+        id: 'conv-new',
+        persona_id: 'persona-atlas',
+        title: 'New conversation',
+        mode: 'assistant',
+        created_at: NOW,
+        updated_at: NOW,
+        messages: [],
+      });
+    }
+    if (method === 'GET' && /^\/api\/personas\/[^/]+\/data-summary$/.test(path)) {
+      return json(route, {
+        persona_id: 'persona-nova',
+        counts: { conversations: 1, messages: 2, memories: 0, memory_candidates: 0, knowledge_documents: 0, renders: 0, share_links: 0, channels: 0, coach_sessions: 0, pending_approvals: 0 },
+        bytes: { photo: 0, voice_sample: 0, renders: 0 },
+        voice: { custom: false, consented: false },
+        scopes: { memories: 0, knowledge: 0, conversations: 1, renders: 0, voice: 0, shares: 0 },
+      });
+    }
+    if (method === 'GET' && path === '/api/doctor') {
+      return json(route, {
+        status: 'warn',
+        generated_at: NOW,
+        summary: { ok: 2, warn: 1, fail: 0, skip: 0 },
+        checks: [
+          { id: 'llm', label: 'Language model', status: 'warn', detail: 'Using demo model' },
+          { id: 'storage', label: 'Local storage', status: 'ok', detail: 'Writable' },
+        ],
+      });
+    }
+    if (method === 'GET' && path === '/api/compliance') {
+      return json(route, { profile: 'standard', active: false, notice_text: '???????????', spoken_notice: { enabled: false, language: 'zh', text: '' }, opening_banner: { enabled: false, seconds: 2, label: 'AI-generated' } });
+    }
+    if (method === 'GET' && path === '/api/shares') return json(route, []);
+    if (method === 'GET' && path === '/api/channels') return json(route, []);
+    if (method === 'GET' && path === '/api/mcp/connectors') return json(route, []);
+    if (method === 'GET' && path === '/api/mcp/approvals') return json(route, []);
+    if (method === 'GET' && path === '/api/audit') return json(route, [{ ts: NOW, event: 'persona.created', persona: 'Nova' }]);
+    if (method === 'GET' && path === '/api/audit/verify') return json(route, { verified: true, entries: 1, tail_hash: 'abcdef1234567890' });
+    if (method === 'GET' && path === '/api/audit/export') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{"event":"persona.created"}\n' });
+    }
+    if (method === 'GET' && path === '/api/data/export') {
+      return route.fulfill({ status: 200, contentType: 'application/zip', body: 'zip' });
+    }
+    if (method === 'GET' && path === '/api/data/deletion-report') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    }
 
     return json(route, { detail: `Unhandled mock API: ${method} ${path}` }, 404);
   });

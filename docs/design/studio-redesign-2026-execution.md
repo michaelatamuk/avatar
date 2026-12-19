@@ -235,53 +235,53 @@ stays reachable.
 - [x] **P1-47** Session lifecycle: start session via `startCoachSession`, show "scenario · session N of 7" context, strongly emphasize "End & get feedback" after ≥3 turns, score and navigate to `/practice/s/:id/review`.
 - [x] **P1-48** Build `ReviewView` at `/practice/s/:id/review`: headline ("You're getting clearer"), overall score, What worked with quoted evidence, Try next with example, next drill, actions Try drill now / Ask Vera about this / Turn into clip script, loading and error states.
 - [x] **P1-49** Extend `api/coach.ts` with scenario/session/feedback methods used by Practice v1 and typed response models; mock-fetch tests.
-- [ ] **P1-50** Add simple progress visual (criteria trends across sessions) from scorecards or mastery endpoint if shape fits; no streaks/leaderboards/red badges.
-- [ ] **P1-51** Practice tests: scenario start, 3-turn feedback CTA, review rendering, turn-into-clip navigation, mobile audio-first layout.
+- [x] **P1-50** Add simple progress visual (criteria trends across sessions) from scorecards or mastery endpoint if shape fits; no streaks/leaderboards/red badges.
+- [x] **P1-51** Practice tests: scenario start, 3-turn feedback CTA, review rendering, turn-into-clip navigation, mobile audio-first layout.
 
 ### 1G Present v1
 
-- [ ] **P1-52** Build `PresentHome` at `/present`: template cards with duration/frame/caption metadata, recent clips grid with statuses and quick actions, drafts/saved scripts section, renderer setup card when unavailable.
-- [ ] **P1-53** Extract Presenter logic into hooks under `web/src/views/present/hooks/`: draft/polish, source import, brand kit, saved scripts, preview, render jobs polling, subtitles/export; keep API sequences unchanged.
-- [ ] **P1-54** Build `PresentStudio` at `/present/new?template=...`: stepper 1 Script → 2 Presenter → 3 Preview & render; three-column desktop layout; sticky actions; draft autosave.
-- [ ] **P1-55** Script step: brief textarea with live duration/word estimate, **Draft my script**, polish, editable script (with segment/proofreading in More options), and one "From a file / link / recording" menu using existing APIs.
-- [ ] **P1-56** Presenter step: persona picker, voice, captions, frame defaults from template; Brand kit and More options disclosures; inline prerequisites ("Add a photo to put X on camera", "Renderer not connected").
-- [ ] **P1-57** Preview & render step: Preview 3 seconds, label/caption check, Render full clip, job status polling, failure reason + retry, draft-only behavior without renderer.
-- [ ] **P1-58** Build `ClipResult` at `/present/:clipId`: player, status, Download MP4/thumbnail/SRT/VTT, Export pack, Share sheet, Verify provenance, Make another like this; back to Present.
-- [ ] **P1-59** Batch/project v1: "Add another clip" creates additional jobs linked by a client project id (no `---` in primary UI); per-clip status list with retry/remove.
-- [ ] **P1-60** Present tests: template mapping, draft→preview→job states with mocked API, draft-only mode, result actions, mobile stepper; delete `PresenterModal` after parity.
+- [x] **P1-52** Build `PresentHome` at `/present`: template cards with duration/frame/caption metadata, recent clips grid with statuses and quick actions, drafts/saved scripts section, renderer setup card when unavailable.
+- [x] **P1-53** Extract Presenter logic into hooks under `web/src/views/present/hooks/`: draft/polish, source import, brand kit, saved scripts, preview, render jobs polling, subtitles/export; keep API sequences unchanged.
+- [x] **P1-54** Build `PresentStudio` at `/present/new?template=...`: stepper 1 Script → 2 Presenter → 3 Preview & render; three-column desktop layout; sticky actions; draft autosave.
+- [x] **P1-55** Script step: brief textarea with live duration/word estimate, **Draft my script**, polish, editable script (with segment/proofreading in More options), and one "From a file / link / recording" menu using existing APIs.
+- [x] **P1-56** Presenter step: persona picker, voice, captions, frame defaults from template; Brand kit and More options disclosures; inline prerequisites ("Add a photo to put X on camera", "Renderer not connected").
+- [x] **P1-57** Preview & render step: Preview 3 seconds, label/caption check, Render full clip, job status polling, failure reason + retry, draft-only behavior without renderer.
+- [x] **P1-58** Build `ClipResult` at `/present/:clipId`: player, status, Download MP4/thumbnail/SRT/VTT, Export pack, Share sheet, Verify provenance, Make another like this; back to Present.
+- [x] **P1-59** Batch/project v1: "Add another clip" creates additional jobs linked by a client project id (no `---` in primary UI); per-clip status list with retry/remove.
+- [x] **P1-60** Present tests: template mapping, draft→preview→job states with mocked API, draft-only mode, result actions, mobile stepper; delete `PresenterModal` after parity.
 
 ### 1H Ask v0.5
 
-- [ ] **P1-61** Build `AskView` at `/ask` and `/ask/t/:threadId`: threads rail (knowledge-persona conversations), centered thread, Documents rail (sheet on mobile).
-- [ ] **P1-62** Documents rail: dropzone upload, plain-language indexing status, delete, knowledge toggle, sample files/empty state.
-- [ ] **P1-63** Grounded-answer v0: detect citation markers in assistant text, render `[1]`-style chips mapped to uploaded document titles and a **Sources (n)** block; label provisional parsing only when markers exist; never fabricate sources.
-- [ ] **P1-64** Answer actions: Read aloud, Save as note (existing approval/note path), Turn into clip script (routes to Present with prefilled text).
-- [ ] **P1-65** "Ask without documents" entry that starts a clearly labeled general-knowledge thread (client marker until P2-04 backend flag), with "Not from your files" badge.
-- [ ] **P1-66** Ask tests: documents upload/list, citation chip parsing (including missing docs), no-answer state copy, actions, mobile docs sheet.
+- [x] **P1-61** Build `AskView` at `/ask` and `/ask/t/:threadId`: threads rail (knowledge-persona conversations), centered thread, Documents rail (sheet on mobile).
+- [x] **P1-62** Documents rail: dropzone upload, plain-language indexing status, delete, knowledge toggle, sample files/empty state.
+- [x] **P1-63** Grounded-answer v0: detect citation markers in assistant text, render `[1]`-style chips mapped to uploaded document titles and a **Sources (n)** block; label provisional parsing only when markers exist; never fabricate sources.
+- [x] **P1-64** Answer actions: Read aloud, Save as note (existing approval/note path), Turn into clip script (routes to Present with prefilled text).
+- [x] **P1-65** "Ask without documents" entry that starts a clearly labeled general-knowledge thread (client marker until P2-04 backend flag), with "Not from your files" badge.
+- [x] **P1-66** Ask tests: documents upload/list, citation chip parsing (including missing docs), no-answer state copy, actions, mobile docs sheet.
 
 ### 1I Library
 
-- [ ] **P1-67** Build `LibraryView` at `/library` with URL-synced tabs: Clips, Chats, Answers, Notes, Shares, Reminders, Receipts; shared header and empty states.
-- [ ] **P1-68** Clips tab: render jobs across personas as cards (thumbnail/status/template/date) linking to ClipResult; empty state CTA to Present.
-- [ ] **P1-69** Chats tab: conversations grouped by persona/date with search, open in Talk/Practice/Ask context, rename/delete; canonical history list (mobile bottom-nav target).
-- [ ] **P1-70** Answers & Notes tab: saved notes with source conversation link and delete; ask threads with grounded badge when known.
-- [ ] **P1-71** Shares tab: active shares/channels with copy link, revoke, open public page; create share via shared sheet.
-- [ ] **P1-72** Reminders tab: tasks list with status filter, acknowledge/cancel/create; reuse tasks API; no persona prop confusion.
-- [ ] **P1-73** Receipts tab: recent audit entries with link to Settings → Security & audit, data archive/deletion report downloads; human labels first.
-- [ ] **P1-74** Library tests: tab routing, cross-persona aggregation with mock data, empty states, mobile tab overflow/scroll.
+- [x] **P1-67** Build `LibraryView` at `/library` with URL-synced tabs: Clips, Chats, Answers, Notes, Shares, Reminders, Receipts; shared header and empty states.
+- [x] **P1-68** Clips tab: render jobs across personas as cards (thumbnail/status/template/date) linking to ClipResult; empty state CTA to Present.
+- [x] **P1-69** Chats tab: conversations grouped by persona/date with search, open in Talk/Practice/Ask context, rename/delete; canonical history list (mobile bottom-nav target).
+- [x] **P1-70** Answers & Notes tab: saved notes with source conversation link and delete; ask threads with grounded badge when known.
+- [x] **P1-71** Shares tab: active shares/channels with copy link, revoke, open public page; create share via shared sheet.
+- [x] **P1-72** Reminders tab: tasks list with status filter, acknowledge/cancel/create; reuse tasks API; no persona prop confusion.
+- [x] **P1-73** Receipts tab: recent audit entries with link to Settings → Security & audit, data archive/deletion report downloads; human labels first.
+- [x] **P1-74** Library tests: tab routing, cross-persona aggregation with mock data, empty states, mobile tab overflow/scroll.
 
 ### 1J Settings and Labs relocation
 
-- [ ] **P1-75** Build `SettingsLayout` at `/settings/:section?` with nav: Care, Household, Models & device, Data & privacy, Publishing & compliance, Sharing, Account, Install app, Security & audit, About.
-- [ ] **P1-76** Split `WellbeingModal` into `CareSection` (replies aloud, gentle breaks, quiet hours, Real talk default, Calm), `HouseholdSection` (minor mode + plain consequences, guardian, emergency contact), `ComplianceSection` (CN export profile preview) reusing existing API payloads and validations.
-- [ ] **P1-77** Build `DataPrivacySection`: human scopes (Conversations, Memories, Documents, Clips & renders, Voice & photos, All data) with counts, forget-by-scope + consequences, receipts and advanced archive/report downloads.
-- [ ] **P1-78** Build `ModelsDeviceSection`: provider/status, demo model explanation + setup steps, voice helper/renderer/GPU status, doctor results if endpoint available, links to guides.
-- [ ] **P1-79** Build `PublishingSection` (AI-label defaults, CN profile link, share defaults if supported) and `SharingSection` (active shares list, channels entry).
-- [ ] **P1-80** Build `SecurityAuditSection` (audit list, filters, hash-chain verify, export), `AboutSection` (version, provider, install PWA prompt, docs links), `AccountSection`.
-- [ ] **P1-81** Build `ChannelsSection`: simple create (name, where it will live, welcome message) → snippet shown immediately; Advanced disclosure for origins/CIDR/rate/concurrency/abilities/voice; keep existing create/update API.
-- [ ] **P1-82** Build `LabsLayout` at `/labs` with sections: Connectors (MCP), Developer (webhooks, AG-UI, embeds, egress), Streaming & devices (OBS/WHEP, realtime, device bridge, human-puppet), Play & host (tabletop/roleplay/drama/reminiscence only when installed), Experimental; honest `Available / Needs helper / Contract only` badges.
-- [ ] **P1-83** Move `ConnectorsModal` into Labs → Connectors page (server list, health check, trust/tool allowlist, tool test, approvals) with Modal-free full-page layout.
-- [ ] **P1-84** Build Labs status/contract cards for webhooks, AG-UI, OBS/WHEP, devices, human-puppet, tabletop/roleplay/drama with honest requirement text and docs links (no dead controls).
+- [x] **P1-75** Build `SettingsLayout` at `/settings/:section?` with nav: Care, Household, Models & device, Data & privacy, Publishing & compliance, Sharing, Account, Install app, Security & audit, About.
+- [x] **P1-76** Split `WellbeingModal` into `CareSection` (replies aloud, gentle breaks, quiet hours, Real talk default, Calm), `HouseholdSection` (minor mode + plain consequences, guardian, emergency contact), `ComplianceSection` (CN export profile preview) reusing existing API payloads and validations.
+- [x] **P1-77** Build `DataPrivacySection`: human scopes (Conversations, Memories, Documents, Clips & renders, Voice & photos, All data) with counts, forget-by-scope + consequences, receipts and advanced archive/report downloads.
+- [x] **P1-78** Build `ModelsDeviceSection`: provider/status, demo model explanation + setup steps, voice helper/renderer/GPU status, doctor results if endpoint available, links to guides.
+- [x] **P1-79** Build `PublishingSection` (AI-label defaults, CN profile link, share defaults if supported) and `SharingSection` (active shares list, channels entry).
+- [x] **P1-80** Build `SecurityAuditSection` (audit list, filters, hash-chain verify, export), `AboutSection` (version, provider, install PWA prompt, docs links), `AccountSection`.
+- [x] **P1-81** Build `ChannelsSection`: simple create (name, where it will live, welcome message) → snippet shown immediately; Advanced disclosure for origins/CIDR/rate/concurrency/abilities/voice; keep existing create/update API.
+- [x] **P1-82** Build `LabsLayout` at `/labs` with sections: Connectors (MCP), Developer (webhooks, AG-UI, embeds, egress), Streaming & devices (OBS/WHEP, realtime, device bridge, human-puppet), Play & host (tabletop/roleplay/drama/reminiscence only when installed), Experimental; honest `Available / Needs helper / Contract only` badges.
+- [x] **P1-83** Move `ConnectorsModal` into Labs → Connectors page (server list, health check, trust/tool allowlist, tool test, approvals) with Modal-free full-page layout.
+- [x] **P1-84** Build Labs status/contract cards for webhooks, AG-UI, OBS/WHEP, devices, human-puppet, tabletop/roleplay/drama with honest requirement text and docs links (no dead controls).
 - [ ] **P1-85** Move analytics settings into Settings (local insights off/on, clear data) and remove `AnalyticsModal`; Present Insights page can be a labeled placeholder until P2-40.
 - [ ] **P1-86** Delete replaced modals and flags (`PrivacyModal`, `WellbeingModal`, `AuditModal`, `AnalyticsModal`, `TasksModal`, `NotesModal`, `ChannelsModal`, `ConnectorsModal` and related states) after tests confirm parity.
 - [ ] **P1-87** Verify public pages still render after router/shell changes; Settings/Labs tests + mobile sheet navigation.
@@ -473,7 +473,7 @@ Total slices: 255 (`P0` 60 · `P1` 94 · `P2` 78 · `P3` 23). The two persona-vs
 (#35–#36) were added after 76 slices were complete to make "one persona, many jobs" explicit in
 both UI and backend contracts.
 
-Progress: 111 / 255 slices checked (all Phase 0, P1-01?P1-49, P1-91?P1-93).
+Progress: 146 / 255 slices checked (all Phase 0, P1-01?P1-84, P1-91?P1-93).
 
 Visual direction correction (after user review): the new views now use **The Living Stage** ?
 dark theatrical creative-studio canvas, stage-lit persona presence, room portals and editorial

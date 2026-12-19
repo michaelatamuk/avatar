@@ -32,3 +32,12 @@ if (typeof HTMLMediaElement !== 'undefined') {
   HTMLMediaElement.prototype.play = () => Promise.resolve();
   HTMLMediaElement.prototype.pause = () => undefined;
 }
+
+if (typeof URL !== 'undefined') {
+  if (!URL.createObjectURL) {
+    URL.createObjectURL = () => 'blob:test-object-url';
+  }
+  if (!URL.revokeObjectURL) {
+    URL.revokeObjectURL = () => undefined;
+  }
+}

@@ -133,7 +133,7 @@ describe('PersonaView workspace', () => {
       name: /I confirm this is my own voice/,
     });
     expect(consent).not.toBeChecked();
-    expect(screen.getByText(/stays on this machine, is never used to train models/)).toBeInTheDocument();
+    expect(screen.getByText(/stays in your studio, is never used to train models/)).toBeInTheDocument();
   });
 
   it('requires confirmation before deleting a persona', async () => {

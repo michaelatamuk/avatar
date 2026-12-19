@@ -302,6 +302,106 @@ test('practice flows from a goal through the room to scorecard feedback', async 
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test('present flows from a template through preview and render to the clip result', async ({ page }) => {
+  await page.goto('/present');
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Turn a script into a talking-head clip/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: /Course intro/ }).first()).toBeVisible();
+  await page.getByRole('link', { name: 'New clip' }).click();
+  await expect(page).toHaveURL(/\/present\/new\?template=course-intro$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a video' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Script' })).toHaveValue(/Welcome to the course/);
+  await page.getByLabel('Brief').fill('A short course intro');
+  await page.getByRole('button', { name: 'Draft my script' }).click();
+  await expect(page.getByRole('textbox', { name: 'Script' })).toHaveValue(/Welcome to the course/);
+  await page.getByRole('button', { name: /Next: Presenter/ }).click();
+  await expect(page.getByRole('heading', { name: 'Who is on camera, and how?' })).toBeVisible();
+  await page.getByRole('button', { name: /Next: Preview/ }).click();
+  await expect(page.getByRole('heading', { name: 'Check the shot, then render.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Preview 3 seconds' }).click();
+  await expect(page.getByLabel('Lyra 3-second presenter preview')).toBeVisible();
+  await page.getByRole('button', { name: 'Render full clip' }).click();
+  await expect(page.getByRole('link', { name: /Open clip/ })).toBeVisible();
+  await page.getByRole('link', { name: /Open clip/ }).click();
+  await expect(page).toHaveURL(/\/present\/job-1$/);
+  await expect(page.getByRole('heading', { level: 1, name: /Welcome to the course/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Verify provenance' }).click();
+  const provenance = page.getByRole('dialog', { name: 'Verify provenance' });
+  await expect(provenance).toBeVisible();
+  await expect(provenance.getByText('wm-1')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('ask shows the reading room, general threads and mobile documents sheet', async ({ page }, testInfo) => {
+  await page.goto('/ask');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Ask your own documents.' }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: /No documents yet/ })).toBeVisible();
+  if (testInfo.project.name === 'mobile') {
+    await page.getByRole('button', { name: /Documents \(0\)/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Documents' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByText('Your documents')).toBeVisible();
+    await page.keyboard.press('Escape');
+  } else {
+    await expect(page.getByRole('complementary', { name: 'Documents' })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Ask without documents' }).last().click();
+  await expect(page.getByText('Not from your files').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ask your own documents.' })).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('library, settings and labs render inside the shell on desktop and mobile', async ({ page }) => {
+  await page.goto('/library?tab=clips');
+  await expect(page.getByRole('heading', { level: 1, name: /The archive/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Clips' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Reminders' }).click();
+  await expect(page.getByRole('button', { name: 'Create reminder' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Receipts' }).click();
+  await expect(page.getByRole('link', { name: /Security & audit/ })).toBeVisible();
+  let overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  await page.goto('/settings/models');
+  await expect(page.getByRole('heading', { name: 'What leaves this machine?' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeVisible();
+  await page.getByRole('button', { name: 'Care', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Replies aloud, gentle breaks/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Data & privacy' }).click();
+  await expect(page.getByRole('heading', { name: 'What is stored, and what to forget' })).toBeVisible();
+  overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  await page.goto('/verify');
+  await expect(page.getByRole('heading', { level: 1, name: 'Check an Avatar export' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open studio' })).toBeVisible();
+
+  await page.goto('/labs');
+  await expect(page.getByRole('heading', { level: 1, name: /Connect what you actually run/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'MCP connectors' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Play & host' }).click();
+  await expect(page.getByRole('heading', { name: 'Tabletop' })).toBeVisible();
+  await expect(page.getByText('Contract only').first()).toBeVisible();
+  overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
 test.describe('narrow phone', () => {
   test.use({ viewport: { width: 360, height: 780 } });
 

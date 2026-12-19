@@ -226,6 +226,40 @@ redirects to `/`.
   Home, Persona workspace and Practice; Playwright covers Home, Persona tabs/consent and the
   Practice goal → room → 3-turn feedback → review flow on desktop and mobile.
 
+## Present, Ask, Library, Settings and Labs (Phase 1 continuation)
+
+Routes `/present`, `/present/new`, `/present/:clipId`, `/ask`, `/ask/t/:threadId`, `/library`,
+`/settings/:section?` and `/labs` now also render inside `AppProviders` + `AppShell` using the
+Living Stage visual layer (`styles/studio-views.css`). Only `/chat`, `/studios` and
+`/studios/:studioId?` still render the legacy Studio shell.
+
+- **Practice progress (`views/practice/progress.ts`):** per-criterion trend points/deltas for the
+  review card; no streaks or leaderboards.
+- **Present (`views/present/`):** `PresentHome`, `PresentStudio` (3-step Script → Presenter →
+  Preview & render with sticky actions and draft autosave), `ClipResult`, `presentUtils.ts`
+  (timing estimates, project localStorage) and hooks under `hooks/` for drafts, source import,
+  brand kit, saved scripts, job polling, preview and exports. Legacy `PresenterModal` is deleted;
+  `/chat` opens the new studio through navigation. `api.ts` adds `presenterJob(jobId)`.
+- **Ask (`views/ask/`):** `AskView`, `citations.ts` (`parseGroundedAnswer` / `citationSummary` —
+  maps `[n]` markers to documents, keeps missing sources explicit, never fabricates sources) and
+  `askMarkers.ts` (local general-thread marker until the backend flag exists). Documents rail is a
+  full rail on desktop and a Sheet on mobile; answer actions are Read aloud, Save as note and Turn
+  into clip script.
+- **Library (`views/library/`):** `LibraryView` with URL-synced Clips, Chats, Answers, Notes,
+  Shares, Reminders and Receipts tabs; `libraryUtils.ts` has audit labels/summaries, persona
+  grouping and conversation workspace mapping.
+- **Settings (`views/settings/`):** `SettingsLayout` + `SettingsSections` implement Care,
+  Household, Models & device, Data & privacy, Publishing & compliance, Sharing (with visitor
+  channels), Account, Install app, Security & audit and About; `api.ts` adds `auditVerify`,
+  `auditExport` and `doctor`. `/settings/models` is now a section inside the shell.
+- **Labs (`views/labs/`):** `LabsLayout` (Connectors, Developer, Streaming & devices, Play & host,
+  Experimental) with honest `Available / Needs helper / Contract only` cards and no dead controls;
+  `LabsConnectors` is the Modal-free full-page MCP manager. Legacy Studio's MCP menu entry links to
+  `/labs?section=connectors`.
+- **Docs:** `README.md`, `docs/architecture.md` (numbered presentation walkthrough with Mermaid
+  diagrams and exhaustive non-Avatar component/model inventory), design doc §6.13 and
+  `docs/design/README.md` refreshed alongside the new views.
+
 ## Public pages
 
 `main.tsx` mounts `App` inside `BrowserRouter`; routes choose the public page or the app shell:

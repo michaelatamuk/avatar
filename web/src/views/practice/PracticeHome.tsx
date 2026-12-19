@@ -185,8 +185,8 @@ export function PracticeHome() {
           </p>
           <h1>What are you getting ready for?</h1>
           <p className="practice-hero-sub">
-            Short rehearsals with a speaking coach, then feedback you can use. Private to this
-            machine.
+            Short rehearsals with a speaking coach, then feedback you can use. Step in, try a
+            scene, and build momentum.
           </p>
           <div className="practice-hero-actions">
             <Link className="home-hero-talk" to="/chat">
@@ -340,7 +340,7 @@ export function PracticeHome() {
         )}
       </section>
       <p className="field-hint">
-        Practice is private. Nothing you say here is shared unless you choose to share it ·{' '}
+        Your sessions save to your Library. Nothing you say here is shared unless you choose to ·{' '}
         {personaRoleLabel({ mode: 'coach' })}
       </p>
     </div>

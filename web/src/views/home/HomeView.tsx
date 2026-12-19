@@ -63,7 +63,7 @@ export function HomeView() {
           <p className="stage-kicker">
             <span className="stage-kicker-dot" aria-hidden="true" />
             The Open Studio
-            <span className="stage-kicker-muted">private to this machine</span>
+            <span className="stage-kicker-muted">a stage for one persona</span>
           </p>
           <h1>
             What do you want to <em>make happen?</em>
@@ -190,7 +190,7 @@ export function HomeView() {
             ? `Your cast is ready — ${personaDisplayName(activePersona)} is active.`
             : 'Choose a goal to meet your first persona.'}
         </span>
-        <span className="home-footer-note">Nothing leaves this machine unless you send it.</span>
+        <span className="home-footer-note">Every room saves to your Library.</span>
       </footer>
     </div>
   );

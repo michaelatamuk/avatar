@@ -5,6 +5,75 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - Present, Ask, Library, Settings & Labs v1 (35 slices)
+
+- **Practice follow-through (P1-50, P1-51):** `views/practice/progress.ts` builds simple
+  per-criterion trends (chronological points, capped history, latest delta — no streaks or
+  leaderboards) shown as sparklines in the Practice review card; Practice tests now cover the
+  enabled hold-to-speak control when STT is available, composer draft persistence, criteria trends
+  and the turn-into-clip script handoff (`avatar.presentScriptDraft.v1`).
+- **Present v1 (P1-52..P1-60):** hooks under `views/present/hooks/` (`usePresenterDraft`,
+  `usePresenterSource`, `usePresenterBrand`, `usePresenterScripts`, `usePresenterJobs` including
+  single-job polling, `usePresenterPreview`, `usePresenterExport`). `/present` (`PresentHome`)
+  shows template cards with duration/frame/caption metadata, cross-persona recent clips with
+  statuses/Retry/Remove, saved scripts with "Continue script", and a draft-only renderer setup card
+  when the renderer is unavailable. `/present/new` (`PresentStudio`) is a three-column desktop
+  stepper (Script → Presenter → Preview & render) with sticky actions and draft autosave: brief with
+  live words/duration, Draft my script, Polish, editable script, subtitle downloads, segments in
+  More options, one "From a file / link / recording" import menu, PersonaPicker, voice/frame/
+  caption controls, Brand kit + More options disclosures, inline prerequisites, 3-second preview,
+  label & caption checklist, full render with polling/status/failure retry, and draft-only save when
+  no renderer is connected. `/present/:clipId` (`ClipResult`) shows the player, MP4/thumbnail/SRT/
+  VTT downloads, export pack, share sheet, provenance verification modal and manifest download,
+  "Make another like this", and "Add another clip" with a client-side clip project + per-clip
+  status/retry/remove tray. Legacy `PresenterModal` and its test are deleted; the legacy header
+  Presenter studio button and coach handoff now navigate into the new studio.
+- **Ask v0.5 (P1-61..P1-66):** `/ask` and `/ask/t/:threadId` (`AskView`) with shared
+  PersonaPicker, threads rail, centered transcript/composer, full Documents rail (drag/drop +
+  choose files, indexing status, delete, "Use these documents when X answers") that becomes a
+  Sheet on mobile; grounded-answer parser maps `[1]` markers to uploaded document titles with
+  inline chips, `Sources (n)` block, explicit missing-source labels and provisional parsing note
+  only when markers exist (no fabricated sources). Answer actions: Read aloud via the voice
+  provider, Save as note through the existing approval/note message path, Turn into clip script
+  (draft + route state into Present). "Ask without documents" starts a locally marked
+  general-knowledge thread with a "Not from your files" badge; no-answer state copy included.
+- **Library v1 (P1-67..P1-74):** `/library` (`LibraryView`) with URL-synced tabs: Clips (all
+  personas with thumbnails/status/style/date), Chats (grouped by persona, search, open in
+  Practice/Ask/Talk context, inline rename and confirmed delete), Answers (grounded/general badges)
+  & Notes (source conversation links, delete), Shares (active links, copy, open public page,
+  revoke, create via ShareDialog), Reminders (status filter, create, acknowledge, cancel), and
+  Receipts (human-readable audit labels, link to Settings → Security & audit, deletion report and
+  data archive downloads).
+- **Settings (P1-75..P1-81, P1-87):** `/settings/:section?` (`SettingsLayout` + `SettingsSections`)
+  with nav for Care, Household, Models & device, Data & privacy, Publishing & compliance, Sharing,
+  Account, Install app, Security & audit and About. Care covers replies aloud, Real talk default,
+  Calm default, gentle breaks and validated quiet hours; Household covers minor mode, guardian,
+  emergency contact and consent; Publishing shows AI-label/share defaults plus the CN GB 45438
+  profile preview/save. Data & privacy shows per-persona counts, six human scopes + All data with
+  consequences, two-step forget, receipts (downloadable JSON), archive/deletion-report downloads.
+  Models & device embeds the destination sheet plus helper/renderer/live status and local doctor
+  checks (`GET /api/doctor`). Sharing lists active links and embeds a simple channel creator
+  (name, where it will live, welcome → immediate snippet with copy; Advanced origins/CIDR/rate/
+  concurrency/voice/abilities) using the existing channels API. Security & audit lists/filter
+  audit events with human labels, hash-chain verify and JSONL export; Account handles local vs
+  accounts mode and sign out; Install/About expose PWA install prompt, version/provider and guide
+  links. `/settings/models` now renders inside the shell; the standalone ModelDestinationPage route
+  is removed.
+- **Labs & API (P1-82..P1-84):** `/labs` (`LabsLayout`) with URL-synced sections Connectors (MCP),
+  Developer, Streaming & devices, Play & host and Experimental using honest
+  `Available / Needs helper / Contract only` badges and requirement text (no dead controls). The
+  MCP connectors manager was moved into a Modal-free full-page `LabsConnectors` component with
+  create, health/tools checks, trust/allowlist, tool calls and approval resolution; legacy Studio's
+  MCP menu entry now navigates to `/labs?section=connectors`.
+- **Docs and plan:** README hero/product messaging and `docs/architecture.md` were rewritten with a
+  numbered presentation walkthrough and a verified inventory of every non-Avatar component/model
+  (local and external); design doc §6.13 and the execution plan reflect The Living Stage. Plan:
+  **146 of 255 slices checked** (all Phase 0, P1-01…P1-84, P1-91…P1-93). Tests: Vitest 39 files /
+  137 tests including new Present, Ask, Library, Settings, Labs and progress suites; Playwright
+  35 passed / 1 skipped covering Present → clip result, Ask, Library, Settings, Labs and the
+  public Verify page on desktop and mobile; backend plan-progress and SPA-fallback tests remain
+  green.
+
 ### Studio redesign 2026 - The Living Stage creative visual correction
 
 - **Why:** the first outcome-first pass shipped in the warm-paper "Daylight Studio" style and was

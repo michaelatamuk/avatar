@@ -1,31 +1,31 @@
-# Avatar Studio redesign 2026 — from capability console to purpose-led persona studio
+# Avatar Studio redesign 2026 — The Open Studio and The Living Stage
 
-Status: **plan, not yet implemented** · Owner: product + frontend + backend · Design source of
-truth for the next GUI slices. The executable slice breakdown (IDs, checkboxes, exit gates) is in
+Status: **design source of truth — implementation in progress** · Owner: product + frontend +
+backend. The canonical progress checklist is in
 [`studio-redesign-2026-execution.md`](studio-redesign-2026-execution.md).
 
 This document is the full design and delivery plan for rethinking Avatar's user interface,
 navigation, onboarding, visual language and product packaging. It keeps the existing backend
 capabilities, local-first / consent-first / human-approval invariants and public URLs, while
-replacing the "everything for everyone" console with an experience built around one persona and
-four clear jobs.
-
----
+replacing the "everything for everyone" console with **The Open Studio**: an experience built
+around one persona and four clear jobs, staged in **The Living Stage** visual language (a warm,
+theatrical, after-hours creative studio; the optional Daylight palette remains available).
 
 ## 1. Executive verdict
 
 Avatar's problem is not too many features. It has no product object between "capability" and
-"screen". Today a user gets abstract modes, a generic chat shell, a toolbar of admin/developer
-controls, many overlapping modals and a set of vertical packs that exist only in the API. The user
-has to assemble a reason to use Avatar from parts.
+"screen". The old front door asks the user to assemble a reason to use Avatar from parts: abstract
+modes, a generic chat shell, a toolbar of admin/developer controls, overlapping modals and vertical
+packs that exist only in the API.
 
 Avatar's strongest asset is the combination:
 
 > **One persistent, ownable AI persona — with a face, a voice, memory, your documents and your
 > rules — that can rehearse with you, answer from your material, and speak on camera.**
 
-The redesign makes that the front door: **one calm launchpad, four working stages, a cast of
-personas, one library, a shelf of studios and a backstage for settings and Labs.**
+The redesign makes that the front door: **one calm launchpad, four working stages (Practice,
+Present, Ask and Talk), a cast of personas, one library, a shelf of studios and a backstage for
+settings and Labs.**
 
 - **Primary ICP:** the independent coach, educator or creator — one person or a tiny studio,
   technically comfortable enough to self-host, privacy-conscious, with recurring practice and
@@ -33,13 +33,14 @@ personas, one library, a shelf of studios and a backstage for settings and Labs.
 - **Jobs to lead with:** Practice, Present, Ask, Talk.
 - **Hero Studios:** Memoir, Storybook, Docent (everything else goes to Labs & API or stays as an
   honest API contract).
-- **Concept name:** **The Open Studio** with the **Daylight Studio** visual language (warm,
-  editorial, calm; optional dark Stage/Evening theme).
+- **Concept name:** **The Open Studio**, staged in **The Living Stage** visual language — warm,
+  theatrical, editorial and calm; the optional `[data-theme='daylight']` palette remains as a light
+  alternative.
 - **North Star:** **Weekly Completed Outcomes (WCO)** per active install — a completed practice
   with feedback, a rendered labelled clip, a cited answer, or a saved memoir/story chapter.
 
-Avatar is not a dictation / speech-to-text / voice-input product. Microphone input is one optional
-way to ask; the persona's reply (text, voice, face, memory, video) is the product.
+Avatar is a persona reply studio: the reply — text, voice, face, memory, video — is the product.
+Microphone input is one optional way to ask, alongside typing, documents and one-click prompts.
 
 ---
 
@@ -931,7 +932,7 @@ canonical progress checklist.
 | Migration breaks public pages/API consumers | `/share`, `/embed`, `/verify`, existing API routes | Keep URLs/contracts; add routes additively; SPA fallback; regression tests. |
 | Modal-to-route refactor stalls shipping | App.tsx extraction can scope-creep | Route-by-route migration; feature flag new shell; Phase 0 first; do not rewrite backend/Presenter logic. |
 | Demo model mistaken for product quality | New users judge bland replies | Clear "Demo model" label at Home/first reply; connect-model path; scenario cards make demo feel intentional. |
-| Loss of night-studio identity | Some users like dramatic dark aesthetic | Offer Evening/Stage dark theme; Daylight default for trust/editorial calm. |
+| Loss of theatrical identity | The dark stage is part of the product's creative "wow", while readability and trust still matter | Default to The Living Stage dark palette; keep Daylight as an optional light theme and preserve AA contrast, reduced motion and Calm mode. |
 | Mobile parity regressions | Current mobile hides history; 3-column flows break at 390px | Mobile-first wireframes per hero flow; bottom nav + sheets; Playwright at 390px; hide secondary columns in disclosures. |
 
 ---
@@ -987,9 +988,9 @@ feedback, a rendered labelled clip, a cited Ask answer, or a saved memoir/story 
 
 ### 11.1 Positioning
 
-> Avatar is a private persona studio. Give one AI persona a face, a voice, your materials and your
-> rules — then practise with it, ask it about your own documents, or turn a script into a labelled
-> talking-head clip, on your own machine.
+> Avatar is a private persona studio: one persona, four jobs. Give it a face, a voice, your
+> materials and your rules — then practise with it, present with it, ask your own documents and
+> talk, in your own studio. The Open Studio is the front door; The Living Stage is how it feels.
 
 ### 11.2 Home / welcome
 
@@ -1126,8 +1127,9 @@ feedback, a rendered labelled clip, a cited Ask answer, or a saved memoir/story 
    memory proposals, plain-language approvals, provenance chip everywhere.
 9. Ship Memoir Studio UI before any other vertical pack, as the emotional proof that Avatar is
    not a toolbox.
-10. Replace the night-console aesthetic with Daylight Studio — editorial type, warm paper, one
-    accent, consistent icons, calm motion, mobile-first rooms.
+10. Replace the utility-console look with The Living Stage — a warm, theatrical creative studio
+    around a lit persona stage, editorial type, consistent icons, calm motion and mobile-first
+    rooms; keep Daylight as an optional light palette.
 11. Make capability resolution job-based, not mode-based: personas have role labels, purposes and
     enabled jobs/tools; the workspace selects openJiuwen/tools, coach rubrics, Presenter or Ask
     behaviour, while legacy `mode` survives only as an Advanced preset. Nova/Vera/Atlas/Lyra are
@@ -1144,5 +1146,5 @@ feedback, a rendered labelled clip, a cited Ask answer, or a saved memoir/story 
   diary study before locking Phase 2/3 scope.
 - Memoir, Storybook and Docent need backend gaps closed (structured sources, chapter sharing,
   export status, practice plans, Presenter projects/Shows) before their full UIs are called done.
-- Night-studio dark theme remains available as Evening/Stage; Daylight becomes default unless
-  user testing strongly prefers dark.
+- The Living Stage dark palette is the default visual language; Daylight remains available as an
+  optional light palette and should stay verified for contrast and readability.

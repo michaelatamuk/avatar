@@ -7,6 +7,7 @@ import { buildCoachClipScript, buildCoachFeedbackMessage } from '../../coachFeed
 import { usePersonas } from '../../state/PersonasProvider';
 import type { CoachScorecard, CoachSession } from '../../types';
 import { Icon } from '../../ui/Icon';
+import { buildCriteriaTrends, sparklinePoints } from './progress';
 
 interface ReviewLocationState {
   scorecard?: CoachScorecard;
@@ -97,6 +98,34 @@ export function ReviewView() {
     personas.find((persona) => persona.id === personaId)?.name ??
     activePersona?.name ??
     'your coach';
+
+  const trends = scorecard
+    ? buildCriteriaTrends(
+        [
+          ...history.filter(
+            (session) => session.conversation_id !== id && session.scorecard,
+          ),
+          {
+            id: `current-${id}`,
+            persona_id: personaId ?? activePersona?.id ?? '',
+            conversation_id: id,
+            scenario: {
+              id: scorecard.scenario_id,
+              title: scorecard.scenario_title,
+              description: '',
+              level: '',
+              role: '',
+              rubric: [],
+              starters: [],
+            },
+            created_at: scorecard.created_at ?? new Date().toISOString(),
+            completed_at: scorecard.created_at ?? new Date().toISOString(),
+            scorecard,
+          },
+        ],
+        scorecard.scenario_id,
+      )
+    : [];
 
   return (
     <div className="practice-review practice-curtain-call">
@@ -192,6 +221,45 @@ export function ReviewView() {
                   );
                 })}
               </div>
+              {trends.length > 0 && (
+                <div className="review-trends" aria-label="Trend across sessions">
+                  <span className="field-label">
+                    Trend across {Math.max(...trends.map((trend) => trend.points.length))}{' '}
+                    scored session{Math.max(...trends.map((trend) => trend.points.length)) === 1 ? '' : 's'}
+                  </span>
+                  <div className="review-trend-list">
+                    {trends.map((trend) => (
+                      <div key={trend.criterion} className="review-trend-item">
+                        <span className="review-trend-name">{trend.criterion}</span>
+                        <svg
+                          className="review-trend-spark"
+                          viewBox="0 0 96 28"
+                          role="img"
+                          aria-label={`${trend.criterion} trend`}
+                        >
+                          <polyline
+                            points={sparklinePoints(trend.points.map((point) => point.score))}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        <span className="review-trend-delta">
+                          {trend.delta === null
+                            ? 'first scored'
+                            : trend.delta > 0
+                              ? `+${trend.delta}`
+                              : trend.delta < 0
+                                ? `${trend.delta}`
+                                : 'same'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
             <div className="review-encore" aria-hidden="true">
               <span>Curtain call</span>

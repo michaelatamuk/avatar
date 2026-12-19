@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { installFetchMock, type FetchMock } from '../../test/fetchMock';
 import {
@@ -140,7 +140,7 @@ describe('PracticeHome, PlanBuilder and ReviewView', () => {
       { route: '/practice' },
     );
     expect(await screen.findByText('Job interview rehearsal')).toBeInTheDocument();
-    expect(screen.getByText(/Practice is private/)).toBeInTheDocument();
+    expect(screen.getByText(/save to your Library/)).toBeInTheDocument();
   });
 
   it('renders scorecard review with actions and navigates back to the room', async () => {
@@ -290,5 +290,97 @@ describe('PracticeHome, PlanBuilder and ReviewView', () => {
     expect(await screen.findByRole('heading', { name: 'That was strong.' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Turn into clip script' }));
     expect(await screen.findByText('Present marker')).toBeInTheDocument();
+    const draft = window.localStorage.getItem('avatar.presentScriptDraft.v1');
+    expect(draft).toContain('I led the migration.');
+    expect(draft).toContain('Practice recap');
+  });
+
+  it('offers an enabled Hold to speak control when STT is available and keeps the composer draft', async () => {
+    fetchMock = installFetchMock([
+      ...common.filter((route) => route.path !== '/api/voice/status'),
+      {
+        path: '/api/voice/status',
+        body: makeVoiceStatus({ configured: true, available: true, stt: true, tts: true }),
+      },
+      { path: '/api/conversations/conv-1', body: makeConversationDetail(conversation, []) },
+      { path: '/api/coach/sessions', body: [] },
+    ]);
+    const { user } = renderWithProviders(
+      <Providers>
+        <Routes>
+          <Route path="/practice/s/:id" element={<PracticeRoom />} />
+        </Routes>
+      </Providers>,
+      { route: '/practice/s/conv-1' },
+    );
+    const mic = await screen.findByRole('button', { name: 'Hold to speak' });
+    expect(mic).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Type instead' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Captions' })).toBeChecked();
+    await user.type(screen.getByLabelText('Message Vera'), 'Half-written answer');
+    await waitFor(() =>
+      expect(window.localStorage.getItem('avatar.practiceDraft.conv-1')).toBe('Half-written answer'),
+    );
+  });
+
+  it('shows a simple criteria trend across scored sessions on the review', async () => {
+    const scorecard = {
+      scenario_id: 'interview',
+      scenario_title: 'Job interview rehearsal',
+      overall: 4.0,
+      scores: [{ criterion: 'Structure', score: 4, evidence: 'I led the migration.' }],
+      strengths: ['Clear structure'],
+      improvements: ['Lead with the result'],
+      next_drill: 'Tell me about a failure.',
+    };
+    const earlier = {
+      id: 'session-0',
+      persona_id: 'persona-vera',
+      conversation_id: 'conv-0',
+      scenario,
+      created_at: '2026-01-14T10:00:00Z',
+      completed_at: '2026-01-14T10:10:00Z',
+      scorecard: {
+        ...scorecard,
+        overall: 3.0,
+        scores: [{ criterion: 'Structure', score: 3, evidence: 'Earlier answer.' }],
+        created_at: '2026-01-14T10:10:00Z',
+      },
+    };
+    fetchMock = installFetchMock([
+      ...common,
+      {
+        path: '/api/conversations/conv-1',
+        body: makeConversationDetail(conversation, [
+          makeMessage({ id: 'u1', role: 'user', content: 'I led the migration.' }),
+        ]),
+      },
+      {
+        path: '/api/coach/sessions',
+        body: [
+          {
+            id: 'session-1',
+            persona_id: 'persona-vera',
+            conversation_id: 'conv-1',
+            scenario,
+            created_at: '2026-01-15T10:00:00Z',
+            completed_at: '2026-01-15T10:10:00Z',
+            scorecard: { ...scorecard, created_at: '2026-01-15T10:10:00Z' },
+          },
+          earlier,
+        ],
+      },
+    ]);
+    renderWithProviders(
+      <Providers>
+        <Routes>
+          <Route path="/practice/s/:id/review" element={<ReviewView />} />
+        </Routes>
+      </Providers>,
+      { route: '/practice/s/conv-1/review' },
+    );
+    expect(await screen.findByText('Trend across 2 scored sessions')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Structure trend' })).toBeInTheDocument();
+    expect(screen.getByText('+1')).toBeInTheDocument();
   });
 });
