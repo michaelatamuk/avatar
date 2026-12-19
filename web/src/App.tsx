@@ -1652,6 +1652,13 @@ function PresenterModal({
   const [voiceId, setVoiceId] = useState(initialVoiceId);
   const [styles, setStyles] = useState<PresenterStyle[]>([]);
   const [styleId, setStyleId] = useState('neutral');
+  const [brandEnabled, setBrandEnabled] = useState(false);
+  const [brandName, setBrandName] = useState('');
+  const [brandTagline, setBrandTagline] = useState('');
+  const [brandAccent, setBrandAccent] = useState('#8FE3C8');
+  const [brandOverlayReady, setBrandOverlayReady] = useState(false);
+  const [brandSaving, setBrandSaving] = useState(false);
+  const [brandSaved, setBrandSaved] = useState(false);
   const [jobs, setJobs] = useState<RenderJob[]>([]);
   const [savedScripts, setSavedScripts] = useState<PresenterScript[]>([]);
   const [savingScript, setSavingScript] = useState(false);
@@ -1718,6 +1725,17 @@ function PresenterModal({
       .presenterScripts(persona.id)
       .then((items) => {
         if (!cancelled) setSavedScripts(items);
+      })
+      .catch(() => undefined);
+    api
+      .presenterBrand()
+      .then((brand) => {
+        if (cancelled) return;
+        setBrandEnabled(brand.enabled);
+        setBrandName(brand.brand_name);
+        setBrandTagline(brand.tagline);
+        setBrandAccent(brand.accent_color);
+        setBrandOverlayReady(Boolean(brand.overlay_available));
       })
       .catch(() => undefined);
     return () => {
@@ -2078,6 +2096,31 @@ function PresenterModal({
     }
   }
 
+  async function saveBrandKit() {
+    if (brandSaving) return;
+    setBrandSaving(true);
+    setBrandSaved(false);
+    setError(null);
+    try {
+      const updated = await api.updatePresenterBrand({
+        enabled: brandEnabled,
+        brand_name: brandName,
+        tagline: brandTagline,
+        accent_color: brandAccent,
+      });
+      setBrandEnabled(updated.enabled);
+      setBrandName(updated.brand_name);
+      setBrandTagline(updated.tagline);
+      setBrandAccent(updated.accent_color);
+      setBrandOverlayReady(Boolean(updated.overlay_available));
+      setBrandSaved(true);
+    } catch (brandError) {
+      setError(errorMessage(brandError));
+    } finally {
+      setBrandSaving(false);
+    }
+  }
+
   const downloadName = `${slug}-presenter.mp4`;
 
   return (
@@ -2159,6 +2202,79 @@ function PresenterModal({
             </select>
           </label>
         </div>
+
+        <section className="presenter-brand" aria-label="Brand kit">
+          <div className="presenter-queue-head">
+            <span className="field-label">Brand kit</span>
+            <span className="presenter-brand-actions">
+              <span className="note-meta">
+                {brandOverlayReady ? 'ffmpeg detected' : 'video badge needs ffmpeg on the server'}
+              </span>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void saveBrandKit()}
+                disabled={brandSaving}
+              >
+                {brandSaving ? 'Saving…' : brandSaved ? 'Saved' : 'Save brand kit'}
+              </button>
+            </span>
+          </div>
+          <div className="presenter-brand-grid">
+            <label className="checkbox-inline">
+              <input
+                type="checkbox"
+                checked={brandEnabled}
+                onChange={(event) => {
+                  setBrandEnabled(event.target.checked);
+                  setBrandSaved(false);
+                }}
+              />
+              <span>Brand badge</span>
+            </label>
+            <label className="field">
+              <span className="field-label">Brand name</span>
+              <input
+                value={brandName}
+                onChange={(event) => {
+                  setBrandName(event.target.value);
+                  setBrandSaved(false);
+                }}
+                maxLength={32}
+                placeholder="Acme Studio"
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Tagline</span>
+              <input
+                value={brandTagline}
+                onChange={(event) => {
+                  setBrandTagline(event.target.value);
+                  setBrandSaved(false);
+                }}
+                maxLength={48}
+                placeholder="Stories that ship"
+              />
+            </label>
+            <label className="field presenter-brand-color">
+              <span className="field-label">Accent</span>
+              <input
+                type="color"
+                value={
+                  /^#[0-9a-fA-F]{6}$/.test(brandAccent) ? brandAccent.toLowerCase() : '#8fe3c8'
+                }
+                onChange={(event) => {
+                  setBrandAccent(event.target.value.toUpperCase());
+                  setBrandSaved(false);
+                }}
+              />
+            </label>
+          </div>
+          <span className="field-hint">
+            Optional top-left badge on new Presenter renders, previews and poster thumbnails. The
+            AI-generated content label always stays visible.
+          </span>
+        </section>
 
         <div className="presenter-source-row" aria-label="Draft from a URL or notes">
           <label className="field">

@@ -5,6 +5,27 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Presenter brand kit (plan D3)
+
+- New `services/brand_kit.py`: stores a local `brand_kit.json` (`enabled`, `brand_name` up to 32
+  chars, `tagline` up to 48 chars, `accent_color` validated as `#RRGGBB` and upper-cased) with
+  atomic writes and corruption-safe defaults. `GET /api/presenter/brand` returns the kit plus
+  `overlay_available`; `PUT /api/presenter/brand` validates/normalises, saves and audits
+  `presenter_brand_updated` (no brand text in audit).
+- Video overlay: `apply_brand_overlay` draws a top-left accent bar and brand name/tagline badge
+  with ffmpeg `drawbox`/`drawtext` on Presenter queued renders and previews before hashing and
+  provenance signing. ffmpeg is auto-detected (`AVATAR_FFMPEG_PATH`, `FFMPEG_PATH`/PATH, bundled
+  MuseTalk static binary) and fonts via the new `AVATAR_BRAND_FONT_PATH` setting,
+  `AVATAR_BRAND_FONT` env or common system fonts; when either is missing or the overlay fails the
+  original video is kept, and previews report `X-Avatar-Brand-Applied: 0/1`.
+- Poster thumbnails (JPEG and `?format=png` with AIGC metadata) draw the same badge with Pillow
+  (accent bar + semi-transparent brand/tagline boxes) when the kit is enabled.
+- Studio Presenter modal: new **Brand kit** panel with badge toggle, brand name, tagline, accent
+  colour picker, **Save brand kit** action with saved state and an ffmpeg availability hint.
+- Docs/tests: CHANGELOG/README/`.env.example`; new `backend/tests/test_brand_kit.py`
+  (validation/save/load/filter escaping, API save + audit, poster thumbnail accent/name pixels,
+  preview header, queue render success with kit enabled, real ffmpeg overlay test when available).
+
 ### Added — Local data archive and deletion report (plan F8)
 
 - New `services/data_archive.py`: `build_data_archive` creates a ZIP copy from local storage with

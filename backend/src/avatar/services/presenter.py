@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from avatar.config import Settings
 from avatar.models import Persona, RenderJob
+from avatar.services.brand_kit import apply_brand_overlay
 from avatar.services.media import PHOTO_CONTENT_TYPES, read_persona_voice
 from avatar.services.moderation import moderate_text, record_moderation_blocked
 from avatar.services.provenance import build_persona_manifest, embed_manifest_in_mp4
@@ -433,6 +434,7 @@ class RenderQueue:
                     aspect=job.aspect,
                     captions=job.captions,
                 )
+                video, _brand_applied = apply_brand_overlay(self._settings, video)
                 video_sha256 = hashlib.sha256(video).hexdigest()
                 job.status = "ready"
                 job.error = None

@@ -26,6 +26,7 @@ from avatar.services.aigc import (
     extract_aigc_from_png,
     png_bytes_without_aigc,
 )
+from avatar.services.brand_kit import load_brand_kit
 from avatar.services.presenter import PresenterError, generate_subtitles, render_job_path
 from avatar.services.provenance import AI_LABEL, build_persona_manifest
 
@@ -75,7 +76,63 @@ def _poster_size(aspect: str, source: tuple[int, int]) -> tuple[int, int]:
     return (width, height)
 
 
-def _poster_thumbnail(photo_path: Path, aspect: str, format: str = "jpeg") -> bytes:
+def _draw_brand_badge(
+    draw: Any,
+    target: tuple[int, int],
+    brand: dict[str, Any] | None,
+    ImageFont: Any,
+) -> None:
+    if not brand or not brand.get("enabled"):
+        return
+    name = str(brand.get("brand_name") or "").strip()[:32]
+    if not name:
+        return
+    tagline = str(brand.get("tagline") or "").strip()[:48]
+    accent_hex = str(brand.get("accent_color") or "#8FE3C8").lstrip("#")
+    try:
+        accent = tuple(int(accent_hex[index : index + 2], 16) for index in (0, 2, 4))
+    except (ValueError, IndexError):
+        accent = (143, 227, 200)
+    short_side = min(target)
+    name_size = max(11, round(short_side * 0.055))
+    tag_size = max(9, round(short_side * 0.033))
+    try:
+        name_font = ImageFont.load_default(size=name_size)
+    except TypeError:  # pragma: no cover - very old Pillow
+        name_font = ImageFont.load_default()
+    try:
+        tag_font = ImageFont.load_default(size=tag_size)
+    except TypeError:  # pragma: no cover - very old Pillow
+        tag_font = ImageFont.load_default()
+    left, top = 16, 16
+    nx0, ny0, nx1, ny1 = draw.textbbox((0, 0), name, font=name_font)
+    name_height = ny1 - ny0
+    bar_height = max(name_height + 6, 24)
+    draw.rectangle([left, top, left + 5, top + bar_height], fill=(*accent, 240))
+    text_x = left + 14
+    tx, ty = text_x - nx0, top - ny0
+    draw.rectangle(
+        [tx + nx0 - 5, ty + ny0 - 2, tx + nx1 + 5, ty + ny1 + 2],
+        fill=(0, 0, 0, 140),
+    )
+    draw.text((tx, ty), name, fill=(255, 255, 255, 240), font=name_font)
+    if tagline:
+        gx0, gy0, gx1, gy1 = draw.textbbox((0, 0), tagline, font=tag_font)
+        tag_top = top + name_height + 10
+        gx, gy = text_x - gx0, tag_top - gy0
+        draw.rectangle(
+            [gx + gx0 - 4, gy + gy0 - 1, gx + gx1 + 4, gy + gy1 + 1],
+            fill=(0, 0, 0, 120),
+        )
+        draw.text((gx, gy), tagline, fill=(255, 255, 255, 220), font=tag_font)
+
+
+def _poster_thumbnail(
+    photo_path: Path,
+    aspect: str,
+    format: str = "jpeg",
+    brand: dict[str, Any] | None = None,
+) -> bytes:
     """Build a labeled poster image (JPEG, or PNG with AIGC metadata) from the persona photo."""
     Image = importlib.import_module("PIL.Image")
     ImageDraw = importlib.import_module("PIL.ImageDraw")
@@ -107,6 +164,7 @@ def _poster_thumbnail(photo_path: Path, aspect: str, format: str = "jpeg") -> by
         fill=(0, 0, 0, 150),
     )
     draw.text((x, y), THUMBNAIL_LABEL, fill=(255, 255, 255, 235), font=font)
+    _draw_brand_badge(draw, target, brand, ImageFont)
     out = io.BytesIO()
     if format == "png":
         thumb.save(out, format="PNG", optimize=True)
@@ -197,7 +255,7 @@ def ensure_thumbnail(
     if photo is None:
         raise PresenterError("Persona photo not found")
     try:
-        data = _poster_thumbnail(photo, job.aspect, format)
+        data = _poster_thumbnail(photo, job.aspect, format, brand=load_brand_kit(settings))
         if format == "png":
             data = embed_aigc_in_png(
                 data,

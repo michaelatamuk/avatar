@@ -265,6 +265,14 @@ export interface KnowledgeDocument {
   created_at: string;
 }
 
+export interface PresenterBrand {
+  enabled: boolean;
+  brand_name: string;
+  tagline: string;
+  accent_color: string;
+  overlay_available?: boolean;
+}
+
 export interface PresenterStyle {
   id: string;
   name: string;

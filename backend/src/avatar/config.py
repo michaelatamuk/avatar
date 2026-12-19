@@ -102,6 +102,8 @@ class Settings(BaseSettings):
     ffmpeg_path: str = ""
     # Producer name or code written into GB 45438-2025 Annex E AIGC metadata labels.
     aigc_producer: str = "Avatar self-hosted"
+    # Optional TrueType font for the Presenter brand-kit badge; auto-detected when empty.
+    brand_font_path: str = ""
 
     # Optional built web studio directory
     web_dist: Path | None = None

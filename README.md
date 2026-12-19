@@ -89,7 +89,9 @@ suggestions to the persona's type.
   framing (cropped on the worker in the same pass as the AI label), optionally **burn captions
   into the video**, save scripts with their
   style/language to a per-persona **Saved scripts** library, load them back later, and **Retry**
-  failed renders while finished files are published atomically. Ready clips show a JPEG
+  failed renders while finished files are published atomically. A **Brand kit** panel can stamp
+  an accent bar with your brand name and tagline onto new renders, previews and poster
+  thumbnails (the AI-generated content label always stays visible). Ready clips show a JPEG
   **thumbnail** and offer per-clip **SRT/VTT subtitles**, and **Export pack (.zip)** bundles every
   ready clip with its thumbnail, both subtitle formats, signed provenance manifests and a
   manifest into one download.

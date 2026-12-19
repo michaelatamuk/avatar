@@ -27,6 +27,7 @@ import type {
   Persona,
   PersonaCreateInput,
   PersonaDataSummary,
+  PresenterBrand,
   PresenterScript,
   PresenterStyle,
   ProvenanceManifest,
@@ -275,6 +276,14 @@ export const api = {
     return response.blob();
   },
   presenterStyles: () => request<{ styles: PresenterStyle[] }>('/api/presenter/styles'),
+  presenterBrand: () => request<PresenterBrand>('/api/presenter/brand'),
+  updatePresenterBrand: (input: {
+    enabled: boolean;
+    brand_name: string;
+    tagline: string;
+    accent_color: string;
+  }) =>
+    request<PresenterBrand>('/api/presenter/brand', { method: 'PUT', ...jsonBody(input) }),
   presenterScripts: (personaId: string) =>
     request<PresenterScript[]>(
       `/api/presenter/scripts?persona_id=${encodeURIComponent(personaId)}`,

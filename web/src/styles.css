@@ -5370,3 +5370,43 @@ body {
   padding: 7px 11px;
   font-size: 12px;
 }
+
+/* Presenter brand kit (D3) */
+
+.presenter-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.presenter-brand-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.presenter-brand-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) 64px;
+  gap: 9px;
+  align-items: end;
+}
+
+.presenter-brand-color input[type='color'] {
+  width: 100%;
+  height: 36px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+@media (max-width: 620px) {
+  .presenter-brand-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

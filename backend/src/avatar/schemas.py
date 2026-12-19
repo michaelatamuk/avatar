@@ -299,6 +299,13 @@ class PresenterExportRequest(BaseModel):
     include_video: bool = True
 
 
+class PresenterBrandUpdate(BaseModel):
+    enabled: bool = False
+    brand_name: str = Field(default="", max_length=40)
+    tagline: str = Field(default="", max_length=60)
+    accent_color: str = Field(default="#8fe3c8", max_length=7)
+
+
 class PresenterPreviewRequest(BaseModel):
     persona_id: str = Field(min_length=1, max_length=36)
     script: str = Field(min_length=1, max_length=8000)

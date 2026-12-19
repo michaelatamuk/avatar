@@ -132,6 +132,7 @@ from avatar.schemas import (
     PersonaRead,
     PersonaUpdate,
     PresenterBatchCreate,
+    PresenterBrandUpdate,
     PresenterDraftRead,
     PresenterDraftRequest,
     PresenterExportRequest,
@@ -211,6 +212,12 @@ from avatar.services.auth import (
     delete_session,
     register_user,
     user_for_token,
+)
+from avatar.services.brand_kit import (
+    apply_brand_overlay,
+    load_brand_kit,
+    overlay_available,
+    save_brand_kit,
 )
 from avatar.services.channel_limits import (
     ChannelLimiter,
@@ -2179,6 +2186,32 @@ def presenter_subtitles(payload: PresenterSubtitlesRequest) -> Response:
     )
 
 
+@router.get("/presenter/brand")
+def presenter_brand(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {**load_brand_kit(settings), "overlay_available": overlay_available(settings)}
+
+
+@router.put("/presenter/brand")
+def update_presenter_brand(
+    payload: PresenterBrandUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        saved = save_brand_kit(settings, payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "presenter_brand_updated",
+        enabled=saved["enabled"],
+        brand_chars=len(saved["brand_name"]),
+        has_tagline=bool(saved["tagline"]),
+        accent_color=saved["accent_color"],
+    )
+    return {**saved, "overlay_available": overlay_available(settings)}
+
+
 @router.post("/presenter/preview")
 def presenter_preview(
     payload: PresenterPreviewRequest,
@@ -2230,6 +2263,7 @@ def presenter_preview(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message
         ) from exc
+    video, brand_applied = apply_brand_overlay(settings, video)
     video_sha256 = hashlib.sha256(video).hexdigest()
     manifest = build_persona_manifest(
         session,
@@ -2248,6 +2282,7 @@ def presenter_preview(
         headers={
             "Content-Disposition": 'inline; filename="presenter-preview.mp4"',
             "X-Avatar-Preview-Text": quote(excerpt, safe=""),
+            "X-Avatar-Brand-Applied": "1" if brand_applied else "0",
             "Cache-Control": "no-store",
         },
     )
