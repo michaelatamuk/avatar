@@ -2003,7 +2003,10 @@ def get_note(note_id: str, settings: Settings = Depends(get_settings)) -> NoteRe
 
 
 @router.get("/notes", response_model=list[NoteRead])
-def list_notes(settings: Settings = Depends(get_settings)) -> list[NoteRead]:
+def list_notes(
+    q: str | None = Query(default=None, max_length=200),
+    settings: Settings = Depends(get_settings),
+) -> list[NoteRead]:
     directory = settings.home / "notes"
     if not directory.is_dir():
         return []
@@ -2017,6 +2020,9 @@ def list_notes(settings: Settings = Depends(get_settings)) -> list[NoteRead]:
         except OSError:
             continue
         notes.append(NoteRead(id=path.name, content=content.strip(), created_at=created))
+    query = (q or "").strip().lower()
+    if query:
+        notes = [note for note in notes if query in note.content.lower()]
     notes.sort(key=lambda note: note.created_at, reverse=True)
     return notes
 

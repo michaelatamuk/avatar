@@ -160,7 +160,7 @@ suggestions to the persona's type.
 - **Knowledge API.** `GET /api/personas/{id}/knowledge/{document_id}` reads one document.
 - **Memories API.** `GET /api/personas/{id}/memories/{memory_id}` reads one memory with
   provenance; `DELETE /api/personas/{id}/memories/{memory_id}` deletes a single memory.
-- **Notes API.** `POST /api/notes` creates a saved note, `GET /api/notes` lists them, `GET /api/notes/{id}` reads one, `PUT /api/notes/{id}` updates it and
+- **Notes API.** `POST /api/notes` creates a saved note, `GET /api/notes?q=` lists them (optional keyword filter), `GET /api/notes/{id}` reads one, `PUT /api/notes/{id}` updates it and
   `DELETE /api/notes/{id}` removes it (strict `note-*.md` filenames only).
 - **Conversation search.** `GET /api/conversations/search?q=?` finds past messages across
   conversations and returns snippets with conversation and persona ids.

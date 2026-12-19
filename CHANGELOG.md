@@ -5,6 +5,11 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Notes keyword filter
+
+- `GET /api/notes?q=` filters saved notes by case-insensitive substring of their content.
+- Docs/tests: CHANGELOG, README; `backend/tests/test_notes_search.py`.
+
 ### Changed ? Mark ten more shipped backlog items as done in the plan
 
 - `docs/plan.md` checks off **B1** durable approvals + audit, **B2** approval card, **B3** risk
