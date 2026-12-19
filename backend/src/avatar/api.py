@@ -31,6 +31,7 @@ from fastapi import (
     Depends,
     File,
     Form,
+    Header,
     HTTPException,
     Query,
     Request,
@@ -87,6 +88,7 @@ from avatar.schemas import (
     ChannelRead,
     ChannelUpdate,
     ChatResponse,
+    ChinaPackPlanRequest,
     CoachScenarioRead,
     CoachScorecardRead,
     CoachSessionCreate,
@@ -98,6 +100,13 @@ from avatar.schemas import (
     ConversationDetail,
     ConversationRead,
     ConversationRename,
+    DeviceGuardianUpdate,
+    DeviceMessageRequest,
+    DevicePairRequest,
+    DocentApproveRequest,
+    DocentAskRequest,
+    DocentItemCreate,
+    DocentPackUpdate,
     DramaEpisodesRequest,
     EmbedAbilityCallRead,
     EmbedAbilityRead,
@@ -191,8 +200,11 @@ from avatar.schemas import (
     TaskRename,
     TemporalFactCreate,
     TemporalFactsSettingsUpdate,
+    TracesSettingsUpdate,
+    TraceTurnCreate,
     TranscriptionRead,
     TTSRequest,
+    TtsStreamRequest,
     VideoRequest,
     VoiceOption,
     VoicesRead,
@@ -274,6 +286,10 @@ from avatar.services.chat import (
     send_message,
     touch_conversation,
 )
+from avatar.services.china_packs import AI_LABEL as CHINA_PACK_AI_LABEL
+from avatar.services.china_packs import SPOKEN_NOTICE as CHINA_PACK_SPOKEN_NOTICE
+from avatar.services.china_packs import build_pack_plan as build_china_pack_plan
+from avatar.services.china_packs import list_packs as list_china_packs
 from avatar.services.coach import (
     SCENARIOS,
     CoachError,
@@ -293,12 +309,33 @@ from avatar.services.compliance import (
     spoken_notice_text,
 )
 from avatar.services.data_archive import build_data_archive, build_deletion_report
+from avatar.services.device_bridge import (
+    DeviceAuthError,
+    DeviceLimitError,
+    DeviceNotFound,
+    list_devices,
+    pair_device,
+    revoke_device,
+)
+from avatar.services.device_bridge import bridge_message as bridge_device_message
+from avatar.services.device_bridge import bridge_voice_message as bridge_device_voice
+from avatar.services.device_bridge import get_diary as get_device_diary
+from avatar.services.device_bridge import update_guardian as update_device_guardian
 from avatar.services.doc_extract import (
     MAX_DOC_BYTES,
     DocExtractError,
     detect_kind,
     extract_document,
 )
+from avatar.services.docent import add_item as add_docent_item
+from avatar.services.docent import approve_item as approve_docent_item
+from avatar.services.docent import ask as ask_docent
+from avatar.services.docent import delete_item as delete_docent_item
+from avatar.services.docent import get_pack as get_docent_pack
+from avatar.services.docent import list_items as list_docent_items
+from avatar.services.docent import report as docent_top_report
+from avatar.services.docent import transparency_record as docent_transparency_record
+from avatar.services.docent import update_pack as update_docent_pack
 from avatar.services.doctor import run_doctor
 from avatar.services.drama import build_episodes as build_drama_episodes
 from avatar.services.drama import list_templates as list_drama_templates
@@ -466,6 +503,7 @@ from avatar.services.storybook import narrate_story as narrate_storybook_story
 from avatar.services.storybook import narration_audio_path as storybook_narration_path
 from avatar.services.storybook import update_settings as update_storybook_settings
 from avatar.services.storybook import voice_status as storybook_voice_status
+from avatar.services.streaming_tts import chunk_metrics, split_streaming_chunks
 from avatar.services.swarm_bridge import SwarmBridge, SwarmError
 from avatar.services.tabletop import add_note as add_tabletop_note
 from avatar.services.tabletop import campaign_roll
@@ -481,6 +519,13 @@ from avatar.services.temporal_facts import delete_fact as delete_temporal_fact
 from avatar.services.temporal_facts import get_settings as get_temporal_facts_settings
 from avatar.services.temporal_facts import query_facts as query_temporal_facts
 from avatar.services.temporal_facts import update_settings as update_temporal_facts_settings
+from avatar.services.turn_spans import clear_turns as clear_trace_turns
+from avatar.services.turn_spans import get_settings as get_trace_settings
+from avatar.services.turn_spans import list_turns as list_trace_turns
+from avatar.services.turn_spans import otlp_export as trace_otlp_export
+from avatar.services.turn_spans import record_turn as record_trace_turn
+from avatar.services.turn_spans import stats as trace_stats
+from avatar.services.turn_spans import update_settings as update_trace_settings
 from avatar.services.vision import (
     ALLOWED_IMAGE_TYPES,
     VisionClient,
@@ -4329,6 +4374,536 @@ def storybook_story_export(
         media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post("/tts/stream")
+def tts_stream(
+    payload: TtsStreamRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> StreamingResponse:
+    """Stream sentence-sized WAV chunks as NDJSON so first audio can start sooner."""
+    try:
+        chunks = split_streaming_chunks(
+            payload.text, max_chars=payload.max_chars, first_chars=payload.first_chars
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if not voice.configured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Voice worker is not configured"
+        )
+    metrics = chunk_metrics(chunks, max_chars=payload.max_chars)
+
+    def generate() -> Iterator[str]:
+        started = time.perf_counter()
+        yield (
+            json.dumps(
+                {
+                    "type": "start",
+                    **metrics,
+                    "language": payload.language.strip()[:16] or "en",
+                    "chunking_ms": round((time.perf_counter() - started) * 1000, 2),
+                }
+            )
+            + "\n"
+        )
+        total_bytes = 0
+        synthesis_total_ms = 0.0
+        for index, chunk in enumerate(chunks):
+            chunk_started = time.perf_counter()
+            try:
+                audio = voice.synthesize(
+                    chunk,
+                    language=payload.language.strip()[:16] or "en",
+                    voice_id=payload.voice_id.strip()[:80] or "default",
+                )
+            except VoiceUnavailable as exc:
+                yield (
+                    json.dumps(
+                        {
+                            "type": "error",
+                            "index": index,
+                            "detail": str(exc),
+                            "chunks_emitted": index,
+                        }
+                    )
+                    + "\n"
+                )
+                return
+            synthesis_ms = round((time.perf_counter() - chunk_started) * 1000, 2)
+            synthesis_total_ms += synthesis_ms
+            total_bytes += len(audio)
+            yield (
+                json.dumps(
+                    {
+                        "type": "chunk",
+                        "index": index,
+                        "text": chunk,
+                        "bytes": len(audio),
+                        "synthesis_ms": synthesis_ms,
+                        "first_chunk": index == 0,
+                        "chunks_remaining": len(chunks) - index - 1,
+                        "audio_wav_base64": base64.b64encode(audio).decode("ascii"),
+                    }
+                )
+                + "\n"
+            )
+        total_ms = round((time.perf_counter() - started) * 1000, 2)
+        yield (
+            json.dumps(
+                {
+                    "type": "done",
+                    "chunk_count": len(chunks),
+                    "total_bytes": total_bytes,
+                    "total_ms": total_ms,
+                    "synthesis_total_ms": round(synthesis_total_ms, 2),
+                    "overhead_ms": round(max(0.0, total_ms - synthesis_total_ms), 2),
+                }
+            )
+            + "\n"
+        )
+        AuditLog(settings.home).record(
+            "tts_stream",
+            chunks=len(chunks),
+            bytes=total_bytes,
+            total_ms=total_ms,
+            first_chunk_chars=metrics["first_chunk_chars"],
+        )
+
+    return StreamingResponse(
+        generate(),
+        media_type="application/x-ndjson",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Avatar-Streaming-TTS": "sentence-chunks",
+        },
+    )
+
+
+@router.get("/traces/settings")
+def traces_settings(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_trace_settings(settings)
+
+
+@router.put("/traces/settings")
+def traces_settings_update(
+    payload: TracesSettingsUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    updated = update_trace_settings(settings, payload.enabled)
+    AuditLog(settings.home).record("traces_settings", enabled=updated["enabled"])
+    return updated
+
+
+@router.post("/traces/turns", status_code=status.HTTP_201_CREATED)
+def traces_turn_create(
+    payload: TraceTurnCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Record one opt-in turn trace with canonical pipeline stages."""
+    try:
+        record = record_trace_turn(
+            settings,
+            [span.model_dump() for span in payload.spans],
+            turn_id=payload.turn_id,
+            session_id=payload.session_id,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "trace_turn_recorded",
+        turn_id=record["turn_id"],
+        complete=record["complete"],
+        total_ms=record["total_ms"],
+        spans=len(record["spans"]),
+    )
+    return record
+
+
+@router.get("/traces/turns")
+def traces_turn_list(
+    limit: int = Query(default=50, ge=1, le=200),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    return {
+        "enabled": get_trace_settings(settings)["enabled"],
+        "turns": list_trace_turns(settings, limit=limit),
+        "stats": trace_stats(settings),
+    }
+
+
+@router.delete("/traces/turns")
+def traces_turn_clear(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    deleted = clear_trace_turns(settings)
+    AuditLog(settings.home).record("trace_turns_cleared", deleted=deleted)
+    return {"deleted": deleted}
+
+
+@router.get("/traces/stats")
+def traces_stats(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"enabled": get_trace_settings(settings)["enabled"], **trace_stats(settings)}
+
+
+@router.get("/traces/otlp")
+def traces_otlp(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """Export recorded turns as local OTLP/JSON resourceSpans (no network sink)."""
+    payload = trace_otlp_export(settings)
+    AuditLog(
+        settings.home,
+    ).record("traces_otlp_export", spans=len(payload["resourceSpans"][0]["scopeSpans"][0]["spans"]))
+    return payload
+
+
+@router.post("/devices/pair", status_code=status.HTTP_201_CREATED)
+def devices_pair(
+    payload: DevicePairRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Pair a local companion device and return its one-time bridge token."""
+    try:
+        paired = pair_device(
+            settings,
+            name=payload.name,
+            kind=payload.kind,
+            daily_limit=payload.daily_limit,
+            quiet_start=payload.quiet_start,
+            quiet_end=payload.quiet_end,
+            blocked_words=payload.blocked_words,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "device_paired",
+        device_id=paired["device"]["id"],
+        kind=paired["device"]["kind"],
+        daily_limit=paired["device"]["guardian"]["daily_limit"],
+    )
+    return paired
+
+
+@router.get("/devices")
+def devices_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"devices": list_devices(settings), "mode": "offline-local"}
+
+
+@router.put("/devices/{device_id}/guardian")
+def devices_guardian_update(
+    device_id: str,
+    payload: DeviceGuardianUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        device = update_device_guardian(settings, device_id, payload.model_dump(exclude_none=True))
+    except DeviceNotFound as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Device not found"
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("device_guardian_updated", device_id=device_id)
+    return device
+
+
+@router.delete("/devices/{device_id}", status_code=status.HTTP_204_NO_CONTENT)
+def devices_revoke(device_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not revoke_device(settings, device_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")
+    AuditLog(settings.home).record("device_revoked", device_id=device_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/devices/{device_id}/diary")
+def devices_diary(device_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    try:
+        return get_device_diary(settings, device_id)
+    except DeviceNotFound as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Device not found"
+        ) from exc
+
+
+@router.post("/devices/{device_id}/bridge")
+def devices_bridge_message(
+    device_id: str,
+    payload: DeviceMessageRequest,
+    x_device_token: str = Header(default="", alias="X-Device-Token"),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    """Local offline reply for a paired device with guardian limits and pet diary growth."""
+    try:
+        result = bridge_device_message(
+            settings,
+            device_id,
+            x_device_token,
+            text=payload.text,
+            mode=payload.mode,
+            want_audio=payload.want_audio,
+            voice=voice,
+        )
+    except DeviceNotFound as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Device not found"
+        ) from exc
+    except DeviceAuthError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+    except DeviceLimitError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "device_bridge_message",
+        device_id=device_id,
+        stage=result["personality"]["stage"],
+        audio=result.get("audio_base64") is not None,
+    )
+    return result
+
+
+@router.post("/devices/{device_id}/bridge/voice")
+async def devices_bridge_voice(
+    device_id: str,
+    audio: UploadFile = File(...),
+    want_audio: bool = Form(default=False),
+    x_device_token: str = Header(default="", alias="X-Device-Token"),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    """Local ASR + offline bridge reply for a paired device."""
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type"
+        )
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+    try:
+        result = bridge_device_voice(
+            settings,
+            device_id,
+            x_device_token,
+            audio=data,
+            filename=audio.filename or "device.webm",
+            content_type=content_type or "application/octet-stream",
+            voice=voice,
+            want_audio=want_audio,
+        )
+    except DeviceNotFound as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Device not found"
+        ) from exc
+    except DeviceAuthError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+    except DeviceLimitError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record("device_bridge_voice", device_id=device_id, bytes=len(data))
+    return result
+
+
+@router.get("/docent/pack")
+def docent_pack(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_docent_pack(settings)
+
+
+@router.put("/docent/pack")
+def docent_pack_update(
+    payload: DocentPackUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        pack = update_docent_pack(settings, payload.model_dump(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("docent_pack_updated", title=pack["title"])
+    return pack
+
+
+@router.get("/docent/corpus")
+def docent_corpus_list(
+    approved_only: bool = Query(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    return {"items": list_docent_items(settings, approved_only=approved_only)}
+
+
+@router.post("/docent/corpus", status_code=status.HTTP_201_CREATED)
+def docent_corpus_add(
+    payload: DocentItemCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        item = add_docent_item(
+            settings,
+            question=payload.question,
+            answer=payload.answer,
+            source_title=payload.source_title,
+            source_url=payload.source_url,
+            curator_name=payload.curator_name,
+            approved=payload.approved,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record("docent_item_added", item_id=item["id"], approved=item["approved"])
+    return item
+
+
+@router.post("/docent/corpus/{item_id}/approve")
+def docent_corpus_approve(
+    item_id: str,
+    payload: DocentApproveRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        item = approve_docent_item(settings, item_id, payload.curator_name)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Corpus item not found")
+    AuditLog(settings.home).record(
+        "docent_item_approved", item_id=item_id, approved_by=item["approved_by"]
+    )
+    return item
+
+
+@router.delete("/docent/corpus/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def docent_corpus_delete(item_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_docent_item(settings, item_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Corpus item not found")
+    AuditLog(settings.home).record("docent_item_deleted", item_id=item_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/docent/ask")
+def docent_ask(
+    payload: DocentAskRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Answer only from curator-approved items and always include citations/labels."""
+    try:
+        answer = ask_docent(settings, question=payload.question)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record("docent_question", answered=answer["answered"], citations=len(answer["citations"]))
+    return answer
+
+
+@router.get("/docent/report")
+def docent_report(
+    top: int = Query(default=20, ge=1, le=50),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    return docent_top_report(settings, top=top)
+
+
+@router.get("/docent/transparency")
+def docent_transparency(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    record = docent_transparency_record(settings)
+    AuditLog(settings.home).record("docent_transparency_export")
+    return record
+
+
+@router.get("/docent/entry")
+def docent_entry(
+    studio_url: str = Query(default="", max_length=300),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    pack = get_docent_pack(settings)
+    path = f"/docent/{pack['id']}"
+    base = studio_url.strip().rstrip("/")
+    if base and not base.startswith(("http://", "https://")):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="studio_url must be an http:// or https:// URL",
+        )
+    entry_url = f"{base}{path}" if base else path
+    return {
+        "pack_id": pack["id"],
+        "entry_path": path,
+        "entry_url": entry_url,
+        "qr_payload": entry_url,
+        "nfc_ndef_record": {"tnf": 1, "type": "U", "payload": entry_url},
+        "offline_lan": True,
+        "fictional_character_label": pack["fictional_label"],
+        "ai_label": "AI-generated",
+    }
+
+
+@router.get("/china-packs")
+def china_packs_list() -> dict[str, Any]:
+    return {
+        "packs": list_china_packs(),
+        "ai_label": CHINA_PACK_AI_LABEL,
+        "spoken_notice": CHINA_PACK_SPOKEN_NOTICE,
+    }
+
+
+@router.post("/china-packs/{pack_id}/plan")
+def china_pack_plan(
+    pack_id: str,
+    payload: ChinaPackPlanRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        plan = build_china_pack_plan(
+            pack_id,
+            venue_name=payload.venue_name,
+            title=payload.title,
+            language=payload.language,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "china_pack_plan",
+        pack_id=plan["pack_id"],
+        language=plan["language"],
+        stops=len(plan["stops"]),
+    )
+    return plan
 
 
 # --- Visitor channels and public embed widget ---------------------------------

@@ -123,6 +123,20 @@ suggestions to the persona's type.
   reveal episodes with baked AI labels (anti-fraud drill, museum teaser, language micro-drama),
   and `/api/presenter/overlay-scene` plus the transparent `/overlay` page give an OBS
   virtual-camera scene and labelled lower-third (see `docs/guides/obs-virtual-camera.md`).
+- **Streaming TTS, turn traces, device bridge, docent pack and China packs.**
+  `POST /api/tts/stream` returns sentence-chunked WAV audio as NDJSON so the first
+  short chunk can play before the rest is synthesized. Opt-in turn spans
+  (`GET/PUT /api/traces/settings`, `POST /api/traces/turns`, OTLP JSON at
+  `/api/traces/otlp`) feed a local viewer at `/traces` with p50/p95 per pipeline
+  stage. The **local companion-device bridge** pairs plush robots and ESP32
+  speakers with one-time tokens, offline-local replies, a pet diary, slow-growing
+  personality and guardian limits for daily messages, quiet hours and blocked words
+  (`docs/guides/device-bridge.md`). The **Curator Docent Pack** answers only from
+  curator-approved corpus items with staff-visible citations, fictional-character
+  and AI labels, top visitor questions report and an ATRS-style transparency record
+  (`docs/guides/docent-pack.md`). Vertical China packs cover tourism audio guide,
+  vocational training and community elder care with CN AI labels, spoken notice and
+  prohibition checklists (`/api/china-packs`).
 - **Meeting presence, storybook, roleplay, tabletop and temporal facts.**
   `GET /api/presenter/meeting-presets` and `/api/presenter/meeting-kit` add labelled meeting
   identities, spoken AI disclosure and an OBS Virtual Camera kit for Zoom, Teams, Discord and

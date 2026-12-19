@@ -19,6 +19,7 @@ from avatar.services.obs_overlay import overlay_html
 from avatar.services.presenter import RenderQueue
 from avatar.services.swarm_bridge import SwarmBridge
 from avatar.services.tasks import TaskScheduler
+from avatar.services.turn_spans import traces_html
 from avatar.services.vision import VisionClient
 from avatar.services.voice import VoiceClient
 
@@ -76,6 +77,11 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     @app.get("/overlay/", include_in_schema=False)
     def overlay_page() -> HTMLResponse:
         return HTMLResponse(overlay_html())
+
+    @app.get("/traces", include_in_schema=False)
+    @app.get("/traces/", include_in_schema=False)
+    def traces_page() -> HTMLResponse:
+        return HTMLResponse(traces_html())
 
     if settings.web_dist is not None and settings.web_dist.is_dir():
         index_file = settings.web_dist / "index.html"

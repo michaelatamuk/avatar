@@ -5,6 +5,29 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added - Streaming TTS, turn traces, device bridge, docent pack and China vertical packs (A8, G9, L4, P1, I3)
+
+- **A8 Streaming TTS** (`services/streaming_tts.py`): `POST /api/tts/stream` splits text into a
+  short first chunk and sentence-sized follow-ups and streams NDJSON `start`/`chunk`/`done`
+  events with base64 WAV chunks, timing metrics and mid-stream error events; 503 when the voice
+  worker is not configured.
+- **G9 Turn spans + local viewer** (`services/turn_spans.py`, `/traces`): opt-in recording of
+  `capture -> vad -> asr -> llm -> tts -> first_frame -> audio_out` spans with validation,
+  gaps/durations, p50/p95 stats, OTLP/JSON export and a local viewer page. (Local pytest
+  regression contract; the Inspect AI CLI package is not bundled.)
+- **L4 Local companion-device bridge** (`services/device_bridge.py`,
+  `docs/guides/device-bridge.md`): device pairing with hashed one-time tokens, offline-local
+  replies, growing pet diary/personality stages/traits, guardian limits (daily cap, quiet hours,
+  blocked words), optional local TTS audio and local ASR voice endpoint.
+- **P1 Curator Docent Pack** (`services/docent.py`, `docs/guides/docent-pack.md`): curator
+  approval workflow, approved-corpus-only answers with staff-visible citations, fictional
+  character and AI labels, top visitor questions report, transparency record and QR/NFC entry
+  payloads.
+- **I3 Vertical China packs** (`services/china_packs.py`): tourism audio guide, vocational
+  training and community elder-care pack plans with CN AI label/spoken notice, prohibited-claim
+  checklists, offline LAN deployment notes and rollout checklist.
+- Tests: `backend/tests/test_streaming_devices_docent_slice.py`.
+
 ### Added - Meeting presence, parent-voice storybook, multi-persona roleplay, tabletop mode and temporal facts (A7, L2, O2, P3, C10)
 
 - **A7 Meeting presence kit** (`services/meeting_presence.py`): presets for Zoom, Teams, Discord

@@ -6,7 +6,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 REQUIRED = {
-
     "D7",
     "D8",
     "D9",
@@ -123,6 +122,11 @@ REQUIRED = {
     "O2",
     "P3",
     "C10",
+    "A8",
+    "G9",
+    "L4",
+    "P1",
+    "I3",
 }
 EVIDENCE = [
     "backend/tests/test_sidechannel.py",
@@ -180,6 +184,14 @@ EVIDENCE = [
     "web/src/components/LiveCallModal.tsx",
     "web/src/components/SharePage.tsx",
     "backend/src/avatar/api.py",
+    "backend/tests/test_streaming_devices_docent_slice.py",
+    "backend/src/avatar/services/streaming_tts.py",
+    "backend/src/avatar/services/turn_spans.py",
+    "backend/src/avatar/services/device_bridge.py",
+    "backend/src/avatar/services/docent.py",
+    "backend/src/avatar/services/china_packs.py",
+    "docs/guides/docent-pack.md",
+    "docs/guides/device-bridge.md",
     "backend/tests/test_storybook_roleplay_slice.py",
     "backend/src/avatar/services/meeting_presence.py",
     "backend/src/avatar/services/storybook.py",
@@ -201,6 +213,6 @@ def test_plan_has_completed_items_backed_by_shipped_files() -> None:
     plan = (ROOT / "docs" / "plan.md").read_text(encoding="utf-8")
     done = re.findall(r"^- \[x\] \*\*([A-P]\d+)", plan, flags=re.M)
     assert set(done) >= REQUIRED
-    assert len(done) >= 116
+    assert len(done) >= 121
     for relative in EVIDENCE:
         assert (ROOT / relative).is_file(), relative

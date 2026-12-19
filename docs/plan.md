@@ -89,7 +89,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **A7 · P1 · M — Virtual camera / OBS presence.** Guide + helpers to feed Avatar into Zoom,
   Teams, Discord via OBS virtual camera; visible AI label and spoken disclosure; meeting identity
   flows.
-- [ ] **A8 · P1 · M — Streaming TTS / faster first response.** Investigate lower-latency TTS paths
+- [x] **A8 · P1 · M — Streaming TTS / faster first response.** Investigate lower-latency TTS paths
   (FlashHead is video; Qwen3-TTS streaming API not in current Python package; chunked playback
   already helps), optional CosyVoice/other multilingual voices for Chinese; benchmark on H100.
 - [x] **A9 · P2 · M — Proactive presence and notifications.** Opt-in check-ins/daily recap/diary,
@@ -257,7 +257,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **I2 · P2 · M — H5/PWA + QR kiosk flows**, WeChat login/mini-program bridge where legal and
   appropriate; offline intranet appliance with model packs for government, vocational education,
   tourism and elder care (“no data leaves the site” wins).
-- [ ] **I3 · P2 · M — Vertical China packs**: tourism audio guide/cultural site, vocational
+- [x] **I3 · P2 · M — Vertical China packs**: tourism audio guide/cultural site, vocational
   training, compliance/elder care; live-commerce clone workflow as a separate product track only
   after compliance review.
 - [x] **I4 · P2 · M — Local deployment partners** / domestic model providers (Qwen/DeepSeek/etc.)
@@ -379,7 +379,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **F10 · P0 · M — layered export provenance kit**: visible/burned-in mark → Perth or AudioSeal audio watermark → C2PA manifest (c2pa-python/c2patool) with consent ID and audit hash → public verification page/scan endpoint (c2pa-web); C2PA alone is strippable, so watermark + manifest together. EU AI Act Art. 50 applies since 2 Aug 2026 (machine-readable marking + detection).
 - [x] **G7 · P1 · S — release SBOM + licence gate**: Syft CycloneDX/SPDX, Trivy, Anchore Grant in CI; attach signed SBOM and model licence manifest (weights separate from code; avoid Llama Guard/Prompt Guard Apache-only claims; NDI/OBS/TEN caveats).
 - [x] **G8 · P1 · S/M — CPU/laptop fallback profile**: Speaches (OpenAI-compatible faster-whisper + Kokoro) or Kokoro-ONNX, Ollama/llama.cpp with `OLLAMA_NO_CLOUD=1`, FastRTC mock transport for WebRTC tests without GPU; watch GPL phonemizers/Piper.
-- [ ] **G9 · P1 · S — Inspect AI regression suite + OpenTelemetry turn spans** (capture → VAD → ASR → LLM → TTS → first frame → audio out) exported to a local opt-in viewer; optional Langfuse/Phoenix sinks only.
+- [x] **G9 · P1 · S — Inspect AI regression suite + OpenTelemetry turn spans** (capture → VAD → ASR → LLM → TTS → first frame → audio out) exported to a local opt-in viewer; optional Langfuse/Phoenix sinks only.
 - [ ] **G10 · P2 · M — Tauri 2 desktop + Capacitor mobile shell** reusing PWA, tray/global hotkey/desktop pet, signed auto-update; test each OS webview; iOS background audio deferred to native audio session.
 
 ### Sharpened decisions / gotchas
@@ -617,7 +617,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **L3 · P2 · S — Reminiscence companion for care homes**: staff-facilitated photo, music and
   life-review sessions; no camera recording and no transcript retention by default (usage stats only);
   clear handoff to staff.
-- [ ] **L4 · P2 · L — Local companion-device bridge**: LAN API for plush toys, desk robots and ESP32
+- [x] **L4 · P2 · L — Local companion-device bridge**: LAN API for plush toys, desk robots and ESP32
   speakers: local ASR/LLM/TTS, pet diary, slow-growing personality, offline mode, guardian limits
   (Avatar as the brain for Ropet-style hardware).
 
@@ -654,7 +654,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### P. Culture, creator and gaming
 
-- [ ] **P1 · P1 · M — Curator Docent Pack**: curator-approved corpus, staff-visible citations,
+- [x] **P1 · P1 · M — Curator Docent Pack**: curator-approved corpus, staff-visible citations,
   fictional-character label (never real staff or real people), QR/NFC entry, offline LAN, “top visitor
   questions” report, exportable ATRS-style transparency record.
 - [x] **P2 · P2 · M — Short-form dialogue drama pack**: 9:16 two/three-persona scenes, hook→turn→reveal

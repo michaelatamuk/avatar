@@ -1160,3 +1160,79 @@ class StoryCreateRequest(BaseModel):
 
 class StoryNarrateRequest(BaseModel):
     language: str = Field(default="en", max_length=16)
+
+
+class TtsStreamRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=8000)
+    language: str = Field(default="en", max_length=16)
+    voice_id: str = Field(default="default", max_length=80)
+    max_chars: int = Field(default=180, ge=20, le=500)
+    first_chars: int = Field(default=90, ge=20, le=500)
+
+
+class TraceSpanInput(BaseModel):
+    stage: str = Field(min_length=1, max_length=32)
+    start_ms: float = Field(ge=0, le=600000)
+    end_ms: float = Field(ge=0, le=600000)
+    attrs: dict[str, Any] | None = None
+
+
+class TraceTurnCreate(BaseModel):
+    turn_id: str | None = Field(default=None, max_length=100)
+    session_id: str | None = Field(default=None, max_length=100)
+    spans: list[TraceSpanInput] = Field(min_length=1, max_length=50)
+
+
+class TracesSettingsUpdate(BaseModel):
+    enabled: bool
+
+
+class DevicePairRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    kind: str = Field(default="plush", max_length=20)
+    daily_limit: int = Field(default=100, ge=0, le=1000)
+    quiet_start: str = Field(default="", max_length=5)
+    quiet_end: str = Field(default="", max_length=5)
+    blocked_words: list[str] = Field(default_factory=list, max_length=20)
+
+
+class DeviceGuardianUpdate(BaseModel):
+    daily_limit: int | None = Field(default=None, ge=0, le=1000)
+    quiet_start: str | None = Field(default=None, max_length=5)
+    quiet_end: str | None = Field(default=None, max_length=5)
+    blocked_words: list[str] | None = None
+
+
+class DeviceMessageRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+    mode: str = Field(default="offline", max_length=20)
+    want_audio: bool = False
+
+
+class DocentPackUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    venue: str | None = Field(default=None, max_length=120)
+    curator_name: str | None = Field(default=None, max_length=120)
+
+
+class DocentItemCreate(BaseModel):
+    question: str = Field(min_length=1, max_length=300)
+    answer: str = Field(min_length=1, max_length=2000)
+    source_title: str = Field(min_length=1, max_length=200)
+    source_url: str = Field(default="", max_length=500)
+    curator_name: str = Field(min_length=1, max_length=120)
+    approved: bool = False
+
+
+class DocentApproveRequest(BaseModel):
+    curator_name: str = Field(min_length=1, max_length=120)
+
+
+class DocentAskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=300)
+
+
+class ChinaPackPlanRequest(BaseModel):
+    venue_name: str = Field(default="", max_length=120)
+    title: str = Field(default="", max_length=160)
+    language: str = Field(default="", max_length=10)
