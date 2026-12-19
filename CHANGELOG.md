@@ -5,6 +5,27 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Guided first-run tour (plan D8)
+
+- New `FirstRunTour` modal opens automatically once after sign-in/first load and can be replayed
+  from the header **Tour** button. Four steps with a progress strip, Back/Next, **Skip tour** and
+  Escape to close:
+  1. **Choose a persona** — mode/preset cards (clone-free presets listed first) select the active
+     persona and show that mode's description; custom personas remain available in the rail.
+  2. **Face & voice** — explains optional photo/preset voice, explicit consent for voice cloning,
+     stored consent records and on-screen approvals, with a shortcut to open Persona studio.
+  3. **Mic & camera** — optional microphone and camera permission tests using
+     `getUserMedia`; streams are stopped immediately and nothing is recorded or uploaded, with
+     clear unsupported/denied messages and a skip path.
+  4. **First reply** — one-click starter prompts for the selected persona's mode that send the
+     first message immediately (creating a conversation if needed) or finish the tour to type
+     manually.
+- Completion is stored locally (`avatar.firstRun.v1.done`); dismissing/skipping also marks it
+  done. No telemetry or server-side state is involved.
+- Docs/tests: CHANGELOG/README; frontend build and existing tests pass; live browser check covers
+  auto-open on a fresh profile, step navigation, finish, persistence across reload and replay via
+  the **Tour** button.
+
 ### Added — Signed outbound webhooks and OpenAPI 3.1 endpoint (plan B12, first slice)
 
 - New `webhook_endpoints` / `webhook_deliveries` tables (no endpoints exist by default).

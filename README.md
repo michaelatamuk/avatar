@@ -102,6 +102,10 @@ suggestions to the persona's type.
   metadata box (C2PA-shaped assertions included). Upload an Avatar MP4 or WAV to the public
   **`/verify`** page to check the manifest signature, media hash or registered watermark token;
   Presenter cards also offer a **Manifest** download.
+- **Guided first run.** A four-step tour opens once on a fresh browser — pick a persona/mode,
+  review photo and voice-consent basics, optionally test mic/camera permissions (nothing is
+  recorded) and send a starter prompt for a first reply. Replay it any time from **Tour** in the
+  header.
 - **Signed webhooks and OpenAPI 3.1.** Subscribe external workflows to `chat.reply`,
   `render.completed`, `reminder.due` and `share.viewed`; deliveries are CloudEvents 1.0 envelopes
   signed with Standard Webhooks-style HMAC headers, retried once on 5xx/network errors, logged

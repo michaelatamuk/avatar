@@ -13,6 +13,7 @@ import { AuditModal } from './components/AuditModal';
 import { AuthScreen } from './components/AuthScreen';
 import { ChannelsModal } from './components/ChannelsModal';
 import { ConnectorsModal } from './components/ConnectorsModal';
+import { FirstRunTour } from './components/FirstRunTour';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
 import { EmbedPage } from './components/EmbedPage';
 import { ImportPersonaModal } from './components/ImportPersonaModal';
@@ -2440,6 +2441,14 @@ function Studio() {
   const [tasksOpen, setTasksOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourDone, setTourDone] = useState(() => {
+    try {
+      return window.localStorage.getItem('avatar.firstRun.v1.done') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [notifications, setNotifications] = useState<BackgroundTask[]>([]);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
@@ -2688,6 +2697,13 @@ function Studio() {
   useEffect(() => {
     setSafetyCard(null);
   }, [activeConversationId, activePersonaId]);
+
+  useEffect(() => {
+    if (tourOpen || tourDone || loading || auth === null) return;
+    if (auth.auth_mode === 'accounts' && !auth.authenticated) return;
+    if (personas.length === 0) return;
+    setTourOpen(true);
+  }, [auth, loading, personas.length, tourDone, tourOpen]);
 
   useEffect(() => {
     if (auth && auth.authenticated === false) {
@@ -3092,15 +3108,31 @@ function Studio() {
     }
   }
 
-  async function sendMessage() {
-    const text = draft.trim();
+  function completeTour() {
+    try {
+      window.localStorage.setItem('avatar.firstRun.v1.done', '1');
+    } catch {
+      // localStorage may be unavailable in private/embedded contexts
+    }
+    setTourDone(true);
+    setTourOpen(false);
+  }
+
+  function startTourStarter(text: string) {
+    completeTour();
+    setDraft('');
+    void sendMessage(text);
+  }
+
+  async function sendMessage(textOverride?: string) {
+    const text = (textOverride ?? draft).trim();
     if (!text || busy || !activePersona) return;
     stopSpeech();
     clearVideo();
     setBusy(true);
     setThinking(true);
     setError(null);
-    setDraft('');
+    if (!textOverride) setDraft('');
 
     try {
       let conversationId = activeConversationId;
@@ -3618,6 +3650,17 @@ function Studio() {
               title="Opt-in local analytics: share views, visitor questions, call minutes and CSV export"
             >
               Analytics
+            </button>
+            <button
+              type="button"
+              className="edit-persona-button"
+              onClick={() => {
+                stopSpeech();
+                setTourOpen(true);
+              }}
+              title="Replay the guided first-run tour"
+            >
+              Tour
             </button>
             {activePersona?.mode === 'coach' && activeConversationId && (
               <button
@@ -4351,6 +4394,27 @@ function Studio() {
       )}
       {mcpOpen && <ConnectorsModal onClose={() => setMcpOpen(false)} />}
       {analyticsOpen && <AnalyticsModal onClose={() => setAnalyticsOpen(false)} />}
+      {tourOpen && (
+        <FirstRunTour
+          modes={modes}
+          personas={personas}
+          activePersona={activePersona}
+          suggestions={
+            SUGGESTIONS_BY_MODE[activePersona?.mode ?? 'companion'] ??
+            SUGGESTIONS_BY_MODE.companion
+          }
+          onSelectPersona={selectPersona}
+          onOpenPersonaStudio={() => {
+            completeTour();
+            if (activePersona) {
+              stopSpeech();
+              setEditingPersonaId(activePersona.id);
+            }
+          }}
+          onStarter={startTourStarter}
+          onFinish={completeTour}
+        />
+      )}
     </div>
   );
 }
