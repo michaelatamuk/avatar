@@ -353,3 +353,31 @@ turns entirely inside the browser page. Install the browser once with
 
 The built `web/dist` can be served by the API (`avatar serve --web-dist ..\web\dist`), by the
 Docker image, or by any static host/reverse proxy in front of the API.
+
+## Legacy retirement, fonts, motion and CSS budget (P1-88, P2-60, P2-64, P2-67)
+
+- **Legacy `Studio()` monolith removed (P1-88):** `web/src/App.tsx` now only mounts the new shell
+  routes; `/chat` renders `TalkView` inside the shell, `/studio` redirects home, and
+  `/studios/...` paths render the Studios views. Dead legacy components (`CallPreflightModal`,
+  `EmptyConversation`, `CoachFeedbackModal`, `ExportDialog`) were deleted. `App.tsx` dropped from
+  ~2,490 lines to ~190 lines.
+- **Self-hosted fonts (P2-60):** `@fontsource-variable/source-serif-4` (display) and
+  `@fontsource-variable/inter` (body) are imported from `main.tsx`; the bundles ship inside
+  `web/dist/assets` with no external font CDN requests. Tokens use
+  `'Source Serif 4 Variable'` / `'Inter Variable'` with system fallbacks.
+- **Motion pass (P2-64):** page-enter transition and render shimmer use 160–220 ms ease-out
+  tokens; `prefers-reduced-motion` collapses animations and transitions. Playwright stores
+  visual snapshots for Home, Present studio, Practice room and the Ask answer state.
+- **Legacy CSS cleanup (P2-67):** dead selector rules were purged from the legacy layers after
+  the views migrated. Source CSS before/after: `styles.css` 111,947 → 81,030 bytes,
+  `styles/creative.css` 88,186 → 88,186 bytes, `styles/studio-views.css` 75,916 → 74,723 bytes,
+  `styles/base.css` 26,293 → 26,293 bytes (total 302,342 → 270,232 bytes; 256 dead rules and 8
+  empty at-rules removed). Dynamic class prefixes (`ui-button-${variant}`, `ui-badge-${tone}`,
+  `labs-badge-${status}`) are retained deliberately.
+- **Labs cleanup (P3-17):** no legacy modal/sheet settings remain in the shell; backstage,
+  kiosk and device tools live in Labs & API with honest statuses, and deleted legacy dialogs
+  were removed with `Studio()`. The settings sections remain on `/settings/*` inside the shell.
+- **Bundle record (P1-88):** baseline before this batch: JS 604.19 kB (gzip 171.80 kB), CSS
+  236.47 kB (gzip 39.50 kB). After removing the legacy Studio, purging dead CSS, adding the
+  Studios views/i18n and self-hosting fonts (13 woff2 files): JS 639 kB raw, CSS 228 kB raw.
+  The removed Studio code was offset by four new studios and the i18n dictionaries.

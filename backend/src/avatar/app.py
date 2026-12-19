@@ -97,6 +97,12 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     def kiosk_page() -> HTMLResponse:
         return HTMLResponse(kiosk_html())
 
+    @app.get("/docent/{pack_id}", include_in_schema=False)
+    @app.get("/docent/{pack_id}/", include_in_schema=False)
+    def docent_page(pack_id: str) -> HTMLResponse:
+        del pack_id
+        return HTMLResponse(kiosk_html())
+
     @app.get("/puppet", include_in_schema=False)
     @app.get("/puppet/", include_in_schema=False)
     def puppet_page() -> HTMLResponse:

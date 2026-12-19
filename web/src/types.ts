@@ -388,7 +388,7 @@ export interface ShareLink {
   id: string;
   token: string;
   url: string;
-  resource_type: 'conversation' | 'render';
+  resource_type: 'conversation' | 'render' | 'memoir';
   resource_id: string;
   label: string;
   protected: boolean;
@@ -419,6 +419,26 @@ export interface SharedRender {
   status: string;
   video_url: string | null;
   label: string;
+}
+
+export interface SharedMemoir {
+  kind: 'memoir';
+  title: string;
+  prompt: string;
+  transcript: string;
+  story: string;
+  created_at: string;
+  duration_seconds: number;
+  has_audio: boolean;
+  has_photos: boolean;
+  photo_captions: string[];
+  audio_url: string | null;
+  photos: { index: number; caption: string; url: string }[];
+  mode: 'real_recording';
+  label: string;
+  synthetic: boolean;
+  family_default: string;
+  note: string;
 }
 
 export interface CoachRubricItem {

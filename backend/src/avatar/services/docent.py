@@ -164,6 +164,37 @@ def add_item(
     return item
 
 
+def update_item(
+    settings: Settings,
+    item_id: str,
+    *,
+    question: str | None = None,
+    answer: str | None = None,
+    source_title: str | None = None,
+    source_url: str | None = None,
+) -> dict[str, Any] | None:
+    """Edit a corpus item; edits send it back to the curator queue for re-approval."""
+    items = _load_items(settings)
+    item = next((entry for entry in items if entry.get("id") == item_id), None)
+    if item is None:
+        return None
+    if question is not None:
+        item["question"] = _clean(question, "question", 300)
+    if answer is not None:
+        item["answer"] = _clean(answer, "answer", 2000)
+    if source_title is not None:
+        item["source_title"] = _clean(source_title, "source_title", 200)
+    if source_url is not None:
+        item["source_url"] = _safe_url(source_url)
+    if any(value is not None for value in (question, answer, source_title, source_url)):
+        item["approved"] = False
+        item["approved_by"] = None
+        item["approved_at"] = None
+        item["edited_at"] = datetime.now(UTC).isoformat(timespec="seconds")
+    _save_items(settings, items)
+    return item
+
+
 def approve_item(settings: Settings, item_id: str, curator_name: str) -> dict[str, Any] | None:
     curator = _clean(curator_name, "curator_name", 120)
     items = _load_items(settings)
@@ -310,14 +341,29 @@ def report(settings: Settings, *, top: int = 20) -> dict[str, Any]:
         ),
         key=lambda entry: (-entry["count"], entry["question"]),
     )[: max(1, min(50, top))]
+    unanswered_ranked = sorted(
+        (
+            {
+                "question": entry["question"],
+                "count": entry["count"] - entry["answered"],
+            }
+            for entry in ranked
+            if entry["count"] - entry["answered"] > 0
+        ),
+        key=lambda entry: (-entry["count"], entry["question"]),
+    )
+    total = stats["total_questions"]
+    answered_total = total - stats["unanswered"]
     return {
         "pack_id": get_pack(settings)["id"],
-        "total_questions": stats["total_questions"],
+        "total_questions": total,
         "unanswered": stats["unanswered"],
-        "answered": stats["total_questions"] - stats["unanswered"],
+        "answered": answered_total,
+        "coverage_percent": round(100.0 * answered_total / total, 1) if total else 0.0,
         "approved_items": approved_count,
         "total_items": len(_list_all),
         "top_questions": ranked,
+        "top_unanswered": unanswered_ranked[: max(1, min(50, top))],
     }
 
 

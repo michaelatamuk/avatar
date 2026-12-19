@@ -2,11 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import '@fontsource-variable/source-serif-4';
+import '@fontsource-variable/inter';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles.css';
 import './styles/creative.css';
 import './styles/studio-views.css';
+import './styles/studios.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

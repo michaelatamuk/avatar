@@ -183,6 +183,7 @@ def run_session(
     staff_name: str = "",
     transcript: str = "",
     music_title: str = "",
+    handoff_notes: str = "",
     photo: tuple[str, bytes] | None = None,
 ) -> dict[str, Any]:
     """Run a staff-facilitated session, discarding transcripts/photos unless opted in."""
@@ -197,6 +198,7 @@ def run_session(
     prefs = get_settings(settings)
     clean_transcript = " ".join(transcript.split())[:4000]
     clean_music = " ".join(music_title.split())[:120]
+    clean_notes = " ".join(handoff_notes.split())[:600]
     now = datetime.now(UTC)
     session_id = f"reminiscence-{now.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
     words = len(clean_transcript.split()) if clean_transcript else 0
@@ -221,6 +223,7 @@ def run_session(
         "transcript_retained": retained,
         "transcript_preview": clean_transcript[:200] if retained else None,
         "usage": {"words": words, "characters": len(clean_transcript)},
+        "handoff_notes": clean_notes if retained else None,
     }
     sessions = _load_sessions(settings)
     sessions.append(record)
@@ -250,6 +253,8 @@ def run_session(
             else "usage stats only; transcript not stored",
             "camera_recording": False,
             "follow_up": follow_up,
+            "notes": clean_notes or None,
+            "notes_stored": bool(retained and clean_notes),
         },
     }
 

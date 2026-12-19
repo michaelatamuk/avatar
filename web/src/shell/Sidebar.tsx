@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { OverflowMenu, type OverflowMenuGroup } from '../components/OverflowMenu';
+import { useI18n } from '../i18n';
+import type { Locale } from '../i18n/messages';
 import { ROUTES } from '../routes';
 import type { Persona } from '../types';
 import { Icon, type IconName } from '../ui/Icon';
@@ -10,14 +12,14 @@ import { personaDisplayName, personaRoleLabel } from './personaRole';
 
 export type CreateOutcome = 'clip' | 'practice' | 'ask' | 'persona';
 
-const PRIMARY_NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
-  { to: ROUTES.home, label: 'Home', icon: 'home', end: true },
-  { to: ROUTES.talk, label: 'Talk & Play', icon: 'sparkles' },
-  { to: ROUTES.practice, label: 'Practice', icon: 'mic' },
-  { to: ROUTES.present, label: 'Present', icon: 'play' },
-  { to: ROUTES.ask, label: 'Ask', icon: 'search' },
-  { to: ROUTES.studios, label: 'Studios', icon: 'studios' },
-  { to: ROUTES.library, label: 'Library', icon: 'folder' },
+const PRIMARY_NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
+  { to: ROUTES.home, key: 'nav.home', icon: 'home', end: true },
+  { to: ROUTES.talk, key: 'nav.talk', icon: 'sparkles' },
+  { to: ROUTES.practice, key: 'nav.practice', icon: 'mic' },
+  { to: ROUTES.present, key: 'nav.present', icon: 'play' },
+  { to: ROUTES.ask, key: 'nav.ask', icon: 'search' },
+  { to: ROUTES.studios, key: 'nav.studios', icon: 'studios' },
+  { to: ROUTES.library, key: 'nav.library', icon: 'folder' },
 ];
 
 export interface SidebarProps {
@@ -48,6 +50,7 @@ export function Sidebar({
     },
   ];
 
+  const { locale, setLocale, t, options } = useI18n();
   const [theme, setTheme] = useState<StudioTheme>(() => readStudioTheme());
   useEffect(() => {
     applyStudioTheme(theme);
@@ -60,7 +63,7 @@ export function Sidebar({
   }
 
   return (
-    <aside className="ui-sidebar" aria-label="Studio navigation">
+    <aside className="ui-sidebar" aria-label={t('nav.studioNav')}>
       <div className="ui-sidebar-brand">
         <span className="ui-sidebar-mark" aria-hidden="true">
           <span />
@@ -84,7 +87,7 @@ export function Sidebar({
         />
       </div>
 
-      <nav className="ui-sidebar-nav" aria-label="Primary">
+      <nav className="ui-sidebar-nav" aria-label={t('nav.primary')}>
         {PRIMARY_NAV.map((item) => (
           <NavLink
             key={item.to}
@@ -93,7 +96,7 @@ export function Sidebar({
             className={({ isActive }) => `ui-sidebar-link ${isActive ? 'is-active' : ''}`.trim()}
           >
             <Icon name={item.icon} size={18} />
-            {item.label}
+            {t(item.key)}
           </NavLink>
         ))}
       </nav>
@@ -127,22 +130,37 @@ export function Sidebar({
 
       <div className="ui-sidebar-divider" role="separator" />
 
-      <nav className="ui-sidebar-nav" aria-label="Backstage">
+      <nav className="ui-sidebar-nav" aria-label={t('nav.backstage')}>
         <NavLink
           to={ROUTES.settings()}
           className={({ isActive }) => `ui-sidebar-link ${isActive ? 'is-active' : ''}`.trim()}
         >
           <Icon name="settings" size={18} />
-          Settings
+          {t('nav.settings')}
         </NavLink>
         <NavLink
           to={ROUTES.labs}
           className={({ isActive }) => `ui-sidebar-link ${isActive ? 'is-active' : ''}`.trim()}
         >
           <Icon name="labs" size={18} />
-          Labs &amp; API
+          {t('nav.labs')}
         </NavLink>
       </nav>
+
+      <label className="ui-language-select">
+        <span className="ui-sidebar-label">{t('nav.language')}</span>
+        <select
+          aria-label={t('nav.language')}
+          value={locale}
+          onChange={(event) => setLocale(event.target.value as Locale)}
+        >
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <button
         type="button"
@@ -150,7 +168,7 @@ export function Sidebar({
         aria-pressed={theme === 'daylight'}
         onClick={toggleTheme}
       >
-        {theme === 'daylight' ? 'Evening theme' : 'Daylight theme'}
+        {theme === 'daylight' ? t('nav.evening') : t('nav.daylight')}
       </button>
       <div className="ui-context-pill">
         <span className="ui-status-dot" aria-hidden="true" />

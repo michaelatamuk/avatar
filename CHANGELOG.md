@@ -5,6 +5,58 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - Memoir, Storybook, Docent, care sessions and legacy retirement (plan 255 / 255)
+
+- **Memoir Studio (P2-41...P2-54):** backend audit + gap list in `docs/subsystems/studios.md`;
+  chapter ordering (`PUT /api/memoir/sessions/order`), optional photo metadata (caption, added_at,
+  index) and private photo endpoint, `transcript_status`/`transcript_source`, real-recording
+  `duration_seconds`; read-only family shares (`resource_type: "memoir"`) with explicit
+  `Real recording (original voice)` label and public `/api/share/{token}/audio` + `/photo/{index}`;
+  asynchronous export jobs with queued/ready/failed states and download; estate consequences and
+  validation tests. New `web/src/api/studios.ts` client, `/studios` shelf, `MemoirHome` book shelf
+  with weekly prompt, TOC, reorder/delete and export progress, `MemoirRecord` (consent gate before
+  first recording, big record control with level meter, pause/stop & keep, Type instead, live
+  transcription, review-and-save with title/chapter/photo captions), `MemoirChapter` player
+  defaulting to the real recording with photos, family link creation/copy/revoke and opt-in
+  separately-labelled synthetic playback, `MemoirLegacySettings` three-step wizard with
+  posthumous playback off by default, and a read-only `SharePage` memoir layout. Facilitated
+  5-family validation guide in `docs/guides/memoir-family-validation.md`.
+- **Storybook Studio (P3-01...P3-05):** backend audit closing gaps (`GET /api/storybook/themes`,
+  `PUT /api/storybook/stories/{id}` edits with banned word/value checks and stale narration reset,
+  refusal of child voice clones with 403 and consent tests); `StorybookStudio` with parent voice
+  upload/recording + exact consent statement, theme/value setup, illustrated child avatar (never
+  cloned), story shelf, Listen with word highlighting, draft editing, bedtime player, offline
+  copy and HTML/PDF/ZIP exports; desktop/mobile Playwright coverage.
+- **Curator Docent (P3-06...P3-10):** backend edits return entries to the curator queue
+  (`PUT /api/docent/corpus/{id}`), report adds coverage percent and top unanswered questions,
+  unapproved-never-answers tests; `DocentStudio` curator desk (pack form, add/edit/approve/delete,
+  preview fallback answers, weekly visitor questions card, transparency download); entry kit with
+  QR poster PNG, table tent PNG, printable PDF sheet, kiosk/NFC payload copy and test link;
+  visitor kiosk `/kiosk` and `/docent/{pack_id}` now show persistent AI-docent label, suggestion
+  chips from approved questions only, sources, staff contact, idle reset and transparency link.
+- **Care sessions (P3-11...P3-13):** staff-facilitated `CareRunner` using `/api/reminiscence/*`
+  (themes, prompts, optional photo/music, no camera recording, usage stats only by default,
+  opt-in transcript/handoff-note retention, handoff card) with ethics/staff-workflow gate and
+  accessibility review notes.
+- **Legacy retirement + design system (P1-88, P2-60, P2-64, P2-67, P3-17):** removed the legacy
+  `Studio()` monolith from `App.tsx` (now ~190 lines; `/chat` renders `TalkView` in the new shell)
+  and deleted dead legacy dialogs; self-hosted `@fontsource-variable` Source Serif 4 and Inter
+  fonts with no external font CDN; motion pass (page enter, shimmer, reduced-motion guard) and
+  Playwright visual snapshots for Home, Present studio, Practice room and Ask; removed legacy
+  modal/sheet settings; purged 256 dead CSS rules + 8 empty at-rules (302,342 -> 270,232 bytes of
+  source CSS) with before/after recorded in `docs/subsystems/web-studio.md`.
+- **Internationalization (P3-21):** externalized navigation, Studios shelf and welcome copy via
+  `web/src/i18n/messages.ts` (English, Russian, Simplified Chinese), persisted sidebar language
+  selector, CN compliance profile kept under Settings -> Publishing & compliance,
+  caregiver/guardian wording review and assistive-technology audit checklist in
+  `docs/guides/i18n-and-accessibility.md`.
+- **Verification:** Vitest 55 files / 195 tests passing (new `Studios.test.tsx`, `studios.test.ts`,
+  `i18n.test.tsx`, `modules.test.ts`); full backend pytest passed including new `test_memoir_v2.py`;
+  Playwright 47 passed / 3 skipped on desktop and mobile incl. onboarding, Memoir/Storybook/
+  Docent/Care flows, axe WCAG A/AA over the new shell, all Studios routes and 360/390/430 px
+  mobile parity, plus visual snapshots; originality guard passed (515 files scanned) and README/
+  docs link check found 0 missing links. Plan: **255 / 255** slices.
+
 ### Studio redesign 2026 - Ask v2, Practice v2, Present v2 and onboarding (plan 221 / 255)
 
 - **Ask v2 (P2-01...P2-12):** knowledge retrieval returns structured metadata (document_id, title,

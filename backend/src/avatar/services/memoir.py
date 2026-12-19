@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import uuid
+import wave
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -208,20 +209,91 @@ def weekly_prompts(week: str | None = None) -> dict[str, Any]:
     }
 
 
+def _wav_duration_seconds(data: bytes) -> float:
+    try:
+        with wave.open(io.BytesIO(data), "rb") as handle:
+            rate = max(1, handle.getframerate())
+            return round(handle.getnframes() / rate, 2)
+    except (wave.Error, EOFError, OSError):
+        return 0.0
+
+
+def _normalize_session(item: dict[str, Any], position: int | None = None) -> dict[str, Any]:
+    """Backfill v2 fields for sessions written before ordering/photo metadata existed."""
+    prompt = str(item.get("prompt", ""))
+    transcript = str(item.get("transcript", ""))
+    normalized = dict(item)
+    normalized["title"] = str(item.get("title") or prompt)[:160]
+    if position is not None and not isinstance(item.get("order"), int):
+        normalized["order"] = position
+    source = str(item.get("transcript_source") or "")
+    if source not in {"typed", "transcribed"}:
+        source = "transcribed" if item.get("transcript_status") == "transcribed" else "typed"
+    if "transcript_status" not in normalized:
+        normalized["transcript_status"] = "typed" if transcript.strip() else "none"
+    normalized["transcript_source"] = source if transcript.strip() else ""
+    photos: list[dict[str, Any]] = []
+    for index, photo in enumerate(item.get("photos") or []):
+        if not isinstance(photo, dict):
+            continue
+        entry = dict(photo)
+        entry.setdefault("caption", "")
+        entry.setdefault("added_at", item.get("created_at"))
+        entry.setdefault("index", index)
+        photos.append(entry)
+    normalized["photos"] = photos
+    normalized.setdefault("duration_seconds", float(item.get("audio_seconds") or 0.0))
+    normalized.setdefault("kind", "real_recording")
+    normalized.setdefault("synthetic_answers", False)
+    normalized.setdefault("has_audio", False)
+    normalized.setdefault("story", "")
+    return normalized
+
+
 def _load_sessions(settings: Settings) -> list[dict[str, Any]]:
     payload = _read_json(_root(settings) / "sessions.json", {"sessions": []})
     items = payload.get("sessions")
-    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+    raw = [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+    ordered_by_creation = sorted(raw, key=lambda item: str(item.get("created_at", "")))
+    positions = {id(item): index for index, item in enumerate(ordered_by_creation)}
+    sessions = [_normalize_session(item, positions[id(item)]) for item in raw]
+    for index, session in enumerate(sorted(sessions, key=lambda entry: (entry["order"], str(entry.get("created_at", ""))))):
+        session["order"] = index
+    return sessions
 
 
 def _save_sessions(settings: Settings, sessions: list[dict[str, Any]]) -> None:
     _write_json(_root(settings) / "sessions.json", {"sessions": sessions})
 
 
-def list_sessions(settings: Settings) -> list[dict[str, Any]]:
+def ordered_sessions(settings: Settings) -> list[dict[str, Any]]:
+    """Chapters in explicit book order (oldest first when order is tied)."""
     return sorted(
-        _load_sessions(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
+        _load_sessions(settings),
+        key=lambda item: (int(item.get("order", 0)), str(item.get("created_at", ""))),
     )
+
+
+def list_sessions(settings: Settings) -> list[dict[str, Any]]:
+    """Newest chapter first for the book shelf while keeping the order field for export."""
+    return sorted(
+        _load_sessions(settings),
+        key=lambda item: (int(item.get("order", 0)), str(item.get("created_at", ""))),
+        reverse=True,
+    )
+
+
+def reorder_sessions(settings: Settings, session_ids: list[str]) -> list[dict[str, Any]]:
+    sessions = _load_sessions(settings)
+    known = {str(item["id"]) for item in sessions}
+    requested = [str(session_id) for session_id in session_ids]
+    if len(requested) != len(set(requested)) or set(requested) != known:
+        raise ValueError("order must list every memoir chapter id exactly once")
+    positions = {session_id: index for index, session_id in enumerate(requested)}
+    for item in sessions:
+        item["order"] = positions[str(item["id"])]
+    _save_sessions(settings, sessions)
+    return ordered_sessions(settings)
 
 
 def get_session(settings: Settings, session_id: str) -> dict[str, Any] | None:
@@ -239,6 +311,9 @@ def create_session(
     story: str = "",
     audio: tuple[str, str, bytes] | None = None,
     photos: list[tuple[str, str, bytes]] | None = None,
+    title: str = "",
+    transcript_source: str = "",
+    photo_captions: list[str] | None = None,
 ) -> dict[str, Any]:
     """Store a memoir session with the real recording and photos by default."""
     clean_prompt = " ".join(prompt.split())
@@ -246,6 +321,7 @@ def create_session(
         raise ValueError("Prompt cannot be empty")
     if len(clean_prompt) > MAX_PROMPT_CHARS:
         raise ValueError(f"Prompt cannot exceed {MAX_PROMPT_CHARS} characters")
+    clean_title = " ".join(title.split())[:160] or clean_prompt[:160]
     clean_transcript = transcript.strip()[:MAX_TRANSCRIPT_CHARS]
     clean_story = story.strip()[:MAX_TRANSCRIPT_CHARS]
     if audio is None and not clean_transcript and not clean_story:
@@ -253,13 +329,18 @@ def create_session(
     photo_items = photos or []
     if len(photo_items) > MAX_PHOTOS:
         raise ValueError(f"At most {MAX_PHOTOS} photos are allowed per session")
+    captions = [str(item).strip()[:120] for item in (photo_captions or [])]
     now = datetime.now(UTC)
     session_id = f"memoir-{now.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
     directory = _root(settings) / "sessions" / session_id
     directory.mkdir(parents=True, exist_ok=True)
+    source = transcript_source.strip().lower()
+    if source not in {"typed", "transcribed"}:
+        source = "typed" if clean_transcript else ""
     record: dict[str, Any] = {
         "id": session_id,
         "prompt": clean_prompt,
+        "title": clean_title,
         "transcript": clean_transcript,
         "story": clean_story,
         "created_at": now.isoformat(timespec="seconds"),
@@ -269,6 +350,11 @@ def create_session(
         "audio_filename": None,
         "audio_content_type": None,
         "audio_bytes": 0,
+        "audio_seconds": 0.0,
+        "duration_seconds": 0.0,
+        "transcript_status": "typed" if clean_transcript else "none",
+        "transcript_source": source if clean_transcript else "",
+        "order": len(_load_sessions(settings)),
         "photos": [],
     }
     try:
@@ -279,12 +365,15 @@ def create_session(
                 extension = Path(filename).suffix.lower()[:6] or ".bin"
             target = directory / f"recording{extension}"
             target.write_bytes(data)
+            seconds = _wav_duration_seconds(data)
             record.update(
                 {
                     "has_audio": True,
                     "audio_filename": target.name,
                     "audio_content_type": content_type,
                     "audio_bytes": len(data),
+                    "audio_seconds": seconds,
+                    "duration_seconds": seconds,
                 }
             )
         for index, (filename, content_type, data) in enumerate(photo_items, start=1):
@@ -294,22 +383,32 @@ def create_session(
             name = f"photo-{index}{extension}"
             (directory / name).write_bytes(data)
             record["photos"].append(
-                {"filename": name, "content_type": content_type, "bytes": len(data)}
+                {
+                    "filename": name,
+                    "content_type": content_type,
+                    "bytes": len(data),
+                    "caption": captions[index - 1] if index - 1 < len(captions) else "",
+                    "added_at": now.isoformat(timespec="seconds"),
+                    "index": index - 1,
+                }
             )
     except Exception:
         shutil.rmtree(directory, ignore_errors=True)
         raise
     sessions = _load_sessions(settings)
+    record["order"] = len(sessions)
     sessions.append(record)
     _save_sessions(settings, sessions)
     return record
 
 
 def delete_session(settings: Settings, session_id: str) -> bool:
-    sessions = _load_sessions(settings)
+    sessions = ordered_sessions(settings)
     remaining = [item for item in sessions if item.get("id") != session_id]
     if len(remaining) == len(sessions):
         return False
+    for index, item in enumerate(remaining):
+        item["order"] = index
     _save_sessions(settings, remaining)
     shutil.rmtree(_root(settings) / "sessions" / session_id, ignore_errors=True)
     return True
@@ -482,7 +581,7 @@ def _book_pdf(settings: Settings, sessions: list[dict[str, Any]], profile: dict[
 
 def export_book(settings: Settings, fmt: str = "zip") -> tuple[bytes, str, str]:
     """Export the memoir as md/html/json/pdf/zip and return bytes, media type and filename."""
-    sessions = sorted(_load_sessions(settings), key=lambda item: str(item.get("created_at", "")))
+    sessions = ordered_sessions(settings)
     if not sessions:
         raise ValueError("No memoir sessions to export")
     profile = get_settings(settings)
@@ -548,3 +647,86 @@ def export_book(settings: Settings, fmt: str = "zip") -> tuple[bytes, str, str]:
             archive.writestr("playlist.m3u", "\n".join(playlist))
         return buffer.getvalue(), "application/zip", "memoir-pack.zip"
     raise ValueError("format must be one of md, html, json, pdf, zip")
+
+
+EXPORT_FORMATS = {"md", "html", "json", "pdf", "ebook", "zip"}
+
+
+def _jobs_path(settings: Settings) -> Path:
+    return _root(settings) / "export_jobs.json"
+
+
+def _load_jobs(settings: Settings) -> list[dict[str, Any]]:
+    payload = _read_json(_jobs_path(settings), {"jobs": []})
+    jobs = payload.get("jobs")
+    return [job for job in jobs if isinstance(job, dict)] if isinstance(jobs, list) else []
+
+
+def _save_jobs(settings: Settings, jobs: list[dict[str, Any]]) -> None:
+    _write_json(_jobs_path(settings), {"jobs": jobs[-50:]})
+
+
+def create_export_job(settings: Settings, fmt: str = "zip") -> dict[str, Any]:
+    """Queue an export so the book shelf can show progress and retry failures."""
+    normalized = fmt.strip().lower()
+    if normalized not in EXPORT_FORMATS:
+        raise ValueError("format must be one of md, html, json, pdf, ebook, zip")
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    job: dict[str, Any] = {
+        "id": f"memoir-export-{uuid.uuid4().hex[:12]}",
+        "format": normalized,
+        "status": "queued",
+        "error": None,
+        "bytes": 0,
+        "filename": None,
+        "media_type": None,
+        "created_at": now,
+        "updated_at": now,
+    }
+    jobs = _load_jobs(settings)
+    jobs.append(job)
+    _save_jobs(settings, jobs)
+    return job
+
+
+def get_export_job(settings: Settings, job_id: str) -> dict[str, Any] | None:
+    return next((job for job in _load_jobs(settings) if job.get("id") == job_id), None)
+
+
+def list_export_jobs(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(_load_jobs(settings), key=lambda job: str(job.get("created_at", "")), reverse=True)
+
+
+def export_job_path(settings: Settings, job: dict[str, Any]) -> Path | None:
+    if job.get("status") != "ready":
+        return None
+    target = _root(settings) / "exports" / f"{job['id']}.bin"
+    return target if target.is_file() else None
+
+
+def run_export_job(settings: Settings, job_id: str) -> dict[str, Any] | None:
+    """Process a queued export job and record ready or failed status."""
+    jobs = _load_jobs(settings)
+    job = next((item for item in jobs if item.get("id") == job_id), None)
+    if job is None:
+        return None
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    try:
+        content, media_type, filename = export_book(settings, str(job.get("format", "zip")))
+        directory = _root(settings) / "exports"
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / f"{job_id}.bin").write_bytes(content)
+        job.update(
+            {
+                "status": "ready",
+                "error": None,
+                "bytes": len(content),
+                "filename": filename,
+                "media_type": media_type,
+                "updated_at": now,
+            }
+        )
+    except Exception as exc:  # noqa: BLE001 - failed exports surface their reason
+        job.update({"status": "failed", "error": str(exc), "updated_at": now})
+    _save_jobs(settings, jobs)
+    return job

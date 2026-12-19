@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AuthScreen } from '../components/AuthScreen';
+import { I18nProvider } from '../i18n';
 import { ToastProvider } from '../ui/Toast';
 import { CapabilitiesProvider, useCapabilities } from './CapabilitiesProvider';
 import { ConversationsProvider } from './ConversationsProvider';
@@ -20,18 +21,20 @@ function AuthGate({ children }: { children: ReactNode }) {
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
-    <ToastProvider>
-      <CapabilitiesProvider>
-        <PersonasProvider>
-          <ConversationsProvider>
-            <VoiceProvider>
-              <LiveCallProvider>
-                <AuthGate>{children}</AuthGate>
-              </LiveCallProvider>
-            </VoiceProvider>
-          </ConversationsProvider>
-        </PersonasProvider>
-      </CapabilitiesProvider>
-    </ToastProvider>
+    <I18nProvider>
+      <ToastProvider>
+        <CapabilitiesProvider>
+          <PersonasProvider>
+            <ConversationsProvider>
+              <VoiceProvider>
+                <LiveCallProvider>
+                  <AuthGate>{children}</AuthGate>
+                </LiveCallProvider>
+              </VoiceProvider>
+            </ConversationsProvider>
+          </PersonasProvider>
+        </CapabilitiesProvider>
+      </ToastProvider>
+    </I18nProvider>
   );
 }

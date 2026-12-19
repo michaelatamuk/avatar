@@ -440,7 +440,7 @@ class PresenterScriptRead(BaseModel):
 
 
 class ShareLinkCreate(BaseModel):
-    resource_type: Literal["conversation", "render"]
+    resource_type: Literal["conversation", "render", "memoir"]
     resource_id: str
     label: str = Field(default="", max_length=120)
     password: str | None = Field(default=None, max_length=128)
@@ -483,6 +483,26 @@ class ShareRenderRead(BaseModel):
     status: str
     video_url: str | None = None
     label: str = "AI-generated content"
+
+
+class ShareMemoirRead(BaseModel):
+    kind: Literal["memoir"] = "memoir"
+    title: str
+    prompt: str
+    transcript: str = ""
+    story: str = ""
+    created_at: str
+    duration_seconds: float = 0.0
+    has_audio: bool = False
+    has_photos: bool = False
+    photo_captions: list[str] = Field(default_factory=list)
+    audio_url: str | None = None
+    photos: list[dict[str, Any]] = Field(default_factory=list)
+    mode: Literal["real_recording"] = "real_recording"
+    label: str = "Real recording (original voice)"
+    synthetic: bool = False
+    family_default: str = "real_recording"
+    note: str = "Shared read-only chapter. The recording is in the person's own voice."
 
 
 class CoachScenarioRead(BaseModel):
@@ -1242,6 +1262,14 @@ class VoiceStyleCheckRequest(BaseModel):
     style: str = Field(default="neutral", max_length=40)
 
 
+class MemoirSessionOrderRequest(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=500)
+
+
+class MemoirExportJobRequest(BaseModel):
+    format: str = Field(default="zip", max_length=16)
+
+
 class MemoirSettingsUpdate(BaseModel):
     synthetic_answers_consent: bool | None = None
     executor_name: str | None = Field(default=None, max_length=160)
@@ -1333,6 +1361,11 @@ class StoryCreateRequest(BaseModel):
     lesson: str = Field(default="", max_length=140)
 
 
+class StoryUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    lines: list[str] | None = Field(default=None, max_length=12)
+
+
 class StoryNarrateRequest(BaseModel):
     language: str = Field(default="en", max_length=16)
 
@@ -1397,6 +1430,13 @@ class DocentItemCreate(BaseModel):
     source_url: str = Field(default="", max_length=500)
     curator_name: str = Field(min_length=1, max_length=120)
     approved: bool = False
+
+
+class DocentItemUpdate(BaseModel):
+    question: str | None = Field(default=None, max_length=300)
+    answer: str | None = Field(default=None, max_length=2000)
+    source_title: str | None = Field(default=None, max_length=200)
+    source_url: str | None = Field(default=None, max_length=500)
 
 
 class DocentApproveRequest(BaseModel):

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useI18n } from '../../i18n';
 
 const ONBOARDING_KEY = 'avatar.onboarding.v1.done';
 const LEGACY_WELCOME_KEYS = ['avatar.welcome.v1.done', 'avatar.tour.v1', 'avatar.firstRun.v1'];
@@ -55,6 +56,7 @@ const CHOICES: {
 ];
 
 export function WelcomeView() {
+  const { t } = useI18n();
   useEffect(() => {
     try {
       LEGACY_WELCOME_KEYS.forEach((key) => window.localStorage.removeItem(key));
@@ -84,8 +86,8 @@ export function WelcomeView() {
       </header>
       <main className="welcome-screen-main">
         <p className="eyebrow">Welcome</p>
-        <h1>What do you want to do first?</h1>
-        <p className="welcome-screen-sub">Pick one to start. You can try the others anytime.</p>
+        <h1>{t('welcome.title')}</h1>
+        <p className="welcome-screen-sub">{t('welcome.sub')}</p>
         <div className="welcome-choice-grid">
           {CHOICES.map((choice) => (
             <Link
@@ -95,9 +97,11 @@ export function WelcomeView() {
               onClick={rememberChoice}
             >
               <span className="welcome-card-eyebrow">{choice.eyebrow}</span>
-              <strong>{choice.title}</strong>
-              <span>{choice.description}</span>
-              <em>{choice.action} →</em>
+              <strong>{choice.id === 'explore' ? t('welcome.explore') : choice.title}</strong>
+              <span>{choice.id === 'explore' ? t('welcome.exploreDesc') : choice.description}</span>
+              <em>
+                {choice.id === 'explore' ? t('welcome.exploreAction') : choice.action} →
+              </em>
             </Link>
           ))}
         </div>

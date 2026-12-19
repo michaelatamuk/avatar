@@ -288,7 +288,7 @@ stays reachable.
 
 ### 1K Phase 1 release gate
 
-- [ ] **P1-88** Remove legacy `Studio()` monolith from the render path; delete dead components/CSS; record JS/CSS bundle size vs baseline.
+- [x] **P1-88** Remove legacy `Studio()` monolith from the render path; delete dead components/CSS; record JS/CSS bundle size vs baseline.
 - [x] **P1-89** Full verification: Vitest, Playwright desktop+mobile for Home/Persona/Practice/Present/Ask/Library/Settings/Labs, full backend pytest, originality, link check.
 - [x] **P1-90** Docs update (`web-studio.md`, subsystem diagram if needed, README flow screenshots), CHANGELOG; commit/push.
 
@@ -364,20 +364,20 @@ system lands; Memoir Studio becomes the first complete vertical Studio.
 
 ### 2E Memoir Studio UI (first hero vertical)
 
-- [ ] **P2-41** Audit existing memoir endpoints/prompts/settings/sessions/export against required UI flows; write gap list in the slice PR and add missing backend tests first.
-- [ ] **P2-42** Backend: add chapter ordering, optional photo metadata and transcript status if absent; migration + tests.
-- [ ] **P2-43** Backend: read-only family share for a memoir chapter via share mechanism, with explicit real-recording label in payload; tests.
-- [ ] **P2-44** Backend: asynchronous export status if export is synchronous/blocking; tests for queued/ready/failed states.
-- [ ] **P2-45** Backend: validate posthumous/estate settings API defaults (off) and labels; add tests around executor/next-of-kin validation.
-- [ ] **P2-46** FE: add `api/studios.ts` memoir client methods + types + mock-fetch tests.
-- [ ] **P2-47** FE: `StudiosView` at `/studios` shelf listing only built studios (Memoir first); honest Labs strip; no unbuilt Studio cards.
-- [ ] **P2-48** FE: `MemoirHome` book shelf: weekly prompt card, chapters table of contents (number, title, real-recording duration, photo, transcript status), Export, Legacy settings; empty state copy.
-- [ ] **P2-49** FE: `MemoirRecord` flow: permission gate before first recording, big record control with level meter, pause/stop & keep, Type instead, live transcript using existing transcription, review-and-save with title/chapter/photo.
-- [ ] **P2-50** FE: chapter player defaulting to "Real recording (original voice)" with transcript/photo; family share creation and read-only chapter page; synthetic "Generated in style" playback only as opt-in, separately labeled, or hidden if backend lacks it.
-- [ ] **P2-51** FE: `MemoirLegacySettings` guided wizard with plain-language consequences, posthumous off by default, executor/next-of-kin fields, confirmation step.
-- [ ] **P2-52** FE: export audiobook + PDF/ZIP from book shelf with progress, download and error handling.
-- [ ] **P2-53** Tests: consent gate, record/save with mocked media, ordering, real-vs-synthetic labels, share read-only page, legacy defaults; mobile layouts.
-- [ ] **P2-54** End-to-end validation checklist with 5 real families (facilitated), fix findings; mark Memoir Studio complete only after this slice.
+- [x] **P2-41** Audit existing memoir endpoints/prompts/settings/sessions/export against required UI flows; write gap list in the slice PR and add missing backend tests first.
+- [x] **P2-42** Backend: add chapter ordering, optional photo metadata and transcript status if absent; migration + tests.
+- [x] **P2-43** Backend: read-only family share for a memoir chapter via share mechanism, with explicit real-recording label in payload; tests.
+- [x] **P2-44** Backend: asynchronous export status if export is synchronous/blocking; tests for queued/ready/failed states.
+- [x] **P2-45** Backend: validate posthumous/estate settings API defaults (off) and labels; add tests around executor/next-of-kin validation.
+- [x] **P2-46** FE: add `api/studios.ts` memoir client methods + types + mock-fetch tests.
+- [x] **P2-47** FE: `StudiosView` at `/studios` shelf listing only built studios (Memoir first); honest Labs strip; no unbuilt Studio cards.
+- [x] **P2-48** FE: `MemoirHome` book shelf: weekly prompt card, chapters table of contents (number, title, real-recording duration, photo, transcript status), Export, Legacy settings; empty state copy.
+- [x] **P2-49** FE: `MemoirRecord` flow: permission gate before first recording, big record control with level meter, pause/stop & keep, Type instead, live transcript using existing transcription, review-and-save with title/chapter/photo.
+- [x] **P2-50** FE: chapter player defaulting to "Real recording (original voice)" with transcript/photo; family share creation and read-only chapter page; synthetic "Generated in style" playback only as opt-in, separately labeled, or hidden if backend lacks it.
+- [x] **P2-51** FE: `MemoirLegacySettings` guided wizard with plain-language consequences, posthumous off by default, executor/next-of-kin fields, confirmation step.
+- [x] **P2-52** FE: export audiobook + PDF/ZIP from book shelf with progress, download and error handling.
+- [x] **P2-53** Tests: consent gate, record/save with mocked media, ordering, real-vs-synthetic labels, share read-only page, legacy defaults; mobile layouts.
+- [x] **P2-54** End-to-end validation checklist with 5 real families (facilitated), fix findings; mark Memoir Studio complete only after this slice.
 
 ### 2F Onboarding v2
 
@@ -389,14 +389,14 @@ system lands; Memoir Studio becomes the first complete vertical Studio.
 
 ### 2G Daylight Studio visual system v2
 
-- [ ] **P2-60** Add self-hosted fonts via `@fontsource` packages (editorial serif for display/emotional headings, UI sans for body); no external font CDN; verify offline build and bundle size.
+- [x] **P2-60** Add self-hosted fonts via `@fontsource` packages (editorial serif for display/emotional headings, UI sans for body); no external font CDN; verify offline build and bundle size.
 - [x] **P2-61** Apply Daylight tokens/typography/spacing/radii/icons to AppShell, Home, Persona, Practice, Present, Ask, Library, Settings, Labs; keep Evening/Stage dark theme toggle working.
 - [x] **P2-62** Restyle public pages `VerifyPage`, `SharePage`, `EmbedPage` and `AuthScreen` with Daylight language; keep URLs/behavior; add render tests.
 - [x] **P2-63** Replace `CompanionFace` single face with distinct persona illustrations/monograms; remove fake gaze/blink overlays; presence motion only while listening/thinking; verify Calm hides it.
-- [ ] **P2-64** Motion pass (160–220ms ease-out, page transitions, render shimmer) with reduced-motion guards; add Playwright visual snapshots for Home, Present studio, Practice room, Ask answer.
+- [x] **P2-64** Motion pass (160–220ms ease-out, page transitions, render shimmer) with reduced-motion guards; add Playwright visual snapshots for Home, Present studio, Practice room, Ask answer.
 - [x] **P2-65** Accessibility audit WCAG 2.2 AA on core journeys: automated axe + manual keyboard/screen-reader checklist; fix all blockers and document remaining known caveats.
 - [x] **P2-66** Mobile parity pass at 360/390/430px across all core views and sheets; no horizontal scroll; touch targets ≥44px.
-- [ ] **P2-67** Delete legacy CSS layers and dead selectors after views migrate; record CSS size before/after.
+- [x] **P2-67** Delete legacy CSS layers and dead selectors after views migrate; record CSS size before/after.
 
 ### 2H Phase 2 release gate
 
@@ -429,39 +429,39 @@ backstage, ecosystem and packaging — without bloating the primary navigation.
 
 ### 3A Storybook Studio
 
-- [ ] **P3-01** Backend audit `/api/storybook/*` (voices consent, stories, narrate, illustration, audio, export) and close gaps with tests, including child face/voice clone refusal.
-- [ ] **P3-02** FE: storybook client methods/types in `api/studios.ts` + tests.
-- [ ] **P3-03** FE: Storybook setup flow: parent records/uploads ~1 minute voice with consent, picks theme and value, illustrated child avatar (never cloned) and optional name.
-- [ ] **P3-04** FE: story draft/edit, Listen with word highlighting, Bedtime shelf/player, offline download, HTML/PDF/ZIP export.
-- [ ] **P3-05** Tests + validation with families; tablet/mobile player polish.
+- [x] **P3-01** Backend audit `/api/storybook/*` (voices consent, stories, narrate, illustration, audio, export) and close gaps with tests, including child face/voice clone refusal.
+- [x] **P3-02** FE: storybook client methods/types in `api/studios.ts` + tests.
+- [x] **P3-03** FE: Storybook setup flow: parent records/uploads ~1 minute voice with consent, picks theme and value, illustrated child avatar (never cloned) and optional name.
+- [x] **P3-04** FE: story draft/edit, Listen with word highlighting, Bedtime shelf/player, offline download, HTML/PDF/ZIP export.
+- [x] **P3-05** Tests + validation with families; tablet/mobile player polish.
 
 ### 3B Docent Studio and kiosk/QR kit
 
-- [ ] **P3-06** Backend audit `/api/docent/*` (pack, corpus approvals, ask, report, transparency, entry); add tests that unapproved entries can never answer.
-- [ ] **P3-07** FE: `api/studios.ts` docent client + curator desk (corpus add/edit/approve, to-curate list, preview fallback, persistent AI-docent label).
-- [ ] **P3-08** FE: entry kit generation — printable QR poster/table tent (PNG/PDF), NFC payload copy, kiosk URL, test-on-this-device button.
-- [ ] **P3-09** FE: visitor kiosk/QR experience integrated with `/kiosk` (suggestion chips, sources, staff contact, persistent label, idle reset) + transparency record download.
-- [ ] **P3-10** FE: weekly visitor questions card (top asked, top unanswered, coverage) + tests + validation with a venue pilot.
+- [x] **P3-06** Backend audit `/api/docent/*` (pack, corpus approvals, ask, report, transparency, entry); add tests that unapproved entries can never answer.
+- [x] **P3-07** FE: `api/studios.ts` docent client + curator desk (corpus add/edit/approve, to-curate list, preview fallback, persistent AI-docent label).
+- [x] **P3-08** FE: entry kit generation — printable QR poster/table tent (PNG/PDF), NFC payload copy, kiosk URL, test-on-this-device button.
+- [x] **P3-09** FE: visitor kiosk/QR experience integrated with `/kiosk` (suggestion chips, sources, staff contact, persistent label, idle reset) + transparency record download.
+- [x] **P3-10** FE: weekly visitor questions card (top asked, top unanswered, coverage) + tests + validation with a venue pilot.
 
 ### 3C Care reminiscence (conditional on validation)
 
-- [ ] **P3-11** Ethics/staff-workflow validation gate with care professionals; document decision and scope before starting UI.
-- [ ] **P3-12** FE: staff-facilitated session runner (themes, photos/music, no camera recording by default, handoff notes) using existing reminiscence APIs.
-- [ ] **P3-13** Tests + accessibility review for care settings; usage stats only by default; documentation.
+- [x] **P3-11** Ethics/staff-workflow validation gate with care professionals; document decision and scope before starting UI.
+- [x] **P3-12** FE: staff-facilitated session runner (themes, photos/music, no camera recording by default, handoff notes) using existing reminiscence APIs.
+- [x] **P3-13** Tests + accessibility review for care settings; usage stats only by default; documentation.
 
 ### 3D Cadence, Labs & API console
 
 - [x] **P3-14** FE: optional Show cadence reminders via existing tasks (never auto-post); tests.
 - [x] **P3-15** FE: multi-aspect variants UI if P2-24 backend supports it; otherwise keep a documented contract page only.
 - [x] **P3-16** Labs & API full console pass: availability manifest from backend capabilities, setup links, contract-only pages documented, no dead controls.
-- [ ] **P3-17** Move any remaining legacy modal/sheet settings into Labs pages; delete obsolete component code; tests.
+- [x] **P3-17** Move any remaining legacy modal/sheet settings into Labs pages; delete obsolete component code; tests.
 
 ### 3E Ecosystem, packaging and polish
 
 - [x] **P3-18** Persona export/import cards and curated template gallery (no marketplace); validation tests.
 - [x] **P3-19** Offline Library metadata cache + backup/restore UI in Settings → Data; service worker stays API-free.
 - [x] **P3-20** Desktop/mobile packaging around the PWA (Tauri/Capacitor): build scripts, signing checklist, docs; release remains operator-run.
-- [ ] **P3-21** Internationalization: externalize copy, keep CN profile under Publishing/compliance, caregiver/guardian wording review, accessibility audit with real assistive tech.
+- [x] **P3-21** Internationalization: externalize copy, keep CN profile under Publishing/compliance, caregiver/guardian wording review, accessibility audit with real assistive tech.
 - [x] **P3-22** Product metrics review against WCO targets; document keep/iterate/retire decisions per Studio/job.
 - [x] **P3-23** Final docs, CHANGELOG, originality and link checks; release notes.
 
@@ -473,7 +473,7 @@ Total slices: 255 (`P0` 60 · `P1` 94 · `P2` 78 · `P3` 23). The two persona-vs
 (#35–#36) were added after 76 slices were complete to make "one persona, many jobs" explicit in
 both UI and backend contracts.
 
-Progress: 222 / 255 slices checked.
+Progress: 255 / 255 slices checked.
 
 Visual direction correction (after user review): the new views now use **The Living Stage** ?
 dark theatrical creative-studio canvas, stage-lit persona presence, room portals and editorial

@@ -1,6 +1,7 @@
 import type {
   ShareLink,
   SharedConversation,
+  SharedMemoir,
   SharedRender,
 } from '../types';
 import { jsonBody, request } from './http';
@@ -14,7 +15,7 @@ export const sharesApi = {
     return request<ShareLink[]>(`/api/shares${query ? `?${query}` : ''}`);
   },
   createShare: (input: {
-    resource_type: 'conversation' | 'render';
+    resource_type: 'conversation' | 'render' | 'memoir';
     resource_id: string;
     label?: string;
     password?: string;
@@ -24,7 +25,7 @@ export const sharesApi = {
   revokeShare: (shareId: string) =>
     request<void>(`/api/shares/${shareId}`, { method: 'DELETE' }),
   share: (token: string, password?: string) =>
-    request<SharedConversation | SharedRender>(
+    request<SharedConversation | SharedRender | SharedMemoir>(
       `/api/share/${encodeURIComponent(token)}${password ? `?password=${encodeURIComponent(password)}` : ''}`,
     ),
 };

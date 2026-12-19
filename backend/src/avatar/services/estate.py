@@ -27,6 +27,19 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "real_recording": "Real recording (original voice)",
         "generated_in_style": "Generated in style - synthetic, not the real recording",
     },
+    "consequences": {
+        "posthumous_off": (
+            "Nothing plays after death unless you turn this on and record a verified executor."
+        ),
+        "posthumous_on": (
+            "After the recorded trigger, your verified executor or next of kin can open your chapters."
+        ),
+        "real_recording": "Family hears your own recorded voice.",
+        "generated_in_style": (
+            "Family hears a synthetic voice generated in your style, always labelled as not the "
+            "real recording."
+        ),
+    },
 }
 
 
@@ -74,6 +87,7 @@ def get_settings(settings: Settings) -> dict[str, Any]:
     years = int(raw_years) if isinstance(raw_years, (int, float)) else 10
     merged["retention_years"] = max(1, min(100, years))
     merged["labels"] = dict(DEFAULT_SETTINGS["labels"])
+    merged["consequences"] = dict(DEFAULT_SETTINGS["consequences"])
     return merged
 
 

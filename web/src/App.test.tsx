@@ -55,9 +55,7 @@ describe('Studio shell', () => {
       configurable: true,
     });
     renderWithProviders(<App />, { route: '/chat' });
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Nova · Companion' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText('Message Nova')).toBeInTheDocument();
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 

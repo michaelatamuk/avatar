@@ -36,3 +36,6 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - China vertical packs (tourism audio guide, vocational training, elder care) are exposed at `/api/china-packs` and described in [integrations-and-packs](../subsystems/integrations-and-packs.md#vertical-packs).
 
 - [Desktop and mobile packaging](packaging.md) - Tauri/Capacitor build and signing checklist.
+- [i18n, wording and accessibility](i18n-and-accessibility.md) - externalized copy (en/ru/zh), caregiver/guardian wording and assistive-technology audit checklist.
+- [Facilitated validation](memoir-family-validation.md) - Memoir 5-family checklist, Storybook family pass, Docent venue pilot and care settings gate.
+- [Studios subsystem](../subsystems/studios.md) - Memoir, Storybook, Docent and care session architecture and tests.

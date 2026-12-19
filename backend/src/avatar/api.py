@@ -131,6 +131,7 @@ from avatar.schemas import (
     DocentApproveRequest,
     DocentAskRequest,
     DocentItemCreate,
+    DocentItemUpdate,
     DocentPackUpdate,
     DramaEpisodesRequest,
     EmbedAbilityCallRead,
@@ -167,6 +168,8 @@ from avatar.schemas import (
     McpToolPolicy,
     McpToolRead,
     MediaEngineUpdate,
+    MemoirExportJobRequest,
+    MemoirSessionOrderRequest,
     MemoirSettingsUpdate,
     MemoryCandidateAccept,
     MemoryCandidateRead,
@@ -227,10 +230,12 @@ from avatar.schemas import (
     ShareConversationRead,
     ShareLinkCreate,
     ShareLinkRead,
+    ShareMemoirRead,
     ShareRenderRead,
     StorybookSettingsUpdate,
     StoryCreateRequest,
     StoryNarrateRequest,
+    StoryUpdateRequest,
     SwarmChatRead,
     SwarmChatRequest,
     SwarmStatusRead,
@@ -421,6 +426,7 @@ from avatar.services.docent import get_pack as get_docent_pack
 from avatar.services.docent import list_items as list_docent_items
 from avatar.services.docent import report as docent_top_report
 from avatar.services.docent import transparency_record as docent_transparency_record
+from avatar.services.docent import update_item as update_docent_item
 from avatar.services.docent import update_pack as update_docent_pack
 from avatar.services.doctor import run_doctor
 from avatar.services.drama import build_episodes as build_drama_episodes
@@ -528,12 +534,18 @@ from avatar.services.meeting_presence import (
     list_meeting_presets,
 )
 from avatar.services.memoir import audio_path as memoir_audio_path
+from avatar.services.memoir import create_export_job as create_memoir_export_job
 from avatar.services.memoir import create_session as create_memoir_session
 from avatar.services.memoir import delete_session as delete_memoir_session
 from avatar.services.memoir import export_book as export_memoir_book
+from avatar.services.memoir import export_job_path as memoir_export_job_path
+from avatar.services.memoir import get_export_job as get_memoir_export_job
 from avatar.services.memoir import get_session as get_memoir_session
 from avatar.services.memoir import get_settings as get_memoir_settings
+from avatar.services.memoir import list_export_jobs as list_memoir_export_jobs
 from avatar.services.memoir import list_sessions as list_memoir_sessions
+from avatar.services.memoir import reorder_sessions as reorder_memoir_sessions
+from avatar.services.memoir import run_export_job as run_memoir_export_job
 from avatar.services.memoir import update_settings as update_memoir_settings
 from avatar.services.memoir import weekly_prompts as memoir_weekly_prompts
 from avatar.services.memory import (
@@ -637,9 +649,11 @@ from avatar.services.storybook import get_settings as get_storybook_settings
 from avatar.services.storybook import get_story as get_storybook_story
 from avatar.services.storybook import illustration_png as storybook_illustration_png
 from avatar.services.storybook import list_stories as list_storybook_stories
+from avatar.services.storybook import list_themes as list_storybook_themes
 from avatar.services.storybook import narrate_story as narrate_storybook_story
 from avatar.services.storybook import narration_audio_path as storybook_narration_path
 from avatar.services.storybook import update_settings as update_storybook_settings
+from avatar.services.storybook import update_story as update_storybook_story
 from avatar.services.storybook import voice_status as storybook_voice_status
 from avatar.services.streaming_lipsync import idle_loop_spec as build_idle_loop_spec
 from avatar.services.streaming_lipsync import stream_plan as lip_sync_stream_plan
@@ -3856,8 +3870,11 @@ def memoir_settings_update(
 @router.post("/memoir/sessions", status_code=status.HTTP_201_CREATED)
 async def memoir_session_create(
     prompt: str = Form(..., min_length=1, max_length=300),
+    title: str = Form(default="", max_length=160),
     transcript: str = Form(default="", max_length=4000),
+    transcript_source: str = Form(default="", max_length=20),
     story: str = Form(default="", max_length=4000),
+    photo_captions: list[str] | None = Form(default=None),
     audio: UploadFile | None = File(default=None),
     photos: list[UploadFile] | None = File(default=None),
     settings: Settings = Depends(get_settings),
@@ -3903,10 +3920,13 @@ async def memoir_session_create(
         record = create_memoir_session(
             settings,
             prompt=prompt,
+            title=title,
             transcript=transcript,
+            transcript_source=transcript_source,
             story=story,
             audio=audio_payload,
             photos=photo_payloads,
+            photo_captions=photo_captions or [],
         )
     except ValueError as exc:
         raise HTTPException(
@@ -3924,7 +3944,23 @@ async def memoir_session_create(
 
 @router.get("/memoir/sessions")
 def memoir_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """List memoir chapters; optional ordered=true returns book order (oldest first)."""
     return {"sessions": list_memoir_sessions(settings)}
+
+
+@router.put("/memoir/sessions/order")
+def memoir_sessions_order(
+    payload: MemoirSessionOrderRequest, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    """Persist explicit chapter ordering for the table of contents and exports."""
+    try:
+        sessions = reorder_memoir_sessions(settings, payload.ids)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("memoir_reordered", chapters=len(sessions))
+    return {"sessions": sessions}
 
 
 @router.get("/memoir/sessions/{session_id}")
@@ -3987,6 +4023,32 @@ def memoir_session_audio(
     )
 
 
+@router.get("/memoir/sessions/{session_id}/photos/{index}")
+def memoir_session_photo(
+    session_id: str,
+    index: int,
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Serve one chapter photo from the local memoir folder."""
+    record = get_memoir_session(settings, session_id)
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found"
+        )
+    photos = record.get("photos") or []
+    if index < 0 or index >= len(photos):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    photo = photos[index]
+    target = settings.home / "memoir" / "sessions" / session_id / str(photo["filename"])
+    if not target.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    return FileResponse(
+        target,
+        media_type=str(photo.get("content_type") or "image/jpeg"),
+        filename=str(photo["filename"]),
+    )
+
+
 @router.get("/memoir/export")
 def memoir_export(
     format: str = Query(default="zip", max_length=16),
@@ -4004,6 +4066,74 @@ def memoir_export(
         content=content,
         media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _memoir_export_job_read(job: dict[str, Any]) -> dict[str, Any]:
+    payload = dict(job)
+    payload["download_url"] = (
+        f"/api/memoir/export/jobs/{job['id']}/download" if job.get("status") == "ready" else None
+    )
+    return payload
+
+
+@router.post("/memoir/export/jobs", status_code=status.HTTP_201_CREATED)
+def memoir_export_job_create(
+    payload: MemoirExportJobRequest,
+    background_tasks: BackgroundTasks,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Queue a memoir export and process it in the background (queued/ready/failed)."""
+    try:
+        job = create_memoir_export_job(settings, payload.format)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    background_tasks.add_task(run_memoir_export_job, settings, job["id"])
+    AuditLog(settings.home).record("memoir_export_queued", job_id=job["id"], format=job["format"])
+    return _memoir_export_job_read(job)
+
+
+@router.get("/memoir/export/jobs")
+def memoir_export_jobs_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"jobs": [_memoir_export_job_read(job) for job in list_memoir_export_jobs(settings)]}
+
+
+@router.get("/memoir/export/jobs/{job_id}")
+def memoir_export_job_read(
+    job_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    job = get_memoir_export_job(settings, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Export job not found")
+    return _memoir_export_job_read(job)
+
+
+@router.get("/memoir/export/jobs/{job_id}/download")
+def memoir_export_job_download(
+    job_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    job = get_memoir_export_job(settings, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Export job not found")
+    if job.get("status") == "failed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(job.get("error") or "Export failed"),
+        )
+    target = memoir_export_job_path(settings, job)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Export is not ready yet")
+    AuditLog(settings.home).record(
+        "memoir_export_download", job_id=job_id, bytes=int(job.get("bytes", 0))
+    )
+    return Response(
+        content=target.read_bytes(),
+        media_type=str(job.get("media_type") or "application/octet-stream"),
+        headers={
+            "Content-Disposition": f'attachment; filename="{job.get("filename") or "memoir.zip"}"'
+        },
     )
 
 
@@ -4036,6 +4166,7 @@ async def reminiscence_session_create(
     staff_name: str = Form(default="", max_length=120),
     transcript: str = Form(default="", max_length=4000),
     music_title: str = Form(default="", max_length=120),
+    handoff_notes: str = Form(default="", max_length=600),
     camera_recording: bool = Form(default=False),
     photo: UploadFile | None = File(default=None),
     settings: Settings = Depends(get_settings),
@@ -4070,6 +4201,7 @@ async def reminiscence_session_create(
             staff_name=staff_name,
             transcript=transcript,
             music_title=music_title,
+            handoff_notes=handoff_notes,
             photo=photo_payload,
         )
     except ValueError as exc:
@@ -4526,6 +4658,11 @@ def storybook_settings_update(
     return updated
 
 
+@router.get("/storybook/themes")
+def storybook_themes() -> dict[str, Any]:
+    return {"themes": list_storybook_themes()}
+
+
 @router.get("/storybook/voices")
 def storybook_voices(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     return storybook_voice_status(settings)
@@ -4536,8 +4673,20 @@ async def storybook_voice_upload(
     audio: UploadFile = File(...),
     consent: bool = Form(default=False),
     attestation: str = Form(default="", max_length=500),
+    narrator_is_parent: bool = Form(default=True),
+    subject_is_child: bool = Form(default=False),
+    subject_age: int | None = Form(default=None),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
+    """Store a parent/guardian voice sample; child voices and child faces are refused."""
+    if subject_is_child or (subject_age is not None and subject_age < 18) or not narrator_is_parent:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Child voices and child faces are never cloned. Record a parent or guardian's "
+                "voice instead; the child avatar stays an illustration."
+            ),
+        )
     content_type = (audio.content_type or "").split(";")[0].strip().lower()
     if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
         raise HTTPException(
@@ -4620,6 +4769,29 @@ def storybook_story_read(
     story = get_storybook_story(settings, story_id)
     if story is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
+    return story
+
+
+@router.put("/storybook/stories/{story_id}")
+def storybook_story_update(
+    story_id: str,
+    payload: StoryUpdateRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Edit a story draft; edited stories need a fresh narration for word highlighting."""
+    try:
+        story = update_storybook_story(
+            settings, story_id, title=payload.title, lines=payload.lines
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if story is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
+    AuditLog(settings.home).record(
+        "storybook_story_edited", story_id=story_id, lines=len(story["lines"])
+    )
     return story
 
 
@@ -5111,6 +5283,32 @@ def docent_corpus_add(
     AuditLog(
         settings.home,
     ).record("docent_item_added", item_id=item["id"], approved=item["approved"])
+    return item
+
+
+@router.put("/docent/corpus/{item_id}")
+def docent_corpus_update(
+    item_id: str,
+    payload: DocentItemUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Edit a corpus item; any edit returns it to the curator queue for re-approval."""
+    try:
+        item = update_docent_item(
+            settings,
+            item_id,
+            question=payload.question,
+            answer=payload.answer,
+            source_title=payload.source_title,
+            source_url=payload.source_url,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Corpus item not found")
+    AuditLog(settings.home).record("docent_item_edited", item_id=item_id, approved=False)
     return item
 
 
@@ -7873,9 +8071,17 @@ def _share_read(share: ShareLink) -> ShareLinkRead:
 def create_share(
     payload: ShareLinkCreate,
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> ShareLinkRead:
     title = ""
-    if payload.resource_type == "conversation":
+    if payload.resource_type == "memoir":
+        chapter = get_memoir_session(settings, payload.resource_id)
+        if chapter is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Memoir chapter not found"
+            )
+        title = str(chapter.get("title") or chapter.get("prompt") or "Memoir chapter")
+    elif payload.resource_type == "conversation":
         conversation = _get_conversation(session, payload.resource_id)
         title = conversation.title
     else:
@@ -7957,14 +8163,55 @@ def _get_valid_share(session: Session, token: str, password: str | None) -> Shar
     return share
 
 
-@router.get("/share/{token}", response_model=ShareConversationRead | ShareRenderRead)
+@router.get(
+    "/share/{token}", response_model=ShareConversationRead | ShareRenderRead | ShareMemoirRead
+)
 def read_share(
     token: str,
     request: Request,
     password: str | None = Query(default=None, max_length=128),
     session: Session = Depends(get_session),
-) -> ShareConversationRead | ShareRenderRead:
+    settings: Settings = Depends(get_settings),
+) -> ShareConversationRead | ShareRenderRead | ShareMemoirRead:
     share = _get_valid_share(session, token, password)
+    if share.resource_type == "memoir":
+        chapter = get_memoir_session(settings, share.resource_id)
+        if chapter is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found"
+            )
+        share.views += 1
+        record_analytics_event(
+            session,
+            event="share_view",
+            resource_type="memoir",
+            resource_id=str(chapter.get("id", share.resource_id)),
+        )
+        session.commit()
+        query = f"?password={quote(password, safe='')}" if password else ""
+        photos = [
+            {
+                "index": index,
+                "caption": str(photo.get("caption", "")),
+                "url": f"/api/share/{token}/photo/{index}{query}",
+            }
+            for index, photo in enumerate(chapter.get("photos") or [])
+        ]
+        return ShareMemoirRead(
+            title=str(chapter.get("title") or chapter.get("prompt") or "Memoir chapter"),
+            prompt=str(chapter.get("prompt", "")),
+            transcript=str(chapter.get("transcript", "")),
+            story=str(chapter.get("story", "")),
+            created_at=str(chapter.get("created_at", "")),
+            duration_seconds=float(chapter.get("duration_seconds") or 0.0),
+            has_audio=bool(chapter.get("has_audio")),
+            has_photos=bool(photos),
+            photo_captions=[photo["caption"] for photo in photos],
+            audio_url=(
+                f"/api/share/{token}/audio{query}" if chapter.get("has_audio") else None
+            ),
+            photos=photos,
+        )
     if share.resource_type == "conversation":
         conversation = session.get(Conversation, share.resource_id)
         if conversation is None:
@@ -8037,6 +8284,61 @@ def read_share(
         script=job.script,
         status=job.status,
         video_url=video_url if job.status == "ready" else None,
+    )
+
+
+@router.get("/share/{token}/audio")
+def read_share_audio(
+    token: str,
+    password: str | None = Query(default=None, max_length=128),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    """Serve the real memoir recording behind a family share link only."""
+    share = _get_valid_share(session, token, password)
+    if share.resource_type != "memoir":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No audio for this share")
+    chapter = get_memoir_session(settings, share.resource_id)
+    if chapter is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found")
+    target = memoir_audio_path(settings, chapter)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No recording found")
+    return FileResponse(
+        target,
+        media_type=str(chapter.get("audio_content_type") or "audio/wav"),
+        headers={
+            "X-Avatar-Memoir-Mode": "real-recording",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+@router.get("/share/{token}/photo/{index}")
+def read_share_photo(
+    token: str,
+    index: int,
+    password: str | None = Query(default=None, max_length=128),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    share = _get_valid_share(session, token, password)
+    if share.resource_type != "memoir":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No photo for this share")
+    chapter = get_memoir_session(settings, share.resource_id)
+    if chapter is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found")
+    photos = chapter.get("photos") or []
+    if index < 0 or index >= len(photos):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    photo = photos[index]
+    target = settings.home / "memoir" / "sessions" / str(chapter["id"]) / str(photo["filename"])
+    if not target.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    return FileResponse(
+        target,
+        media_type=str(photo.get("content_type") or "image/jpeg"),
+        headers={"Cache-Control": "private, no-store"},
     )
 
 

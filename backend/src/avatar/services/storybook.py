@@ -323,6 +323,55 @@ def get_story(settings: Settings, story_id: str) -> dict[str, Any] | None:
     return next((item for item in _load_stories(settings) if item.get("id") == story_id), None)
 
 
+def list_themes() -> list[dict[str, str]]:
+    return [{"id": key, "title": str(value["title"])} for key, value in THEMES.items()]
+
+
+def update_story(
+    settings: Settings,
+    story_id: str,
+    *,
+    title: str | None = None,
+    lines: list[str] | None = None,
+) -> dict[str, Any] | None:
+    """Edit a story draft (title and/or lines) with the same safety checks as creation."""
+    stories = _load_stories(settings)
+    story = next((item for item in stories if item.get("id") == story_id), None)
+    if story is None:
+        return None
+    prefs = get_settings(settings)
+    blocked = prefs["banned_words"] + prefs["banned_values"]
+    if title is not None:
+        clean_title = " ".join(title.split())[:120]
+        if not clean_title:
+            raise ValueError("title cannot be empty")
+        hit = _contains_banned(clean_title, blocked)
+        if hit is not None:
+            raise ValueError(f"Blocked word or value: {hit}")
+        story["title"] = clean_title
+    if lines is not None:
+        cleaned: list[str] = []
+        for raw in lines:
+            line = " ".join(str(raw).split())
+            if not line:
+                raise ValueError("story lines cannot be empty")
+            if len(line) > 300:
+                raise ValueError("story lines cannot exceed 300 characters")
+            hit = _contains_banned(line, blocked)
+            if hit is not None:
+                raise ValueError(f"Blocked word or value: {hit}")
+            cleaned.append(line)
+        if not cleaned or len(cleaned) > 12:
+            raise ValueError("a story needs between 1 and 12 lines")
+        story["lines"] = cleaned
+        story["edited_at"] = datetime.now(UTC).isoformat(timespec="seconds")
+        if story.get("narration"):
+            # Word timings no longer match edited text; require a fresh narration.
+            story["narration"] = None
+    _save_stories(settings, stories)
+    return story
+
+
 def _wav_duration_ms(data: bytes) -> tuple[float, tuple[int, int, int], bytes] | None:
     try:
         with wave.open(io.BytesIO(data), "rb") as handle:

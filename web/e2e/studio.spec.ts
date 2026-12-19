@@ -6,113 +6,73 @@ test.beforeEach(async ({ page }) => {
   await installStudioApiMock(page);
 });
 
-test('boots to the studio with a compact header and no admin toolbar', async ({ page }) => {
-  await page.goto('/chat');
-  await expect(page.getByRole('heading', { level: 1, name: 'Nova · Companion' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Studio menu' })).toBeVisible();
-
-  for (const label of [
-    'Edit persona',
-    'Notes',
-    'Audit',
-    'Channels',
-    'Privacy',
-    'Tasks',
-    'MCP',
-    'Analytics',
-    'Coach feedback',
-    'Export',
-    'Share',
-  ]) {
+test('new shell boots home with navigation and no legacy studio toolbar', async ({ page }) => {
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Say hi to your persona.' }),
+  ).toBeVisible();
+  await expect(page.locator('aside.ui-sidebar')).toBeAttached();
+  await expect(page.locator('header.stage-header')).toHaveCount(0);
+  for (const label of ['Studio menu', 'Room options', 'Edit persona', 'Channels', 'Audit', 'Share']) {
     await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
   }
-
-  const headerBox = await page.locator('header.stage-header').boundingBox();
-  expect(headerBox).not.toBeNull();
-  expect(headerBox!.height).toBeLessThanOrEqual(64);
-});
-
-test('main studio and a modal have no automated WCAG A/AA violations', async ({ page }) => {
-  await page.goto('/chat');
-  await expect(page.getByRole('heading', { level: 1, name: 'Nova · Companion' })).toBeVisible();
-  const studio = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  expect(studio.violations).toEqual([]);
-
-  await page.getByRole('button', { name: 'Studio menu' }).click();
-  await page.getByRole('menuitem', { name: 'Share link' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  const modal = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  expect(modal.violations).toEqual([]);
-});
-
-test('studio menu is grouped and opens existing tools', async ({ page }) => {
-  await page.goto('/chat');
-  await page.getByRole('button', { name: 'Studio menu' }).click();
-  const menu = page.getByRole('menu', { name: 'Studio menu' });
-  await expect(menu).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Tasks & reminders' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Audit log' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Local insights' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: /Avatar v0\.1\.0/ })).toBeDisabled();
-
-  await menu.getByRole('menuitem', { name: 'Tasks & reminders' }).click();
-  await expect(page.getByRole('menu', { name: 'Studio menu' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 1, name: /The archive/ })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Reminders' })).toHaveAttribute('aria-selected', 'true');
-});
-
-test('room menu toggles Calm mode and Real talk with an explanation', async ({ page }) => {
-  await page.goto('/chat');
-  await page.getByRole('button', { name: 'Room options' }).click();
-  await page.getByRole('menuitem', { name: 'Turn Calm mode on' }).click();
-  await expect(page.getByText(/Calm mode is on — the avatar picture and motion are hidden/)).toBeVisible();
-
-  await page.getByRole('button', { name: 'Room options' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Turn Calm mode off' })).toBeVisible();
-  await page.getByRole('menuitem', { name: 'Turn Real talk on' }).click();
-  await expect(page.getByText(/Real talk is on - Nova answers plainly as an AI/)).toBeVisible();
-});
-
-test('sends a text turn with one spoken-replies control', async ({ page }) => {
-  await page.goto('/chat');
-  const composer = page.getByLabel('Message Nova');
-  await expect(composer).toBeVisible();
-  const voiceToggle = page.getByRole('button', { name: 'Spoken replies' });
-  await expect(voiceToggle).toHaveAttribute('aria-pressed', 'true');
-
-  await composer.fill('Hello Nova');
-  await composer.press('Enter');
-  await expect(page.locator('.message-user .message-content')).toHaveText('Hello Nova');
-  await expect(page.locator('.message-assistant .message-content')).toHaveText(
-    'Hello from the demo studio.',
-  );
-});
-
-test('opens Presenter studio from the contextual header action', async ({ page }, testInfo) => {
-  await page.goto('/chat');
-  if (testInfo.project.name === 'mobile') {
-    await page.getByRole('button', { name: /Switch persona, current Nova · Companion/ }).click();
-    await page
-      .getByRole('dialog', { name: "Who's helping?" })
-      .getByRole('button', { name: /Lyra/ })
-      .click();
-  } else {
-    await page.locator('.persona-item').filter({ hasText: 'Lyra' }).click();
-  }
-  await expect(page.getByRole('heading', { level: 1, name: 'Lyra · Presenter' })).toBeVisible();
-  await page.getByRole('button', { name: /Presenter studio/ }).click();
-  await expect(page.getByRole('heading', { name: 'Turn a script into a video' })).toBeVisible();
-});
-
-test('keeps the composer and menu in view without horizontal overflow', async ({ page }) => {
-  await page.goto('/chat');
-  await expect(page.getByLabel('Message Nova')).toBeInViewport();
-  await expect(page.getByRole('button', { name: 'Studio menu' })).toBeInViewport();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('new shell home and talk have no automated WCAG A/AA violations', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Say hi to your persona.' }),
+  ).toBeVisible();
+  await page.waitForTimeout(350);
+  const home = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(home.violations).toEqual([]);
+
+  await page.goto('/chat');
+  await expect(page.getByLabel('Message Nova')).toBeVisible();
+  await page.waitForTimeout(350);
+  const talk = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(talk.violations).toEqual([]);
+});
+
+test('sidebar opens studios and library inside the new shell', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'desktop sidebar flow');
+  await page.goto('/');
+  await page.getByRole('complementary', { name: 'Studio navigation' }).getByRole('link', { name: 'Studios' }).click();
+  await expect(page).toHaveURL(/\/studios$/);
+  await expect(page.getByRole('heading', { name: 'Longer projects, one shelf' })).toBeVisible();
+  await page.getByRole('complementary', { name: 'Studio navigation' }).getByRole('link', { name: 'Library' }).click();
+  await expect(page).toHaveURL(/\/library$/);
+  await expect(page.getByRole('heading', { level: 1, name: /The archive/ })).toBeVisible();
+});
+
+test('talk composer sends a text turn and keeps the composer in view', async ({ page }) => {
+  await page.goto('/chat');
+  const composer = page.getByLabel('Message Nova');
+  await expect(composer).toBeVisible();
+  await composer.fill('Hello Nova');
+  await composer.press('Enter');
+  await expect(page.locator('.message-user .message-content').last()).toHaveText('Hello Nova');
+  await expect(page.locator('.message-assistant .message-content').last()).toHaveText(
+    'Hello from the demo studio.',
+  );
+  await expect(composer).toBeInViewport();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('studios shelf opens the Memoir book shelf', async ({ page }) => {
+  await page.goto('/studios');
+  await expect(page.getByRole('heading', { name: 'Longer projects, one shelf' })).toBeVisible();
+  await page.getByRole('link', { name: 'Open Memoir Studio' }).click();
+  await expect(page).toHaveURL(/\/studios\/memoir$/);
+  await expect(page.getByRole('heading', { name: 'Your memoir book' })).toBeVisible();
 });
 
 test('model indicator opens Models & device and explains what leaves this machine', async ({
@@ -201,42 +161,27 @@ test('onboarding paths open Present templates, Ask with a sample, Memoir consent
   await expect(page.getByRole('heading', { name: 'Nova is on stage' })).toBeVisible();
 });
 
-test('mobile: cast sheet, recents, room menu and composer stay reachable', async ({
+test('mobile: composer, bottom navigation and practice stay reachable', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'mobile-only flow');
   await page.goto('/chat');
-
-  await expect(page.getByRole('button', { name: 'Recent conversations' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Switch persona, current Nova · Companion/ })).toBeVisible();
-
+  await expect(page.getByLabel('Message Nova')).toBeInViewport();
+  await expect(page.locator('.ui-bottom-nav')).toBeVisible();
   await page.getByLabel('Message Nova').fill('Hello mobile');
   await page.getByLabel('Message Nova').press('Enter');
-  await expect(page.locator('.message-assistant .message-content')).toHaveText(
+  await expect(page.locator('.message-assistant .message-content').last()).toHaveText(
     'Hello from the demo studio.',
   );
-  await expect(page.locator('.message-assistant .message-content')).toBeInViewport();
-  await expect(page.getByLabel('Message Nova')).toBeInViewport();
-  await expect(page.locator('aside.rail')).toBeInViewport();
-  await expect(page.locator('.mobile-presence-strip')).toBeInViewport();
-
-  await page.getByRole('button', { name: /Switch persona, current Nova · Companion/ }).click();
-  const cast = page.getByRole('dialog', { name: "Who's helping?" });
-  await expect(cast).toBeVisible();
-  await cast.getByRole('button', { name: /Vera/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Vera · Speaking coach' })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Recent conversations' }).click();
-  const recents = page.getByRole('dialog', { name: 'Recent conversations' });
-  await expect(recents).toBeVisible();
-  await recents.getByRole('button', { name: /New conversation/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Recent conversations' })).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Room options' }).click();
-  await expect(page.getByRole('menu', { name: 'Room options' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Studio menu' }).click();
-  await expect(page.getByRole('menu', { name: 'Studio menu' })).toBeVisible();
+  await expect(page.locator('.message-assistant .message-content').last()).toBeInViewport();
+  await page.locator('.ui-bottom-nav').getByRole('link', { name: 'Practice' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'What are you getting ready for?' }),
+  ).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
 });
 
 test('home launchpad offers outcome cards, setup checklist and local status', async ({ page }) => {
@@ -433,7 +378,23 @@ test('library, settings and labs render inside the shell on desktop and mobile',
 
 test('new living stage views pass automated WCAG A/AA checks', async ({ page }) => {
   test.setTimeout(90_000);
-  for (const path of ['/', '/talk', '/practice', '/present', '/ask', '/library?tab=clips', '/settings/models', '/labs']) {
+  for (const path of [
+    '/',
+    '/talk',
+    '/practice',
+    '/present',
+    '/ask',
+    '/library?tab=clips',
+    '/settings/models',
+    '/labs',
+    '/welcome',
+    '/studios',
+    '/studios/memoir',
+    '/studios/memoir/legacy',
+    '/studios/storybook',
+    '/studios/docent',
+    '/studios/care',
+  ]) {
     await page.goto(path);
     await expect(page.getByRole('main')).toBeVisible();
     await page.waitForTimeout(350);
@@ -445,7 +406,21 @@ test('new living stage views pass automated WCAG A/AA checks', async ({ page }) 
 test('mobile parity: core views have no horizontal scroll at 360, 390 and 430 px', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'mobile-only flow');
   test.setTimeout(120_000);
-  const paths = ['/', '/talk', '/practice', '/present', '/ask', '/library', '/settings', '/labs'];
+  const paths = [
+    '/',
+    '/talk',
+    '/practice',
+    '/present',
+    '/ask',
+    '/library',
+    '/settings',
+    '/labs',
+    '/studios',
+    '/studios/memoir',
+    '/studios/storybook',
+    '/studios/docent',
+    '/studios/care',
+  ];
   for (const width of [360, 390, 430]) {
     await page.setViewportSize({ width, height: 800 });
     for (const path of paths) {
@@ -477,7 +452,7 @@ test.describe('narrow phone', () => {
     await page.goto('/chat');
     const composer = page.getByLabel('Message Nova');
     await expect(composer).toBeInViewport();
-    await expect(page.getByRole('button', { name: 'Studio menu' })).toBeInViewport();
+    await expect(page.locator('.ui-bottom-nav')).toBeVisible();
     const sizes = await composer.evaluate((element) => {
       const composerForm = element.closest('form');
       const field = element.getBoundingClientRect();
@@ -492,4 +467,142 @@ test.describe('narrow phone', () => {
     expect(sizes.fieldWidth).toBeGreaterThan(240);
     expect(sizes.fieldWidth).toBeLessThanOrEqual(sizes.formWidth);
   });
+});
+
+test('memoir studio: type a chapter, open the player, create a family link and export', async ({
+  page,
+}) => {
+  await page.goto('/studios/memoir');
+  await expect(page.getByText('Your book starts with one story.')).toBeVisible();
+  await page.getByRole('link', { name: 'Type instead' }).first().click();
+  await expect(page).toHaveURL(/\/studios\/memoir\/record/);
+  await page.getByLabel('Your memory').fill('We swam in the river every summer.');
+  await page.getByRole('button', { name: 'Continue to review' }).click();
+  await page.getByLabel('Chapter title').fill('The river');
+  await page.getByRole('button', { name: 'Save chapter' }).click();
+  await expect(page).toHaveURL(/\/studios\/memoir\/chapter-1$/);
+  await expect(page.getByRole('heading', { name: 'The river' })).toBeVisible();
+  await expect(page.getByText('Real recording (original voice)').first()).toBeVisible();
+  await expect(page.getByText('We swam in the river every summer.')).toBeVisible();
+  await expect(page.getByText(/Generated-in-style playback is hidden/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Create family link' }).click();
+  await expect(page.getByRole('link', { name: 'Open read-only page' })).toHaveAttribute(
+    'href',
+    '/share/shared-memoir',
+  );
+
+  await page.goto('/share/shared-memoir');
+  await expect(page.getByRole('heading', { name: 'The river' })).toBeVisible();
+  await expect(page.getByText('Real recording (original voice)').first()).toBeVisible();
+  await expect(page.getByText('AI-generated content')).toHaveCount(0);
+
+  await page.goto('/studios/memoir');
+  await expect(page.getByText('The river')).toBeVisible();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Audiobook pack (ZIP)' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('memoir-pack.zip');
+});
+
+test('memoir legacy wizard defaults posthumous playback to off and confirms save', async ({ page }) => {
+  await page.goto('/studios/memoir/legacy');
+  await expect(page.getByRole('heading', { name: 'What each choice means' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /Allow posthumous playback/ })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Executor name').fill('Sam');
+  await page.getByLabel('Executor contact').fill('sam@example.test');
+  await page.getByRole('button', { name: 'Review' }).click();
+  await expect(page.getByRole('button', { name: 'Save legacy settings' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: /I have read the consequences/ }).check();
+  await page.getByRole('button', { name: 'Save legacy settings' }).click();
+  await expect(page.getByText(/Legacy settings saved/)).toBeVisible();
+});
+
+test('storybook studio: parent voice consent, story draft, narration and offline copy', async ({
+  page,
+}) => {
+  await page.goto('/studios/storybook');
+  await expect(page.getByRole('heading', { name: 'Bedtime stories in a parent voice' })).toBeVisible();
+  await expect(page.getByText(/Child faces and voices are never cloned/)).toBeVisible();
+  await page
+    .getByLabel('Upload about one minute of clear speech')
+    .setInputFiles({ name: 'parent.wav', mimeType: 'audio/wav', buffer: Buffer.from('wav-sample') });
+  await page.getByRole('checkbox', { name: /I consent to using my recorded voice locally/ }).check();
+  await page.getByRole('button', { name: 'Save parent voice' }).click();
+  await expect(page.getByText('Parent voice saved for local narration.')).toBeVisible();
+  await page.getByLabel('Child\'s name (optional, illustration only)').fill('Mia');
+  await page.getByLabel('Value to practise').fill('brave steps');
+  await page.getByRole('button', { name: 'Create story draft' }).click();
+  await expect(page.getByRole('button', { name: /Mia and the Bedtime Story/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Listen' }).click();
+  await expect(page.getByLabel('Mia and the Bedtime Story narration')).toBeVisible();
+  await expect(page.getByText(/AI-generated narration in the consented parent voice/)).toBeVisible();
+  await page.getByRole('button', { name: 'Save offline copy' }).click();
+  await expect(page.getByText(/Saved an offline copy/)).toBeVisible();
+});
+
+test('docent curator desk approves entries, previews answers, builds the entry kit and shows coverage', async ({
+  page,
+}) => {
+  const context = page.context();
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/studios/docent');
+  await expect(page.getByText('Fictional AI docent - not real staff or a real person').first()).toBeVisible();
+  await expect(page.getByText('1 pending')).toBeVisible();
+  const pending = page.getByRole('region', { name: 'To curate' });
+  await pending.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByText('2 live answers')).toBeVisible();
+  const preview = page.getByRole('region', { name: 'Preview visitor answer' });
+  await preview.getByLabel('Visitor question').fill('When was the tower built?');
+  await preview.getByRole('button', { name: 'Ask the docent' }).click();
+  await expect(preview.getByText('The tower was built in 1890.')).toBeVisible();
+  await expect(preview.getByText(/Source:/)).toBeVisible();
+  await expect(page.getByText('75%')).toBeVisible();
+  const kit = page.getByRole('region', { name: 'Entry kit' });
+  await kit.getByRole('button', { name: 'Build entry kit' }).click();
+  await expect(kit.getByRole('link', { name: 'Test on this device' })).toBeVisible();
+  await kit.getByRole('button', { name: 'Copy NFC payload' }).click();
+  await expect(kit.getByRole('button', { name: 'Copied' })).toBeVisible();
+  await expect(kit.getByAltText('QR poster preview')).toBeVisible();
+});
+
+test('care session runner completes a camera-free session with a handoff card', async ({ page }) => {
+  await page.goto('/studios/care');
+  await expect(page.getByRole('heading', { name: 'Reminiscence session runner' })).toBeVisible();
+  await expect(page.getByText('Camera recording: always off')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /Keep transcripts and handoff notes/ })).not.toBeChecked();
+  await page.getByLabel('Staff member').fill('Nurse Lee');
+  await page.getByLabel(/Handoff notes for the next carer/).fill('Calm mood');
+  await page.getByRole('button', { name: 'Complete session & handoff' }).click();
+  await expect(page.getByText(/Reminiscence session on Childhood/)).toBeVisible();
+  await expect(page.getByText('Calm mood')).toBeVisible();
+  await expect(page.getByText('Off (always off in this runner)')).toBeVisible();
+});
+
+test('visual snapshots: Home, Present studio, Practice room and Ask', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1, name: 'Say hi to your persona.' })).toBeVisible();
+  await expect(page).toHaveScreenshot('home.png', { animations: 'disabled', maxDiffPixelRatio: 0.03 });
+
+  await page.goto('/present/new?template=course-intro');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a video' })).toBeVisible();
+  await expect(page).toHaveScreenshot('present-studio.png', { animations: 'disabled', maxDiffPixelRatio: 0.03 });
+
+  await page.goto('/practice');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('button', { name: /Job interview/ }).click();
+  await page.getByRole('button', { name: 'Start my first 5 minutes' }).click();
+  await expect(page).toHaveURL(/\/practice\/s\/conv-1$/);
+  await expect(page.getByText('Tell me about yourself.')).toBeVisible();
+  await expect(page).toHaveScreenshot('practice-room.png', { animations: 'disabled', maxDiffPixelRatio: 0.03 });
+
+  await page.goto('/ask');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('button', { name: 'Ask without documents' }).last().click();
+  await expect(page.getByText('Not from your files').first()).toBeVisible();
+  await expect(page).toHaveScreenshot('ask-answer.png', { animations: 'disabled', maxDiffPixelRatio: 0.03 });
 });

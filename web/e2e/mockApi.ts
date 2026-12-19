@@ -183,6 +183,67 @@ export async function installStudioApiMock(
     presenterJobs: [],
     coachSessions: [],
   };
+  const shares: Record<string, any>[] = [];
+  const memoirSessions: Record<string, any>[] = [];
+  const memoirExportJob = {
+    id: 'memoir-export-1',
+    format: 'zip',
+    status: 'ready',
+    error: null,
+    bytes: 900,
+    filename: 'memoir-pack.zip',
+    media_type: 'application/zip',
+    created_at: NOW,
+    updated_at: NOW,
+    download_url: '/api/memoir/export/jobs/memoir-export-1/download',
+  };
+  let storybookVoice: Record<string, any> = { available: false, consent: false, voice_id: null };
+  const storybookStories: Record<string, any>[] = [];
+  const docentPack: Record<string, any> = {
+    id: 'main',
+    title: 'Old Town Docent',
+    venue: 'Old Town Hall',
+    curator_name: 'Dr Curator',
+    fictional_label: 'Fictional AI docent - not real staff or a real person',
+    ai_disclosure: 'Answers come only from a curator-approved corpus and always show their sources.',
+    offline_lan: true,
+  };
+  const docentItems: Record<string, any>[] = [
+    {
+      id: 'docent-item-1',
+      question: 'When was the tower built?',
+      answer: 'The tower was built in 1890.',
+      source_title: 'Curator guide',
+      source_url: 'https://example.test/guide',
+      curator_name: 'Dr Curator',
+      approved: true,
+      approved_by: 'Dr Curator',
+      approved_at: NOW,
+      created_at: NOW,
+    },
+    {
+      id: 'docent-item-2',
+      question: 'Who painted the ceiling?',
+      answer: 'A local artist.',
+      source_title: 'Unreviewed note',
+      source_url: '',
+      curator_name: 'Volunteer',
+      approved: false,
+      approved_by: null,
+      approved_at: null,
+      created_at: NOW,
+    },
+  ];
+  const reminiscenceSettings: Record<string, any> = { transcript_retention: false, staff_name: '' };
+  const reminiscenceStats: Record<string, any> = {
+    sessions_total: 0,
+    themes: {},
+    transcripts_retained: 0,
+    photos_processed: 0,
+    music_sessions: 0,
+    camera_recordings: 0,
+  };
+  const reminiscenceSessions: Record<string, any>[] = [];
 
   await page.addInitScript((welcomeDone: boolean) => {
     try {
@@ -570,7 +631,447 @@ export async function installStudioApiMock(
     if (method === 'GET' && path === '/api/compliance') {
       return json(route, { profile: 'standard', active: false, notice_text: '???????????', spoken_notice: { enabled: false, language: 'zh', text: '' }, opening_banner: { enabled: false, seconds: 2, label: 'AI-generated' } });
     }
-    if (method === 'GET' && path === '/api/shares') return json(route, []);
+    if (method === 'GET' && path === '/api/memoir/prompts') {
+      return json(route, {
+        week: '2026-W03',
+        index: 1,
+        total: 3,
+        prompt: 'What is your earliest memory of home?',
+        next_prompts: ['Who taught you something you still use?'],
+        all_prompts: ['What is your earliest memory of home?'],
+      });
+    }
+    if (method === 'GET' && path === '/api/memoir/settings' && !path.endsWith('/estate')) {
+      return json(route, {
+        synthetic_answers_consent: false,
+        executor: { name: '', relationship: '', contact: '', authority_confirmed: false },
+        next_of_kin: { name: '', relationship: '', contact: '' },
+        retention_years: 10,
+        family_default: 'real_recording',
+      });
+    }
+    if (method === 'PUT' && path === '/api/memoir/settings') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(route, {
+        synthetic_answers_consent: Boolean(body.synthetic_answers_consent),
+        executor: { name: '', relationship: '', contact: '', authority_confirmed: false },
+        next_of_kin: { name: '', relationship: '', contact: '' },
+        retention_years: 10,
+        family_default: 'real_recording',
+      });
+    }
+    if (method === 'GET' && path === '/api/memoir/estate') {
+      return json(route, {
+        trigger: 'none',
+        posthumous_playback_enabled: false,
+        retention_years: 10,
+        executor_name: '',
+        executor_contact: '',
+        trusted_contact_name: '',
+        trusted_contact_contact: '',
+        documented_instruction: '',
+        labels: {
+          real_recording: 'Real recording (original voice)',
+          generated_in_style: 'Generated in style - synthetic, not the real recording',
+        },
+        consequences: {
+          posthumous_off: 'Nothing plays after death unless you turn this on and record a verified executor.',
+          posthumous_on: 'After the recorded trigger, your verified executor or next of kin can open your chapters.',
+          real_recording: 'Family hears your own recorded voice.',
+          generated_in_style: 'Family hears a synthetic voice generated in your style, always labelled as not the real recording.',
+        },
+      });
+    }
+    if (method === 'PUT' && path === '/api/memoir/estate') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(route, {
+        trigger: body.trigger || 'none',
+        posthumous_playback_enabled: Boolean(body.posthumous_playback_enabled),
+        retention_years: Number(body.retention_years || 10),
+        executor_name: String(body.executor_name || ''),
+        executor_contact: String(body.executor_contact || ''),
+        trusted_contact_name: String(body.trusted_contact_name || ''),
+        trusted_contact_contact: String(body.trusted_contact_contact || ''),
+        documented_instruction: String(body.documented_instruction || ''),
+        labels: {
+          real_recording: 'Real recording (original voice)',
+          generated_in_style: 'Generated in style - synthetic, not the real recording',
+        },
+        consequences: {},
+      });
+    }
+    if (method === 'GET' && path === '/api/memoir/export/jobs') {
+      return json(route, { jobs: [memoirExportJob] });
+    }
+    if (method === 'POST' && path === '/api/memoir/export/jobs') {
+      return json(route, memoirExportJob, 201);
+    }
+    if (method === 'GET' && /^\/api\/memoir\/export\/jobs\/[^/]+\/download$/.test(path)) {
+      return route.fulfill({ status: 200, contentType: 'application/zip', body: 'zip-bytes' });
+    }
+    if (method === 'GET' && /^\/api\/memoir\/export\/jobs\/[^/]+$/.test(path)) {
+      return json(route, memoirExportJob);
+    }
+    if (method === 'GET' && path === '/api/memoir/sessions') {
+      return json(route, { sessions: memoirSessions.map((item) => ({ ...item, photos: item.photos || [] })) });
+    }
+    if (method === 'POST' && path === '/api/memoir/sessions') {
+      const buffer = request.postDataBuffer()?.toString('utf8') || '';
+      const titleMatch = /name="title"\r?\n\r?\n([^\r\n]*)/.exec(buffer);
+      const promptMatch = /name="prompt"\r?\n\r?\n([^\r\n]*)/.exec(buffer);
+      const transcriptMatch = /name="transcript"\r?\n\r?\n([^\r\n]*)/.exec(buffer);
+      const chapter = {
+        id: `chapter-${memoirSessions.length + 1}`,
+        prompt: promptMatch?.[1] || 'What is a memory you want to keep?',
+        title: titleMatch?.[1] || 'The river',
+        order: memoirSessions.length,
+        transcript: transcriptMatch?.[1] || 'We swam in the river every summer.',
+        story: '',
+        created_at: NOW,
+        kind: 'real_recording',
+        synthetic_answers: false,
+        has_audio: false,
+        duration_seconds: 0,
+        transcript_status: 'typed',
+        transcript_source: 'typed',
+        photos: [],
+      };
+      memoirSessions.push(chapter);
+      return json(route, chapter, 201);
+    }
+    if (method === 'PUT' && path === '/api/memoir/sessions/order') {
+      const body = request.postDataJSON() as { ids: string[] };
+      body.ids.forEach((id, index) => {
+        const chapter = memoirSessions.find((item) => item.id === id);
+        if (chapter) chapter.order = index;
+      });
+      return json(route, { sessions: [...memoirSessions].sort((a, b) => b.order - a.order) });
+    }
+    if (method === 'GET' && /^\/api\/memoir\/sessions\/[^/]+$/.test(path)) {
+      const chapter = memoirSessions.find((item) => item.id === path.split('/').pop());
+      return chapter ? json(route, chapter) : json(route, { detail: 'Memoir session not found' }, 404);
+    }
+    if (method === 'DELETE' && /^\/api\/memoir\/sessions\/[^/]+$/.test(path)) {
+      const index = memoirSessions.findIndex((item) => item.id === path.split('/').pop());
+      if (index >= 0) memoirSessions.splice(index, 1);
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (method === 'GET' && path === '/api/storybook/themes') {
+      return json(route, {
+        themes: [
+          { id: 'bedtime', title: 'Bedtime' },
+          { id: 'courage', title: 'Courage' },
+        ],
+      });
+    }
+    if (method === 'GET' && path === '/api/storybook/settings') {
+      return json(route, { banned_words: [], banned_values: [] });
+    }
+    if (method === 'GET' && path === '/api/storybook/voices') {
+      return json(route, storybookVoice);
+    }
+    if (method === 'POST' && path === '/api/storybook/voices') {
+      storybookVoice = {
+        available: true,
+        consent: true,
+        voice_id: 'parent-1',
+        bytes: 2048,
+        created_at: NOW,
+        attested: true,
+      };
+      return json(route, storybookVoice, 201);
+    }
+    if (method === 'DELETE' && /^\/api\/storybook\/voices\/[^/]+$/.test(path)) {
+      storybookVoice = { available: false, consent: false, voice_id: null };
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (method === 'GET' && path === '/api/storybook/stories') {
+      return json(route, { stories: storybookStories });
+    }
+    if (method === 'POST' && path === '/api/storybook/stories') {
+      const body = request.postDataJSON() as { theme: string; child_name: string; lesson?: string };
+      const story = {
+        id: `story-${storybookStories.length + 1}`,
+        title: `${body.child_name} and the Bedtime Story`,
+        theme: body.theme,
+        theme_title: body.theme === 'courage' ? 'Courage' : 'Bedtime',
+        child_name: body.child_name,
+        lesson: body.lesson || '',
+        lines: [`Once upon a time, ${body.child_name} took one small step.`, `Goodnight, ${body.child_name}.`],
+        created_at: NOW,
+        illustration: {
+          kind: 'illustrated_child_avatar',
+          cloned_child_face: false,
+          note: 'Abstract illustration generated locally; child photos are never accepted.',
+        },
+        narration: null,
+      };
+      storybookStories.unshift(story);
+      return json(route, story, 201);
+    }
+    if (method === 'PUT' && /^\/api\/storybook\/stories\/[^/]+$/.test(path)) {
+      const story = storybookStories.find((item) => item.id === path.split('/').pop());
+      if (!story) return json(route, { detail: 'Story not found' }, 404);
+      const patch = request.postDataJSON() as { title?: string; lines?: string[] };
+      if (patch.title) story.title = patch.title;
+      if (patch.lines) story.lines = patch.lines;
+      story.narration = null;
+      return json(route, story);
+    }
+    if (method === 'POST' && /^\/api\/storybook\/stories\/[^/]+\/narrate$/.test(path)) {
+      const story = storybookStories.find((item) => item.id === path.split('/')[4]);
+      if (!story) return json(route, { detail: 'Story not found' }, 404);
+      const first = story.lines[0] || 'Once upon a time.';
+      story.narration = {
+        id: `narr-${story.id}`,
+        duration_ms: 1800,
+        lines: [
+          {
+            text: first,
+            start_ms: 0,
+            end_ms: 1800,
+            words: first.split(' ').map((word, index, words) => ({
+              word,
+              start_ms: Math.round((1800 * index) / words.length),
+              end_ms: Math.round((1800 * (index + 1)) / words.length),
+            })),
+          },
+        ],
+        label: 'AI-generated narration in the consented parent voice',
+        audio_url: `/api/storybook/narrations/narr-${story.id}/audio`,
+      };
+      return json(route, story.narration);
+    }
+    if (method === 'GET' && /^\/api\/storybook\/narrations\/[^/]+\/audio$/.test(path)) {
+      return route.fulfill({ status: 200, contentType: 'audio/wav', body: 'RIFF' });
+    }
+    if (method === 'GET' && /^\/api\/storybook\/stories\/[^/]+\/illustration$/.test(path)) {
+      return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="132" height="132"><rect width="132" height="132" fill="#8fe3c8"/></svg>' });
+    }
+    if (method === 'GET' && /^\/api\/storybook\/stories\/[^/]+\/export$/.test(path)) {
+      return route.fulfill({ status: 200, contentType: 'application/zip', body: 'story-pack' });
+    }
+    if (method === 'GET' && path === '/api/docent/pack') return json(route, docentPack);
+    if (method === 'PUT' && path === '/api/docent/pack') {
+      Object.assign(docentPack, request.postDataJSON() as Record<string, unknown>);
+      return json(route, docentPack);
+    }
+    if (method === 'GET' && path === '/api/docent/corpus') return json(route, { items: docentItems });
+    if (method === 'POST' && path === '/api/docent/corpus') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      const item = {
+        id: `docent-item-${docentItems.length + 1}`,
+        question: String(body.question || ''),
+        answer: String(body.answer || ''),
+        source_title: String(body.source_title || ''),
+        source_url: String(body.source_url || ''),
+        curator_name: String(body.curator_name || 'Curator'),
+        approved: Boolean(body.approved),
+        approved_by: body.approved ? String(body.curator_name || 'Curator') : null,
+        approved_at: body.approved ? NOW : null,
+        created_at: NOW,
+      };
+      docentItems.unshift(item);
+      return json(route, item, 201);
+    }
+    if (method === 'PUT' && /^\/api\/docent\/corpus\/[^/]+$/.test(path)) {
+      const item = docentItems.find((entry) => entry.id === path.split('/').pop());
+      if (!item) return json(route, { detail: 'Corpus item not found' }, 404);
+      Object.assign(item, request.postDataJSON() as Record<string, unknown>, {
+        approved: false,
+        approved_by: null,
+        approved_at: null,
+      });
+      return json(route, item);
+    }
+    if (method === 'POST' && /^\/api\/docent\/corpus\/[^/]+\/approve$/.test(path)) {
+      const item = docentItems.find((entry) => entry.id === path.split('/')[4]);
+      if (!item) return json(route, { detail: 'Corpus item not found' }, 404);
+      const body = request.postDataJSON() as { curator_name: string };
+      item.approved = true;
+      item.approved_by = body.curator_name;
+      item.approved_at = NOW;
+      return json(route, item);
+    }
+    if (method === 'DELETE' && /^\/api\/docent\/corpus\/[^/]+$/.test(path)) {
+      const index = docentItems.findIndex((entry) => entry.id === path.split('/').pop());
+      if (index >= 0) docentItems.splice(index, 1);
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (method === 'POST' && path === '/api/docent/ask') {
+      const body = request.postDataJSON() as { question: string };
+      const match = docentItems.find(
+        (entry) => entry.approved && entry.question.toLowerCase().includes(body.question.toLowerCase().slice(0, 12)),
+      );
+      return json(route, {
+        pack_id: 'main',
+        question: body.question,
+        answered: Boolean(match),
+        answer: match ? match.answer : 'I do not have a curator-approved answer for that yet. Please ask a member of staff.',
+        citations: match
+          ? [{ item_id: match.id, source_title: match.source_title, source_url: match.source_url, approved_by: match.approved_by, question: match.question }]
+          : [],
+        fictional_character_label: docentPack.fictional_label,
+        ai_disclosure: docentPack.ai_disclosure,
+        ai_label: 'AI-generated',
+      });
+    }
+    if (method === 'GET' && path === '/api/docent/report') {
+      const approved = docentItems.filter((item) => item.approved).length;
+      return json(route, {
+        pack_id: 'main',
+        total_questions: 4,
+        unanswered: 1,
+        answered: 3,
+        coverage_percent: 75,
+        approved_items: approved,
+        total_items: docentItems.length,
+        top_questions: [{ question: 'when was the tower built', count: 3, answered: 3 }],
+        top_unanswered: [{ question: 'who painted the ceiling', count: 1 }],
+      });
+    }
+    if (method === 'GET' && path === '/api/docent/transparency') {
+      return json(route, { format: 'avatar-docent-transparency-v1', fictional_character: true, sources: [] });
+    }
+    if (method === 'GET' && path === '/api/docent/entry') {
+      const studioUrl = url.searchParams.get('studio_url') || 'http://localhost:3000';
+      const entryUrl = `${studioUrl.replace(/\/$/, '')}/docent/main`;
+      return json(route, {
+        pack_id: 'main',
+        entry_path: '/docent/main',
+        entry_url: entryUrl,
+        qr_payload: entryUrl,
+        nfc_ndef_record: { tnf: 1, type: 'U', payload: entryUrl },
+        offline_lan: true,
+        fictional_character_label: docentPack.fictional_label,
+        ai_label: 'AI-generated',
+      });
+    }
+    if (method === 'GET' && path === '/api/reminiscence/themes') {
+      return json(route, {
+        themes: [
+          {
+            id: 'childhood',
+            title: 'Childhood',
+            prompts: ['What games did you love as a child?', 'Who lived on your street growing up?'],
+            music_hint: 'A song from their school years',
+          },
+          {
+            id: 'family',
+            title: 'Family',
+            prompts: ['Who made you feel most at home?'],
+            music_hint: 'A song played at family gatherings',
+          },
+        ],
+      });
+    }
+    if (method === 'GET' && path === '/api/reminiscence/settings') return json(route, reminiscenceSettings);
+    if (method === 'PUT' && path === '/api/reminiscence/settings') {
+      Object.assign(reminiscenceSettings, request.postDataJSON() as Record<string, unknown>);
+      return json(route, reminiscenceSettings);
+    }
+    if (method === 'GET' && path === '/api/reminiscence/stats') return json(route, reminiscenceStats);
+    if (method === 'GET' && path === '/api/reminiscence/sessions') {
+      return json(route, { sessions: reminiscenceSessions });
+    }
+    if (method === 'POST' && path === '/api/reminiscence/sessions') {
+      const buffer = request.postDataBuffer()?.toString('utf8') || '';
+      const themeMatch = /name="theme"\r?\n\r?\n([^\r\n]*)/.exec(buffer);
+      const staffMatch = /name="staff_name"\r?\n\r?\n([^\r\n]*)/.exec(buffer);
+      const notesMatch = /name="handoff_notes"\r?\n\r?\n([^\r\n]*)/.exec(buffer);
+      const theme = themeMatch?.[1] || 'childhood';
+      const themeTitle = theme === 'family' ? 'Family' : 'Childhood';
+      const staff = staffMatch?.[1] || 'Nurse Lee';
+      const session = {
+        id: `reminiscence-${reminiscenceSessions.length + 1}`,
+        theme,
+        theme_title: themeTitle,
+        created_at: NOW,
+        staff_name: staff,
+        prompts: ['What games did you love as a child?'],
+        music_title: null,
+        photo_present: false,
+        photo_bytes: 0,
+        transcript_retained: Boolean(reminiscenceSettings.transcript_retention),
+        transcript_preview: null,
+        usage: { words: 2, characters: 12 },
+        handoff_notes: null,
+        stats: reminiscenceStats,
+        handoff: {
+          to: staff,
+          summary: `Reminiscence session on ${themeTitle} with 2 prompts.`,
+          retention: reminiscenceSettings.transcript_retention
+            ? 'transcript retained (staff opt-in)'
+            : 'usage stats only; transcript not stored',
+          camera_recording: false,
+          follow_up: 'Offer a quiet break and ask what the resident would like to do next.',
+          notes: notesMatch?.[1] || null,
+          notes_stored: Boolean(reminiscenceSettings.transcript_retention),
+        },
+      };
+      reminiscenceSessions.unshift(session);
+      reminiscenceStats.sessions_total += 1;
+      return json(route, session, 201);
+    }
+    if (method === 'POST' && path === '/api/shares') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      const share = {
+        id: `share-${Date.now()}`,
+        token: 'shared-memoir',
+        url: '/share/shared-memoir',
+        resource_type: String(body.resource_type || 'memoir'),
+        resource_id: String(body.resource_id || 'chapter-1'),
+        label: String(body.label || 'Family chapter'),
+        protected: Boolean(body.password),
+        expires_at: null,
+        max_views: null,
+        views: 0,
+        revoked: false,
+        created_at: NOW,
+      };
+      shares.push(share);
+      return json(route, share, 201);
+    }
+    if (method === 'GET' && /^\/api\/share\/[^/]+$/.test(path)) {
+      return json(route, {
+        kind: 'memoir',
+        title: 'The river',
+        prompt: 'What was your first job?',
+        transcript: 'We swam in the river every summer.',
+        story: '',
+        created_at: NOW,
+        duration_seconds: 12,
+        has_audio: false,
+        has_photos: false,
+        photo_captions: [],
+        audio_url: null,
+        photos: [],
+        mode: 'real_recording',
+        label: 'Real recording (original voice)',
+        synthetic: false,
+        family_default: 'real_recording',
+        note: "Shared read-only chapter. The recording is in the person's own voice.",
+      });
+    }
+    if (method === 'GET' && /^\/api\/shares\/[^/]+$/.test(path)) {
+      return json(route, { detail: 'Share link not found' }, 404);
+    }
+    if (method === 'DELETE' && /^\/api\/shares\/[^/]+$/.test(path)) {
+      const id = path.split('/').pop();
+      const index = shares.findIndex((item) => item.id === id);
+      if (index >= 0) shares.splice(index, 1);
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (method === 'GET' && path === '/api/shares') {
+      const resourceType = url.searchParams.get('resource_type');
+      const resourceId = url.searchParams.get('resource_id');
+      return json(
+        route,
+        shares.filter(
+          (item) => (!resourceType || item.resource_type === resourceType) && (!resourceId || item.resource_id === resourceId),
+        ),
+      );
+    }
     if (method === 'GET' && path === '/api/channels') return json(route, []);
     if (method === 'GET' && path === '/api/mcp/connectors') return json(route, []);
     if (method === 'GET' && path === '/api/mcp/approvals') return json(route, []);

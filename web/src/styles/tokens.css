@@ -55,9 +55,9 @@
   --ds-shadow-lg: 0 30px 90px rgba(0, 0, 0, 0.5);
 
   /* Typography */
-  --ds-font-display: 'Fraunces', 'Newsreader', Georgia, 'Times New Roman', serif;
-  --ds-font-body: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system,
-    'Helvetica Neue', Arial, sans-serif;
+  --ds-font-display: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --ds-font-body: 'Inter Variable', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui,
+    -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --ds-font-mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas,
     'Liberation Mono', monospace;
   --ds-text-display: clamp(2.5rem, 5.6vw, 4.5rem);
