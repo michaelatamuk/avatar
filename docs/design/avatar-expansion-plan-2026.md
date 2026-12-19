@@ -699,6 +699,46 @@ what is synthetic, attach sources and publish disclosure pages."
 - **Rules:** never declares media "fake" from a detector alone; presents signals, provenance and
   uncertainty; local-only checks.
 
+## Wave 3 candidates — if more basic abilities are added after Wave 2
+
+The top-level App list is already capped at 10 by the navigation rule. Nearly every Wave 3
+ability therefore lands as a **mode, upgrade or tool** rather than a new sidebar destination. These
+are the genuinely different model types still missing after Wave 1 and Wave 2.
+
+| Working title | New model type | Local open candidates (check licences) | Hardware | Offline / missing-worker behaviour | Folded into |
+| --- | --- | --- | --- | --- | --- |
+| **Duplex / Omni** | Full-duplex speech-language (omni) model | Qwen2.5-Omni / Qwen3-Omni, MiniCPM-o, Moshi | 8–16 GB (quantized lower) | Existing STT + LLM + TTS pipeline with honest note | Talk & Play live calls, Live Show |
+| **Voice Design / Direct** | Text-described voice design + per-line acting/direction + multi-speaker dialogue TTS | Kokoro (CPU), CosyVoice 2, F5-TTS, Spark-TTS, Dia, Orpheus | CPU–8 GB | Existing preset/clone TTS, direction ignored with note | Casting Room voice tab, Present, Audio books, Sing |
+| **Express** | Audio-driven full-face emotion, micro-expressions and gaze (beyond MuseTalk lips) | EMO, EchoMimic, MEMO, JoyVASA, Hallo | 8–16 GB | Existing lip-sync only + note | Present, Talk & Play replies, Music Video |
+| **Sketch** | Sketch/scribble-conditioned image generation | SD + ControlNet Scribble/Lineart, local LoRA | 6–10 GB or existing Imagine worker | Cleaned sketch preview only; generation disabled with note | Imagine "Sketch" tab |
+| **Vector** | Text/photo → SVG icons, logos, illustrations | LLM-generated SVG + renderer; StarVector, OmniSVG (check licences) | CPU–8 GB | Deterministic SVG templates / LLM code path | Imagine "Vector" tab, Campaign, Lookbook |
+| **Diagram** | Text → structured diagram/mind-map/flowchart/infographic | LLM + deterministic SVG/HTML layout (no diffusion needed) | CPU | Local template renderer; no LLM needed for basic shapes | Lesson, Present, Briefing, Imagine "Diagram" |
+| **Erase** | Video/image object removal and inpainting | ProPainter, E2FGVI, MiniMax-Remover, LaMa/ControlNet inpaint | 8–16 GB video; 4–8 GB image | Image Pillow inpaint demo disabled/honest; video disabled with note | Edit/Animate "Remove" tab, Shorts, Documentary |
+| **Sense** | Affect/prosody/engagement analysis (voice emotion, face blendshapes, posture, eye contact) | wav2vec2 emotion, MediaPipe blendshapes, OpenFace-style models | CPU–2 GB | Transcript heuristics only, clearly marked basic | Practice Studio coach, Care sessions, Podcast insights |
+| **Avatar 3D** | Single-photo 3D head/full-body reconstruction + rig | PIFuHD, ECON, TeCH, SMPL-X fitting, Gaussian head avatars | 8–16 GB | Static Sculpt GLB only + note | Live Show, 3D Exhibit, VR calls |
+| **Relight** | Portrait/product relighting to match a scene | IC-Light, SwitchLight, DiLightNet | 6–12 GB | Pillow brightness/colour grade labelled basic | Imagine, Campaign, Lookbook, Present |
+| **Interpreter** | Streaming speech-to-speech translation / bilingual duplex mode | SeamlessStreaming, Qwen-Omni (quantized) | 8–16 GB | Existing Dub pipeline (STT + LLM + TTS) with latency note | Dub Studio live mode, Talk & Play |
+| **Gaze** | Eye-contact / gaze redirection | DeepVOG-style / gaze-correction models | 2–6 GB | Disabled with honest note | Present, Talk video replies |
+| **Mix / Master** | Audio mixing, loudness and mastering | Matchering, DeepAFx | CPU | ffmpeg loudness normalisation labelled basic | Music Video Studio, Sing |
+| **Sign / Lip-reading / World models** | Sign language recognition/synthesis, visual speech recognition, interactive world models | Research-grade, vocabulary-limited; not reliable open local models yet | Varies | Never promised; captions/transcripts remain primary | Access Studio (exploratory only) |
+
+### Wave 3 priority if we keep going
+
+1. **Duplex / Omni** — the biggest upgrade to Talk & Play: natural interruptions, tone, lower
+   latency, one model instead of a three-step pipeline; keep existing pipeline as fallback.
+2. **Voice Design / Direct** — unlocks real voice acting for every studio (emotion per line,
+   multi-speaker audio drama, audiobooks) with light local options such as Kokoro on CPU.
+3. **Sketch + Vector + Diagram** — new input/output modalities inside Imagine (drawing canvas,
+   editable SVG, structured diagrams) with cheap or CPU-friendly fallbacks; no new sidebar entries.
+4. **Express + Relight + Gaze + Mix/Master** — polish upgrades that make Present/Music Video/
+   Campaign output look and sound much more alive; fold into existing render settings.
+5. **Sense** — turns Practice/Care into measurable coaching with local affect analysis; honest
+   "basic heuristics" fallback.
+6. **Erase + Avatar 3D + Interpreter** — heavier, high-value additions once Wave 2 GPU workloads
+   are stable; Avatar 3D depends on a rigged-avatar viewer/export decision.
+7. **Sign / Lip-reading / World models** — keep exploratory; revisit only when credible local
+   models with clear licences exist.
+
 ## Navigation when all basic abilities are built
 
 The sidebar must **not** keep growing with every model ability. Wave 1 + Wave 2 produce 15+ model
