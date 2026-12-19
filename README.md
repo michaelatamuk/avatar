@@ -83,6 +83,11 @@ suggestions to the persona's type.
 - **Practice & feedback.** Five coach scenarios (café order, directions, job interview, hard
   conversation, pitch) stay in role, then give a rubric scorecard with quotes from what you said
   and a progress history.
+- **Marked, signed exports.** Every rendered clip carries a burned-in **AI-generated content**
+  badge, a spread-spectrum audio watermark and a signed provenance manifest embedded in an MP4
+  metadata box (C2PA-shaped assertions included). Upload an Avatar MP4 or WAV to the public
+  **`/verify`** page to check the manifest signature, media hash or registered watermark token;
+  Presenter cards also offer a **Manifest** download.
 - **Share, export and embed.** Download any conversation as Markdown, TXT or JSON. Create
   read-only share links for conversations or rendered clips with optional password, expiry, view
   limit and revoke — every page carries an **AI-generated content** label. Create **visitor

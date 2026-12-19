@@ -52,6 +52,9 @@ class MuseTalkLipsync:
         self._timeout = settings.musetalk_timeout_seconds
         self._server_url = settings.musetalk_server_url.strip().rstrip("/")
         self._transport = transport
+        self._burn_in = settings.burn_in_label
+        self._label_text = settings.label_text.strip() or "AI-generated content"
+        self._label_font = settings.label_font.strip()
 
     @property
     def repo_dir(self) -> Path | None:
@@ -137,11 +140,91 @@ class MuseTalkLipsync:
             raise LipsyncError("MuseTalk server returned an empty video")
         return video
 
+    def _font_path(self) -> str | None:
+        candidates: list[str] = []
+        if self._label_font:
+            candidates.append(self._label_font)
+        candidates.extend(
+            [
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                "C:/Windows/Fonts/arialbd.ttf",
+                "C:/Windows/Fonts/arial.ttf",
+                "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+            ]
+        )
+        for candidate in candidates:
+            path = Path(candidate).expanduser()
+            if path.is_file():
+                return str(path)
+        return None
+
+    def _burn_in_label(self, video: bytes) -> bytes:
+        """Overlay the visible AI-generated label on every frame with ffmpeg."""
+        if not self._burn_in or not video:
+            return video
+        try:
+            ffmpeg = self._ffmpeg()
+        except LipsyncError:
+            return video
+        font = self._font_path()
+        if font is None:
+            return video
+        font_filter = font.replace("\\", "/").replace(":", "\\:")
+        text_filter = self._label_text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+        filter_graph = (
+            f"drawtext=fontfile='{font_filter}':text='{text_filter}':fontcolor=white@0.92:"
+            "fontsize=22:box=1:boxcolor=black@0.55:boxborderw=8:x=w-tw-18:y=h-th-18"
+        )
+        try:
+            with tempfile.TemporaryDirectory(prefix="avatar-label-") as tmp:
+                source = Path(tmp) / "source.mp4"
+                target = Path(tmp) / "labeled.mp4"
+                source.write_bytes(video)
+                proc = subprocess.run(
+                    [
+                        ffmpeg,
+                        "-y",
+                        "-v",
+                        "error",
+                        "-i",
+                        str(source),
+                        "-vf",
+                        filter_graph,
+                        "-c:v",
+                        "libx264",
+                        "-preset",
+                        "veryfast",
+                        "-crf",
+                        "20",
+                        "-pix_fmt",
+                        "yuv420p",
+                        "-c:a",
+                        "copy",
+                        "-movflags",
+                        "+faststart",
+                        str(target),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=180,
+                    check=False,
+                )
+                if proc.returncode != 0 or not target.is_file():
+                    tail = (proc.stderr or proc.stdout or "").strip()[-300:]
+                    raise LipsyncError(f"Could not burn in the AI label: {tail or 'ffmpeg failed'}")
+                return target.read_bytes()
+        except subprocess.TimeoutExpired as exc:
+            raise LipsyncError("Burning in the AI label timed out") from exc
+        except OSError as exc:
+            raise LipsyncError(f"Burning in the AI label failed: {exc.__class__.__name__}") from exc
+
     def render(self, photo_path: Path, audio_path: Path) -> bytes:
         if not self.available():
             raise LipsyncError("MuseTalk is not available on this worker")
         if self._server_url:
-            return self._render_via_server(photo_path, audio_path)
+            return self._burn_in_label(self._render_via_server(photo_path, audio_path))
         repo = self.repo_dir
         python = self.python
         assert repo is not None and python is not None
@@ -230,7 +313,7 @@ class MuseTalkLipsync:
             output = avatar_dir / "vid_output" / "audio_0.mp4"
             if not output.is_file():
                 raise LipsyncError("MuseTalk finished without producing a video file")
-            return output.read_bytes()
+            return self._burn_in_label(output.read_bytes())
         except subprocess.TimeoutExpired as exc:
             raise LipsyncError("Lip-sync rendering timed out") from exc
         except OSError as exc:

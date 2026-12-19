@@ -133,6 +133,20 @@ class MemoryCandidate(Base):
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class WatermarkRecord(Base):
+    """Registry of audio watermarks embedded in Avatar speech and exports."""
+
+    __tablename__ = "watermark_records"
+
+    token: Mapped[str] = mapped_column(String(16), primary_key=True)
+    scheme: Mapped[str] = mapped_column(String(32), default="avatar-dsss-v1")
+    label: Mapped[str] = mapped_column(String(120), default="AI-generated content")
+    content_type: Mapped[str] = mapped_column(String(32), default="speech", index=True)
+    content_id: Mapped[str] = mapped_column(String(64), default="", index=True)
+    persona_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
 

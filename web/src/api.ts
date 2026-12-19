@@ -24,6 +24,7 @@ import type {
   PresenterStyle,
   ProvenanceManifest,
   RenderJob,
+  VerifyResult,
   VoiceDelivery,
   SavedNote,
   ShareLink,
@@ -371,6 +372,15 @@ export const api = {
   cancelTask: (taskId: string) => request<void>(`/api/tasks/${taskId}`, { method: 'DELETE' }),
   personaProvenance: (personaId: string) =>
     request<ProvenanceManifest>(`/api/personas/${personaId}/provenance`),
+  presenterJobProvenance: (jobId: string) =>
+    request<ProvenanceManifest>(`/api/presenter/jobs/${jobId}/provenance`),
+  verifyArtifact: async (file: File): Promise<VerifyResult> => {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    const response = await fetch('/api/verify', { method: 'POST', body: form });
+    await ensureOk(response);
+    return (await response.json()) as VerifyResult;
+  },
   channels: (personaId?: string) =>
     request<Channel[]>(
       personaId ? `/api/channels?persona_id=${encodeURIComponent(personaId)}` : '/api/channels',

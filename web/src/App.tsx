@@ -20,6 +20,7 @@ import { LiveCallModal } from './components/LiveCallModal';
 import { ProvenanceModal } from './components/ProvenanceModal';
 import { ShareDialog } from './components/ShareDialog';
 import { SharePage } from './components/SharePage';
+import { VerifyPage } from './components/VerifyPage';
 import { VoiceRecorder } from './components/VoiceRecorder';
 import { downloadBlob } from './download';
 import { formatTime, initials, speechLanguage, splitSpeech } from './format';
@@ -1736,6 +1737,19 @@ function PresenterModal({
     }
   }
 
+  async function downloadJobManifest(jobId: string) {
+    setError(null);
+    try {
+      const manifest = await api.presenterJobProvenance(jobId);
+      downloadBlob(
+        new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' }),
+        `${slug}-${jobId.slice(0, 6)}-provenance.json`,
+      );
+    } catch (manifestError) {
+      setError(errorMessage(manifestError));
+    }
+  }
+
   const downloadName = `${slug}-presenter.mp4`;
 
   return (
@@ -1934,6 +1948,9 @@ function PresenterModal({
             <a className="download-link" href={videoUrl} download={downloadName}>
               Download MP4
             </a>
+            <a className="text-button" href="/verify" target="_blank" rel="noreferrer">
+              Verify export
+            </a>
           </div>
         )}
 
@@ -1980,6 +1997,16 @@ function PresenterModal({
                       >
                         Download
                       </a>
+                    )}
+                    {job.status === 'ready' && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => void downloadJobManifest(job.id)}
+                        title="Download the signed provenance manifest for this clip"
+                      >
+                        Manifest
+                      </button>
                     )}
                     {job.status === 'ready' && (
                       <button
@@ -2033,6 +2060,9 @@ function PresenterModal({
 }
 
 export default function App() {
+  if (/^\/verify\/?$/.test(window.location.pathname)) {
+    return <VerifyPage />;
+  }
   const shareMatch = /^\/share\/([^/?#]+)/.exec(window.location.pathname);
   if (shareMatch) {
     return <SharePage token={decodeURIComponent(shareMatch[1])} />;

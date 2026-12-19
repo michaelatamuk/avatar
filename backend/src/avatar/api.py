@@ -5,6 +5,7 @@ from __future__ import annotations
 import array
 import asyncio
 import base64
+import hashlib
 import importlib.util
 import io
 import json
@@ -56,6 +57,7 @@ from avatar.models import (
     RenderJob,
     ShareLink,
     User,
+    WatermarkRecord,
 )
 from avatar.modes import MODES
 from avatar.schemas import (
@@ -217,7 +219,11 @@ from avatar.services.presenter import (
     style_instructions,
     translate_instruction,
 )
-from avatar.services.provenance import build_persona_manifest
+from avatar.services.provenance import (
+    build_persona_manifest,
+    embed_manifest_in_mp4,
+    verify_mp4_provenance,
+)
 from avatar.services.shares import (
     hash_password,
     new_channel_token,
@@ -233,6 +239,13 @@ from avatar.services.vision import (
     VisionUnavailable,
 )
 from avatar.services.voice import VoiceClient, VoiceUnavailable
+from avatar.services.watermark import (
+    extract_wav_watermark,
+    record_watermark,
+    unique_token,
+    watermark_record_read,
+    watermark_wav_audio,
+)
 from avatar.services.web_extract import WebExtractError, fetch_url_text
 
 router = APIRouter()
@@ -803,6 +816,14 @@ def text_to_speech(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
         ) from exc
+    audio = watermark_wav_audio(
+        session,
+        audio,
+        content_type="speech",
+        content_id=str(uuid.uuid4()),
+        persona_id=payload.persona_id,
+    )
+    session.commit()
     return Response(content=audio, media_type="audio/wav")
 
 
@@ -1022,6 +1043,15 @@ def persona_video(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Add a photo to this persona to enable lip-synced video replies",
         )
+    content_id = str(uuid.uuid4())
+    watermark_token = unique_token(session)
+    record_watermark(
+        session,
+        watermark_token,
+        content_type="video_reply",
+        content_id=content_id,
+        persona_id=persona.id,
+    )
     try:
         video = render_persona_video(
             settings,
@@ -1031,15 +1061,29 @@ def persona_video(
             payload.language,
             payload.voice_id,
             style_instruction(payload.emotion, payload.intensity),
+            watermark_token=watermark_token,
         )
     except PresenterError as exc:
+        session.rollback()
         message = str(exc)
         if "photo" in message.lower():
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message) from exc
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message
         ) from exc
-    return Response(content=video, media_type="video/mp4")
+    video_sha256 = hashlib.sha256(video).hexdigest()
+    manifest = build_persona_manifest(
+        session,
+        settings,
+        persona,
+        content_type="video_reply",
+        content_id=content_id,
+        watermark_token=watermark_token,
+        video_sha256=video_sha256,
+    )
+    packaged = embed_manifest_in_mp4(video, manifest)
+    session.commit()
+    return Response(content=packaged, media_type="video/mp4")
 
 
 @router.post("/stt", response_model=TranscriptionRead)
@@ -1187,6 +1231,12 @@ def _delete_conversations(session: Session, conversation_ids: list[str]) -> None
     session.execute(delete(EmbedSession).where(EmbedSession.conversation_id.in_(conversation_ids)))
     session.execute(
         delete(MemoryCandidate).where(MemoryCandidate.conversation_id.in_(conversation_ids))
+    )
+    session.execute(
+        delete(WatermarkRecord).where(
+            WatermarkRecord.content_type == "live_reply",
+            WatermarkRecord.content_id.in_(conversation_ids),
+        )
     )
     session.execute(delete(Conversation).where(Conversation.id.in_(conversation_ids)))
 
@@ -1432,6 +1482,14 @@ def embed_speech(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
         ) from exc
+    audio = watermark_wav_audio(
+        session,
+        audio,
+        content_type="embed_speech",
+        content_id=str(uuid.uuid4()),
+        persona_id=persona.id,
+    )
+    session.commit()
     return Response(content=audio, media_type="audio/wav")
 
 
@@ -1444,10 +1502,17 @@ def _delete_persona_renders(session: Session, settings: Settings, persona_id: st
     for job in jobs:
         render_job_path(settings, job.id).unlink(missing_ok=True)
     if jobs:
+        job_ids = [job.id for job in jobs]
         session.execute(
             delete(ShareLink).where(
                 ShareLink.resource_type == "render",
-                ShareLink.resource_id.in_([job.id for job in jobs]),
+                ShareLink.resource_id.in_(job_ids),
+            )
+        )
+        session.execute(
+            delete(WatermarkRecord).where(
+                WatermarkRecord.content_type == "presenter_render",
+                WatermarkRecord.content_id.in_(job_ids),
             )
         )
         session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
@@ -1595,6 +1660,12 @@ def delete_presenter_job(
     session.execute(
         delete(ShareLink).where(
             ShareLink.resource_type == "render", ShareLink.resource_id == job.id
+        )
+    )
+    session.execute(
+        delete(WatermarkRecord).where(
+            WatermarkRecord.content_type == "presenter_render",
+            WatermarkRecord.content_id == job.id,
         )
     )
     session.delete(job)
@@ -2164,6 +2235,7 @@ def delete_persona(
     session.execute(delete(CoachSession).where(CoachSession.persona_id == persona_id))
     session.execute(delete(MemoryProvenance).where(MemoryProvenance.persona_id == persona_id))
     session.execute(delete(MemoryCandidate).where(MemoryCandidate.persona_id == persona_id))
+    session.execute(delete(WatermarkRecord).where(WatermarkRecord.persona_id == persona_id))
     session.execute(delete(ConsentRecord).where(ConsentRecord.persona_id == persona_id))
     session.execute(
         delete(ConversationSummary).where(
@@ -2576,6 +2648,71 @@ def presenter_job_provenance(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
     persona = _get_persona(session, job.persona_id)
     return build_persona_manifest(session, settings, persona, job)
+
+
+MAX_VERIFY_BYTES = 80 * 1024 * 1024
+WAV_CONTENT_TYPES = {"audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"}
+VIDEO_CONTENT_TYPES = {"video/mp4", "video/quicktime"}
+
+
+@router.post("/verify")
+async def verify_artifact(
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Public verification of Avatar exports: MP4 manifest signature + hash, WAV watermark."""
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    data = await file.read(MAX_VERIFY_BYTES + 1)
+    if len(data) > MAX_VERIFY_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="File is larger than the verification limit",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty")
+    if (data[:4] == b"RIFF" and data[8:12] == b"WAVE") or content_type in WAV_CONTENT_TYPES:
+        token = extract_wav_watermark(data)
+        record = session.get(WatermarkRecord, token) if token else None
+        if record is not None:
+            info = watermark_record_read(record)
+            return {
+                "verified": True,
+                "kind": "audio",
+                "label": info["label"],
+                "scheme": info["scheme"],
+                "content_type": info["content_type"],
+                "content_id": info["content_id"],
+                "watermark_token": info["token"],
+                "created_at": info["created_at"],
+                "reasons": [],
+            }
+        if token:
+            return {
+                "verified": False,
+                "kind": "audio",
+                "reasons": [
+                    "An audio watermark was found but it is not registered in this Avatar instance."
+                ],
+            }
+        return {
+            "verified": False,
+            "kind": "audio",
+            "reasons": ["No Avatar audio watermark was detected in this file."],
+        }
+    if (
+        (len(data) >= 12 and data[4:8] == b"ftyp")
+        or content_type in VIDEO_CONTENT_TYPES
+        or b"avatar-prov-v1" in data
+    ):
+        return verify_mp4_provenance(data, settings)
+    return {
+        "verified": False,
+        "kind": "unknown",
+        "reasons": [
+            "Unsupported file type. Upload an MP4 rendered by Avatar or a WAV from Avatar."
+        ],
+    }
 
 
 @router.get("/personas/{persona_id}/photo")
@@ -3355,6 +3492,28 @@ def _live_stt(voice: VoiceClient, wav_bytes: bytes) -> str:
     return str(transcript.get("text", "")).strip()
 
 
+def _live_watermark_audio(
+    session_factory: sessionmaker[Session],
+    audio: bytes,
+    persona_id: str,
+    conversation_id: str,
+) -> bytes:
+    session = session_factory()
+    try:
+        stamped = watermark_wav_audio(
+            session,
+            audio,
+            content_type="live_reply",
+            content_id=conversation_id,
+            persona_id=persona_id,
+        )
+        if stamped is not audio:
+            session.commit()
+        return stamped
+    finally:
+        session.close()
+
+
 def _live_generate(
     session_factory: sessionmaker[Session],
     settings: Settings,
@@ -3468,6 +3627,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
             await websocket.send_json({"type": "error", "detail": "Persona not found"})
             await websocket.close(code=1008)
             return
+        persona_id_live = persona.id
         effective_voice = persona.voice_id.strip() if persona.voice_id.strip() else "default"
         custom = _persona_voice_audio(persona, settings)
     finally:
@@ -3526,6 +3686,13 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                     reference_audio=reference_audio,
                     reference_text=reference_text,
                     instruct=str(result.get("instruct", "")),
+                )
+                audio = await run_in_threadpool(
+                    _live_watermark_audio,
+                    session_factory,
+                    audio,
+                    persona_id_live,
+                    conversation_id,
                 )
                 audio_b64 = base64.b64encode(audio).decode("ascii")
             except VoiceUnavailable:

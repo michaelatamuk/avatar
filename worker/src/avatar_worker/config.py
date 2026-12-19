@@ -44,6 +44,10 @@ class WorkerSettings(BaseSettings):
     # Preferred: URL of the persistent MuseTalk server (deploy/avatar-musetalk-start.sh).
     # When empty, the worker falls back to spawning scripts.realtime_inference per render.
     musetalk_server_url: str = ""
+    # Burn the visible AI-generated label into rendered video frames (plan F10/D3).
+    burn_in_label: bool = True
+    label_text: str = "AI-generated content"
+    label_font: str = ""
 
     hf_home: Path | None = None
     cache_dir: Path | None = None

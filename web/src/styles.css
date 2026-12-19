@@ -4177,3 +4177,148 @@ body {
   padding: 4px 9px;
   font-size: 11px;
 }
+
+/* ---------- Export provenance verifier (F10) ---------- */
+
+.verify-page .verify-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.verify-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.verify-form .field {
+  flex: 1;
+  min-width: 220px;
+  gap: 6px;
+}
+
+.verify-home-link {
+  text-decoration: none;
+}
+
+.verify-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.verify-result.is-verified {
+  border-color: rgba(143, 227, 200, 0.42);
+  background: rgba(143, 227, 200, 0.07);
+}
+
+.verify-result.is-unverified {
+  border-color: rgba(255, 139, 134, 0.42);
+  background: rgba(255, 139, 134, 0.08);
+}
+
+.verify-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.verify-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+}
+
+.verify-result.is-verified .verify-badge {
+  border-color: rgba(143, 227, 200, 0.5);
+  color: #8fe3c8;
+  background: rgba(143, 227, 200, 0.12);
+}
+
+.verify-result.is-unverified .verify-badge {
+  border-color: rgba(255, 139, 134, 0.5);
+  color: #ffd7d4;
+  background: rgba(255, 139, 134, 0.12);
+}
+
+.verify-label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.verify-facts {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.verify-facts dt {
+  margin: 0;
+  padding-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.verify-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.verify-facts code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-strong);
+}
+
+.verify-manifest {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.verify-manifest summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.verify-manifest-actions {
+  margin-top: 10px;
+}
+
+.verify-reasons {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.verify-footnote {
+  margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .verify-facts {
+    grid-template-columns: 1fr;
+  }
+}

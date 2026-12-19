@@ -406,7 +406,25 @@ export interface Channel {
 }
 
 export interface ProvenanceManifest {
+  format?: string;
+  version?: number;
   label: string;
+  content_id?: string;
+  consent_id?: string | null;
+  content?: { type: string; id: string; sha256?: string | null };
+  signature?: { alg: string; key_id: string; value: string };
+  layers?: {
+    visible_mark?: { label: string; surfaces?: string[]; burned_in?: boolean };
+    audio_watermark?: { scheme: string; token?: string | null; embedded?: boolean };
+    manifest?: {
+      format?: string;
+      version?: number;
+      embedded_in?: string;
+      signature_alg?: string;
+    };
+    c2pa?: { status?: string; note?: string };
+  };
+  assertions?: { label: string; data: Record<string, unknown> }[];
   app: { name: string; version: string };
   generated_at: string;
   persona: { id: string; name: string; mode: string; language: string };
@@ -438,5 +456,23 @@ export interface ProvenanceManifest {
     script_sha256: string;
     characters: number;
     created_at: string | null;
+    video_sha256?: string | null;
+    watermark_token?: string | null;
   };
+}
+
+export interface VerifyResult {
+  verified: boolean;
+  kind: 'video' | 'audio' | 'unknown' | string;
+  label?: string;
+  scheme?: string;
+  content_type?: string;
+  content_id?: string;
+  watermark_token?: string;
+  content_sha256?: string;
+  created_at?: string | null;
+  signature_valid?: boolean;
+  hash_valid?: boolean;
+  reasons?: string[];
+  manifest?: ProvenanceManifest | null;
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import threading
 from collections.abc import Callable
@@ -15,6 +16,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from avatar.config import Settings
 from avatar.models import Persona, RenderJob
 from avatar.services.media import PHOTO_CONTENT_TYPES, read_persona_voice
+from avatar.services.provenance import build_persona_manifest, embed_manifest_in_mp4
+from avatar.services.watermark import (
+    embed_wav_watermark,
+    record_watermark,
+    unique_token,
+)
 
 PRESENTER_STYLES: list[dict[str, str]] = [
     {
@@ -143,6 +150,7 @@ def render_persona_video(
     language: str,
     voice_id: str = "default",
     instruct: str = "",
+    watermark_token: str = "",
 ) -> bytes:
     """Synthesize speech and lip-synced video for a persona (shared by replies and Presenter)."""
     from avatar.services.voice import VoiceUnavailable
@@ -184,6 +192,10 @@ def render_persona_video(
             reference_text=reference_text,
             instruct=instruct,
         )
+        if watermark_token:
+            stamped = embed_wav_watermark(audio, watermark_token)
+            if stamped is not None:
+                audio = stamped
         return bytes(
             voice.lipsync(
                 photo_bytes,
@@ -338,6 +350,14 @@ class RenderQueue:
             try:
                 if persona is None:
                     raise PresenterError("Persona not found")
+                watermark_token = unique_token(session)
+                record_watermark(
+                    session,
+                    watermark_token,
+                    content_type="presenter_render",
+                    content_id=job.id,
+                    persona_id=job.persona_id,
+                )
                 video = render_persona_video(
                     self._settings,
                     self._voice,
@@ -345,13 +365,31 @@ class RenderQueue:
                     job.script,
                     job.language,
                     job.voice_id,
+                    watermark_token=watermark_token,
                 )
-                directory = self._settings.home / "renders"
-                directory.mkdir(parents=True, exist_ok=True)
-                (directory / f"{job.id}.mp4").write_bytes(video)
+                video_sha256 = hashlib.sha256(video).hexdigest()
                 job.status = "ready"
                 job.error = None
+                session.flush()
+                manifest = build_persona_manifest(
+                    session,
+                    self._settings,
+                    persona,
+                    job,
+                    content_type="presenter_render",
+                    content_id=job.id,
+                    watermark_token=watermark_token,
+                    video_sha256=video_sha256,
+                )
+                packaged = embed_manifest_in_mp4(video, manifest)
+                directory = self._settings.home / "renders"
+                directory.mkdir(parents=True, exist_ok=True)
+                (directory / f"{job.id}.mp4").write_bytes(packaged)
             except Exception as exc:  # noqa: BLE001 - recorded for the UI
+                session.rollback()
+                job = session.get(RenderJob, job_id)
+                if job is None:
+                    return
                 job.status = "failed"
                 job.error = str(exc)[:480] or exc.__class__.__name__
             job.updated_at = datetime.now(UTC)

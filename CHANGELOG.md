@@ -5,6 +5,42 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Layered export provenance kit: burned-in label, audio watermark, signed manifest and public verifier (plan F10, first slice)
+
+- **Burned-in visible label (worker):** `MuseTalkLipsync` overlays the configured label
+  (`AVATAR_WORKER_LABEL_TEXT`, default “AI-generated content”) onto every rendered video frame
+  with ffmpeg `drawtext` (bottom-right boxed badge, font auto-detected or
+  `AVATAR_WORKER_LABEL_FONT`; `AVATAR_WORKER_BURN_IN_LABEL=false` disables). Applies to both
+  persistent-server and subprocess renders.
+- **Audio watermark (`services/watermark.py`):** pure-stdlib spread-spectrum watermark in PCM16
+  WAV speech (32-bit registry token + 8-bit CRC; deterministic chips per bit, amplitude relative
+  to block RMS, up to 3 repeats, block sizes 512/384/256 for short clips). Tokens are stored in
+  the new `watermark_records` table (`content_type` = `speech`, `video_reply`, `presenter_render`,
+  `live_reply`, `embed_speech`). Embedded into `/api/tts`, embed speech, live-call replies,
+  persona video replies and Presenter jobs before lip-sync. Records are removed with renders,
+  conversations, voice revocation and persona deletion.
+- **Signed provenance manifest (`services/provenance.py`):** manifests now include `format`,
+  `version`, `content_id`, `consent_id`, `content` (`type`, `id`, `sha256`), `layers`
+  (visible mark, audio watermark token/scheme, manifest signature info, C2PA reference note) and
+  C2PA-shaped `assertions` (`c2pa.actions`, `avatar.ai_disclosure`, `avatar.consent`,
+  `avatar.audit`). Signed with HMAC-SHA256 using a per-install key at `~/.avatar/provenance.key`
+  (`signature: {alg, key_id, value}`); verification is local to the issuing instance.
+  Presenter renders are packaged with the signed manifest in a top-level ISO BMFF `uuid` box
+  (`avatar-prov-v1`); persona video replies also carry it.
+- **Verification API + public page:** `POST /api/verify` (public in accounts mode) accepts an
+  MP4 (verifies embedded manifest signature + content hash, ignoring/tampering with bytes) or a
+  WAV (extracts watermark and looks up the registered token). Returns `{verified, kind, label,
+  content_type, content_id, signature_valid, hash_valid, reasons, manifest}`; never exposes
+  contents of an invalid signature. Web route `/verify` (`VerifyPage.tsx`): upload MP4/WAV and
+  inspect label, layers, consent ID, render info, audit chain and download the manifest.
+  Presenter queue cards gain a **Manifest** download button and the result view links to
+  **Verify export**.
+- **Docs/tests:** CHANGELOG/README; tests in `backend/tests/test_export_provenance.py` (WAV
+  roundtrip/scale/noise/stereo/limits; TTS watermark + verify; video manifest/signature/hash/
+  tamper; Presenter queue layering and provenance; public verify in accounts mode) and
+  `worker/tests/test_lipsync.py` (ffmpeg drawtext burn-in when available). Existing tests that
+  asserted the raw MP4 suffix were updated for the appended provenance box.
+
 ### Added — Candidate facts with Accept / Edit / Forget (plan C2)
 
 - New `memory_candidates` table and `services.memory.propose_memories` / `accept_candidate`:

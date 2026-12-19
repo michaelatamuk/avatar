@@ -115,7 +115,7 @@ def test_presenter_job_queue_renders_and_downloads(tmp_path: Path) -> None:
         video = client.get(current["video_url"])
         assert video.status_code == 200
         assert video.headers["content-type"].startswith("video/mp4")
-        assert video.content.endswith(b"ftypmp42video")
+        assert video.content.startswith(b"\x00\x00\x00\x18ftypmp42video")
 
         listed = client.get(f"/api/presenter/jobs?persona_id={persona_id}").json()
         assert any(item["id"] == job["id"] for item in listed)

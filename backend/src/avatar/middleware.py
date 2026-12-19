@@ -23,6 +23,7 @@ PUBLIC_API_PATHS = {
     "/api/auth/login",
     "/api/auth/register",
     "/api/auth/logout",
+    "/api/verify",
 }
 PUBLIC_API_PREFIXES = ("/api/share/", "/api/auth/", "/api/embed/")
 

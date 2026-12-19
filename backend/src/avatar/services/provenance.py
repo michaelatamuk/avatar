@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import hmac
+import json
+import secrets
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, select
@@ -17,12 +22,21 @@ from avatar.models import (
     Persona,
     RenderJob,
     ShareLink,
+    WatermarkRecord,
 )
 from avatar.services.audit import AuditLog
 from avatar.services.media import VOICE_CONSENT_SCOPES, read_voice_meta, voice_consent_expired
 from avatar.services.policy import TOOL_POLICIES
+from avatar.services.watermark import WATERMARK_SCHEME
 
 AI_LABEL = "AI-generated content"
+MANIFEST_FORMAT = "avatar-provenance-manifest-v1"
+MANIFEST_VERSION = 1
+SIGNATURE_ALG = "HMAC-SHA256"
+# 16-byte ISO BMFF user type for the provenance box appended to rendered MP4 files.
+MP4_USER_TYPE = b"avatar-prov-v1\x00\x00"
+
+_SIGNED_EXCLUDED = {"signature"}
 
 
 def _sha256_file(path: Any) -> str | None:
@@ -77,11 +91,204 @@ def _consent_payload(session: Session, persona_id: str) -> dict[str, Any] | None
     }
 
 
+def _key_path(settings: Settings) -> Path:
+    return settings.home / "provenance.key"
+
+
+def signing_key(settings: Settings, *, create: bool = True) -> bytes | None:
+    """Load (or lazily create) the per-install manifest signing key."""
+    path = _key_path(settings)
+    try:
+        key = path.read_bytes()
+    except OSError:
+        key = b""
+    if len(key) >= 16:
+        return key
+    if not create:
+        return None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    key = secrets.token_bytes(32)
+    path.write_bytes(key)
+    with contextlib.suppress(OSError):
+        path.chmod(0o600)
+    return key
+
+
+def key_id_for(settings: Settings) -> str | None:
+    key = signing_key(settings, create=False)
+    if key is None:
+        return None
+    return hashlib.sha256(key).hexdigest()[:16]
+
+
+def _canonical_manifest(manifest: dict[str, Any]) -> bytes:
+    body = {key: value for key, value in manifest.items() if key not in _SIGNED_EXCLUDED}
+    return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
+
+
+def sign_manifest(manifest: dict[str, Any], settings: Settings) -> dict[str, Any]:
+    key = signing_key(settings, create=True)
+    assert key is not None
+    signed = {key_name: value for key_name, value in manifest.items() if key_name != "signature"}
+    digest = hmac.new(key, _canonical_manifest(signed), hashlib.sha256).hexdigest()
+    signed["signature"] = {
+        "alg": SIGNATURE_ALG,
+        "key_id": hashlib.sha256(key).hexdigest()[:16],
+        "value": digest,
+    }
+    return signed
+
+
+def verify_manifest_signature(manifest: dict[str, Any], settings: Settings) -> tuple[bool, str]:
+    signature = manifest.get("signature")
+    if not isinstance(signature, dict):
+        return False, "The manifest has no signature."
+    if signature.get("alg") != SIGNATURE_ALG:
+        return False, "Unsupported manifest signature algorithm."
+    key = signing_key(settings, create=False)
+    if key is None:
+        return False, "This Avatar instance has no provenance signing key yet."
+    if signature.get("key_id") != hashlib.sha256(key).hexdigest()[:16]:
+        return False, "The manifest was signed by a different Avatar instance or key."
+    expected = hmac.new(key, _canonical_manifest(manifest), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(str(signature.get("value", "")), expected):
+        return False, "The manifest signature does not match its contents."
+    return True, "Manifest signature is valid."
+
+
+def _mp4_box(payload: bytes) -> bytes:
+    return (len(payload) + 8 + 16).to_bytes(4, "big") + b"uuid" + MP4_USER_TYPE + payload
+
+
+def embed_manifest_in_mp4(video: bytes, manifest: dict[str, Any]) -> bytes:
+    """Append a top-level ISO BMFF ``uuid`` box carrying the signed manifest."""
+    payload = json.dumps(
+        manifest, separators=(",", ":"), sort_keys=True, ensure_ascii=False
+    ).encode("utf-8")
+    return video + _mp4_box(payload)
+
+
+def extract_manifest_from_mp4(video: bytes) -> tuple[dict[str, Any], int, int] | None:
+    """Find the Avatar provenance box in an MP4; returns (manifest, box_start, box_end)."""
+    offset = 0
+    size = len(video)
+    while offset + 8 <= size:
+        box_size = int.from_bytes(video[offset : offset + 4], "big")
+        header = 8
+        if box_size == 1:
+            if offset + 16 > size:
+                break
+            box_size = int.from_bytes(video[offset + 8 : offset + 16], "big")
+            header = 16
+        elif box_size == 0:
+            box_size = size - offset
+        if box_size < header or offset + box_size > size:
+            break
+        if (
+            video[offset + 4 : offset + 8] == b"uuid"
+            and video[offset + header : offset + header + 16] == MP4_USER_TYPE
+        ):
+            payload = video[offset + header + 16 : offset + box_size]
+            try:
+                manifest = json.loads(payload.decode("utf-8"))
+            except (UnicodeDecodeError, ValueError):
+                return None
+            if isinstance(manifest, dict):
+                return manifest, offset, offset + box_size
+            return None
+        offset += box_size
+    # Fallback for players/tools that rearranged or padded the file.
+    marker = b"uuid" + MP4_USER_TYPE
+    index = video.rfind(marker)
+    if index < 4:
+        return None
+    box_start = index - 4
+    box_size = int.from_bytes(video[box_start:index], "big")
+    box_end = box_start + box_size
+    if box_size < 24 or box_end > size:
+        return None
+    payload = video[index + 20 : box_end]
+    try:
+        manifest = json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None
+    if not isinstance(manifest, dict):
+        return None
+    return manifest, box_start, box_end
+
+
+def video_bytes_without_manifest(video: bytes) -> tuple[bytes, dict[str, Any] | None]:
+    extracted = extract_manifest_from_mp4(video)
+    if extracted is None:
+        return video, None
+    manifest, start, end = extracted
+    return video[:start] + video[end:], manifest
+
+
+def verify_mp4_provenance(video: bytes, settings: Settings) -> dict[str, Any]:
+    """Verify embedded manifest signature and the content hash of an Avatar-rendered MP4."""
+    extracted = extract_manifest_from_mp4(video)
+    if extracted is None:
+        return {
+            "verified": False,
+            "kind": "video",
+            "reasons": ["No embedded Avatar provenance manifest was found in this file."],
+            "manifest": None,
+        }
+    manifest, start, end = extracted
+    signature_valid, signature_reason = verify_manifest_signature(manifest, settings)
+    stripped = video[:start] + video[end:]
+    expected = ""
+    content = manifest.get("content")
+    if isinstance(content, dict):
+        expected = str(content.get("sha256") or "")
+    actual = hashlib.sha256(stripped).hexdigest()
+    hash_valid = bool(expected) and hmac.compare_digest(expected, actual)
+    reasons: list[str] = []
+    if not signature_valid:
+        reasons.append(signature_reason)
+    if not hash_valid:
+        reasons.append("The media bytes do not match the hash recorded in the manifest.")
+    verified = signature_valid and hash_valid
+    result: dict[str, Any] = {
+        "verified": verified,
+        "kind": "video",
+        "label": manifest.get("label", AI_LABEL),
+        "signature_valid": signature_valid,
+        "hash_valid": hash_valid,
+        "reasons": [] if verified else reasons,
+        "manifest": manifest if signature_valid else None,
+    }
+    if isinstance(content, dict):
+        result["content_type"] = content.get("type")
+        result["content_id"] = content.get("id")
+        result["content_sha256"] = content.get("sha256")
+    return result
+
+
+def _artifact_video_sha256(settings: Settings, job_id: str) -> str | None:
+    path = settings.home / "renders" / f"{job_id}.mp4"
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    stripped, _manifest = video_bytes_without_manifest(data)
+    return hashlib.sha256(stripped).hexdigest()
+
+
 def build_persona_manifest(
     session: Session,
     settings: Settings,
     persona: Persona,
     job: RenderJob | None = None,
+    *,
+    content_type: str | None = None,
+    content_id: str | None = None,
+    watermark_token: str | None = None,
+    video_sha256: str | None = None,
+    sign: bool = True,
 ) -> dict[str, Any]:
     photo_rel = persona.photo_path
     photo_path = settings.media_root / photo_rel if photo_rel else None
@@ -142,8 +349,41 @@ def build_persona_manifest(
     )
     audit = AuditLog(settings.home)
     recent = audit.recent(1)
+    resolved_type = content_type or ("presenter_render" if job is not None else "persona")
+    resolved_id = content_id or (job.id if job is not None else persona.id)
+    token = watermark_token
+    if token is None and job is not None:
+        watermark_row = session.scalars(
+            select(WatermarkRecord)
+            .where(
+                WatermarkRecord.content_type == "presenter_render",
+                WatermarkRecord.content_id == job.id,
+            )
+            .order_by(WatermarkRecord.created_at.desc())
+        ).first()
+        if watermark_row is not None:
+            token = watermark_row.token
+    artifact_sha = video_sha256
+    if artifact_sha is None and job is not None:
+        artifact_sha = _artifact_video_sha256(settings, job.id)
+    consent = voice.get("consent")
+    consent_id = (
+        consent.get("id") if isinstance(consent, dict) and consent.get("active", True) else None
+    )
+    is_video = resolved_type in {"presenter_render", "video_reply"}
+    manifest_format = MANIFEST_FORMAT
+    manifest_version = MANIFEST_VERSION
     manifest: dict[str, Any] = {
+        "format": manifest_format,
+        "version": manifest_version,
         "label": AI_LABEL,
+        "content_id": resolved_id,
+        "consent_id": consent_id,
+        "content": {
+            "type": resolved_type,
+            "id": resolved_id,
+            "sha256": artifact_sha,
+        },
         "app": {"name": APP_NAME, "version": __version__},
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "persona": {
@@ -181,6 +421,64 @@ def build_persona_manifest(
             "tail_hash": recent[0].get("hash") if recent else None,
             "verified": audit.verify(),
         },
+        "layers": {
+            "visible_mark": {
+                "label": AI_LABEL,
+                "surfaces": ["burned_in_video", "share_badge", "exported_text", "provenance_panel"],
+                "burned_in": is_video,
+            },
+            "audio_watermark": {
+                "scheme": WATERMARK_SCHEME,
+                "token": token,
+                "embedded": bool(token and is_video),
+            },
+            "manifest": {
+                "format": manifest_format,
+                "version": manifest_version,
+                "embedded_in": "mp4 uuid box" if is_video else "sidecar json",
+                "signature_alg": SIGNATURE_ALG,
+            },
+            "c2pa": {
+                "status": "reference_assertions",
+                "note": (
+                    "C2PA-shaped assertion set is included and verifiable by Avatar; optional "
+                    "external C2PA signing (c2pa tool) is not configured."
+                ),
+            },
+        },
+        "assertions": [
+            {
+                "label": "c2pa.actions",
+                "data": {
+                    "actions": [
+                        {
+                            "action": "c2pa.created",
+                            "softwareAgent": f"{APP_NAME}/{__version__}",
+                        }
+                    ]
+                },
+            },
+            {
+                "label": "avatar.ai_disclosure",
+                "data": {
+                    "label": AI_LABEL,
+                    "provider": "Avatar self-hosted",
+                    "content_type": resolved_type,
+                    "content_id": resolved_id,
+                },
+            },
+            {
+                "label": "avatar.consent",
+                "data": {"consent_id": consent_id, "voice_type": voice.get("type")},
+            },
+            {
+                "label": "avatar.audit",
+                "data": {
+                    "tail_hash": recent[0].get("hash") if recent else None,
+                    "verified": audit.verify(),
+                },
+            },
+        ],
     }
     if job is not None:
         manifest["render"] = {
@@ -192,5 +490,7 @@ def build_persona_manifest(
             "script_sha256": hashlib.sha256(job.script.encode("utf-8")).hexdigest(),
             "characters": len(job.script),
             "created_at": _iso(job.created_at),
+            "video_sha256": artifact_sha,
+            "watermark_token": token,
         }
-    return manifest
+    return sign_manifest(manifest, settings) if sign else manifest

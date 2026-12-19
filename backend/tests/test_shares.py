@@ -118,6 +118,6 @@ def test_render_share_serves_video(tmp_path: Path) -> None:
         assert meta["video_url"] == f"/api/share/{share['token']}/video?password=pw"
         video = client.get(meta["video_url"])
         assert video.status_code == 200
-        assert video.content.endswith(b"ftypmp42video")
+        assert video.content.startswith(b"\x00\x00\x00\x18ftypmp42video")
         assert client.get(f"/api/share/{share['token']}/video").status_code == 401
         app.state.render_queue.stop()  # type: ignore[attr-defined]
