@@ -5,6 +5,25 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Conversation export pack: subtitles, summary and media bundle (plan D9)
+
+- `GET /api/conversations/{id}/export` now supports `format=zip`, `srt` and `vtt` alongside
+  `md`, `txt` and `json` (still default `md`). JSON/Markdown/text exports gain the rolling
+  summary, conversation metadata and per-message mood/gesture tags.
+- SRT exports timed cues (`HH:MM:SS,mmm`), WebVTT exports `WEBVTT` cues with `<v Speaker>`
+  labels; cues are timed from message timestamps and text length, and empty conversations
+  return an empty SRT / bare `WEBVTT` header.
+- `format=zip` builds a complete pack in memory: `conversation.md`, `.txt`, `.json`, `.srt`,
+  `.vtt`, optional `summary.txt`, per-message recordings stored on disk under the media root
+  (`media/audio-message-N.ext`, `media/video-message-N.ext`), and `manifest.json` listing the
+  AI-generated content label, app/version, persona, counts and media entries. Media paths are
+  resolved under the media root, so missing or path-traversal entries are skipped.
+- Studio: the header **Export** button opens an **Export conversation** dialog with six radio
+  format cards (complete ZIP pack default, Markdown, plain text, JSON, SRT, WebVTT), a
+  Download button, inline status and error handling.
+- Docs/tests: CHANGELOG/README; tests in `backend/tests/test_export.py` (subtitles, zip pack
+  contents/manifest/media, traversal skip, summary/mood fields, empty conversation).
+
 ### Added — Wellbeing settings: minor mode, gentle session limits and quiet hours (plan F5, first slice)
 
 - `services/wellbeing.py` stores settings in `local_settings` (no telemetry): `minor_mode`,

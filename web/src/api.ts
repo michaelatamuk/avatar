@@ -384,7 +384,7 @@ export const api = {
     ),
   exportConversation: async (
     conversationId: string,
-    format: 'md' | 'json' | 'txt',
+    format: 'md' | 'json' | 'txt' | 'zip' | 'srt' | 'vtt',
   ): Promise<{ blob: Blob; filename: string }> => {
     const response = await fetch(`/api/conversations/${conversationId}/export?format=${format}`);
     await ensureOk(response);

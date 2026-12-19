@@ -27,6 +27,7 @@ import { ShareDialog } from './components/ShareDialog';
 import { SharePage } from './components/SharePage';
 import { VerifyPage } from './components/VerifyPage';
 import { VoiceRecorder } from './components/VoiceRecorder';
+import { ExportDialog } from './components/ExportDialog';
 import { WellbeingModal } from './components/WellbeingModal';
 import { downloadBlob } from './download';
 import { formatTime, initials, speechLanguage, splitSpeech } from './format';
@@ -2438,6 +2439,7 @@ function Studio() {
   const [notesOpen, setNotesOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -3315,16 +3317,6 @@ function Studio() {
     void resolveApproval(true);
   }
 
-  async function exportConversation() {
-    if (!activeConversationId) return;
-    try {
-      const { blob, filename } = await api.exportConversation(activeConversationId, 'md');
-      downloadBlob(blob, filename);
-    } catch (exportError) {
-      setError(errorMessage(exportError));
-    }
-  }
-
   async function handlePrivacyChanged(scopes: string[]) {
     if (!activePersona) return;
     try {
@@ -3727,8 +3719,8 @@ function Studio() {
               <button
                 type="button"
                 className="edit-persona-button"
-                onClick={() => void exportConversation()}
-                title="Download this conversation as a Markdown transcript"
+                onClick={() => setExportOpen(true)}
+                title="Choose an export format for this conversation"
               >
                 Export
               </button>
@@ -4438,6 +4430,16 @@ function Studio() {
       )}
       {notesOpen && <NotesModal onClose={() => setNotesOpen(false)} />}
       {auditOpen && <AuditModal onClose={() => setAuditOpen(false)} />}
+      {exportOpen && activeConversationId && (
+        <ExportDialog
+          conversationId={activeConversationId}
+          conversationTitle={
+            conversations.find((item) => item.id === activeConversationId)?.title ??
+            'conversation'
+          }
+          onClose={() => setExportOpen(false)}
+        />
+      )}
       {shareOpen && activeConversationId && activePersona && (
         <ShareDialog
           resourceType="conversation"

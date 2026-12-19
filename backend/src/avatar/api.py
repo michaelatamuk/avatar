@@ -15,6 +15,7 @@ import sys
 import time
 import uuid
 import wave
+import zipfile
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import PurePath
@@ -3072,69 +3073,216 @@ def read_share_video(
     return FileResponse(path, media_type="video/mp4")
 
 
+def _export_iso_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def _export_timestamp(seconds: float, *, vtt: bool = False) -> str:
+    millis = max(0, int(round(seconds * 1000)))
+    hours, millis = divmod(millis, 3_600_000)
+    minutes, millis = divmod(millis, 60_000)
+    secs, millis = divmod(millis, 1000)
+    separator = "." if vtt else ","
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}{separator}{millis:03d}"
+
+
+def _conversation_subtitles(
+    messages: list[Message], persona: Persona, fmt: Literal["srt", "vtt"]
+) -> str:
+    relevant = [message for message in messages if message.role in {"user", "assistant"}]
+    lines: list[str] = ["WEBVTT", ""] if fmt == "vtt" else []
+    if not relevant:
+        return "" if fmt == "srt" else "WEBVTT\n"
+    base = _export_iso_utc(relevant[0].created_at)
+    cursor = 0.0
+    for index, message in enumerate(relevant, start=1):
+        offset = max(0.0, (_export_iso_utc(message.created_at) - base).total_seconds())
+        start = max(cursor, offset)
+        duration = max(1.8, min(7.5, 1.2 + len(message.content) / 16.0))
+        end = start + duration
+        cursor = end + 0.15
+        speaker = "You" if message.role == "user" else persona.name
+        text_value = " ".join(message.content.split())
+        if fmt == "srt":
+            lines.append(str(index))
+            lines.append(f"{_export_timestamp(start)} --> {_export_timestamp(end)}")
+            lines.append(f"{speaker}: {text_value}")
+        else:
+            lines.append(
+                f"{_export_timestamp(start, vtt=True)} --> {_export_timestamp(end, vtt=True)}"
+            )
+            lines.append(f"<v {speaker}>{text_value}")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _conversation_summary_text(session: Session, conversation_id: str) -> str:
+    row = session.get(ConversationSummary, conversation_id)
+    return row.summary.strip() if row is not None and row.summary else ""
+
+
 @router.get("/conversations/{conversation_id}/export")
 def export_conversation(
     conversation_id: str,
-    format: Literal["md", "json", "txt"] = Query(default="md"),
+    format: Literal["md", "json", "txt", "zip", "srt", "vtt"] = Query(default="md"),
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> Response:
     conversation = _get_conversation(session, conversation_id)
     persona = _get_persona(session, conversation.persona_id)
     messages = list_messages(session, conversation.id)
+    summary = _conversation_summary_text(session, conversation.id)
     exported = _now().isoformat(timespec="seconds")
-    if format == "json":
-        body = json.dumps(
-            {
-                "title": conversation.title,
-                "mode": conversation.mode,
-                "persona": {"id": persona.id, "name": persona.name, "tagline": persona.tagline},
-                "exported_at": exported,
-                "label": "AI-generated content",
-                "messages": [
-                    {
-                        "role": message.role,
-                        "content": message.content,
-                        "created_at": message.created_at.isoformat(),
-                    }
-                    for message in messages
-                ],
+
+    json_body = json.dumps(
+        {
+            "conversation_id": conversation.id,
+            "title": conversation.title,
+            "mode": conversation.mode,
+            "created_at": conversation.created_at.isoformat(),
+            "updated_at": conversation.updated_at.isoformat(),
+            "persona": {
+                "id": persona.id,
+                "name": persona.name,
+                "tagline": persona.tagline,
+                "mode": persona.mode,
             },
-            ensure_ascii=False,
-            indent=2,
-        )
+            "exported_at": exported,
+            "label": "AI-generated content",
+            "summary": summary,
+            "messages": [
+                {
+                    "id": message.id,
+                    "role": message.role,
+                    "content": message.content,
+                    "created_at": message.created_at.isoformat(),
+                    "emotion": message.emotion,
+                    "intensity": message.intensity,
+                    "gesture": message.gesture,
+                    "pause_ms": message.pause_ms,
+                }
+                for message in messages
+            ],
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
+
+    txt_lines = [
+        conversation.title,
+        f"Persona: {persona.name} ({conversation.mode})",
+        f"Exported: {exported}",
+        "AI-generated content",
+        "",
+    ]
+    if summary:
+        txt_lines.extend(["Summary:", summary, ""])
+    for message in messages:
+        speaker = "You" if message.role == "user" else persona.name
+        txt_lines.append(f"[{message.created_at.isoformat(timespec='seconds')}] {speaker}:")
+        txt_lines.append(message.content)
+        txt_lines.append("")
+    txt_body = "\n".join(txt_lines).rstrip() + "\n"
+
+    md_lines = [
+        f"# {conversation.title}",
+        "",
+        f"**Persona:** {persona.name} · **Mode:** {conversation.mode} · **Exported:** {exported}",
+        "",
+        "> AI-generated content. Review before sharing.",
+        "",
+    ]
+    if summary:
+        md_lines.extend(["## Summary", "", summary, ""])
+    for message in messages:
+        speaker = "You" if message.role == "user" else persona.name
+        mood_parts: list[str] = []
+        if message.emotion and message.emotion != "neutral":
+            mood_parts.append(message.emotion)
+        if message.gesture and message.gesture != "none":
+            mood_parts.append(message.gesture)
+        mood = f" · {' / '.join(mood_parts)}" if mood_parts else ""
+        md_lines.append(f"### {speaker} · {message.created_at.isoformat(timespec='seconds')}{mood}")
+        md_lines.append("")
+        md_lines.append(message.content)
+        md_lines.append("")
+    md_body = "\n".join(md_lines).rstrip() + "\n"
+
+    if format == "zip":
+        srt_body = _conversation_subtitles(messages, persona, "srt")
+        vtt_body = _conversation_subtitles(messages, persona, "vtt")
+        buffer = io.BytesIO()
+        media_root = settings.media_root.resolve()
+        media_entries: list[dict[str, Any]] = []
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("conversation.md", md_body)
+            archive.writestr("conversation.txt", txt_body)
+            archive.writestr("conversation.json", json_body)
+            archive.writestr("conversation.srt", srt_body)
+            archive.writestr("conversation.vtt", vtt_body)
+            files = [
+                "conversation.md",
+                "conversation.txt",
+                "conversation.json",
+                "conversation.srt",
+                "conversation.vtt",
+            ]
+            if summary:
+                archive.writestr("summary.txt", summary + "\n")
+                files.append("summary.txt")
+            for index, message in enumerate(messages, start=1):
+                for field_name, folder in (("audio_path", "audio"), ("video_path", "video")):
+                    relative = getattr(message, field_name)
+                    if not relative:
+                        continue
+                    candidate = (media_root / relative).resolve()
+                    if not candidate.is_relative_to(media_root) or not candidate.is_file():
+                        continue
+                    arcname = f"media/{folder}-message-{index}{candidate.suffix[:10].lower()}"
+                    archive.write(candidate, arcname)
+                    files.append(arcname)
+                    media_entries.append(
+                        {
+                            "path": arcname,
+                            "message_id": message.id,
+                            "kind": folder,
+                            "bytes": candidate.stat().st_size,
+                        }
+                    )
+            manifest = {
+                "label": "AI-generated content",
+                "app": {"name": APP_NAME, "version": __version__},
+                "exported_at": exported,
+                "conversation_id": conversation.id,
+                "title": conversation.title,
+                "persona": {"id": persona.id, "name": persona.name},
+                "message_count": len(messages),
+                "has_summary": bool(summary),
+                "files": sorted(files),
+                "media": media_entries,
+            }
+            archive.writestr(
+                "manifest.json",
+                json.dumps(manifest, ensure_ascii=False, indent=2),
+            )
+        body: bytes | str = buffer.getvalue()
+        media_type = "application/zip"
+    elif format == "json":
+        body = json_body
         media_type = "application/json; charset=utf-8"
     elif format == "txt":
-        lines = [
-            f"{conversation.title}",
-            f"Persona: {persona.name} ({conversation.mode})",
-            f"Exported: {exported}",
-            "AI-generated content",
-            "",
-        ]
-        for message in messages:
-            speaker = "You" if message.role == "user" else persona.name
-            lines.append(f"[{message.created_at.isoformat(timespec='seconds')}] {speaker}:")
-            lines.append(message.content)
-            lines.append("")
-        body = "\n".join(lines).rstrip() + "\n"
+        body = txt_body
         media_type = "text/plain; charset=utf-8"
+    elif format == "srt":
+        body = _conversation_subtitles(messages, persona, "srt")
+        media_type = "application/x-subrip; charset=utf-8"
+    elif format == "vtt":
+        body = _conversation_subtitles(messages, persona, "vtt")
+        media_type = "text/vtt; charset=utf-8"
     else:
-        lines = [
-            f"# {conversation.title}",
-            "",
-            f"**Persona:** {persona.name} · **Mode:** {conversation.mode} · "
-            f"**Exported:** {exported}",
-            "",
-            "> AI-generated content. Review before sharing.",
-            "",
-        ]
-        for message in messages:
-            speaker = "You" if message.role == "user" else persona.name
-            lines.append(f"### {speaker} · {message.created_at.isoformat(timespec='seconds')}")
-            lines.append("")
-            lines.append(message.content)
-            lines.append("")
-        body = "\n".join(lines).rstrip() + "\n"
+        body = md_body
         media_type = "text/markdown; charset=utf-8"
     safe_name = (
         re.sub(r"[^A-Za-z0-9._-]+", "-", conversation.title).strip("-")[:50] or "conversation"

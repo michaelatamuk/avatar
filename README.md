@@ -128,7 +128,9 @@ suggestions to the persona's type.
   share-page views, embed opens and visitor questions plus live-call minutes, shows top
   questions and per-persona totals, exports CSV and clears all local events. Off by default;
   nothing leaves the machine.
-- **Share, export and embed.** Download any conversation as Markdown, TXT or JSON. Create
+- **Share, export and embed.** Export any conversation as a complete ZIP pack (Markdown, TXT,
+  JSON, SRT + WebVTT subtitles, summary, any recorded replies and a manifest), or download
+  Markdown, TXT, JSON or subtitle files individually. Create
   read-only share links for conversations or rendered clips with optional password, expiry, view
   limit and revoke — every page carries an **AI-generated content** label. Create **visitor
   channels** and drop `<avatar-stage token="…">` on any website: a text-only, origin-restricted
