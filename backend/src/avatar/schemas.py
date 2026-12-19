@@ -481,6 +481,10 @@ class CoachSessionStartRead(BaseModel):
     assistant_message: MessageRead
 
 
+class NoteCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=20000)
+
+
 class NoteUpdate(BaseModel):
     content: str = Field(min_length=1, max_length=20000)
 

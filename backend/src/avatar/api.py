@@ -131,6 +131,7 @@ from avatar.schemas import (
     MessageRead,
     MetaRead,
     ModeInfo,
+    NoteCreate,
     NoteRead,
     NoteUpdate,
     PendingActionRead,
@@ -1877,6 +1878,32 @@ def update_note(
     created = datetime.fromtimestamp(candidate.stat().st_mtime, UTC)
     AuditLog(settings.home).record("note_updated", note_id=note_id, characters=len(content))
     return NoteRead(id=note_id, content=content, created_at=created)
+
+
+@router.post("/notes", response_model=NoteRead, status_code=status.HTTP_201_CREATED)
+def create_note(
+    payload: NoteCreate,
+    settings: Settings = Depends(get_settings),
+) -> NoteRead:
+    """Create a saved note file (note-*.md) atomically."""
+    content = payload.content.strip()
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Note content cannot be empty"
+        )
+    now = _now()
+    note_id = f"note-{now.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}.md"
+    notes_dir = settings.home / "notes"
+    notes_dir.mkdir(parents=True, exist_ok=True)
+    target = notes_dir / note_id
+    temp = notes_dir / f".{note_id}.{uuid.uuid4().hex}.tmp"
+    try:
+        temp.write_text(content + "\n", encoding="utf-8")
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    AuditLog(settings.home).record("note_created", note_id=note_id, characters=len(content))
+    return NoteRead(id=note_id, content=content, created_at=now)
 
 
 @router.get("/notes/{note_id}", response_model=NoteRead)

@@ -146,7 +146,7 @@ suggestions to the persona's type.
   database, a writable home directory and free disk space for orchestrators (200 / 503).
 - **Conversation rename.** `PATCH /api/conversations/{id}` with `{title}` renames a chat
   (normalized, 120 chars, audited).
-- **Notes API.** `GET /api/notes` lists saved notes, `GET /api/notes/{id}` reads one, `PUT /api/notes/{id}` updates it and
+- **Notes API.** `POST /api/notes` creates a saved note, `GET /api/notes` lists them, `GET /api/notes/{id}` reads one, `PUT /api/notes/{id}` updates it and
   `DELETE /api/notes/{id}` removes it (strict `note-*.md` filenames only).
 - **Conversation search.** `GET /api/conversations/search?q=?` finds past messages across
   conversations and returns snippets with conversation and persona ids.

@@ -5,6 +5,13 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Note creation endpoint
+
+- `POST /api/notes` (`{content}`, 1?20000 chars) creates an atomic `note-YYYYMMDD-HHMMSS-xxxxxx.md`
+  file, returns `{id, content, created_at}` and audits `note_created` (id + length only); 422 for
+  empty/too-long content.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_note_create.py`.
+
 ### Added ? Note update endpoint
 
 - `PUT /api/notes/{note_id}` (`{content}`, 1?20000 chars) replaces a saved note atomically
