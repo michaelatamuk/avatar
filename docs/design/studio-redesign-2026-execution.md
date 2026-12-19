@@ -475,6 +475,11 @@ both UI and backend contracts.
 
 Progress: 111 / 255 slices checked (all Phase 0, P1-01?P1-49, P1-91?P1-93).
 
+Visual direction correction (after user review): the new views now use **The Living Stage** ?
+dark theatrical creative-studio canvas, stage-lit persona presence, room portals and editorial
+serif display, with Daylight retained only as an optional light palette. See design doc ?6.13.
+Slices that build or touch new UI (P1-50 onward, P2/P3 views) follow this corrected language.
+
 | # | Design-doc epic (section 8) | Slices |
 | --- | --- | --- |
 | 1 | Header declutter | P0-06…P0-13 |

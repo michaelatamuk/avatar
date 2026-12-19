@@ -657,46 +657,79 @@ Chosen path launches first real flow immediately; ask for mic only when speaking
 setup checklist in outcome language: connect a real model, add voice helper, add face photo, set
 up video renderer. Demo notice on first mock reply with connect CTA.
 
-### 6.13 Visual design — Daylight Studio
+### 6.13 Visual design — The Living Stage (creative studio, corrected)
 
-**Light theme default (follows system; toggle available):**
+> **Direction correction (December 2026):** the first implementation of "Daylight Studio" shipped
+> as warm paper cards + tabbed panels and read as a productivity dashboard. The user rejected it:
+> the previous dark stage-like Studio was the visual "wow" and the product must feel creative from
+> screen one. The new views therefore default to **The Living Stage** — a warm, theatrical,
+> after-hours creative studio — and Daylight is kept only as an optional light palette
+> (`[data-theme='daylight']`). The IA, jobs, trust rules and accessibility contract in this
+> document are unchanged; only the visual language and spatial composition are corrected.
+
+**Default palette — The Living Stage (dark, theatrical, warm light):**
 
 | Token | Value |
 | --- | --- |
-| Canvas | `#F7F4EF` |
-| Surface | `#FFFFFF` |
-| Subtle surface | `#F1EDE6` |
-| Ink | `#1E1C19` |
-| Secondary ink | `#5E5A52` |
-| Tertiary ink | `#8B857A` |
-| Line | `#E5DFD5` / strong `#CFC6B8` |
-| Accent (actions/focus) | `#D9553F` (hover `#C24732`), soft `#FBE9E4` |
-| Trust/verified | `#2F6F5E`, soft `#E5F0EB` |
-| Warning | `#A96A16` |
-| Danger | `#B4453B` |
-| Info | `#3767A6` |
+| Canvas | `#0B0912` (aubergine ink) |
+| Surface | `#15111F` |
+| Subtle surface | `#1E1830` / elevated `#241C3A` |
+| Ink | `#FBF2E8` (warm cream) |
+| Secondary ink | `#C9BDD6` |
+| Tertiary ink | `#9F93B3` |
+| Line | `rgba(255,255,255,.10)` / strong `rgba(255,255,255,.22)` |
+| Footlight rose (primary action/focus) | `#FF5D8F` (hover `#FF86A9`) |
+| Stage gold | `#FFC46B` |
+| Mint / trust | `#8FE3C8` |
+| Violet | `#A99BFF` |
+| Danger | `#FF8B86` |
 
-**Dark "Evening/Stage" (optional):** canvas `#161513`, surface `#1F1D1A`, ink `#F3EDE3`, muted
-`#B7AE9F`, accent `#FF7A61`, sage `#8FD1B8`.
+**Optional Daylight palette (`[data-theme='daylight']`):** canvas `#F7F4EF`, surface `#FFFFFF`,
+ink `#1E1C19`, accent `#D9553F`, trust `#2F6F5E`.
 
-- Typography: self-hosted editorial serif for display/emotional moments; Inter/Segoe UI Variable
-  for UI/body (15–16px body, 13px secondary, min 12px meta); mono only for code/hashes/technical
-  details; one type ramp (Display 32–44 / H1 28 / H2 20 / H3 16 / Body 15 / Meta 12–13); no 10.5px
-  uppercase eyebrows.
-- Shape: cards 18px radius, controls 12px, pills only for chips/status, soft 1px borders,
-  restrained shadow, no neon glows/grid behind faces.
-- Motion: 160–220ms ease-out transitions; page crossfade; subtle breathing when listening;
-  render shimmer; `prefers-reduced-motion` + Calm remove motion/imagery.
-- Persona imagery: portrait, curated distinct illustrated avatars, or refined monogram; never one
-  identical cartoon face for everyone; no fake gaze/blink overlays.
-- Icons: one line-icon set (Lucide or equivalent) at 18/20px; remove Unicode/emoji controls;
-  status dots only for live/recording.
-- Data visualisation: simple sparklines/progress bars on paper backgrounds, not neon bars; feedback
-  uses quotes/typographic hierarchy.
-- Accessibility: AA contrast, 44px touch targets, visible focus, full keyboard path, focus-trapped
-  dialogs/sheets with inert background and focus restore, labelled controls, state not by color
-  alone, captions on by default for video, reduced motion, text alternatives for audio, tested at
-  360px width.
+**Composition rules for the creative studio:**
+
+- **The persona is on stage from screen one.** `StagePresence` is the recurring hero object: an
+  arched portrait frame inside an orbital ring, stage-light beam, breathing aura, sparkles and a
+  live equalizer. Photo personas show their portrait; companions use the illustrated face; other
+  photo-less personas get a distinct mode-coloured emblem with initials and a mode sigil. Home,
+  Persona, Practice home and the Practice room all open around a lit presence, never around a
+  form or an empty table.
+- **Rooms, not dashboard cards.** Each job is a coloured world, not a flat rectangle: Practice is
+  rose/mint rehearsal spotlight, Present is gold broadcast booth, Ask is mint/violet reading room;
+  each card has a glowing aura, rotated sigil tile, editorial headline and a doorway link. Persona
+  templates in the Casting Room follow the same archetype-card logic.
+- **Editorial stage typography.** Fraunces/Newsreader display serif for emotional moments and
+  headlines (fluid 2.5–4.5rem on Home, 2.2–3.6rem for atelier/practice; italic gradient emphasis
+  allowed); Inter/Segoe UI Variable for UI/body (15–16px body, 13px secondary, min 12px meta);
+  mono only for small stage-kickers, scene numbers and technical details; no uppercase wall of
+  labels, no micro-copy paragraphs explaining the interface.
+- **Tactile glass and light.** 24–34px radii, 1px light edge highlights, layered radial
+  footlights (rose, gold, mint, violet), soft inner shadows, optional arch shapes, dotted orbit
+  lines and grid masks that fade into the dark. No flat browser-default controls: inputs, tabs,
+  chips, file pickers and checkboxes are all styled as part of the stage.
+- **Motion is theatre, not noise.** 160–420ms ease-out transitions; hover lift/tilt on room
+  portals; slow breathing aura, floating sparkles, orbital spin, equalizer bars, pulsing
+  hold-to-speak rings and companion mouth/eyes tied to listening/thinking/speaking state.
+  `prefers-reduced-motion` and Calm mode remove animation; nothing flashes or blocks reading.
+- **Practice is a live scene.** The room pairs a lit coach stage + Today's focus card with a
+  spotlighted transcript of script-like message bubbles and a glowing circular **Hold to speak**
+  orb beside the composer; the review is a "Curtain call" poster with a golden score seal,
+  quoted evidence and glowing criterion rails.
+- **Persona workspace is an atelier.** A stage-lit hero (portrait + role + purpose + usage pills)
+  leads into rooms: Overview job doorways and "next scene / recent feedback / clips" cards,
+  Look & voice as a portrait showcase + voice booth, Memory as tactile note cards, Knowledge as a
+  library shelf, Settings as a backstage desk; Casting Room (`/personas/new`) is a gallery of
+  archetype cards with a live stage preview while personalising.
+- **Shell is part of the set.** The sidebar is a dark glass backstage rail with a glowing brand
+  mark, gradient Create ticket, active-route spotlight and illustrated cast tiles; mobile uses a
+  floating glass bottom dock and glass top bar; dialogs and sheets use the same dark glass.
+- **Icons:** one line-icon set at 18/20px plus a small set of stage marks (sparkles, masks, book,
+  wave, arrow); no emoji controls; status dots only for live/recording/device truth.
+- **Accessibility:** AA contrast on the dark stage, 44px touch targets, visible rose focus rings,
+  full keyboard path, focus-trapped dialogs/sheets with inert background and focus restore,
+  labelled controls, state not by colour alone, captions on by default, reduced motion, text
+  alternatives for audio, and no horizontal overflow tested at 360px and 390px width.
 
 ### 6.14 Mobile / PWA
 

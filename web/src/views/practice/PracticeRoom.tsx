@@ -4,13 +4,15 @@ import { listCoachSessions, scoreCoachConversation } from '../../api/coach';
 import { OverflowMenu, type OverflowMenuGroup } from '../../components/OverflowMenu';
 import { PersonaPicker } from '../../shell/PersonaPicker';
 import { personaRoleLabel } from '../../shell/personaRole';
+import { StagePresence } from '../../shell/StagePresence';
 import { useCapabilities } from '../../state/CapabilitiesProvider';
 import { useConversations } from '../../state/ConversationsProvider';
 import { usePersonas } from '../../state/PersonasProvider';
 import { useDraft } from '../../state/useDraft';
 import { useVoice } from '../../state/VoiceProvider';
 import type { CoachSession } from '../../types';
-import { Avatar, Button } from '../../ui/primitives';
+import { Icon } from '../../ui/Icon';
+import { Button } from '../../ui/primitives';
 import { MemoryDrawer } from '../persona/MemoryDrawer';
 import {
   loadPracticePlan,
@@ -54,6 +56,7 @@ export function PracticeRoom() {
   const [captions, setCaptions] = useState(true);
   const [scoring, setScoring] = useState(false);
   const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -153,8 +156,19 @@ export function PracticeRoom() {
       );
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
-      audio.onended = () => URL.revokeObjectURL(url);
-      await audio.play().catch(() => URL.revokeObjectURL(url));
+      setSpeaking(true);
+      audio.onended = () => {
+        setSpeaking(false);
+        URL.revokeObjectURL(url);
+      };
+      audio.onerror = () => {
+        setSpeaking(false);
+        URL.revokeObjectURL(url);
+      };
+      await audio.play().catch(() => {
+        setSpeaking(false);
+        URL.revokeObjectURL(url);
+      });
     } catch {
       // VoiceProvider already records the voice-helper error; text replies stay readable.
     }
@@ -238,12 +252,18 @@ export function PracticeRoom() {
   }
 
   return (
-    <div className="practice-room">
-      <header className="practice-room-header">
-        <Link to="/practice" className="text-button">← Practice</Link>
+    <div className="practice-room practice-stage-room">
+      <header className="practice-room-header practice-room-topbar">
+        <Link to="/practice" className="practice-back-link">
+          <span aria-hidden="true">←</span> Practice
+        </Link>
         <div className="practice-room-context">
-          <strong>{scenarioTitle}</strong>
-          <span className="note-meta">Session {sessionNumber} of 7</span>
+          <p className="stage-kicker">
+            <span className="stage-kicker-dot" aria-hidden="true" />
+            Rehearsal room
+          </p>
+          <h1 className="practice-room-title">{scenarioTitle}</h1>
+          <span className="practice-room-session">Session {sessionNumber} of 7</span>
         </div>
         <div className="practice-room-tools">
           {persona && (
@@ -258,16 +278,22 @@ export function PracticeRoom() {
       <div className="practice-room-body">
         <aside className="practice-presence" aria-label={`${persona?.name ?? 'Coach'} presence`}>
           {persona ? (
-            <>
-              <Avatar name={persona.name} src={persona.photo_url} size={120} />
-              <h2>{persona.name}</h2>
-              <p className="field-hint">{personaRoleLabel(persona)}</p>
-            </>
+            <StagePresence
+              name={persona.name}
+              roleLabel={personaRoleLabel(persona)}
+              mode={persona.mode}
+              photoUrl={persona.photo_url}
+              size="stage"
+              state={listening ? 'listening' : busy ? 'thinking' : speaking ? 'speaking' : 'idle'}
+              kicker="On stage with you"
+            />
           ) : (
             <p className="field-hint">Loading coach…</p>
           )}
           <div className="practice-focus">
-            <span className="field-label">Today’s focus</span>
+            <span className="field-label">
+              <Icon name="sparkles" size={14} /> Today’s focus
+            </span>
             <ul>
               {(plan?.hardest.length ? plan.hardest : ['Answer clearly', 'One concrete example']).map(
                 (item) => (
@@ -277,6 +303,7 @@ export function PracticeRoom() {
             </ul>
           </div>
           <Button
+            className="practice-end-button"
             variant={userTurns >= 3 ? 'primary' : 'secondary'}
             onClick={() => void requestFeedback()}
             disabled={scoring}
@@ -297,14 +324,14 @@ export function PracticeRoom() {
               disabled={busy}
             />
             {persona && (
-              <span className="note-meta">
+              <span className="practice-room-note">
                 {persona.name} keeps her voice and memories across jobs.
               </span>
             )}
           </div>
 
           {paused && (
-            <p className="calm-note" role="note">
+            <p className="calm-note practice-paused-note" role="note">
               Session paused. Resume from the room menu when you are ready.
             </p>
           )}
@@ -314,7 +341,9 @@ export function PracticeRoom() {
             </p>
           )}
 
-          <div className="practice-transcript" role="log" aria-live="polite" aria-label="Practice transcript">
+          <div className="practice-transcript-wrap">
+            <span className="transcript-spotlight" aria-hidden="true" />
+            <div className="practice-transcript" role="log" aria-live="polite" aria-label="Practice transcript">
             {messages.length === 0 ? (
               <p className="field-hint">
                 {persona?.name ?? 'Your coach'} will start the scenario. Type or hold to speak when
@@ -360,10 +389,11 @@ export function PracticeRoom() {
                 </p>
               </div>
             )}
+            </div>
           </div>
 
           {userTurns >= 3 && (
-            <div className="coach-inline-prompt">
+            <div className="coach-inline-prompt practice-encore-prompt">
               <p>You’ve had a few turns. Ready to see what worked and what to try next?</p>
               <Button onClick={() => void requestFeedback()} disabled={scoring}>
                 {scoring ? 'Scoring…' : 'End & get feedback'}
@@ -378,35 +408,38 @@ export function PracticeRoom() {
               void submit();
             }}
           >
-            <label className="sr-only" htmlFor="practice-composer-input">
-              Message {persona?.name ?? 'coach'}
-            </label>
-            <textarea
-              id="practice-composer-input"
-              ref={textareaRef}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  void submit();
-                }
-              }}
-              placeholder={paused ? 'Session paused' : `Message ${persona?.name ?? 'coach'}…`}
-              rows={1}
-              maxLength={8000}
-              disabled={busy || paused}
-            />
-            <Button
-              type="submit"
-              disabled={busy || paused || !draft.trim()}
-              title="Send message"
-            >
-              Send
-            </Button>
+            <div className="practice-composer-field">
+              <label className="sr-only" htmlFor="practice-composer-input">
+                Message {persona?.name ?? 'coach'}
+              </label>
+              <textarea
+                id="practice-composer-input"
+                ref={textareaRef}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    void submit();
+                  }
+                }}
+                placeholder={paused ? 'Session paused' : `Message ${persona?.name ?? 'coach'}…`}
+                rows={1}
+                maxLength={8000}
+                disabled={busy || paused}
+              />
+              <Button
+                type="submit"
+                className="practice-send-button"
+                disabled={busy || paused || !draft.trim()}
+                title="Send message"
+              >
+                Send
+              </Button>
+            </div>
             <button
               type="button"
-              className={`mic-button ${listening ? 'is-recording' : ''}`}
+              className={`mic-button practice-mic-orb ${listening ? 'is-recording' : ''}`}
               aria-label="Hold to speak"
               aria-pressed={listening}
               title={canRecord ? 'Hold to speak, release to transcribe' : 'Voice input is unavailable'}
@@ -434,7 +467,14 @@ export function PracticeRoom() {
                 }
               }}
             >
-              {listening ? 'Listening…' : 'Hold to speak'}
+              <span className="mic-orb-ring" aria-hidden="true" />
+              <span className="mic-orb-ring mic-orb-ring-two" aria-hidden="true" />
+              <span className="mic-orb-core" aria-hidden="true">
+                <Icon name="mic" size={22} />
+              </span>
+              <span className="mic-orb-label" aria-hidden="true">
+                {listening ? 'Listening…' : 'Hold to speak'}
+              </span>
             </button>
           </form>
           <div className="practice-room-toggles">

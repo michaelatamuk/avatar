@@ -20,7 +20,12 @@ export type IconName =
   | 'folder'
   | 'settings'
   | 'labs'
-  | 'studios';
+  | 'studios'
+  | 'sparkles'
+  | 'arrowRight'
+  | 'book'
+  | 'wave'
+  | 'masks';
 
 const ICONS: Record<IconName, ReactNode> = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
@@ -80,6 +85,27 @@ const ICONS: Record<IconName, ReactNode> = {
   ),
   labs: <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3" />,
   studios: <path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" />,
+  sparkles: (
+    <>
+      <path d="M11 3l1.7 4.8L17.5 9.5l-4.8 1.7L11 16l-1.7-4.8L4.5 9.5l4.8-1.7L11 3z" />
+      <path d="M18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" />
+    </>
+  ),
+  arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
+  book: (
+    <>
+      <path d="M4 5c3-1 6-1 8 0 2-1 5-1 8 0v14c-3-1-6-1-8 0-2-1-5-1-8 0V5z" />
+      <path d="M12 5v14" />
+    </>
+  ),
+  wave: <path d="M4 12h2M8 8v8M12 5v14M16 8v8M20 12h-2" />,
+  masks: (
+    <>
+      <path d="M4 5c4 1 8 1 11 0v7a5.5 5.5 0 0 1-11 0V5z" />
+      <path d="M15 8c2 .3 4 .3 5 .2V14a5 5 0 0 1-6 4.8" />
+      <path d="M7.5 9.5h.01M11.5 9.5h.01" />
+    </>
+  ),
 };
 
 interface IconProps {

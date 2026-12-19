@@ -6,6 +6,7 @@ import { CoachInlineFeedback } from '../../components/CoachInlineFeedback';
 import { buildCoachClipScript, buildCoachFeedbackMessage } from '../../coachFeedback';
 import { usePersonas } from '../../state/PersonasProvider';
 import type { CoachScorecard, CoachSession } from '../../types';
+import { Icon } from '../../ui/Icon';
 
 interface ReviewLocationState {
   scorecard?: CoachScorecard;
@@ -98,14 +99,22 @@ export function ReviewView() {
     'your coach';
 
   return (
-    <div className="practice-review">
-      <header className="practice-room-header">
-        <Link to="/practice" className="text-button">← Practice</Link>
+    <div className="practice-review practice-curtain-call">
+      <header className="practice-room-header practice-review-topbar">
+        <Link to="/practice" className="practice-back-link">
+          <span aria-hidden="true">←</span> Practice
+        </Link>
         <div className="practice-room-context">
+          <p className="stage-kicker">
+            <span className="stage-kicker-dot" aria-hidden="true" />
+            Curtain call
+          </p>
           <strong>{scorecard?.scenario_title || 'Practice review'}</strong>
-          <span className="note-meta">Review</span>
+          <span className="practice-room-session">Review</span>
         </div>
-        <Link className="text-button" to={`/practice/s/${id}`}>Practice again</Link>
+        <Link className="practice-again-link" to={`/practice/s/${id}`}>
+          Practice again
+        </Link>
       </header>
 
       {loading ? (
@@ -113,67 +122,83 @@ export function ReviewView() {
       ) : error && !scorecard ? (
         <p className="form-error" role="alert">{error}</p>
       ) : scorecard ? (
-        <>
-          <CoachInlineFeedback
-            scorecard={scorecard}
-            personaName={coachName}
-            busy={scoring}
-            error={error}
-            onTryDrill={() => returnToRoom(scorecard.next_drill || 'Give me another question.')}
-            onAskAbout={() => returnToRoom(buildCoachFeedbackMessage(scorecard))}
-            onTurnIntoClip={() => {
-              const script = buildCoachClipScript(scorecard, lastAnswer);
-              try {
-                window.localStorage.setItem('avatar.presentScriptDraft.v1', script);
-              } catch {
-                // storage unavailable; the route state still carries the script
-              }
-              navigate('/present/new', { state: { script } });
-            }}
-            onScoreAgain={() => void scoreAgain()}
-          />
-          <section className="practice-overview-card" aria-label="Progress by criterion">
-            <h2>Progress by criterion</h2>
-            <div className="coach-inline-grid">
-              {scorecard.scores.map((item) => {
-                const previousScored = history
-                  .filter(
-                    (session) =>
-                      session.conversation_id !== id &&
-                      session.scenario.id === scorecard.scenario_id &&
-                      session.scorecard &&
-                      session.completed_at,
-                  )
-                  .sort((a, b) => (a.completed_at ?? '').localeCompare(b.completed_at ?? ''))
-                  .pop();
-                const previous = previousScored?.scorecard?.scores.find(
-                  (entry) => entry.criterion === item.criterion,
-                )?.score;
-                return (
-                  <div key={item.criterion} className="practice-criterion">
-                    <span className="field-label">{item.criterion}</span>
-                    <div className="ui-progress-track" aria-hidden="true">
-                      <div
-                        className="ui-progress-fill"
-                        style={{ width: `${Math.min(100, (item.score / 5) * 100)}%` }}
-                      />
+        <div className="review-stage">
+          <div className="review-spotlight" aria-hidden="true" />
+          <div className="review-curtain review-curtain-left" aria-hidden="true" />
+          <div className="review-curtain review-curtain-right" aria-hidden="true" />
+          <div className="review-poster">
+            <CoachInlineFeedback
+              scorecard={scorecard}
+              personaName={coachName}
+              busy={scoring}
+              error={error}
+              onTryDrill={() => returnToRoom(scorecard.next_drill || 'Give me another question.')}
+              onAskAbout={() => returnToRoom(buildCoachFeedbackMessage(scorecard))}
+              onTurnIntoClip={() => {
+                const script = buildCoachClipScript(scorecard, lastAnswer);
+                try {
+                  window.localStorage.setItem('avatar.presentScriptDraft.v1', script);
+                } catch {
+                  // storage unavailable; the route state still carries the script
+                }
+                navigate('/present/new', { state: { script } });
+              }}
+              onScoreAgain={() => void scoreAgain()}
+            />
+          </div>
+          <aside className="review-side">
+            <section className="practice-overview-card review-progress-card" aria-label="Progress by criterion">
+              <div className="review-progress-head">
+                <span className="overview-glyph" aria-hidden="true">
+                  <Icon name="sparkles" size={20} />
+                </span>
+                <h2>Progress by criterion</h2>
+              </div>
+              <div className="coach-inline-grid review-criteria">
+                {scorecard.scores.map((item) => {
+                  const previousScored = history
+                    .filter(
+                      (session) =>
+                        session.conversation_id !== id &&
+                        session.scenario.id === scorecard.scenario_id &&
+                        session.scorecard &&
+                        session.completed_at,
+                    )
+                    .sort((a, b) => (a.completed_at ?? '').localeCompare(b.completed_at ?? ''))
+                    .pop();
+                  const previous = previousScored?.scorecard?.scores.find(
+                    (entry) => entry.criterion === item.criterion,
+                  )?.score;
+                  return (
+                    <div key={item.criterion} className="practice-criterion">
+                      <span className="field-label">{item.criterion}</span>
+                      <div className="ui-progress-track" aria-hidden="true">
+                        <div
+                          className="ui-progress-fill"
+                          style={{ width: `${Math.min(100, (item.score / 5) * 100)}%` }}
+                        />
+                      </div>
+                      <span className="note-meta">
+                        {item.score} / 5
+                        {previous !== undefined
+                          ? item.score > previous
+                            ? ` · up from ${previous}`
+                            : item.score < previous
+                              ? ` · down from ${previous}`
+                              : ` · same as ${previous}`
+                          : ' · first scored session'}
+                      </span>
                     </div>
-                    <span className="note-meta">
-                      {item.score} / 5
-                      {previous !== undefined
-                        ? item.score > previous
-                          ? ` · up from ${previous}`
-                          : item.score < previous
-                            ? ` · down from ${previous}`
-                            : ` · same as ${previous}`
-                        : ' · first scored session'}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+            </section>
+            <div className="review-encore" aria-hidden="true">
+              <span>Curtain call</span>
+              <Icon name="sparkles" size={18} />
             </div>
-          </section>
-        </>
+          </aside>
+        </div>
       ) : (
         <p className="field-hint">No feedback yet.</p>
       )}

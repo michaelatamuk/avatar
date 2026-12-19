@@ -48,8 +48,13 @@ export function Sidebar({
   return (
     <aside className="ui-sidebar" aria-label="Studio navigation">
       <div className="ui-sidebar-brand">
-        <span className="ui-sidebar-mark" aria-hidden="true" />
-        AVATAR
+        <span className="ui-sidebar-mark" aria-hidden="true">
+          <span />
+        </span>
+        <span className="ui-sidebar-brand-copy">
+          <span className="ui-sidebar-brand-name">AVATAR</span>
+          <span className="ui-sidebar-brand-tag">private persona studio</span>
+        </span>
       </div>
       <div className="ui-sidebar-create">
         <OverflowMenu
@@ -95,7 +100,7 @@ export function Sidebar({
                 aria-current={persona.id === activePersonaId ? 'true' : undefined}
                 aria-label={personaDisplayName(persona)}
               >
-                <Avatar name={persona.name} src={persona.photo_url} size={30} />
+                <Avatar name={persona.name} src={persona.photo_url} size={34} mode={persona.mode} />
                 <span className="ui-persona-cast-copy">
                   <span className="ui-persona-cast-name">{persona.name}</span>
                   <span className="ui-persona-cast-role">{personaRoleLabel(persona)}</span>

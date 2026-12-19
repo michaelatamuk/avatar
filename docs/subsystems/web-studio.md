@@ -162,11 +162,17 @@ inside the tap gesture, then reused for the first synthesized chunk.
   `Sidebar` holds the Create outcome menu, primary/backstage nav, personas cast with role labels and
   context pill; `MobileTopBar` shows a contextual title, persona/chat sheet with Settings/Labs links
   and palette button; `CommandPalette` filters pages, actions and personas with arrows/Enter/Escape.
-- Design foundation lives in `styles/tokens.css` (`--ds-*` Daylight light tokens plus Evening/Stage
-  dark overrides) and `styles/base.css` (reset, focus-visible, reduced-motion/Calm guards, primitive
-  and shell styles). Reusable primitives in `ui/primitives.tsx`: Button, IconButton, Card, Badge,
-  Tabs, Stepper, Spinner, Field, Callout, EmptyState, Avatar, ProgressBar; `ToastProvider`/
-  `useToast`; `useAsyncAction`; `useMediaQuery`/`useIsMobile`; `Sheet`; `Icon` SVG set.
+- Design foundation lives in `styles/tokens.css` (default **The Living Stage** dark theatrical
+  palette — aubergine canvas, cream ink, rose/gold/mint/violet stage light — with an optional
+  `[data-theme='daylight']` light palette), `styles/base.css` (reset, focus-visible,
+  reduced-motion/Calm guards, primitive and shell styles) and `styles/creative.css` (imported last:
+  the creative visual layer for the shell, Home, Persona atelier, Casting Room, Practice, Review,
+  `StagePresence` and dark glass dialogs/inputs). Reusable primitives in `ui/primitives.tsx`:
+  Button, IconButton, Card, Badge, Tabs, Stepper, Spinner, Field, Callout, EmptyState, Avatar (now
+  mode-tinted), ProgressBar; `ToastProvider`/`useToast`; `useAsyncAction`; `useMediaQuery`/
+  `useIsMobile`; `Sheet`; `Icon` SVG set with stage marks (sparkles, masks, book, wave, arrow);
+  `shell/StagePresence.tsx` lit portrait/stage hero with listening/thinking/speaking states.
+  `creative.css` is the single place to change the visual language of the new views.
 - Dialogs use the shared `Modal` primitive: portal layer, `role="dialog"`, `aria-modal`,
   `aria-labelledby`, focus trap and restore, topmost-only Escape (unless busy), background
   `inert`/`aria-hidden` with state restoration, nested-dialog stacking and optional form wrapper.

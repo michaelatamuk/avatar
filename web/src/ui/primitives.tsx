@@ -260,14 +260,22 @@ export function Avatar({
   name,
   src,
   size = 36,
+  mode,
+  className = '',
 }: {
   name: string;
   src?: string | null;
   size?: number;
+  mode?: string;
+  className?: string;
 }) {
   const dimension = { width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.38)) };
   return (
-    <span className="ui-avatar" style={dimension} aria-hidden={src ? undefined : 'true'}>
+    <span
+      className={`ui-avatar ${mode ? `ui-avatar-mode-${mode}` : ''} ${className}`.trim()}
+      style={dimension}
+      aria-hidden={src ? undefined : 'true'}
+    >
       {src ? <img src={src} alt={name} /> : initials(name)}
     </span>
   );

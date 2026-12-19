@@ -17,7 +17,7 @@ import { EmptyConversation } from './components/EmptyConversation';
 import { CastSheet, RecentsSheet } from './components/MobileSheets';
 import { OverflowMenu, type OverflowMenuGroup } from './components/OverflowMenu';
 import { WelcomePanel, type WelcomePath } from './components/WelcomePanel';
-import { Navigate, Outlet, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { NotFound } from './components/NotFound';
 import {
   PRESENTER_TEMPLATES,
@@ -1710,9 +1710,16 @@ function EmbedRoute() {
 
 function NewShellLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { personas, activePersonaId, selectPersona } = usePersonas();
   const { conversations, openConversation } = useConversations();
   const [calm, setCalm] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [location.pathname]);
 
   return (
     <div className={calm ? 'calm-mode' : undefined} data-calm={calm ? 'true' : undefined}>

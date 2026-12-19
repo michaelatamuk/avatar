@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ImportPersonaModal } from '../../components/ImportPersonaModal';
 import { VoiceRecorder } from '../../components/VoiceRecorder';
 import { JOB_LABELS } from '../../shell/personaRole';
+import { StagePresence } from '../../shell/StagePresence';
 import {
   PURPOSE_TEMPLATES,
   STARTER_TEMPLATE_EXAMPLES,
@@ -10,8 +11,16 @@ import {
 } from '../../shell/personaTemplates';
 import { usePersonas } from '../../state/PersonasProvider';
 import type { PersonaCreateInput } from '../../types';
+import { Icon, type IconName } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
+
+const PURPOSE_ICONS: Record<string, IconName> = {
+  companion: 'sparkles',
+  coach: 'masks',
+  presenter: 'play',
+  assistant: 'book',
+};
 
 export function buildPersonaInputFromTemplate(
   template: PurposeTemplate,
@@ -46,9 +55,13 @@ export function CreatePersonaView() {
 
   if (!template) {
     return (
-      <div className="create-persona-view">
-        <header>
-          <p className="eyebrow">New persona</p>
+      <div className="create-persona-view create-atelier">
+        <header className="create-hero">
+          <p className="stage-kicker">
+            <span className="stage-kicker-dot" aria-hidden="true" />
+            The Casting Room
+            <span className="stage-kicker-muted">new persona</span>
+          </p>
           <h1>What should your persona help you do?</h1>
           <p className="field-hint">
             Start from a starter template — it sets a role label, starter prompt and defaults you can
@@ -62,16 +75,25 @@ export function CreatePersonaView() {
           </Button>
         </header>
         <div className="purpose-gallery">
-          {PURPOSE_TEMPLATES.map((item) => (
+          {PURPOSE_TEMPLATES.map((item, index) => (
             <button
               key={item.id}
               type="button"
-              className="purpose-card"
+              className={`purpose-card tone-${item.defaultMode}`}
+              data-template={item.id}
+              style={{ '--card-index': index } as CSSProperties}
               onClick={() => setTemplate(item)}
             >
+              <span className="purpose-card-glow" aria-hidden="true" />
+              <span className="purpose-sigil" aria-hidden="true">
+                <Icon name={PURPOSE_ICONS[item.defaultMode] ?? 'sparkles'} size={24} />
+              </span>
               <span className="eyebrow">{item.roleLabel}</span>
               <strong>{item.title}</strong>
               <span>{item.description}</span>
+              <span className="purpose-card-enter" aria-hidden="true">
+                Cast this role <Icon name="arrowRight" size={14} />
+              </span>
             </button>
           ))}
         </div>
@@ -90,19 +112,37 @@ export function CreatePersonaView() {
   }
 
   return (
-    <div className="create-persona-view">
-      <header>
-        <p className="eyebrow">Starter template · {template.roleLabel}</p>
+    <div className="create-persona-view create-atelier create-atelier-step">
+      <header className="create-hero">
+        <p className="stage-kicker">
+          <span className="stage-kicker-dot" aria-hidden="true" />
+          Starter template
+          <span className="stage-kicker-muted">{template.roleLabel}</span>
+        </p>
         <h1>Make this persona yours</h1>
         <p className="field-hint">{template.purpose}</p>
-        <p className="starter-template-meta">
-          Jobs this template enables:{' '}
-          {template.defaultJobs.map((job) => JOB_LABELS[job]).join(', ')}. Suggested voice:{' '}
-          {template.suggestedVoice}. Suggested look: {template.suggestedLook}.
-        </p>
       </header>
-      <form
-        className="persona-overview-card persona-settings-form"
+      <div className="create-atelier-grid">
+        <aside className="create-atelier-preview" aria-label="Persona preview">
+          <StagePresence
+            name={name.trim() || 'New persona'}
+            roleLabel={template.roleLabel}
+            mode={template.defaultMode}
+            size="panel"
+            kicker="On stage soon"
+          />
+          <div className="create-preview-notes">
+            <p className="starter-template-meta">
+              Jobs this template enables:{' '}
+              {template.defaultJobs.map((job) => JOB_LABELS[job]).join(', ')}.
+            </p>
+            <p className="field-hint">
+              Suggested voice: {template.suggestedVoice}. Suggested look: {template.suggestedLook}.
+            </p>
+          </div>
+        </aside>
+        <form
+          className="persona-overview-card persona-settings-form create-form"
         onSubmit={(event) => {
           event.preventDefault();
           if (!name.trim()) return;
@@ -187,7 +227,8 @@ export function CreatePersonaView() {
             Back to purposes
           </Button>
         </div>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

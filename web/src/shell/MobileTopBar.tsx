@@ -46,7 +46,7 @@ export function MobileTopBar({
           onClick={() => setSheetOpen(true)}
         >
           {activePersona ? (
-            <Avatar name={activePersona.name} src={activePersona.photo_url} size={24} />
+            <Avatar name={activePersona.name} src={activePersona.photo_url} size={28} mode={activePersona.mode} />
           ) : (
             <Icon name="more" size={18} />
           )}
@@ -84,7 +84,7 @@ export function MobileTopBar({
                 }}
                 aria-label={personaDisplayName(persona)}
               >
-                <Avatar name={persona.name} src={persona.photo_url} size={32} />
+                <Avatar name={persona.name} src={persona.photo_url} size={36} mode={persona.mode} />
                 <span className="ui-persona-cast-copy">
                   <span className="ui-persona-cast-name">{persona.name}</span>
                   <span className="ui-persona-cast-role">{personaRoleLabel(persona)}</span>

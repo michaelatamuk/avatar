@@ -5,6 +5,44 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - The Living Stage creative visual correction
+
+- **Why:** the first outcome-first pass shipped in the warm-paper "Daylight Studio" style and was
+  rejected on review as looking like a generic productivity dashboard — text cards and tabs instead
+  of the creative, screen-one "wow" of the previous Studio. The IA, jobs, trust and a11y contracts
+  stay; the visual language is replaced by **The Living Stage**, a dark theatrical after-hours
+  creative studio. Daylight remains as an optional `[data-theme='daylight']` palette.
+- **Design tokens and typography (`tokens.css`, `tokens.test.ts`):** Living Stage is now the
+  default (`#0B0912` aubergine canvas, cream ink, rose-coral footlights `#FF5D8F`, stage gold
+  `#FFC46B`, mint `#8FE3C8`, violet `#A99BFF`), with fluid editorial serif display scale and a
+  glass/pill primitive language. Docs §6.13 and the execution-plan note record the corrected
+  direction.
+- **Living `StagePresence` component:** an arched portrait frame inside orbital rings with a
+  stage-light beam, breathing aura, sparkles, live equalizer and listening/thinking/speaking
+  states; portraits for photo personas, the illustrated Companion face for companions, and
+  distinct mode-coloured initial emblems with mode sigils for other photo-less personas (unit
+  tests cover face, emblem, state classes and portrait).
+- **Backstage shell:** glowing gradient brand mark and sub-label, gradient "Create" ticket,
+  spotlighted active nav route, illustrated cast tiles with mode-coloured avatars, glass context
+  pill, dark glass mobile top bar and floating bottom dock, dark glass dialogs/sheets and styled
+  inputs, tabs, chips, file pickers and checkboxes; scroll-to-top on route change.
+- **Home as the open stage:** cinematic hero with large serif headline ("What do you want to
+  *make happen?*"), gradient CTA, floating Truth Pill and active persona on a lit stage; the
+  resume/welcome card becomes an "on the easel" ticket; Practice/Present/Ask become coloured room
+  portals with aura glows, rotated sigil tiles, scene notes and doorway links.
+- **Persona atelier and Casting Room:** stage-lit persona hero (portrait, name · role, purpose,
+  usage pills, Start), job doorways and "next scene / recent feedback / clips" cards, portrait
+  showcase + voice booth wave, tactile memory notes and knowledge shelves; `/personas/new` is a
+  gallery of archetype cards with accent glows and a live stage preview while personalising.
+- **Practice rehearsal stage and Curtain call:** Practice home hero with coach presence and
+  scene cards; the room uses a larger stage presence, Today's focus card, spotlighted script-style
+  transcript, a glowing circular Hold-to-speak orb with pulse rings, and glass composer/toggles;
+  the review is a curtain-call poster with golden score seal, evidence quotes, glowing criterion
+  rails and an "Encore" strip.
+- **Verification:** Vitest 34 files / 101 tests passing (including StagePresence and updated token
+  tests); Playwright 29 passed / 1 skipped on desktop + mobile (Home, Persona, Practice → room →
+  review, overflow checks); backend tests, originality and copy guard unchanged and passing.
+
 ### Studio redesign 2026 - outcome-first shell, personas and Practice v1 (35 slices)
 
 - **Shared state providers (P1-18..P1-25):** `CapabilitiesProvider` (meta, voice/helper status,

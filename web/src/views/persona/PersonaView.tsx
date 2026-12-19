@@ -5,10 +5,12 @@ import { VoiceRecorder } from '../../components/VoiceRecorder';
 import { downloadBlob } from '../../download';
 import { preparePhoto } from '../../media';
 import { personaDisplayName, personaRoleLabel } from '../../shell/personaRole';
+import { StagePresence } from '../../shell/StagePresence';
 import { useCapabilities } from '../../state/CapabilitiesProvider';
 import { usePersonas } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
 import type { CoachSession, KnowledgeDocument, PresenterScript, RenderJob } from '../../types';
+import { Icon } from '../../ui/Icon';
 import { Avatar, Button, Tabs } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
 import { MemoryDrawer } from './MemoryDrawer';
@@ -66,22 +68,37 @@ function OverviewTab({
   const latestFeedback = sessions.find((session) => session.scorecard) ?? null;
   return (
     <div className="persona-tab-body">
-      <section className="persona-overview-card">
-        <p className="eyebrow">What this persona is for</p>
-        <h3>{personaName} · {roleLabel}</h3>
-        <p>Use the job cards below to start; {personaName} keeps the same face, voice and memory across jobs.</p>
-        <div className="persona-job-links">
-          <Link className="ui-button ui-button-secondary" to="/practice">Practice</Link>
-          <Link className="ui-button ui-button-secondary" to="/present">Present</Link>
-          <Link className="ui-button ui-button-secondary" to="/ask">Ask</Link>
-          <Link className="ui-button ui-button-ghost" to="/chat">Talk</Link>
+      <section className="persona-overview-card persona-purpose-card">
+        <div className="persona-purpose-copy">
+          <p className="eyebrow">What this persona is for</p>
+          <h3>{personaName} · {roleLabel}</h3>
+          <p>Use the job cards below to start; {personaName} keeps the same face, voice and memory across jobs.</p>
+        </div>
+        <div className="persona-job-links" aria-label="Jobs for this persona">
+          <Link className="persona-job-link job-practice" to="/practice">
+            <span className="persona-job-link-icon" aria-hidden="true"><Icon name="masks" size={20} /></span>
+            <span><strong>Practice</strong><small>Rehearse &amp; get feedback</small></span>
+          </Link>
+          <Link className="persona-job-link job-present" to="/present">
+            <span className="persona-job-link-icon" aria-hidden="true"><Icon name="play" size={20} /></span>
+            <span><strong>Present</strong><small>Make a talking-head clip</small></span>
+          </Link>
+          <Link className="persona-job-link job-ask" to="/ask">
+            <span className="persona-job-link-icon" aria-hidden="true"><Icon name="book" size={20} /></span>
+            <span><strong>Ask</strong><small>Answer from your files</small></span>
+          </Link>
+          <Link className="persona-job-link job-talk" to="/chat">
+            <span className="persona-job-link-icon" aria-hidden="true"><Icon name="sparkles" size={20} /></span>
+            <span><strong>Talk</strong><small>Just hang out</small></span>
+          </Link>
         </div>
       </section>
       {loading ? (
         <p className="field-hint">Loading overview…</p>
       ) : (
         <div className="persona-overview-grid">
-          <section className="persona-overview-card">
+          <section className="persona-overview-card overview-next">
+            <span className="overview-glyph" aria-hidden="true"><Icon name="masks" size={20} /></span>
             <h3>Next session</h3>
             {latestSession ? (
               <>
@@ -97,7 +114,8 @@ function OverviewTab({
               <p className="field-hint">No practice sessions yet.</p>
             )}
           </section>
-          <section className="persona-overview-card">
+          <section className="persona-overview-card overview-feedback">
+            <span className="overview-glyph" aria-hidden="true"><Icon name="sparkles" size={20} /></span>
             <h3>Recent feedback</h3>
             {latestFeedback?.scorecard ? (
               <>
@@ -108,8 +126,9 @@ function OverviewTab({
               <p className="field-hint">Feedback will appear after a practice session.</p>
             )}
           </section>
-          <section className="persona-overview-card">
-            <h3>Clips & scripts</h3>
+          <section className="persona-overview-card overview-reel">
+            <span className="overview-glyph" aria-hidden="true"><Icon name="play" size={20} /></span>
+            <h3>Clips &amp; scripts</h3>
             <p className="field-hint">
               {jobs.length} render{jobs.length === 1 ? '' : 's'} · {scripts.length} saved script
               {scripts.length === 1 ? '' : 's'}
@@ -214,11 +233,20 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
           {error}
         </p>
       )}
-      <section className="persona-overview-card">
+      <section className="persona-overview-card persona-photo-card">
         <h3>Portrait</h3>
         <div className="persona-photo-row">
-          <Avatar name={persona.name} src={persona.photo_url} size={84} />
-          <div>
+          <div className="persona-photo-showcase">
+            <span className="persona-photo-halo" aria-hidden="true" />
+            <Avatar
+              name={persona.name}
+              src={persona.photo_url}
+              size={132}
+              mode={persona.mode}
+              className="persona-photo-avatar"
+            />
+          </div>
+          <div className="persona-photo-copy">
             <p className="field-hint">A photo puts {persona.name} on camera. It stays on this machine.</p>
             <div className="persona-action-row">
               <label className="ui-button ui-button-secondary ui-button-sm">
@@ -253,8 +281,11 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
         </div>
       </section>
 
-      <section className="persona-overview-card">
-        <h3>Voice</h3>
+      <section className="persona-overview-card persona-voice-card">
+        <div className="persona-voice-head">
+          <h3>Voice</h3>
+          <span className="voice-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
+        </div>
         {!persona.voice_ready && (
           <div className="persona-action-row">
             <label className="ui-field-label" htmlFor="persona-voice-select">Preset voice</label>
@@ -686,52 +717,92 @@ export function PersonaView() {
   if (!persona) return null;
 
   return (
-    <div className="persona-view">
-      <header className="persona-view-header">
-        <div className="persona-view-title">
-          <Avatar name={persona.name} src={persona.photo_url} size={56} />
-          <div>
-            <p className="eyebrow">{personaRoleLabel(persona)}</p>
-            <h1>{personaDisplayName(persona)}</h1>
-            <p className="field-hint">{persona.purpose || persona.tagline || `What ${persona.name} is for`}</p>
-            {usage && (
-              <p className="note-meta persona-usage">
-                {usage.memories} memories · {usage.documents} documents · {usage.sessions} practice
-                sessions · {usage.clips} clips
-              </p>
-            )}
-          </div>
+    <div className="persona-view persona-atelier">
+      <header className="persona-hero">
+        <div className="persona-hero-glow" aria-hidden="true" />
+        <div className="persona-hero-art">
+          <StagePresence
+            name={persona.name}
+            roleLabel={personaRoleLabel(persona)}
+            mode={persona.mode}
+            photoUrl={persona.photo_url}
+            size="panel"
+            kicker={persona.is_preset ? 'Starter cast' : 'Your persona'}
+          />
         </div>
-        <div className="persona-view-actions">
-          <Button variant="ghost" size="sm" onClick={() => setDrawerOpen(true)}>
-            {persona.name} remembers
-          </Button>
-          <Link className="ui-button ui-button-primary" to={persona.mode === 'coach' ? '/practice' : persona.mode === 'presenter' ? '/present' : persona.mode === 'assistant' ? '/ask' : '/chat'}>
-            Start
-          </Link>
+        <div className="persona-hero-copy">
+          <p className="stage-kicker">
+            <span className="stage-kicker-dot" aria-hidden="true" />
+            Persona atelier
+            <span className="stage-kicker-muted">{personaRoleLabel(persona)}</span>
+          </p>
+          <h1>{personaDisplayName(persona)}</h1>
+          <p className="persona-purpose">
+            {persona.purpose || persona.tagline || `What ${persona.name} is for`}
+          </p>
+          {usage && (
+            <div className="persona-usage-pills" aria-label="Usage">
+              <span className="persona-usage-pill">
+                <strong>{usage.memories}</strong> memories
+              </span>
+              <span className="persona-usage-pill">
+                <strong>{usage.documents}</strong> documents
+              </span>
+              <span className="persona-usage-pill">
+                <strong>{usage.sessions}</strong> practice sessions
+              </span>
+              <span className="persona-usage-pill">
+                <strong>{usage.clips}</strong> clips
+              </span>
+            </div>
+          )}
+          <div className="persona-view-actions">
+            <Button variant="ghost" size="sm" onClick={() => setDrawerOpen(true)}>
+              {persona.name} remembers
+            </Button>
+            <Link
+              className="ui-button ui-button-primary persona-start-link"
+              to={
+                persona.mode === 'coach'
+                  ? '/practice'
+                  : persona.mode === 'presenter'
+                    ? '/present'
+                    : persona.mode === 'assistant'
+                      ? '/ask'
+                      : '/chat'
+              }
+            >
+              Start
+              <Icon name="arrowRight" size={16} />
+            </Link>
+          </div>
         </div>
       </header>
 
-      <Tabs
-        label="Persona workspace"
-        items={TABS}
-        activeId={activeTab}
-        onChange={(next) =>
-          navigate(next === 'overview' ? `/personas/${persona.id}` : `/personas/${persona.id}/${next}`)
-        }
-      />
-
-      {activeTab === 'overview' && (
-        <OverviewTab
-          personaId={persona.id}
-          personaName={persona.name}
-          roleLabel={personaRoleLabel(persona)}
+      <div className="persona-tabs-bar">
+        <Tabs
+          label="Persona workspace"
+          items={TABS}
+          activeId={activeTab}
+          onChange={(next) =>
+            navigate(next === 'overview' ? `/personas/${persona.id}` : `/personas/${persona.id}/${next}`)
+          }
         />
-      )}
-      {activeTab === 'look' && <LookVoiceTab personaId={persona.id} />}
-      {activeTab === 'memory' && <MemoryPanel personaId={persona.id} personaName={persona.name} />}
-      {activeTab === 'knowledge' && <KnowledgeTab personaId={persona.id} />}
-      {activeTab === 'settings' && <SettingsTab personaId={persona.id} />}
+      </div>
+
+      <div className="persona-stage-body" key={activeTab}>
+        {activeTab === 'overview' && (
+          <OverviewTab
+            personaId={persona.id}
+            personaName={persona.name}
+            roleLabel={personaRoleLabel(persona)}
+          />
+        )}
+        {activeTab === 'look' && <LookVoiceTab personaId={persona.id} />}
+        {activeTab === 'memory' && <MemoryPanel personaId={persona.id} personaName={persona.name} />}
+        {activeTab === 'knowledge' && <KnowledgeTab personaId={persona.id} />}
+        {activeTab === 'settings' && <SettingsTab personaId={persona.id} />}
+      </div>
 
       <MemoryDrawer
         open={drawerOpen}
