@@ -236,3 +236,36 @@ describe('Podcast / Interview Studio', () => {
     expect(screen.getByRole('button', { name: 'Download transcript (.md)' })).toBeInTheDocument();
   });
 });
+
+
+describe('Dub Studio transcription upload', () => {
+  it('fills the script from an uploaded clip using the local transcript endpoint', async () => {
+    let uploadedName = '';
+    fetchMock = installFetchMock([
+      {
+        path: '/api/dub/languages',
+        body: { languages: [{ id: 'en', title: 'English' }, { id: 'es', title: 'Spanish' }] },
+      },
+      { path: '/api/dub/jobs', body: { jobs: [] } },
+      {
+        method: 'POST',
+        path: '/api/dub/transcribe',
+        body: (request: RecordedRequest) => {
+          const form = request.body as FormData;
+          uploadedName = (form.get('file') as File).name;
+          return { script: 'Hello from the uploaded clip', language: 'en', duration_seconds: 2.5 };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<DubStudio />, { route: '/studios/dub' });
+    await screen.findByRole('heading', { name: 'Dub your video into another language' });
+    const file = new File(['fake-video'], 'interview.mp4', { type: 'video/mp4' });
+    await user.upload(screen.getByLabelText('Upload video or audio to transcribe (optional)'), file);
+    await waitFor(() =>
+      expect(screen.getByLabelText('What is said in the video')).toHaveValue(
+        'Hello from the uploaded clip',
+      ),
+    );
+    expect(uploadedName).toBe('interview.mp4');
+  });
+});

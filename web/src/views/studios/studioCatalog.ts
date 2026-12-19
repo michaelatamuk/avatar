@@ -202,16 +202,20 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
     status: 'planned',
     keywords: 'campaign ads marketing product presenter formats',
   },
-  /* Stage & Play — planned */
+  /* Stage & Play - available */
   {
     id: 'music-video',
     title: 'Music Video Studio',
+    headline: 'Turn a song into a scene board',
     description:
-      'Turn a Sing song into a music video: scenes, animated persona, sound effects and export.',
+      'Pick a Sing song or lyric beats, plan one scene per beat, describe the artwork and let the local image model or built-in demo renderer draw each frame.',
     category: 'stage-play',
-    status: 'planned',
-    keywords: 'music video song scenes sing animate clip',
+    status: 'available',
+    to: '/studios/music-video',
+    actionKey: 'studios.openMusicVideo',
+    keywords: 'music video song scenes sing animate clip storyboard',
   },
+  /* Stage & Play - planned */
   {
     id: 'shorts',
     title: 'Shorts / Clip Studio',

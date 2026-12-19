@@ -6,6 +6,7 @@ import {
   deleteDubJob,
   dubJobs,
   dubLanguages,
+  transcribeDubMedia,
   updateDubJob,
   type DubJob,
   type DubLanguage,
@@ -31,6 +32,7 @@ export function DubStudio() {
   const [targetLanguage, setTargetLanguage] = useState('es');
   const [script, setScript] = useState('');
   const [creating, setCreating] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -119,6 +121,27 @@ export function DubStudio() {
       setError(errorMessage(caught));
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleTranscribe(file: File | null) {
+    if (!file || transcribing) return;
+    setTranscribing(true);
+    setError(null);
+    try {
+      const result = await transcribeDubMedia(file);
+      setScript(result.script);
+      if (!title.trim()) {
+        setTitle(file.name.replace(/\.[^.]+$/, '').slice(0, 120));
+      }
+      const detected = result.language.toLowerCase().slice(0, 2);
+      if (detected && languages.some((language) => language.id === detected)) {
+        setSourceLanguage(detected);
+      }
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setTranscribing(false);
     }
   }
 
@@ -259,6 +282,22 @@ export function DubStudio() {
                   ))}
                 </select>
               </label>
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="dub-media">
+                Upload video or audio to transcribe (optional)
+              </label>
+              <input
+                id="dub-media"
+                type="file"
+                accept="audio/*,video/mp4,video/webm,video/quicktime,.mp3,.wav,.m4a"
+                onChange={(event) => void handleTranscribe(event.target.files?.[0] ?? null)}
+              />
+              <span className="field-hint">
+                {transcribing
+                  ? 'Transcribing locally…'
+                  : 'Uses the local speech helper; the transcript fills the script below.'}
+              </span>
             </div>
             <label className="field">
               <span className="field-label">What is said in the video</span>

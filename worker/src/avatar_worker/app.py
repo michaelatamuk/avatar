@@ -333,6 +333,54 @@ def create_app(
             ) from exc
         return Response(content=png, media_type="image/png")
 
+    @app.post("/v1/image/edit", dependencies=[Depends(verify_token)])
+    async def image_edit(
+        prompt: str = Form(...),
+        strength: float = Form(default=0.6),
+        seed: int | None = Form(default=None),
+        image: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        cleaned = " ".join(prompt.split())
+        if not cleaned:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Edit instruction cannot be empty",
+            )
+        if len(cleaned) > 1000:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Edit instruction is longer than 1000 characters",
+            )
+        if strength < 0.05 or strength > 0.95:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Strength must be between 0.05 and 0.95",
+            )
+        content_type = (image.content_type or "").lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Picture must be JPEG, PNG or WebP",
+            )
+        data = await image.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Picture is too large",
+            )
+        if not data:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
+            )
+        try:
+            png = svc.edit_image(data, cleaned, strength=strength, seed=seed)
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=png, media_type="image/png")
+
     @app.post("/v1/animate", dependencies=[Depends(verify_token)])
     async def animate(
         prompt: str = Form(...),

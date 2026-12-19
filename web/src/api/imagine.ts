@@ -26,10 +26,13 @@ export interface ImagineCatalog {
   local_only: boolean;
   worker: ImagineWorker;
   note: string;
+  edit_available?: boolean;
+  edit_note?: string;
 }
 
 export interface ImagineImage {
   id: string;
+  mode?: 'create' | 'edit' | string;
   prompt: string;
   style: string;
   style_title: string;
@@ -68,6 +71,18 @@ export function createImagineImage(input: {
   if (input.personaId) form.append('persona_id', input.personaId);
   if (input.reference) form.append('reference', input.reference, input.reference.name);
   return request<ImagineImage>('/api/imagine/images', { method: 'POST', body: form });
+}
+
+export function editImagineImage(input: {
+  image: File;
+  instruction: string;
+  strength: number;
+}): Promise<ImagineImage> {
+  const form = new FormData();
+  form.append('image', input.image, input.image.name);
+  form.append('instruction', input.instruction);
+  form.append('strength', String(input.strength));
+  return request<ImagineImage>('/api/imagine/images/edit', { method: 'POST', body: form });
 }
 
 export function deleteImagineImage(imageId: string): Promise<void> {

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   createImagineImage,
   deleteImagineImage,
+  editImagineImage,
   imagineCatalog,
   imagineImageBlob,
   imagineImages,
@@ -50,6 +51,11 @@ export function ImagineStudio() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  const [mode, setMode] = useState<'create' | 'edit'>('create');
+  const [editFile, setEditFile] = useState<File | null>(null);
+  const [editInstruction, setEditInstruction] = useState('');
+  const [editStrength, setEditStrength] = useState(0.6);
+  const editInputRef = useRef<HTMLInputElement>(null);
   const [prompt, setPrompt] = useState('');
   const [style, setStyle] = useState('portrait');
   const [aspect, setAspect] = useState('1:1');
@@ -165,6 +171,57 @@ export function ImagineStudio() {
     }
   }
 
+  function chooseEditFile(file: File | null) {
+    setError(null);
+    if (!file) {
+      setEditFile(null);
+      return;
+    }
+    if (file.type && !PHOTO_TYPES.includes(file.type)) {
+      setError('Choose a JPG, PNG or WebP photo.');
+      setEditFile(null);
+      if (editInputRef.current) editInputRef.current.value = '';
+      return;
+    }
+    if (file.size > MAX_REFERENCE_BYTES) {
+      setError('That photo is larger than 8 MB. Choose a smaller one.');
+      setEditFile(null);
+      if (editInputRef.current) editInputRef.current.value = '';
+      return;
+    }
+    setEditFile(file);
+  }
+
+  function clearEditFile() {
+    setEditFile(null);
+    if (editInputRef.current) editInputRef.current.value = '';
+  }
+
+  async function handleEdit(event: React.FormEvent) {
+    event.preventDefault();
+    const cleaned = editInstruction.trim();
+    if (!cleaned || !editFile || creating) return;
+    setCreating(true);
+    setError(null);
+    setActionError(null);
+    setStatusMessage(null);
+    try {
+      const image = await editImagineImage({
+        image: editFile,
+        instruction: cleaned,
+        strength: editStrength,
+      });
+      setImages((previous) => [image, ...previous]);
+      setSelectedId(image.id);
+      setEditInstruction('');
+      clearEditFile();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
   async function handleDelete(imageId: string) {
     setError(null);
     setActionError(null);
@@ -228,11 +285,37 @@ export function ImagineStudio() {
       )}
       {loading && <p className="field-hint">Opening Imagine…</p>}
 
+      <div className="mode-tabs" role="tablist" aria-label="Imagine mode">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'create'}
+          className={`mode-tab ${mode === 'create' ? 'is-active' : ''}`.trim()}
+          onClick={() => setMode('create')}
+        >
+          Create
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'edit'}
+          className={`mode-tab ${mode === 'edit' ? 'is-active' : ''}`.trim()}
+          onClick={() => setMode('edit')}
+        >
+          Edit
+        </button>
+      </div>
+
       <div className="creator-grid imagine-grid">
         <section className="creator-card" aria-label="Imagine form">
           <p className="eyebrow">Step 1</p>
-          <h2>Describe a picture</h2>
-          <form className="creator-form" onSubmit={(event) => void handleGenerate(event)}>
+          <h2>{mode === 'create' ? 'Describe a picture' : 'Edit a picture'}</h2>
+          <form
+            className="creator-form"
+            onSubmit={(event) => void (mode === 'create' ? handleGenerate(event) : handleEdit(event))}
+          >
+            {mode === 'create' ? (
+              <>
             <label className="field">
               <span className="field-label">What should the picture show?</span>
               <textarea
@@ -324,6 +407,76 @@ export function ImagineStudio() {
                 Open the Casting Room
               </Link>
             </div>
+              </>
+            ) : (
+              <>
+                <div className="field">
+                  <label className="field-label" htmlFor="imagine-edit-source">
+                    Source photo to edit
+                  </label>
+                  <input
+                    id="imagine-edit-source"
+                    ref={editInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) => chooseEditFile(event.target.files?.[0] ?? null)}
+                  />
+                  {editFile && (
+                    <span className="field-hint">
+                      {editFile.name}{' '}
+                      <button type="button" className="text-button" onClick={clearEditFile}>
+                        Remove
+                      </button>
+                    </span>
+                  )}
+                </div>
+
+                <label className="field">
+                  <span className="field-label">Edit instruction</span>
+                  <textarea
+                    rows={3}
+                    value={editInstruction}
+                    maxLength={800}
+                    placeholder="e.g. Make the coat red and add a sunset sky"
+                    onChange={(event) => setEditInstruction(event.target.value)}
+                  />
+                </label>
+
+                <label className="field">
+                  <span className="field-label">Edit strength</span>
+                  <select
+                    value={editStrength}
+                    onChange={(event) => setEditStrength(Number(event.target.value))}
+                  >
+                    <option value={0.35}>Subtle</option>
+                    <option value={0.6}>Balanced</option>
+                    <option value={0.8}>Strong</option>
+                  </select>
+                </label>
+
+                <p className="creator-note">
+                  {catalog?.edit_note ??
+                    (catalog?.edit_available
+                      ? 'Image editing runs locally with the worker image model.'
+                      : 'Image editing needs the local image worker on this machine; the built-in Pillow renderer cannot edit photos.')}
+                </p>
+
+                <div className="creator-actions">
+                  <button
+                    type="submit"
+                    className="primary-button"
+                    disabled={
+                      creating || !catalog?.edit_available || !editFile || !editInstruction.trim()
+                    }
+                  >
+                    {creating ? 'Editing locally…' : 'Edit picture'}
+                  </button>
+                  <Link className="text-button" to="/apps">
+                    All apps
+                  </Link>
+                </div>
+              </>
+            )}
           </form>
         </section>
 

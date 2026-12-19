@@ -136,6 +136,10 @@ from avatar.schemas import (
     DubJobCreate,
     DubJobUpdate,
     LessonCreate,
+    MusicVideoProjectCreate,
+    MusicVideoProjectUpdate,
+    MusicVideoSceneCreate,
+    MusicVideoSceneUpdate,
     PodcastEpisodeCreate,
     PodcastTurnCreate,
     SingSongCreate,
@@ -466,6 +470,7 @@ from avatar.services.creator_studios import (
 )
 from avatar.services.imagine import (
     delete_image as delete_imagine_image,
+    edit_image as edit_imagine_image,
     generate_image as generate_imagine_image,
     image_path as imagine_image_path,
     list_aspects as imagine_list_aspects,
@@ -474,11 +479,14 @@ from avatar.services.imagine import (
     worker_status as imagine_worker_status,
 )
 from avatar.services.look import (
+    VIDEO_TYPES as LOOK_VIDEO_TYPES,
     ask_look,
+    ask_look_video,
     delete_session as delete_look_session,
     image_path as look_image_path,
     list_sessions as list_look_sessions,
     look_info,
+    video_path as look_video_path,
 )
 from avatar.services.cutout import (
     delete_image as delete_cutout_image,
@@ -495,6 +503,42 @@ from avatar.services.enhance import (
     list_images as enhance_list_images,
     list_modes as enhance_list_modes,
     worker_status as enhance_worker_status,
+)
+from avatar.services.music_video import (
+    add_scene as music_video_add_scene,
+)
+from avatar.services.music_video import (
+    create_project as music_video_create_project,
+)
+from avatar.services.music_video import (
+    delete_project as music_video_delete_project,
+)
+from avatar.services.music_video import (
+    delete_scene as music_video_delete_scene,
+)
+from avatar.services.music_video import (
+    export_bundle as music_video_export_bundle,
+)
+from avatar.services.music_video import (
+    generate_scene_image as music_video_generate_scene_image,
+)
+from avatar.services.music_video import (
+    get_project as music_video_get_project,
+)
+from avatar.services.music_video import (
+    list_projects as music_video_list_projects,
+)
+from avatar.services.music_video import (
+    motions as music_video_motions,
+)
+from avatar.services.music_video import (
+    styles as music_video_styles,
+)
+from avatar.services.music_video import (
+    update_project as music_video_update_project,
+)
+from avatar.services.music_video import (
+    update_scene as music_video_update_scene,
 )
 from avatar.services.sound import (
     ALLOWED_DURATIONS as SOUND_DURATIONS,
@@ -11296,6 +11340,169 @@ def live_transport() -> dict[str, Any]:
 # ---------------------------------------------------------------- Sound (local text-to-audio)
 
 
+@router.get("/music-video/presets")
+def music_video_presets() -> dict[str, Any]:
+    return {
+        "styles": music_video_styles(),
+        "motions": music_video_motions(),
+        "label": "AI-generated",
+        "local_only": True,
+        "note": (
+            "Music Video Studio runs only on this machine: scene images use the local image "
+            "worker or the built-in Pillow demo renderer. No cloud service is called."
+        ),
+    }
+
+
+@router.post("/music-video/projects", status_code=status.HTTP_201_CREATED)
+def music_video_project_create(
+    payload: MusicVideoProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return music_video_create_project(
+            settings,
+            title=payload.title,
+            song_id=payload.song_id,
+            persona_id=payload.persona_id,
+            lyrics=payload.lyrics,
+            style=payload.style,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/music-video/projects")
+def music_video_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": music_video_list_projects(settings)}
+
+
+@router.get("/music-video/projects/{project_id}")
+def music_video_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = music_video_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/music-video/projects/{project_id}")
+def music_video_project_update(
+    project_id: str,
+    payload: MusicVideoProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = music_video_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/music-video/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def music_video_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not music_video_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/music-video/projects/{project_id}/scenes", status_code=status.HTTP_201_CREATED)
+def music_video_scene_add(
+    project_id: str,
+    payload: MusicVideoSceneCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        scene = music_video_add_scene(
+            settings,
+            project_id,
+            section=payload.section,
+            lyrics_excerpt=payload.lyrics_excerpt,
+            prompt=payload.prompt,
+            style=payload.style,
+            duration=payload.duration,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return scene
+
+
+@router.put("/music-video/projects/{project_id}/scenes/{scene_id}")
+def music_video_scene_update(
+    project_id: str,
+    scene_id: str,
+    payload: MusicVideoSceneUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        scene = music_video_update_scene(
+            settings, project_id, scene_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
+    return scene
+
+
+@router.delete(
+    "/music-video/projects/{project_id}/scenes/{scene_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def music_video_scene_delete(
+    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not music_video_delete_scene(settings, project_id, scene_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/music-video/projects/{project_id}/scenes/{scene_id}/image")
+def music_video_scene_image(
+    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        scene = music_video_generate_scene_image(settings, project_id, scene_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
+    return scene
+
+
+@router.get("/music-video/projects/{project_id}/bundle")
+def music_video_project_bundle(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> JSONResponse:
+    bundle = music_video_export_bundle(settings, project_id)
+    if bundle is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return JSONResponse(
+        content=bundle,
+        headers={
+            "Content-Disposition": f'attachment; filename="{project_id}-bundle.json"',
+        },
+    )
+
+
 @router.get("/sound/presets")
 def sound_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     return {
@@ -11823,6 +12030,75 @@ async def look_session_create(
         ) from exc
 
 
+@router.post("/look/videos", status_code=status.HTTP_201_CREATED)
+async def look_video_create(
+    question: str = Form(...),
+    persona_id: str = Form(default=""),
+    video: UploadFile = File(...),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    content_type = (video.content_type or "").lower()
+    if content_type not in LOOK_VIDEO_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Video must be MP4, WebM or MOV",
+        )
+    suffix = LOOK_VIDEO_TYPES[content_type][0]
+    data = await video.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Video is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Video is empty")
+    persona_context: dict[str, Any] | None = None
+    if persona_id.strip():
+        persona = _get_persona(session, persona_id.strip())
+        persona_context = {
+            "id": persona.id,
+            "name": persona.name,
+            "role": persona.role_label or persona.tagline or persona.mode,
+            "tagline": persona.tagline,
+            "purpose": persona.purpose,
+            "system_prompt": persona.system_prompt,
+            "language": persona.language,
+            "voice_id": persona.voice_id,
+        }
+    try:
+        return await run_in_threadpool(
+            ask_look_video,
+            settings,
+            video_bytes=data,
+            suffix=suffix,
+            question=question,
+            persona_id=persona_id,
+            persona=persona_context,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/look/sessions/{session_id}/video")
+def look_session_video(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path, media_type = look_video_path(settings, session_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Session not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type=media_type,
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
 @router.get("/look/sessions/{session_id}/image")
 def look_session_image(
     session_id: str, settings: Settings = Depends(get_settings)
@@ -11854,12 +12130,18 @@ def look_session_delete(
 
 @router.get("/imagine/styles")
 def imagine_styles(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    worker = imagine_worker_status(settings)
     return {
         "styles": imagine_list_styles(),
         "aspects": imagine_list_aspects(),
         "label": "AI-generated",
         "local_only": True,
-        "worker": imagine_worker_status(settings),
+        "worker": worker,
+        "edit_available": worker["worker_image_available"],
+        "edit_note": (
+            "Image editing runs only with the local image worker on this machine; the "
+            "built-in Pillow renderer cannot edit photos."
+        ),
         "note": (
             "Imagine runs only on this machine: a local diffusers worker when available, "
             "otherwise the built-in local renderer. No cloud image service is called."
@@ -11924,6 +12206,41 @@ async def imagine_image_create(
         ) from exc
 
 
+@router.post("/imagine/images/edit", status_code=status.HTTP_201_CREATED)
+async def imagine_image_edit(
+    instruction: str = Form(...),
+    strength: float = Form(default=0.6),
+    image: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    content_type = (image.content_type or "").lower()
+    if content_type and content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Picture must be JPEG, PNG or WebP",
+        )
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Picture is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
+    try:
+        return await run_in_threadpool(
+            edit_imagine_image,
+            settings,
+            instruction=instruction,
+            image_bytes=data,
+            strength=strength,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
 @router.get("/imagine/images/{image_id}")
 def imagine_image_file(
     image_id: str, settings: Settings = Depends(get_settings)
@@ -11956,6 +12273,53 @@ def imagine_image_delete(
 @router.get("/dub/languages")
 def dub_language_list() -> dict[str, Any]:
     return {"languages": dub_languages()}
+
+
+@router.post("/dub/transcribe")
+async def dub_transcribe(
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    filename = (file.filename or "recording.webm")[:200]
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if not content_type or content_type == "application/octet-stream":
+        content_type = AUDIO_EXTENSION_TYPES.get(PurePath(filename).suffix.lower(), "")
+    if content_type not in ALLOWED_AUDIO_UPLOAD_TYPES and content_type not in {
+        "video/mp4",
+        "video/quicktime",
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Unsupported audio or video type",
+        )
+    data = await file.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio or video upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Upload is empty")
+    try:
+        result = await run_in_threadpool(
+            voice.transcribe, data, filename=filename, content_type=content_type
+        )
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    script = " ".join(str(result.get("text") or "").split())
+    if not script:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="No speech was recognized in the media",
+        )
+    return {
+        "script": script,
+        "language": str(result.get("language") or ""),
+        "duration_seconds": result.get("duration_seconds"),
+    }
 
 
 @router.get("/dub/jobs")

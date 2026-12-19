@@ -154,3 +154,69 @@ describe('Imagine', () => {
     expect(fetchMock.calls.some((call) => call.method === 'DELETE')).toBe(true);
   });
 });
+
+
+describe('Imagine edit mode', () => {
+  it('shows an honest disabled edit state without a worker and edits when the local worker is available', async () => {
+    fetchMock = installFetchMock([
+      { path: '/api/imagine/styles', body: { ...catalog, edit_available: false } },
+      { path: '/api/imagine/images', body: { images: [] } },
+    ]);
+    const first = renderWithProviders(<ImagineStudio />, { route: '/imagine' });
+    await screen.findByRole('heading', { name: 'Picture your character anywhere.' });
+    await first.user.click(screen.getByRole('tab', { name: 'Edit' }));
+    expect(await screen.findByText(/needs the local image worker/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit picture' })).toBeDisabled();
+    first.unmount();
+
+    fetchMock.restore();
+    const movedCatalog = { ...catalog, edit_available: true, edit_note: 'Image editing runs only with the local image worker on this machine.' };
+    const editedImage = {
+      ...createdImage,
+      id: 'img-edit-1',
+      mode: 'edit',
+      prompt: 'Make the coat red',
+      style: 'edit',
+      style_title: 'Edit',
+      aspect: 'original',
+      generator: 'worker-model',
+      model: 'fake-diffusers',
+      note: 'Edited locally by the worker image model.',
+      image_url: '/api/imagine/images/img-edit-1',
+    };
+    let submitted: FormData | null = null;
+    fetchMock = installFetchMock([
+      { path: '/api/imagine/styles', body: movedCatalog },
+      { path: '/api/imagine/images', body: { images: [] } },
+      {
+        method: 'POST',
+        path: '/api/imagine/images/edit',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          submitted = request.body as FormData;
+          return editedImage;
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<ImagineStudio />, { route: '/imagine' });
+    await screen.findByRole('heading', { name: 'Picture your character anywhere.' });
+    await user.click(screen.getByRole('tab', { name: 'Edit' }));
+    const file = new File(['fake-png'], 'source.png', { type: 'image/png' });
+    await user.upload(screen.getByLabelText('Source photo to edit'), file);
+    expect(screen.getByText('source.png')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Edit instruction'), 'Make the coat red');
+    await user.selectOptions(screen.getByLabelText('Edit strength'), '0.8');
+    await user.click(screen.getByRole('button', { name: 'Edit picture' }));
+
+    expect(
+      await screen.findByRole('img', { name: 'AI-generated picture: Make the coat red' }),
+    ).toHaveAttribute('src', '/api/imagine/images/img-edit-1');
+    const result = within(screen.getByRole('region', { name: 'Imagine result' }));
+    expect(result.getByText('Edit')).toBeInTheDocument();
+    expect(result.getByText('Local image model')).toBeInTheDocument();
+    expect(submitted).not.toBeNull();
+    expect(submitted!.get('instruction')).toBe('Make the coat red');
+    expect(submitted!.get('strength')).toBe('0.8');
+    expect((submitted!.get('image') as File).name).toBe('source.png');
+  });
+});

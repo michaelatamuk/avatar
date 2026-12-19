@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import {
   createLookSession,
+  createLookVideoSession,
   deleteLookSession,
   lookInfo,
   lookSessions,
@@ -16,6 +17,8 @@ import { Icon } from '../../ui/Icon';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 const SUGGESTED_QUESTIONS = [
   'Describe this photo',
   'What colors stand out?',
@@ -47,6 +50,9 @@ export function LookStudio() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  const [lookMode, setLookMode] = useState<'photo' | 'video'>('photo');
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const [question, setQuestion] = useState('');
   const [lookPersonaId, setLookPersonaId] = useState('');
   const [picturePersonaId, setPicturePersonaId] = useState('');
@@ -119,6 +125,33 @@ export function LookStudio() {
   }, [selected?.id]);
 
   const hasSource = Boolean(referenceFile || picturePersonaId);
+  const canSubmit = lookMode === 'video' ? Boolean(videoFile) : hasSource;
+
+  function chooseVideoFile(file: File | null) {
+    setError(null);
+    if (!file) {
+      setVideoFile(null);
+      return;
+    }
+    if (file.type && !VIDEO_TYPES.includes(file.type)) {
+      setError('Choose an MP4, WebM or MOV video.');
+      setVideoFile(null);
+      if (videoInputRef.current) videoInputRef.current.value = '';
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setError('That video is larger than 25 MB. Choose a smaller one.');
+      setVideoFile(null);
+      if (videoInputRef.current) videoInputRef.current.value = '';
+      return;
+    }
+    setVideoFile(file);
+  }
+
+  function clearVideoFile() {
+    setVideoFile(null);
+    if (videoInputRef.current) videoInputRef.current.value = '';
+  }
 
   function handleLookPersonaChange(personaId: string) {
     setLookPersonaId(personaId);
@@ -155,22 +188,30 @@ export function LookStudio() {
   async function handleAsk(event: React.FormEvent) {
     event.preventDefault();
     const cleaned = question.trim();
-    if (asking || !cleaned || !hasSource) return;
+    if (asking || !cleaned || !canSubmit) return;
     setAsking(true);
     setError(null);
     setActionError(null);
     setStatusMessage(null);
     try {
-      const session = await createLookSession({
-        question: cleaned,
-        personaId: lookPersonaId || undefined,
-        picturePersonaId: referenceFile ? undefined : picturePersonaId || undefined,
-        image: referenceFile,
-      });
+      const session =
+        lookMode === 'video' && videoFile
+          ? await createLookVideoSession({
+              question: cleaned,
+              personaId: lookPersonaId || undefined,
+              video: videoFile,
+            })
+          : await createLookSession({
+              question: cleaned,
+              personaId: lookPersonaId || undefined,
+              picturePersonaId: referenceFile ? undefined : picturePersonaId || undefined,
+              image: referenceFile,
+            });
       setSessions((previous) => [session, ...previous]);
       setSelectedId(session.id);
       setQuestion('');
-      clearReference();
+      if (lookMode === 'video') clearVideoFile();
+      else clearReference();
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -259,6 +300,27 @@ export function LookStudio() {
       )}
       {loading && <p className="field-hint">Opening Look…</p>}
 
+      <div className="mode-tabs" role="tablist" aria-label="Look mode">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={lookMode === 'photo'}
+          className={`mode-tab ${lookMode === 'photo' ? 'is-active' : ''}`.trim()}
+          onClick={() => setLookMode('photo')}
+        >
+          Photo
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={lookMode === 'video'}
+          className={`mode-tab ${lookMode === 'video' ? 'is-active' : ''}`.trim()}
+          onClick={() => setLookMode('video')}
+        >
+          Video
+        </button>
+      </div>
+
       <div className="creator-grid imagine-grid">
         <section className="creator-card" aria-label="Look form">
           <p className="eyebrow">Step 1</p>
@@ -285,44 +347,72 @@ export function LookStudio() {
               </p>
             )}
 
-            {photoPersonas.length > 0 && (
-              <label className="field">
-                <span className="field-label">Picture to look at</span>
-                <select
-                  value={referenceFile ? '' : picturePersonaId}
-                  disabled={Boolean(referenceFile)}
-                  onChange={(event) => setPicturePersonaId(event.target.value)}
-                >
-                  <option value="">Upload my own photo below</option>
-                  {photoPersonas.map((persona) => (
-                    <option key={persona.id} value={persona.id}>
-                      {persona.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            {lookMode === 'photo' ? (
+              <>
+                {photoPersonas.length > 0 && (
+                  <label className="field">
+                    <span className="field-label">Picture to look at</span>
+                    <select
+                      value={referenceFile ? '' : picturePersonaId}
+                      disabled={Boolean(referenceFile)}
+                      onChange={(event) => setPicturePersonaId(event.target.value)}
+                    >
+                      <option value="">Upload my own photo below</option>
+                      {photoPersonas.map((persona) => (
+                        <option key={persona.id} value={persona.id}>
+                          {persona.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
 
-            <div className="field">
-              <label className="field-label" htmlFor="look-reference">
-                Or upload a photo to look at
-              </label>
-              <input
-                id="look-reference"
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(event) => chooseReference(event.target.files?.[0] ?? null)}
-              />
-              {referenceFile && (
+                <div className="field">
+                  <label className="field-label" htmlFor="look-reference">
+                    Or upload a photo to look at
+                  </label>
+                  <input
+                    id="look-reference"
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) => chooseReference(event.target.files?.[0] ?? null)}
+                  />
+                  {referenceFile && (
+                    <span className="field-hint">
+                      {referenceFile.name}{' '}
+                      <button type="button" className="text-button" onClick={clearReference}>
+                        Remove
+                      </button>
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="field">
+                <label className="field-label" htmlFor="look-video">
+                  Upload a video to look at
+                </label>
+                <input
+                  id="look-video"
+                  ref={videoInputRef}
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime"
+                  onChange={(event) => chooseVideoFile(event.target.files?.[0] ?? null)}
+                />
+                {videoFile && (
+                  <span className="field-hint">
+                    {videoFile.name}{' '}
+                    <button type="button" className="text-button" onClick={clearVideoFile}>
+                      Remove
+                    </button>
+                  </span>
+                )}
                 <span className="field-hint">
-                  {referenceFile.name}{' '}
-                  <button type="button" className="text-button" onClick={clearReference}>
-                    Remove
-                  </button>
+                  MP4, WebM or MOV up to 25 MB. Local frames are analysed on this machine.
                 </span>
-              )}
-            </div>
+              </div>
+            )}
 
             <label className="field">
               <span className="field-label">What do you want to know about the picture?</span>
@@ -355,15 +445,25 @@ export function LookStudio() {
             </p>
 
             <div className="creator-actions">
-              <button type="submit" className="primary-button" disabled={asking || !question.trim() || !hasSource}>
-                {asking ? 'Looking closely…' : 'Ask about picture'}
+              <button type="submit" className="primary-button" disabled={asking || !question.trim() || !canSubmit}>
+                {asking
+                  ? lookMode === 'video'
+                    ? 'Watching closely…'
+                    : 'Looking closely…'
+                  : lookMode === 'video'
+                    ? 'Ask about video'
+                    : 'Ask about picture'}
               </button>
               <Link className="text-button" to="/personas/new">
                 Open the Casting Room
               </Link>
             </div>
-            {!hasSource && (
-              <p className="field-hint">Choose a persona photo or upload a photo to look at.</p>
+            {!canSubmit && (
+              <p className="field-hint">
+                {lookMode === 'video'
+                  ? 'Choose a video to look at.'
+                  : 'Choose a persona photo or upload a photo to look at.'}
+              </p>
             )}
           </form>
         </section>
@@ -390,12 +490,23 @@ export function LookStudio() {
 
           {selected ? (
             <>
-              <figure className="look-picture">
-                <img
-                  src={selected.image_url}
-                  alt={`Picture being described: ${selected.question}`}
-                />
-              </figure>
+              {selected.kind === 'video' ? (
+                <figure className="look-picture look-video-frame">
+                  <video
+                    className="look-video"
+                    controls
+                    src={selected.video_url}
+                    aria-label={`Video being described: ${selected.question}`}
+                  />
+                </figure>
+              ) : (
+                <figure className="look-picture">
+                  <img
+                    src={selected.image_url}
+                    alt={`Picture being described: ${selected.question}`}
+                  />
+                </figure>
+              )}
               <div className="look-question">
                 <span className="field-label">You asked</span>
                 <p>{selected.question}</p>
@@ -406,9 +517,12 @@ export function LookStudio() {
                 {selected.model && selected.source !== 'local-demo' && (
                   <span className="imagine-badge">{selected.model}</span>
                 )}
-                <span className="imagine-badge">
-                  {selected.width}×{selected.height}
-                </span>
+                {selected.kind === 'video' && <span className="imagine-badge">Video</span>}
+                {selected.width > 0 && (
+                  <span className="imagine-badge">
+                    {selected.width}×{selected.height}
+                  </span>
+                )}
               </div>
               <p className="creator-note">{selected.note}</p>
               <div className="creator-actions">
@@ -481,7 +595,11 @@ export function LookStudio() {
                 aria-label={`Open answer: ${session.question}`}
                 aria-pressed={session.id === selectedId}
               >
-                <img src={session.image_url} alt="" />
+                {session.kind === 'video' ? (
+                  <video src={session.video_url} muted preload="metadata" />
+                ) : (
+                  <img src={session.image_url} alt="" />
+                )}
                 <span>
                   <strong>{session.question}</strong>
                   <small>

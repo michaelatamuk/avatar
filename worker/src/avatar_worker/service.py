@@ -342,6 +342,33 @@ class WorkerService:
         self._image_state.error = None
         return image
 
+    def edit_image(
+        self,
+        image_bytes: bytes,
+        instruction: str,
+        strength: float = 0.6,
+        seed: int | None = None,
+    ) -> bytes:
+        engine = self._get_image_engine()
+        if not engine.available():
+            raise WorkerError("Image generation is not available on this worker")
+        self._image_state.state = "loading"
+        try:
+            edited = engine.edit(
+                image_bytes, instruction, strength=strength, seed=seed
+            )
+        except EngineError as exc:
+            self._image_state.state = "error"
+            self._image_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._image_state.state = "error"
+            self._image_state.error = exc.__class__.__name__
+            raise WorkerError(f"Image editing failed: {exc.__class__.__name__}") from exc
+        self._image_state.state = "ready"
+        self._image_state.error = None
+        return edited
+
     def generate_animation(
         self,
         image_bytes: bytes,

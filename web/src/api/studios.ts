@@ -662,6 +662,17 @@ export function deleteDubJob(jobId: string): Promise<void> {
   return request<void>(`/api/dub/jobs/${encodeURIComponent(jobId)}`, { method: 'DELETE' });
 }
 
+export function transcribeDubMedia(
+  file: File,
+): Promise<{ script: string; language: string; duration_seconds?: number | null }> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return request<{ script: string; language: string; duration_seconds?: number | null }>(
+    '/api/dub/transcribe',
+    { method: 'POST', body: form },
+  );
+}
+
 export interface LessonSection {
   heading: string;
   body: string;

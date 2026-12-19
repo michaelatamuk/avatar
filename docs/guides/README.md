@@ -46,3 +46,7 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [i18n, wording and accessibility](i18n-and-accessibility.md) - externalized copy (en/ru/zh), caregiver/guardian wording and assistive-technology audit checklist.
 - [Facilitated validation](memoir-family-validation.md) - Memoir 5-family checklist, Storybook family pass, Docent venue pilot and care settings gate.
 - [Studios subsystem](../subsystems/studios.md) - Memoir, Storybook, Docent and care session architecture and tests.
+
+- [Sound local effects](sound.md) - local sound effects and ambience, worker `/v1/sound` and built-in synth.
+- [Enhance](enhance.md) and [Cutout](cutout.md) - local photo tools with Pillow fallbacks and worker endpoints.
+- [Music Video Studio](music-video.md) - local scene boards for Sing songs, scene images via Imagine and JSON bundle export.

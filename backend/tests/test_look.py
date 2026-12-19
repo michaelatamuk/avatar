@@ -285,3 +285,69 @@ def test_look_separates_looking_persona_from_picture_source(tmp_path: Path) -> N
         assert body["height"] == 90
         assert "I'm Vera." in body["answer"]
         assert "Let's look at this together." in body["answer"]
+
+
+def test_look_video_sessions_sample_frames_and_serve_video(tmp_path: Path, monkeypatch) -> None:
+    frames = [Image.new("RGB", (48, 32), (200, 60, 60)) for _ in range(3)]
+    monkeypatch.setattr(
+        "avatar.services.look._extract_video_frames", lambda *args, **kwargs: frames
+    )
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        persona = client.post(
+            "/api/personas",
+            json={"name": "Nova", "mode": "companion", "tagline": "Friendly companion"},
+        )
+        assert persona.status_code == 201
+        created = client.post(
+            "/api/look/videos",
+            data={"question": "What is in this video?", "persona_id": persona.json()["id"]},
+            files={"video": ("clip.mp4", b"fake-mp4-bytes", "video/mp4")},
+        )
+        assert created.status_code == 201
+        body = created.json()
+        assert body["kind"] == "video"
+        assert body["source"] == "local-demo"
+        assert body["persona_name"] == "Nova"
+        assert "I'm Nova." in body["answer"]
+        assert "sampled 3 frame(s)" in body["answer"]
+        assert body["width"] == 48
+        assert body["height"] == 32
+        assert body["image_url"] == ""
+        assert body["video_url"] == f"/api/look/sessions/{body['id']}/video"
+
+        video = client.get(body["video_url"])
+        assert video.status_code == 200
+        assert video.headers["content-type"] == "video/mp4"
+        assert video.content == b"fake-mp4-bytes"
+        assert client.get("/api/look/sessions").json()["sessions"][0]["id"] == body["id"]
+
+        bad_type = client.post(
+            "/api/look/videos",
+            data={"question": "What is this?"},
+            files={"video": ("clip.txt", b"hello", "text/plain")},
+        )
+        assert bad_type.status_code == 422
+        empty_question = client.post(
+            "/api/look/videos",
+            data={"question": "   "},
+            files={"video": ("clip.mp4", b"fake", "video/mp4")},
+        )
+        assert empty_question.status_code == 422
+
+        assert client.delete(f"/api/look/sessions/{body['id']}").status_code == 204
+        assert client.get(body["video_url"]).status_code == 404
+
+
+def test_look_video_without_frames_is_honest(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("avatar.services.look._extract_video_frames", lambda *args, **kwargs: [])
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        created = client.post(
+            "/api/look/videos",
+            data={"question": "Describe the video"},
+            files={"video": ("clip.webm", b"fake-webm", "video/webm")},
+        )
+        assert created.status_code == 201
+        body = created.json()
+        assert body["kind"] == "video"
+        assert "cannot inspect video" in body["answer"]
+        assert "ffmpeg" in body["note"]

@@ -678,3 +678,32 @@ def test_enhance_and_cutout_validation() -> None:
         ).status_code
         == 413
     )
+
+
+def test_image_edit_forwards_source_and_instruction() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/image/edit",
+        data={"prompt": "  make the coat red  ", "strength": "0.45", "seed": "5"},
+        files={"image": ("source.png", b"fake-source", "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content == b"fakeeditedpng"
+    edits = client.app.state.service._image_engine.edits
+    assert edits[0] == {
+        "image_bytes": b"fake-source",
+        "instruction": "make the coat red",
+        "strength": 0.45,
+        "seed": 5,
+    }
+
+
+def test_image_edit_validation_limits() -> None:
+    client, _, _ = make_client(max_audio_bytes=8)
+    assert client.post("/v1/image/edit", data={"prompt": " "}, files={"image": ("p.png", b"ok", "image/png")}).status_code == 422
+    assert client.post("/v1/image/edit", data={"prompt": "x" * 1001}, files={"image": ("p.png", b"ok", "image/png")}).status_code == 422
+    assert client.post("/v1/image/edit", data={"prompt": "ok", "strength": "0.01"}, files={"image": ("p.png", b"ok", "image/png")}).status_code == 422
+    assert client.post("/v1/image/edit", data={"prompt": "ok"}, files={"image": ("notes.txt", b"ok", "text/plain")}).status_code == 415
+    assert client.post("/v1/image/edit", data={"prompt": "ok"}, files={"image": ("p.png", b"0123456789", "image/png")}).status_code == 413
+    assert client.post("/v1/image/edit", data={"prompt": "ok"}).status_code == 422

@@ -614,6 +614,7 @@ def generate_image(
 
     record: dict[str, Any] = {
         "id": image_id,
+        "mode": "create",
         "prompt": cleaned,
         "style": style_id,
         "style_title": style_spec["title"],
@@ -626,6 +627,142 @@ def generate_image(
         "note": note,
         "persona_id": persona_id.strip(),
         "reference_used": reference_used,
+        "created_at": _now_iso(),
+        "image_url": f"/api/imagine/images/{image_id}",
+    }
+    items = _read_gallery(settings)
+    items.insert(0, record)
+    _write_gallery(settings, items)
+    return record
+
+
+def _call_worker_edit(
+    settings: Settings,
+    *,
+    image_bytes: bytes,
+    instruction: str,
+    strength: float,
+    seed: int,
+) -> bytes | None:
+    base_url = _worker_base_url(settings)
+    if not base_url:
+        return None
+    data = {
+        "prompt": instruction,
+        "strength": str(strength),
+        "seed": str(seed),
+    }
+    try:
+        with httpx.Client(timeout=float(settings.worker_timeout_seconds)) as client:
+            response = client.post(
+                f"{base_url}/v1/image/edit",
+                data=data,
+                files={"image": ("source.png", image_bytes, "image/png")},
+                headers=_worker_headers(settings),
+            )
+    except httpx.HTTPError:
+        return None
+    if response.status_code != 200 or not response.content:
+        return None
+    try:
+        with Image.open(io.BytesIO(response.content)) as check:
+            check.verify()
+    except Exception:
+        return None
+    return response.content
+
+
+def edit_image(
+    settings: Settings,
+    *,
+    instruction: str,
+    image_bytes: bytes,
+    strength: float = 0.6,
+    seed: int | None = None,
+) -> dict[str, Any]:
+    cleaned = " ".join(str(instruction or "").split())
+    if not cleaned:
+        raise ValueError("Edit instruction cannot be empty")
+    if len(cleaned) > 800:
+        raise ValueError("Edit instruction cannot exceed 800 characters")
+    try:
+        strength_value = float(strength)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Strength must be a number between 0.05 and 0.95") from exc
+    if strength_value < 0.05 or strength_value > 0.95:
+        raise ValueError("Strength must be between 0.05 and 0.95")
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as source:
+            source.load()
+            original = source.convert("RGB")
+    except Exception as exc:
+        raise ValueError("Source picture is not a valid image") from exc
+    source_buffer = io.BytesIO()
+    original.save(source_buffer, format="PNG")
+    source_png = source_buffer.getvalue()
+    effective_seed = _seed_for(cleaned, "edit", seed)
+
+    worker_info = worker_status(settings)
+    result_png: bytes | None = None
+    generator = "worker-model"
+    model_name = worker_info["worker_model"] or "diffusers"
+    note = "Edited locally by the worker image model."
+    if worker_info["worker_image_available"]:
+        result_png = _call_worker_edit(
+            settings,
+            image_bytes=source_png,
+            instruction=cleaned,
+            strength=strength_value,
+            seed=effective_seed,
+        )
+    if not result_png:
+        raise ValueError(
+            "Image editing needs the local image worker on this machine; the built-in "
+            "Pillow renderer cannot edit photos."
+        )
+
+    try:
+        with Image.open(io.BytesIO(result_png)) as rendered:
+            image = rendered.convert("RGB")
+            width, height = image.size
+            meta = PngImagePlugin.PngInfo()
+            meta.add_text("Software", "Avatar Imagine edit (local)")
+            meta.add_text("Comment", f"{AI_LABEL} image")
+            meta.add_text("Title", cleaned[:200])
+            meta.add_text("Style", "Edit")
+            meta.add_text("Generator", generator)
+            buffer = io.BytesIO()
+            image.save(buffer, format="PNG", pnginfo=meta)
+            final_png = buffer.getvalue()
+    except Exception as exc:
+        raise ValueError(f"Could not encode edited image: {exc.__class__.__name__}") from exc
+
+    image_id = _new_id()
+    directory = _images_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{image_id}.png"
+    temp = directory / f".{image_id}.tmp"
+    try:
+        temp.write_bytes(final_png)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+
+    record: dict[str, Any] = {
+        "id": image_id,
+        "mode": "edit",
+        "prompt": cleaned,
+        "style": "edit",
+        "style_title": "Edit",
+        "aspect": "original",
+        "width": width,
+        "height": height,
+        "generator": generator,
+        "model": model_name,
+        "label": AI_LABEL,
+        "note": note,
+        "persona_id": "",
+        "reference_used": True,
         "created_at": _now_iso(),
         "image_url": f"/api/imagine/images/{image_id}",
     }

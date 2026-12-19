@@ -19,6 +19,7 @@ export interface LookInfo {
 
 export interface LookSession {
   id: string;
+  kind?: 'photo' | 'video' | string;
   question: string;
   answer: string;
   source: 'worker-model' | 'local-vision' | 'local-demo' | string;
@@ -31,6 +32,8 @@ export interface LookSession {
   height: number;
   created_at: string;
   image_url: string;
+  video_url?: string;
+  media_type?: string;
 }
 
 export function lookInfo(): Promise<LookInfo> {
@@ -53,6 +56,18 @@ export function createLookSession(input: {
   if (input.picturePersonaId) form.append('picture_persona_id', input.picturePersonaId);
   if (input.image) form.append('image', input.image, input.image.name);
   return request<LookSession>('/api/look/sessions', { method: 'POST', body: form });
+}
+
+export function createLookVideoSession(input: {
+  question: string;
+  personaId?: string;
+  video: File;
+}): Promise<LookSession> {
+  const form = new FormData();
+  form.append('question', input.question);
+  if (input.personaId) form.append('persona_id', input.personaId);
+  form.append('video', input.video, input.video.name);
+  return request<LookSession>('/api/look/videos', { method: 'POST', body: form });
 }
 
 export function deleteLookSession(sessionId: string): Promise<void> {

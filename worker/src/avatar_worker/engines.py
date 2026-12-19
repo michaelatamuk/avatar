@@ -520,6 +520,61 @@ class ImageEngine:
                 raise EngineError(f"Image generation failed: {exc.__class__.__name__}") from exc
 
 
+    def edit(
+        self,
+        image_bytes: bytes,
+        instruction: str,
+        strength: float = 0.6,
+        seed: int | None = None,
+    ) -> bytes:
+        if not self.available():
+            raise EngineError("Image generation is disabled on this worker")
+        with self._lock:
+            if self._pipe is None:
+                self.load()
+            try:
+                import torch
+                from PIL import Image as PILImage
+
+                try:
+                    with PILImage.open(io.BytesIO(image_bytes)) as source:
+                        image = source.convert("RGB")
+                except Exception as exc:
+                    raise EngineError("Source picture is not a valid image") from exc
+                lowered = self.model_name.lower()
+                fast = "turbo" in lowered or "schnell" in lowered
+                default_steps = 4 if fast else 24
+                step_count = self.settings.image_steps or default_steps
+                if self.settings.image_guidance >= 0:
+                    guidance_value = self.settings.image_guidance
+                else:
+                    guidance_value = 0.0 if fast else 5.0
+                generator = None
+                if seed is not None:
+                    generator = torch.Generator(device=self.device).manual_seed(int(seed))
+                pipe = self._image_to_image()
+                kwargs: dict[str, Any] = {
+                    "prompt": instruction,
+                    "image": image,
+                    "strength": max(0.05, min(0.95, float(strength))),
+                    "num_inference_steps": step_count,
+                }
+                if generator is not None:
+                    kwargs["generator"] = generator
+                try:
+                    result = pipe(guidance_scale=guidance_value, **kwargs)
+                except TypeError:
+                    result = pipe(**kwargs)
+                output = result.images[0]
+                buffer = io.BytesIO()
+                output.save(buffer, format="PNG")
+                return buffer.getvalue()
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Image editing failed: {exc.__class__.__name__}") from exc
+
+
 class AnimateEngine:
     """Optional local image-to-video engine backed by diffusers (no cloud calls)."""
 

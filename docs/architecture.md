@@ -33,7 +33,7 @@ a stacked portrait variant for phones: [avatar-architecture-mobile.svg](assets/a
 (used automatically below 700 px via `<picture>`). It summarizes Avatar Studio, the Avatar API control
 plane, `~/.avatar`, Avatar Apps (Photo Clip, Talk & Play, Imagine, Animate, Look, Sing, Sound,
 Personas & Casting Room, Present), Avatar Studios (Practice Studio, Storybook Studio, Memoir
-Studio, Dub Studio, Lesson Studio, Podcast / Interview Studio), Other tools (including Enhance and
+Studio, Dub Studio, Lesson Studio, Podcast / Interview Studio, Music Video Studio), Other tools (including Enhance and
 Cutout), the local speech models (voice worker), MuseTalk + ffmpeg, Imagine local image
 generation, Animate local image-to-video, Sing local songs and Sound local audio clips (optional
 diffusers worker or built-in local renderers, never cloud services), Look local vision (worker
@@ -573,9 +573,9 @@ The optional voice worker (`worker/`, Python 3.11+) is a separate FastAPI proces
 protected by the `X-Avatar-Token` header when `AVATAR_WORKER_TOKEN` is set. The backend talks to it
 through `VoiceClient` (`services/voice.py`) when `AVATAR_WORKER_URL` is set (default empty; timeout
 180 seconds). The worker exposes `/health`, `/v1/voices`, `/v1/tts`, `/v1/stt`, `/v1/lipsync`,
-`/v1/image`, `/v1/animate`, `/v1/vision`, `/v1/sing`, `/v1/sound`, `/v1/enhance` and `/v1/cutout`,
-and reports capability flags for STT, TTS, lip-sync, voice clone, local image generation,
-animation, vision, singing, sound, enhancement and cutout. Text chat runs with the default
+`/v1/image`, `/v1/image/edit`, `/v1/animate`, `/v1/vision`, `/v1/sing`, `/v1/sound`,
+`/v1/enhance` and `/v1/cutout`, and reports capability flags for STT, TTS, lip-sync, voice clone,
+local image generation, animation, vision, singing, sound, enhancement and cutout. Text chat runs with the default
 install; speech endpoints become available when the worker URL is configured and return a clear
 unavailable error otherwise. Imagine (`services/imagine.py`, `POST /api/imagine/images`), Animate
 (`services/animate.py`, `POST /api/animate/videos`), Look (`services/look.py`,
@@ -589,7 +589,11 @@ worker vision model, then a loopback vision endpoint, then a built-in Pillow ins
 a diffusers ACE-Step worker and otherwise renders a local synth melody WAV; Sound uses a diffusers
 text-to-audio worker and otherwise renders a deterministic local synth clip; Enhance/Cutout use
 local worker models when present and otherwise run Pillow upscaling and plain-background cutout.
-No cloud image, video, vision, music or audio service is ever called (see
+Imagine Edit uses `/v1/image/edit` only when the local worker image model is available; Look's
+Video tab samples frames with local ffmpeg and sends the sampled frame to the same local vision
+paths; Dub Studio can transcribe an uploaded audio/video file through the local STT worker
+(`POST /api/dub/transcribe`). No cloud image, video, vision, music or audio service is ever called
+(see
 [guides/imagine.md](guides/imagine.md), [guides/animate.md](guides/animate.md),
 [guides/look.md](guides/look.md), [guides/sing.md](guides/sing.md), [guides/sound.md](guides/sound.md),
 [guides/enhance.md](guides/enhance.md) and [guides/cutout.md](guides/cutout.md)).

@@ -1712,6 +1712,38 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class MusicVideoProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    song_id: str = Field(default="", max_length=80)
+    persona_id: str = Field(default="", max_length=80)
+    lyrics: str = Field(default="", max_length=4000)
+    style: str = Field(default="cinematic", max_length=24)
+
+
+class MusicVideoProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    song_id: str | None = Field(default=None, max_length=80)
+    persona_id: str | None = Field(default=None, max_length=80)
+    style: str | None = Field(default=None, max_length=24)
+
+
+class MusicVideoSceneCreate(BaseModel):
+    section: str = Field(default="", max_length=40)
+    lyrics_excerpt: str = Field(default="", max_length=200)
+    prompt: str = Field(default="", max_length=400)
+    style: str = Field(default="", max_length=24)
+    duration: int = Field(default=4, ge=2, le=12)
+
+
+class MusicVideoSceneUpdate(BaseModel):
+    section: str | None = Field(default=None, max_length=40)
+    lyrics_excerpt: str | None = Field(default=None, max_length=200)
+    prompt: str | None = Field(default=None, max_length=400)
+    style: str | None = Field(default=None, max_length=24)
+    motion: str | None = Field(default=None, max_length=16)
+    duration: int | None = Field(default=None, ge=2, le=12)
+
+
 class SoundClipCreate(BaseModel):
     title: str = Field(default="", max_length=120)
     prompt: str = Field(default="", max_length=400)

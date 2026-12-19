@@ -37,7 +37,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Pick an Avatar Studio or a separate tool — each keeps its own shelf.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      "Six studios that reuse Avatar's persona, voice or chat engine: Practice, Storybook, Memoir, Dub, Lesson and Podcast.",
+      "Seven studios that reuse Avatar's persona, voice or chat engine: Practice, Storybook, Memoir, Dub, Lesson, Podcast and Music Video.",
     'studios.otherTools': 'Other tools',
     'studios.otherToolsSub': 'Not Avatar features: separate tools in the same local studio.',
     'studios.otherToolsHint':
@@ -48,6 +48,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openDub': 'Open Dub Studio',
     'studios.openLesson': 'Open Lesson Studio',
     'studios.openPodcast': 'Open Podcast Studio',
+    'studios.openMusicVideo': 'Open Music Video Studio',
     'studios.openDocent': 'Open Curator Docent',
     'studios.openCare': 'Open session runner',
     'studios.labsTitle': 'More backstage tools live in Labs.',
@@ -101,7 +102,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Выберите Avatar Studio или отдельный инструмент — у каждого своя полка.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      'Шесть студий на персонаже, голосе или чате Avatar: Practice, Storybook, Memoir, Dub, Lesson и Podcast.',
+      'Семь студий на персонаже, голосе или чате Avatar: Practice, Storybook, Memoir, Dub, Lesson, Podcast и Music Video.',
     'studios.otherTools': 'Другие инструменты',
     'studios.otherToolsSub': 'Не функции Avatar: отдельные инструменты в той же локальной студии.',
     'studios.otherToolsHint':
@@ -112,6 +113,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openDub': 'Открыть Dub Studio',
     'studios.openLesson': 'Открыть Lesson Studio',
     'studios.openPodcast': 'Открыть Podcast Studio',
+    'studios.openMusicVideo': 'Открыть Music Video Studio',
     'studios.openDocent': 'Открыть Гида',
     'studios.openCare': 'Открыть проведение занятия',
     'studios.labsTitle': 'Остальные инструменты — в Лаборатории.',
@@ -165,7 +167,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': '选择 Avatar Studio 或独立工具——每个都有自己的书架。',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      '六个复用 Avatar 角色、声音或聊天引擎的工作室：Practice、Storybook、Memoir、Dub、Lesson 和 Podcast。',
+      '七个复用 Avatar 角色、声音或聊天引擎的工作室：Practice、Storybook、Memoir、Dub、Lesson、Podcast 和 Music Video。',
     'studios.otherTools': '其他工具',
     'studios.otherToolsSub': '不是 Avatar 功能：同一本地工作室中的独立工具。',
     'studios.otherToolsHint': 'Ask、Library 和 Settings & Labs 位于侧边栏，属于同一本地工作室。',
@@ -175,6 +177,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openDub': '打开配音工作室',
     'studios.openLesson': '打开课程工作室',
     'studios.openPodcast': '打开播客工作室',
+    'studios.openMusicVideo': '打开音乐视频工作室',
     'studios.openDocent': '打开策展导览',
     'studios.openCare': '打开场次助手',
     'studios.labsTitle': '更多后台工具在实验室。',

@@ -94,3 +94,22 @@ items and lives inside the same local data folder as the rest of Avatar.
   and validation limits.
 - `web/src/views/imagine/Imagine.test.tsx`: generation form, reference upload, result labels,
   gallery switching and deletion.
+
+
+## Edit tab (local image editing)
+
+Imagine has two modes: **Create** (text-to-image, works with the built-in Pillow renderer) and
+**Edit** (instruction-based image editing). Edit uploads a source photo, an instruction (for
+example "make the coat red and add a sunset sky") and a strength (Subtle 0.35, Balanced 0.6,
+Strong 0.8).
+
+- Edit is **local-worker only**: the built-in Pillow renderer cannot edit photos, so the Edit tab
+  is disabled with an honest note when the worker image model is unavailable
+  (`edit_available` / `edit_note` in `/api/imagine/styles`).
+- Worker endpoint: `POST /v1/image/edit` (form: `image`, `prompt`, `strength`, `seed`) converts
+  the loaded diffusers model to image-to-image and returns PNG.
+- Backend endpoint: `POST /api/imagine/images/edit` (multipart: `image`, `instruction`,
+  `strength`). Edited images save into the same gallery with `mode: "edit"`, style `Edit`,
+  AI-generated label, burned label and PNG metadata. A non-local worker URL is ignored.
+- Tests: `backend/tests/test_imagine.py` (disabled without worker, validation, mocked worker
+  edit) and `worker/tests/test_worker_api.py` (`/v1/image/edit` forwarding and limits).

@@ -151,3 +151,39 @@ def test_podcast_studio_interview_turns_finish_and_delete(tmp_path: Path) -> Non
 
         assert client.delete(f"/api/podcast/episodes/{episode['id']}").status_code == 204
         assert client.get(f"/api/podcast/episodes/{episode['id']}").status_code == 404
+
+
+def test_dub_transcribe_uses_local_voice_worker(tmp_path: Path) -> None:
+    from avatar.api import get_voice
+
+    class FakeVoice:
+        configured = True
+
+        def transcribe(self, data: bytes, filename: str, content_type: str) -> dict[str, object]:
+            assert data == b"fake-media"
+            assert content_type == "video/mp4"
+            return {"text": "  Hello   from the clip  ", "language": "en", "duration_seconds": 2.5}
+
+    app = create_app(_settings(tmp_path))
+    app.dependency_overrides[get_voice] = lambda: FakeVoice()
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/dub/transcribe",
+            files={"file": ("clip.mp4", b"fake-media", "video/mp4")},
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["script"] == "Hello from the clip"
+        assert body["language"] == "en"
+        assert body["duration_seconds"] == 2.5
+
+        empty = client.post(
+            "/api/dub/transcribe",
+            files={"file": ("clip.mp4", b"", "video/mp4")},
+        )
+        assert empty.status_code == 400
+        bad_type = client.post(
+            "/api/dub/transcribe",
+            files={"file": ("notes.txt", b"hello", "text/plain")},
+        )
+        assert bad_type.status_code == 415

@@ -252,3 +252,57 @@ describe('Look with a persona', () => {
     );
   });
 });
+
+
+describe('Look video mode', () => {
+  it('asks about an uploaded video through the Video tab', async () => {
+    const videoSession = {
+      ...createdSession,
+      id: 'look-video-1',
+      kind: 'video',
+      question: 'Describe this video',
+      answer: "I'm Nova. I sampled 2 frame(s) from the video; motion between them looks gentle.",
+      image_url: '',
+      video_url: '/api/look/sessions/look-video-1/video',
+      width: 320,
+      height: 240,
+    };
+    let submitted: FormData | null = null;
+    fetchMock = installFetchMock([
+      { path: '/api/look/info', body: info },
+      { path: '/api/look/sessions', body: { sessions: [] } },
+      {
+        method: 'POST',
+        path: '/api/look/videos',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          submitted = request.body as FormData;
+          return videoSession;
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<LookStudio />, { route: '/look' });
+    await screen.findByRole('heading', { name: 'Let your persona see a picture.' });
+    await user.click(screen.getByRole('tab', { name: 'Video' }));
+    const file = new File(['fake-video'], 'clip.mp4', { type: 'video/mp4' });
+    await user.upload(screen.getByLabelText('Upload a video to look at'), file);
+    expect(screen.getByText('clip.mp4')).toBeInTheDocument();
+    await user.type(
+      screen.getByLabelText('What do you want to know about the picture?'),
+      'Describe this video',
+    );
+    await user.click(screen.getByRole('button', { name: 'Ask about video' }));
+
+    const video = await screen.findByLabelText('Video being described: Describe this video');
+    expect(video.tagName).toBe('VIDEO');
+    expect(video).toHaveAttribute('src', '/api/look/sessions/look-video-1/video');
+    const result = within(screen.getByRole('region', { name: 'Look result' }));
+    expect(result.getByText('Video')).toBeInTheDocument();
+    expect(result.getByText('320×240')).toBeInTheDocument();
+    expect(result.getByText(/I sampled 2 frame/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open answer: Describe this video' })).toBeInTheDocument();
+    expect(submitted).not.toBeNull();
+    expect(submitted!.get('question')).toBe('Describe this video');
+    expect((submitted!.get('video') as File).name).toBe('clip.mp4');
+  });
+});

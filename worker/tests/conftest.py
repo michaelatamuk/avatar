@@ -55,6 +55,7 @@ class FakeTTS:
 class FakeImage:
     model_name: str = "fake-image"
     calls: list[dict[str, Any]] = field(default_factory=list)
+    edits: list[dict[str, Any]] = field(default_factory=list)
 
     def available(self) -> bool:
         return True
@@ -62,6 +63,23 @@ class FakeImage:
     def generate(self, prompt: str, **kwargs: Any) -> bytes:
         self.calls.append({"prompt": prompt, **kwargs})
         return b"fakepng-bytes"
+
+    def edit(
+        self,
+        image_bytes: bytes,
+        instruction: str,
+        strength: float = 0.6,
+        seed: int | None = None,
+    ) -> bytes:
+        self.edits.append(
+            {
+                "image_bytes": image_bytes,
+                "instruction": instruction,
+                "strength": strength,
+                "seed": seed,
+            }
+        )
+        return b"fakeeditedpng"
 
 
 @dataclass

@@ -124,3 +124,21 @@ downscaled to at most 1600 px on the long side; history is capped at 100 items.
   persona length limit and validation.
 - `web/src/views/look/Look.test.tsx`: upload, suggested questions, result labels, listen/audio in
   the persona's voice, persona-first flow, history switching and deletion.
+
+
+## Video tab (Watch: local video understanding)
+
+The **Video** tab lets a persona answer a question about an uploaded MP4, WebM or MOV clip (up to
+25 MB, `POST /api/look/videos`; playback via `GET /api/look/sessions/{id}/video`).
+
+1. The backend samples up to three frames locally with `ffmpeg` (or `AVATAR_FFMPEG_PATH`).
+2. If a local worker vision model or loopback vision endpoint is configured, the sampled middle
+   frame plus the persona instructions are sent to it with a note that it is a video frame.
+3. Without a model, the built-in inspector reads palette, lighting and frame-to-frame motion from
+   the sampled frames and answers in the chosen persona's character.
+4. If neither `ffmpeg` nor a local model is available, Look says plainly that it cannot inspect
+   video on this machine instead of guessing.
+
+Video sessions share the history strip with photo sessions and are deleted together with their
+stored video file. Tests are in `backend/tests/test_look.py` (sampled frames, no-frame honest
+fallback, serving/deleting) and `web/src/views/look/Look.test.tsx` (Video tab upload flow).

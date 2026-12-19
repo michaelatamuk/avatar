@@ -169,3 +169,64 @@ def test_imagine_ignores_non_local_worker_url(tmp_path: Path, monkeypatch) -> No
         )
         assert created.status_code == 201
         assert created.json()["generator"] == "local-demo"
+
+
+def test_imagine_edit_requires_local_worker_and_uses_it_when_present(
+    tmp_path: Path, monkeypatch
+) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        catalog = client.get("/api/imagine/styles").json()
+        assert catalog["edit_available"] is False
+        unavailable = client.post(
+            "/api/imagine/images/edit",
+            data={"instruction": "make the coat red"},
+            files={"image": ("photo.png", _png_bytes(), "image/png")},
+        )
+        assert unavailable.status_code == 422
+        assert "local image worker" in unavailable.json()["detail"]
+
+        assert (
+            client.post(
+                "/api/imagine/images/edit",
+                data={"instruction": "   "},
+                files={"image": ("photo.png", _png_bytes(), "image/png")},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/api/imagine/images/edit",
+                data={"instruction": "make it pop", "strength": "2"},
+                files={"image": ("photo.png", _png_bytes(), "image/png")},
+            ).status_code
+            == 422
+        )
+
+    output_png = _png_bytes((40, 120, 220))
+
+    fake_status = lambda settings: {  # noqa: E731
+        "worker_image_available": True,
+        "worker_model": "fake-diffusers",
+    }
+    monkeypatch.setattr("avatar.services.imagine.worker_status", fake_status)
+    monkeypatch.setattr("avatar.api.imagine_worker_status", fake_status)
+    monkeypatch.setattr(
+        "avatar.services.imagine._call_worker_edit",
+        lambda *args, **kwargs: output_png,
+    )
+    settings = _settings(tmp_path / "edit", worker_url="http://127.0.0.1:8793")
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/api/imagine/styles").json()["edit_available"] is True
+        edited = client.post(
+            "/api/imagine/images/edit",
+            data={"instruction": "make the coat red", "strength": "0.5"},
+            files={"image": ("photo.png", _png_bytes(), "image/png")},
+        )
+        assert edited.status_code == 201
+        body = edited.json()
+        assert body["mode"] == "edit"
+        assert body["style_title"] == "Edit"
+        assert body["generator"] == "worker-model"
+        assert body["model"] == "fake-diffusers"
+        assert body["label"] == "AI-generated"
+        assert client.get(body["image_url"]).status_code == 200

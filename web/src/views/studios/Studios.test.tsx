@@ -253,8 +253,8 @@ describe('Studios shelf', () => {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     }
     expect(container.querySelectorAll('[data-studio]')).toHaveLength(26);
-    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(6);
-    expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(20);
+    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(7);
+    expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(19);
     expect(screen.getAllByText('Planned studio').length).toBeGreaterThan(0);
 
     expect(screen.getByRole('link', { name: 'Open Memoir Studio' })).toHaveAttribute(
@@ -288,8 +288,10 @@ describe('Studios shelf', () => {
     expect(screen.queryByRole('link', { name: 'Open Curator Docent' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Labs & API' })).toHaveAttribute('href', '/labs');
     expect(screen.queryByText(/Coming soon/i)).not.toBeInTheDocument();
-    expect(screen.getByText('Music Video Studio')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Music Video Studio/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Music Video Studio' })).toHaveAttribute(
+      'href',
+      '/studios/music-video',
+    );
   });
 
   it('filters studios by category and search through URL state', async () => {
@@ -308,7 +310,10 @@ describe('Studios shelf', () => {
     const { user } = renderWithProviders(<StudiosView />, { route: '/studios' });
     await user.click(screen.getByRole('button', { name: /Stage & Play/ }));
     expect(screen.getByRole('heading', { name: 'Stage & Play' })).toBeInTheDocument();
-    expect(screen.getByText('Music Video Studio')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Music Video Studio' })).toHaveAttribute(
+      'href',
+      '/studios/music-video',
+    );
     expect(screen.queryByRole('link', { name: 'Open Memoir Studio' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /All studios/ }));

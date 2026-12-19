@@ -138,6 +138,8 @@ def delete_session(settings: Settings, session_id: str) -> bool:
     _write_sessions(settings, remaining)
     if re.fullmatch(r"look-[a-z0-9-]+", session_id):
         (_images_dir(settings) / f"{session_id}.png").unlink(missing_ok=True)
+        for suffix in ("mp4", "webm", "mov"):
+            (_videos_dir(settings) / f"{session_id}.{suffix}").unlink(missing_ok=True)
     return True
 
 
@@ -469,6 +471,7 @@ def ask_look(
 
     record: dict[str, Any] = {
         "id": session_id,
+        "kind": "photo",
         "question": cleaned,
         "answer": answer,
         "source": source_name,
@@ -481,6 +484,212 @@ def ask_look(
         "height": height,
         "created_at": _now_iso(),
         "image_url": f"/api/look/sessions/{session_id}/image",
+        "video_url": "",
+    }
+    items = _read_sessions(settings)
+    items.insert(0, record)
+    _write_sessions(settings, items)
+    return record
+
+
+VIDEO_TYPES: dict[str, tuple[str, str]] = {
+    "video/mp4": ("mp4", "video/mp4"),
+    "video/webm": ("webm", "video/webm"),
+    "video/quicktime": ("mov", "video/quicktime"),
+}
+
+
+def _videos_dir(settings: Settings) -> Path:
+    return _root(settings) / "videos"
+
+
+def video_path(settings: Settings, session_id: str) -> tuple[Path, str]:
+    if not re.fullmatch(r"look-[a-z0-9-]+", session_id):
+        raise KeyError("Session not found")
+    for suffix, media_type in (
+        ("mp4", "video/mp4"),
+        ("webm", "video/webm"),
+        ("mov", "video/quicktime"),
+    ):
+        candidate = _videos_dir(settings) / f"{session_id}.{suffix}"
+        if candidate.is_file():
+            return candidate, media_type
+    raise KeyError("Session not found")
+
+
+def _ffmpeg(settings: Settings) -> str:
+    import shutil
+
+    configured = settings.ffmpeg_path.strip()
+    if configured and Path(configured).is_file():
+        return configured
+    if configured:
+        found = shutil.which(configured)
+        if found:
+            return found
+    return shutil.which("ffmpeg") or ""
+
+
+def _extract_video_frames(settings: Settings, video_bytes: bytes, suffix: str) -> list[Image.Image]:
+    import subprocess
+    import tempfile
+
+    ffmpeg = _ffmpeg(settings)
+    if not ffmpeg:
+        return []
+    frames: list[Image.Image] = []
+    try:
+        with tempfile.TemporaryDirectory(prefix="avatar-look-video-") as folder:
+            root = Path(folder)
+            source = root / f"input.{suffix}"
+            source.write_bytes(video_bytes)
+            result = subprocess.run(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-loglevel",
+                    "error",
+                    "-i",
+                    str(source),
+                    "-vf",
+                    "fps=1",
+                    "-frames:v",
+                    "3",
+                    str(root / "frame_%02d.jpg"),
+                ],
+                capture_output=True,
+                timeout=30,
+                check=False,
+            )
+            if result.returncode != 0:
+                return []
+            for path in sorted(root.glob("frame_*.jpg")):
+                try:
+                    with Image.open(path) as image:
+                        frames.append(image.convert("RGB"))
+                except Exception:
+                    continue
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return frames
+
+
+def _demo_video_answer(
+    frames: list[Image.Image], question: str, persona: dict[str, Any] | None
+) -> str:
+    middle = frames[len(frames) // 2]
+    base = _demo_answer(middle, question, persona)
+    if len(frames) >= 2:
+        first = frames[0].convert("L").resize((24, 24)).tobytes()
+        last = frames[-1].convert("L").resize((24, 24)).tobytes()
+        diff = sum(abs(a - b) for a, b in zip(first, last, strict=False)) / max(1, len(first))
+        motion = "noticeable" if diff > 18 else "gentle"
+    else:
+        motion = "unmeasured"
+    return (
+        f"{base} I sampled {len(frames)} frame(s) from the video; motion between them "
+        f"looks {motion}."
+    )
+
+
+def ask_look_video(
+    settings: Settings,
+    *,
+    video_bytes: bytes,
+    suffix: str,
+    question: str,
+    persona_id: str = "",
+    persona: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    cleaned = " ".join(str(question or "").split())
+    if not cleaned:
+        raise ValueError("Question cannot be empty")
+    if len(cleaned) > 600:
+        raise ValueError("Question cannot exceed 600 characters")
+    if not video_bytes:
+        raise ValueError("Video is empty")
+    if suffix not in {"mp4", "webm", "mov"}:
+        raise ValueError("Video must be MP4, WebM or MOV")
+
+    session_id = _new_id()
+    directory = _videos_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    media_type = {"mp4": "video/mp4", "webm": "video/webm", "mov": "video/quicktime"}[suffix]
+    target = directory / f"{session_id}.{suffix}"
+    temp = directory / f".{session_id}.tmp"
+    try:
+        temp.write_bytes(video_bytes)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+
+    frames = _extract_video_frames(settings, video_bytes, suffix)
+    width = frames[0].size[0] if frames else 0
+    height = frames[0].size[1] if frames else 0
+    persona_text = _persona_instructions(persona)
+    answer: str | None = None
+    source_name = "local-demo"
+    model_name = "local-demo"
+    note = (
+        "Local demo video inspector: it samples a few frames and reads size, colors and "
+        "lighting; connect a local vision model for real video understanding."
+    )
+    if frames:
+        frame_buffer = io.BytesIO()
+        frames[len(frames) // 2].save(frame_buffer, format="PNG")
+        frame_png = frame_buffer.getvalue()
+        frame_question = f"This image is a sampled frame from a video. {cleaned}"
+        status = worker_status(settings)
+        if status["worker_vision_available"]:
+            candidate = _call_worker_vision(settings, frame_png, frame_question, persona_text)
+            if candidate:
+                answer = candidate
+                source_name = "worker-model"
+                model_name = status["worker_model"] or "vision-worker"
+                note = "Answered locally from sampled video frames by the worker vision model."
+        if answer is None:
+            endpoint = _local_endpoint(settings)
+            if endpoint:
+                candidate = _call_local_vision(
+                    settings, endpoint, frame_png, frame_question, persona_text
+                )
+                if candidate:
+                    answer = candidate
+                    source_name = "local-vision"
+                    model_name = endpoint[1]
+                    note = (
+                        "Answered locally from sampled video frames by the configured vision "
+                        "model."
+                    )
+        if answer is None:
+            answer = _demo_video_answer(frames, cleaned, persona)
+    else:
+        opening = _demo_persona_opening(persona)
+        answer = (
+            f"{opening}I cannot inspect video on this machine because ffmpeg or the local vision "
+            "model is unavailable. Upload a photo instead, or enable ffmpeg / the local worker."
+        )
+        note = "Video sampling needs ffmpeg or a local vision worker on this machine."
+    if answer is None:
+        answer = ""
+
+    record: dict[str, Any] = {
+        "id": session_id,
+        "kind": "video",
+        "question": cleaned,
+        "answer": answer,
+        "source": source_name,
+        "model": model_name,
+        "label": AI_LABEL,
+        "note": note,
+        "persona_id": persona_id.strip(),
+        "persona_name": str(persona.get("name") or "").strip() if persona else "",
+        "width": width,
+        "height": height,
+        "media_type": media_type,
+        "created_at": _now_iso(),
+        "image_url": "",
+        "video_url": f"/api/look/sessions/{session_id}/video",
     }
     items = _read_sessions(settings)
     items.insert(0, record)
