@@ -5,6 +5,27 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Presenter Studio 2.0: saved script library, failed-render retry and atomic publish (plan D3, first slice)
+
+- New `presenter_scripts` table and script library API: `GET /api/presenter/scripts`
+  (`persona_id` filter, newest first), `POST /api/presenter/scripts` (title defaults from the
+  first words; stores script, style, language and voice; trims input; rejects empty/over-long
+  scripts and missing personas) and `DELETE /api/presenter/scripts/{id}`. Audit records
+  `presenter_script_saved` (script id, characters, style — never script text) and
+  `presenter_script_deleted`; deleting a persona removes its saved scripts.
+- Render retry: `POST /api/presenter/jobs/{id}/retry` re-queues failed (or previously ready)
+  clips with a clean error state; running/queued clips return 409 without being interrupted;
+  audit `presenter_job_retried`. Existing job ids, scripts and manifest/watermark flow are reused.
+- Atomic publish: Presenter renders are written to a hidden temp file in the renders folder and
+  moved into place with `os.replace`, so readers never see a partially written MP4 and failed
+  renders leave no MP4/`.tmp` files behind.
+- Studio: Presenter modal gains a **Saved scripts** section with **＋ Save script**, per-item
+  **Load** (restores script, style, language and known voice) and **Delete**; failed queue cards
+  show **Retry** and continue polling while re-rendering.
+- Docs/tests: CHANGELOG/README; tests in `backend/tests/test_presenter_studio.py` (script
+  library CRUD/validation/filtering/audit/persona cleanup; failed job retry through ready with
+  manifest box, no temp files, re-render of ready jobs, 404/409 queue guards).
+
 ### Added — MCP connector manager with allowlist, health checks and on-screen approvals (plan B7, first slice)
 
 - New tables `mcp_connectors` and `mcp_tool_approvals`; connector config stores name, URL,

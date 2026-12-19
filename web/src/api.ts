@@ -25,6 +25,7 @@ import type {
   Persona,
   PersonaCreateInput,
   PersonaDataSummary,
+  PresenterScript,
   PresenterStyle,
   ProvenanceManifest,
   RenderJob,
@@ -252,6 +253,22 @@ export const api = {
     return response.blob();
   },
   presenterStyles: () => request<{ styles: PresenterStyle[] }>('/api/presenter/styles'),
+  presenterScripts: (personaId: string) =>
+    request<PresenterScript[]>(
+      `/api/presenter/scripts?persona_id=${encodeURIComponent(personaId)}`,
+    ),
+  savePresenterScript: (input: {
+    persona_id: string;
+    title?: string;
+    script: string;
+    style?: string;
+    language?: string;
+    voice_id?: string;
+  }) => request<PresenterScript>('/api/presenter/scripts', { method: 'POST', ...jsonBody(input) }),
+  deletePresenterScript: (scriptId: string) =>
+    request<void>(`/api/presenter/scripts/${scriptId}`, { method: 'DELETE' }),
+  retryPresenterJob: (jobId: string) =>
+    request<RenderJob>(`/api/presenter/jobs/${jobId}/retry`, { method: 'POST' }),
   presenterFromSource: (
     personaId: string,
     source: { url?: string; text?: string },

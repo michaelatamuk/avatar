@@ -282,6 +282,28 @@ class RenderJobRead(BaseModel):
     video_url: str | None = None
 
 
+class PresenterScriptCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    title: str = Field(default="", max_length=120)
+    script: str = Field(min_length=1, max_length=8000)
+    style: str = Field(default="neutral", max_length=32)
+    language: str = Field(default="auto", max_length=16)
+    voice_id: str = Field(default="default", max_length=80)
+
+
+class PresenterScriptRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    persona_id: str
+    title: str
+    script: str
+    style: str
+    language: str
+    voice_id: str
+    created_at: datetime
+
+
 class ShareLinkCreate(BaseModel):
     resource_type: Literal["conversation", "render"]
     resource_id: str

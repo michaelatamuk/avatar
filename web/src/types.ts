@@ -461,6 +461,17 @@ export interface ProvenanceManifest {
   };
 }
 
+export interface PresenterScript {
+  id: string;
+  persona_id: string;
+  title: string;
+  script: string;
+  style: string;
+  language: string;
+  voice_id: string;
+  created_at: string;
+}
+
 export interface McpTool {
   name: string;
   description: string;

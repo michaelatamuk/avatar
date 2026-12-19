@@ -39,6 +39,7 @@ import type {
   Persona,
   PendingAction,
   PersonaCreateInput,
+  PresenterScript,
   PresenterStyle,
   RenderJob,
   SafetyCard,
@@ -1532,6 +1533,9 @@ function PresenterModal({
   const [styles, setStyles] = useState<PresenterStyle[]>([]);
   const [styleId, setStyleId] = useState('neutral');
   const [jobs, setJobs] = useState<RenderJob[]>([]);
+  const [savedScripts, setSavedScripts] = useState<PresenterScript[]>([]);
+  const [savingScript, setSavingScript] = useState(false);
+  const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
   const [queueBusy, setQueueBusy] = useState(false);
   const [shareJobId, setShareJobId] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -1574,6 +1578,12 @@ function PresenterModal({
       .presenterJobs(persona.id)
       .then((items) => {
         if (!cancelled) setJobs(items);
+      })
+      .catch(() => undefined);
+    api
+      .presenterScripts(persona.id)
+      .then((items) => {
+        if (!cancelled) setSavedScripts(items);
       })
       .catch(() => undefined);
     return () => {
@@ -1758,6 +1768,68 @@ function PresenterModal({
       setJobs((previous) => previous.filter((item) => item.id !== jobId));
     } catch (removeError) {
       setError(errorMessage(removeError));
+    }
+  }
+
+  async function retryJob(jobId: string) {
+    if (retryingJobId) return;
+    setRetryingJobId(jobId);
+    setError(null);
+    try {
+      const retried = await api.retryPresenterJob(jobId);
+      setJobs((previous) =>
+        previous.map((item) => (item.id === retried.id ? retried : item)),
+      );
+    } catch (retryError) {
+      setError(errorMessage(retryError));
+    } finally {
+      setRetryingJobId(null);
+    }
+  }
+
+  async function saveScript() {
+    const text = script.trim();
+    if (!text || savingScript) return;
+    setSavingScript(true);
+    setError(null);
+    try {
+      const saved = await api.savePresenterScript({
+        persona_id: persona.id,
+        title: titleFromScript(text),
+        script: text,
+        style: styleId,
+        language: scriptLanguage || speechLanguage(text, persona.language),
+        voice_id: persona.voice_ready ? 'default' : voiceId,
+      });
+      setSavedScripts((previous) => [
+        saved,
+        ...previous.filter((item) => item.id !== saved.id),
+      ]);
+    } catch (saveError) {
+      setError(errorMessage(saveError));
+    } finally {
+      setSavingScript(false);
+    }
+  }
+
+  function loadSavedScript(item: PresenterScript) {
+    setScript(item.script.slice(0, 2000));
+    setStyleId(styles.some((style) => style.id === item.style) ? item.style : 'neutral');
+    setScriptLanguage(item.language && item.language !== 'auto' ? item.language : null);
+    if (!persona.voice_ready && item.voice_id && item.voice_id !== 'default') {
+      const knownVoice = voices.some((voice) => voice.id === item.voice_id);
+      if (knownVoice) setVoiceId(item.voice_id);
+    }
+    setError(null);
+  }
+
+  async function deleteSavedScript(scriptId: string) {
+    setError(null);
+    try {
+      await api.deletePresenterScript(scriptId);
+      setSavedScripts((previous) => previous.filter((item) => item.id !== scriptId));
+    } catch (deleteError) {
+      setError(errorMessage(deleteError));
     }
   }
 
@@ -2003,6 +2075,55 @@ function PresenterModal({
           </div>
         )}
 
+        <section className="presenter-saved" aria-label="Saved scripts">
+          <div className="presenter-queue-head">
+            <span className="field-label">Saved scripts</span>
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => void saveScript()}
+              disabled={!script.trim() || savingScript}
+              title="Save the current script, style and language to reuse later"
+            >
+              {savingScript ? 'Saving…' : '＋ Save script'}
+            </button>
+          </div>
+          {savedScripts.length === 0 ? (
+            <p className="field-hint">
+              Save the current script with its style and language to load it again later.
+            </p>
+          ) : (
+            <ul className="saved-script-list">
+              {savedScripts.map((item) => (
+                <li key={item.id} className="saved-script-item">
+                  <div className="saved-script-copy">
+                    <span className="job-title">{item.title}</span>
+                    <span className="note-meta">
+                      {item.style} · {item.language} · {formatTime(item.created_at)}
+                    </span>
+                  </div>
+                  <div className="job-actions">
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => loadSavedScript(item)}
+                    >
+                      Load
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button danger-text"
+                      onClick={() => void deleteSavedScript(item.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <section className="presenter-queue" aria-label="Render queue">
           <div className="presenter-queue-head">
             <span className="field-label">Render queue</span>
@@ -2064,6 +2185,17 @@ function PresenterModal({
                         onClick={() => setShareJobId(job.id)}
                       >
                         Share
+                      </button>
+                    )}
+                    {job.status === 'failed' && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => void retryJob(job.id)}
+                        disabled={retryingJobId !== null}
+                        title="Queue this failed clip again"
+                      >
+                        {retryingJobId === job.id ? 'Retrying…' : 'Retry'}
                       </button>
                     )}
                     {job.status !== 'rendering' && (

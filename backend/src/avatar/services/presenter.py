@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import threading
+import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -384,7 +386,13 @@ class RenderQueue:
                 packaged = embed_manifest_in_mp4(video, manifest)
                 directory = self._settings.home / "renders"
                 directory.mkdir(parents=True, exist_ok=True)
-                (directory / f"{job.id}.mp4").write_bytes(packaged)
+                final_path = directory / f"{job.id}.mp4"
+                temp_path = directory / f".{job.id}.{uuid.uuid4().hex}.tmp"
+                try:
+                    temp_path.write_bytes(packaged)
+                    os.replace(temp_path, final_path)
+                finally:
+                    temp_path.unlink(missing_ok=True)
             except Exception as exc:  # noqa: BLE001 - recorded for the UI
                 session.rollback()
                 job = session.get(RenderJob, job_id)

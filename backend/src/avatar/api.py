@@ -56,6 +56,7 @@ from avatar.models import (
     MemoryProvenance,
     Message,
     Persona,
+    PresenterScript,
     RenderJob,
     ShareLink,
     User,
@@ -121,6 +122,8 @@ from avatar.schemas import (
     PresenterDraftRead,
     PresenterDraftRequest,
     PresenterJobCreate,
+    PresenterScriptCreate,
+    PresenterScriptRead,
     PresenterSourceRead,
     PresenterSourceRequest,
     PresenterStyleRead,
@@ -1395,6 +1398,76 @@ def presenter_styles() -> PresenterStylesRead:
     )
 
 
+def _presenter_script_title(script: str) -> str:
+    words = script.strip().split()
+    return (" ".join(words[:8]) or "Presenter script")[:120]
+
+
+@router.get("/presenter/scripts", response_model=list[PresenterScriptRead])
+def list_presenter_scripts(
+    persona_id: str | None = Query(default=None, max_length=36),
+    session: Session = Depends(get_session),
+) -> list[PresenterScript]:
+    stmt = select(PresenterScript).order_by(PresenterScript.created_at.desc()).limit(100)
+    if persona_id:
+        stmt = stmt.where(PresenterScript.persona_id == persona_id)
+    return list(session.scalars(stmt).all())
+
+
+@router.post(
+    "/presenter/scripts",
+    response_model=PresenterScriptRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def save_presenter_script(
+    payload: PresenterScriptCreate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PresenterScriptRead:
+    persona = _get_persona(session, payload.persona_id)
+    cleaned = payload.script.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
+        )
+    record = PresenterScript(
+        persona_id=persona.id,
+        title=(payload.title.strip() or _presenter_script_title(cleaned))[:120],
+        script=cleaned,
+        style=payload.style.strip().lower() or "neutral",
+        language=payload.language.strip() or "auto",
+        voice_id=payload.voice_id.strip() or "default",
+    )
+    session.add(record)
+    session.commit()
+    session.refresh(record)
+    AuditLog(settings.home).record(
+        "presenter_script_saved",
+        persona_id=persona.id,
+        script_id=record.id,
+        characters=len(record.script),
+        style=record.style,
+    )
+    return PresenterScriptRead.model_validate(record)
+
+
+@router.delete("/presenter/scripts/{script_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_presenter_script(
+    script_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    record = session.get(PresenterScript, script_id)
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Saved script not found")
+    persona_id = record.persona_id
+    session.delete(record)
+    session.commit()
+    AuditLog(settings.home).record(
+        "presenter_script_deleted", persona_id=persona_id, script_id=script_id
+    )
+
+
 def _draft_presenter_script(
     settings: Settings,
     llm: LLMProvider,
@@ -2275,6 +2348,39 @@ def get_presenter_job(job_id: str, session: Session = Depends(get_session)) -> R
     return _job_read(job)
 
 
+@router.post("/presenter/jobs/{job_id}/retry", response_model=RenderJobRead)
+def retry_presenter_job(
+    job_id: str,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> RenderJobRead:
+    """Re-queue a failed or previously finished render job (never interrupts a running one)."""
+    job = session.get(RenderJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
+    if job.status == "rendering":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This clip is rendering right now; try again when it finishes",
+        )
+    if job.status == "queued":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="This clip is already queued"
+        )
+    job.status = "queued"
+    job.error = None
+    job.updated_at = _now()
+    session.commit()
+    session.refresh(job)
+    AuditLog(settings.home).record(
+        "presenter_job_retried", job_id=job.id, persona_id=job.persona_id
+    )
+    queue: RenderQueue = request.app.state.render_queue
+    queue.notify()
+    return _job_read(job)
+
+
 @router.delete("/presenter/jobs/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_presenter_job(
     job_id: str,
@@ -2865,6 +2971,7 @@ def delete_persona(
         for job_id in job_ids:
             render_job_path(settings, job_id).unlink(missing_ok=True)
     session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
+    session.execute(delete(PresenterScript).where(PresenterScript.persona_id == persona_id))
     session.execute(delete(CoachSession).where(CoachSession.persona_id == persona_id))
     session.execute(delete(MemoryProvenance).where(MemoryProvenance.persona_id == persona_id))
     session.execute(delete(MemoryCandidate).where(MemoryCandidate.persona_id == persona_id))

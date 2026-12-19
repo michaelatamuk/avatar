@@ -250,6 +250,23 @@ class RenderJob(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
+class PresenterScript(Base):
+    """Saved Presenter script in the per-persona script library."""
+
+    __tablename__ = "presenter_scripts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    persona_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(120), default="Presenter script")
+    script: Mapped[str] = mapped_column(Text, default="")
+    style: Mapped[str] = mapped_column(String(32), default="neutral")
+    language: Mapped[str] = mapped_column(String(16), default="auto")
+    voice_id: Mapped[str] = mapped_column(String(80), default="default")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
 class ShareLink(Base):
     """Read-only, revocable share link for a conversation or a rendered clip."""
 
