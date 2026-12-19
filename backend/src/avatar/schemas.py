@@ -1236,3 +1236,60 @@ class ChinaPackPlanRequest(BaseModel):
     venue_name: str = Field(default="", max_length=120)
     title: str = Field(default="", max_length=160)
     language: str = Field(default="", max_length=10)
+
+
+class TurnCredentialRequest(BaseModel):
+    ttl_seconds: int | None = Field(default=None, ge=60, le=3600)
+    user_id: str = Field(default="viewer", max_length=64)
+
+
+class ConnectivityCheckRequest(BaseModel):
+    udp_allowed: bool | None = None
+    tcp_443_allowed: bool | None = None
+    tcp_8443_allowed: bool | None = None
+    latency_ms: float | None = Field(default=None, ge=0, le=60000)
+    webrtc_supported: bool | None = None
+
+
+class RealtimeSessionCreate(BaseModel):
+    model: str = Field(default="avatar-local", max_length=80)
+    voice: str = Field(default="default", max_length=40)
+    instructions: str = Field(default="", max_length=2000)
+    modalities: list[str] | None = None
+
+
+class WhepSettingsUpdate(BaseModel):
+    whep_base_url: str | None = Field(default=None, max_length=300)
+    hls_base_url: str | None = Field(default=None, max_length=300)
+    public_host: str | None = Field(default=None, max_length=200)
+
+
+class WhepLaneCreate(BaseModel):
+    stream_name: str = Field(min_length=1, max_length=40)
+    share_token: str = Field(default="", max_length=120)
+    label: str = Field(default="Read-only AI host", max_length=120)
+    expires_minutes: int = Field(default=0, ge=0, le=10080)
+
+
+class ObsSettingsUpdate(BaseModel):
+    url: str | None = Field(default=None, max_length=300)
+    password: str | None = Field(default=None, max_length=200)
+    scene: str | None = Field(default=None, max_length=100)
+    whip_base_url: str | None = Field(default=None, max_length=300)
+
+
+class ObsSceneRequest(BaseModel):
+    scene: str = Field(min_length=1, max_length=100)
+
+
+class ObsVirtualCameraRequest(BaseModel):
+    enabled: bool
+
+
+class WhipConfigRequest(BaseModel):
+    stream_name: str = Field(min_length=1, max_length=40)
+
+
+class AvatarEngineUpdate(BaseModel):
+    selected: str = Field(min_length=1, max_length=40)
+    fallback_to_musetalk: bool | None = None

@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 REQUIRED = {
+
     "D7",
     "D8",
     "D9",
@@ -127,6 +128,11 @@ REQUIRED = {
     "L4",
     "P1",
     "I3",
+    "A12",
+    "A15",
+    "A10",
+    "A14",
+    "H1",
 }
 EVIDENCE = [
     "backend/tests/test_sidechannel.py",
@@ -184,6 +190,17 @@ EVIDENCE = [
     "web/src/components/LiveCallModal.tsx",
     "web/src/components/SharePage.tsx",
     "backend/src/avatar/api.py",
+    "backend/tests/test_webrtc_realtime_lane_slice.py",
+    "backend/src/avatar/services/turn_auth.py",
+    "backend/src/avatar/services/realtime_adapter.py",
+    "backend/src/avatar/services/whep_lane.py",
+    "backend/src/avatar/services/obs_control.py",
+    "backend/src/avatar/services/avatar_engines.py",
+    "docs/guides/webrtc-turn.md",
+    "docs/guides/realtime-adapter.md",
+    "docs/guides/whep-lane.md",
+    "docs/guides/obs-websocket-whip.md",
+    "docs/guides/avatar-engines.md",
     "backend/tests/test_streaming_devices_docent_slice.py",
     "backend/src/avatar/services/streaming_tts.py",
     "backend/src/avatar/services/turn_spans.py",
@@ -213,6 +230,6 @@ def test_plan_has_completed_items_backed_by_shipped_files() -> None:
     plan = (ROOT / "docs" / "plan.md").read_text(encoding="utf-8")
     done = re.findall(r"^- \[x\] \*\*([A-P]\d+)", plan, flags=re.M)
     assert set(done) >= REQUIRED
-    assert len(done) >= 121
+    assert len(done) >= 126
     for relative in EVIDENCE:
         assert (ROOT / relative).is_file(), relative

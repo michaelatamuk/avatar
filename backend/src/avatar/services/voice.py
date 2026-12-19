@@ -151,6 +151,25 @@ class VoiceClient:
     ) -> bytes:
         if not self.configured:
             raise VoiceUnavailable("Voice worker is not configured")
+        from avatar.services.avatar_engines import call_external_lipsync, effective_engine
+
+        engine_choice = effective_engine(self._settings)
+        if engine_choice["effective"] == "external-http":
+            try:
+                return call_external_lipsync(
+                    self._settings,
+                    photo=photo,
+                    photo_filename=photo_filename,
+                    photo_content_type=photo_content_type,
+                    audio=audio,
+                    audio_filename=audio_filename,
+                    audio_content_type=audio_content_type,
+                    aspect=aspect,
+                    captions=captions,
+                )
+            except VoiceUnavailable:
+                if not engine_choice["fallback_to_musetalk"]:
+                    raise
         files = {
             "photo": (photo_filename, photo, photo_content_type),
             "audio": (audio_filename, audio, audio_content_type),

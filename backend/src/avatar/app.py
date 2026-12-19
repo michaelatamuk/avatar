@@ -17,6 +17,7 @@ from avatar.services.channel_limits import ChannelLimiter
 from avatar.services.llm import build_llm
 from avatar.services.obs_overlay import overlay_html
 from avatar.services.presenter import RenderQueue
+from avatar.services.realtime_adapter import RealtimeAdapter
 from avatar.services.swarm_bridge import SwarmBridge
 from avatar.services.tasks import TaskScheduler
 from avatar.services.turn_spans import traces_html
@@ -48,6 +49,7 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.llm = llm
+    app.state.realtime_adapter = RealtimeAdapter(settings, llm)
     app.state.voice = voice or VoiceClient(settings)
     app.state.render_queue = RenderQueue(session_factory, settings, app.state.voice)
     app.state.swarm = SwarmBridge(settings)

@@ -238,7 +238,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### H. Avatar rendering engines and quality R&D
 
-- [ ] **H1 · P1 · M/L — Pluggable avatar engines.** Add optional FlashHead (live quality path),
+- [x] **H1 · P1 · M/L — Pluggable avatar engines.** Add optional FlashHead (live quality path),
   evaluate EchoMimicV3/Ditto/OmniAvatar (offline/Presenter), optional LiveAvatar adapter for
   offline high-fidelity Presenter only; keep MuseTalk default and honest fallbacks. Verify weight
   licences (FlashHead Lite pack, HDTF, InsightFace, LTX, face parsing/S3FD).
@@ -360,12 +360,12 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### New backlog items (Wave 3)
 
-- [ ] **A10 · P1 · M — WHEP read-only playback lane** via MediaMTX for share links, kiosks, OBS browser source and watch-only viewers; keep interactive calls on the A1 gateway.
+- [x] **A10 · P1 · M — WHEP read-only playback lane** via MediaMTX for share links, kiosks, OBS browser source and watch-only viewers; keep interactive calls on the A1 gateway.
 - [ ] **A11 · P1 · M — `wrtc` media engine option** (libwebrtc M152) behind the A1 transport interface; track beta status, OpenH264 download/patent caveat and jitter-buffer/pacing quality; keep aiortc fallback.
-- [ ] **A12 · P0 · S — TURN/TLS on 443 + short-lived REST credentials + “can I connect?” preflight tester** (UDP/non-443 blocked in corporate/IoT Wi-Fi; 8443 often fails). Use coturn pinned images or LiveKit embedded TURN if adopted; never ship static TURN secrets.
+- [x] **A12 · P0 · S — TURN/TLS on 443 + short-lived REST credentials + “can I connect?” preflight tester** (UDP/non-443 blocked in corporate/IoT Wi-Fi; 8443 often fails). Use coturn pinned images or LiveKit embedded TURN if adopted; never ship static TURN secrets.
 - [x] **A13 · P0 · S — iOS Safari audio-resilience module**: handle `visibilitychange` and `AudioContext.state === "interrupted"`, recreate context/element on user tap (never blindly await `resume()`), wake-lock/keep-visible call mode, explicit “tap to reconnect audio” after app switch, acceptance tests for WebKit bugs (291892/281955/281566).
-- [ ] **A14 · P2 · M — WHIP ingest + OBS WebSocket scene control** for Presenter/meeting scenes; integrate OBS via WebSocket/WHIP only (GPL-2.0, never bundle).
-- [ ] **A15 · P2 · M — OpenAI-Realtime-shaped adapter** for cloud/self-hosted fallbacks (Qwen-Omni-Realtime via DashScope, Gemini Live, vLLM-Omni `/v1/realtime`) behind one event contract; local Qwen3-TTS remains default.
+- [x] **A14 · P2 · M — WHIP ingest + OBS WebSocket scene control** for Presenter/meeting scenes; integrate OBS via WebSocket/WHIP only (GPL-2.0, never bundle).
+- [x] **A15 · P2 · M — OpenAI-Realtime-shaped adapter** for cloud/self-hosted fallbacks (Qwen-Omni-Realtime via DashScope, Gemini Live, vLLM-Omni `/v1/realtime`) behind one event contract; local Qwen3-TTS remains default.
 - [x] **B10 · P1 · M — AG-UI 1.0 event bridge** for Studio/task centre (run lifecycle, tool calls, interrupts/resume, token usage, subagent attribution) replacing bespoke event names; **A2UI 1.0 allow-listed catalog** for approval cards, scorecards and tool results (no arbitrary HTML).
 - [x] **B11 · P1 · S — MCP 2026-07-28 readiness**: `server/discover`, stateless Streamable HTTP, `subscriptions/listen`, Tasks extension for long renders/background jobs, URL/form-mode elicitation host-mediated; do not build on sampling; pin revision compatible with openJiuwen SDK.
 - [x] **B12 · P1 · S — OpenAPI 3.1 spec + generated TypeScript client + signed webhooks** (Standard Webhooks-style id/timestamp/signature, CloudEvents envelope) as foundation for `<avatar-stage>`, n8n, LMS and partners; **P2**: A2A agent card/endpoint for offloading Presenter renders/research to a local Avatar.

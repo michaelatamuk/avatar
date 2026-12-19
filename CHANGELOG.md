@@ -5,6 +5,30 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added - TURN credentials, realtime adapter, WHEP lanes, OBS control and pluggable engines (A12, A15, A10, A14, H1)
+
+- **A12 TURN/TLS credentials and preflight** (`services/turn_auth.py`,
+  `docs/guides/webrtc-turn.md`): HMAC-SHA1 short-lived TURN REST credentials from server-only
+  env config, secret never returned or audited, connectivity-check recommendations
+  (`turns-443`, `turn-8443`, `udp-preferred`, `blocked`) and server preflight checks.
+- **A15 Realtime-shaped adapter** (`services/realtime_adapter.py`,
+  `docs/guides/realtime-adapter.md`): `/api/realtime/sessions` + `/events` implement
+  session/item/response events, stream text deltas and optional local WAV audio deltas through
+  the local LLM/TTS providers; raw audio events are rejected and sessions are bounded.
+- **A10 Read-only WHEP playback lanes** (`services/whep_lane.py`,
+  `docs/guides/whep-lane.md`): lane creation with one-time viewer tokens (hash stored),
+  `whep_url`/`hls_url`/embed snippets, read-only flags, lane revocation and generated relay
+  path YAML without tokens; interactive calls stay on the WebSocket gateway.
+- **A14 OBS WebSocket control + WHIP ingest** (`services/obs_control.py`,
+  `docs/guides/obs-websocket-whip.md`): v5 challenge/salt auth, probe/scenes/scene switch/
+  virtual camera requests with honest 503/offline results, masked local password, and WHIP
+  output settings with one-time bearer token not written to audit.
+- **H1 Pluggable avatar engines** (`services/avatar_engines.py`,
+  `docs/guides/avatar-engines.md`): engine registry (MuseTalk default, optional external HTTP
+  adapter with fallback, unbundled offline Presenter slot with licence-check flag), selection API
+  and routing of `VoiceClient.lipsync` through the external adapter with honest fallback.
+- Tests: `backend/tests/test_webrtc_realtime_lane_slice.py`.
+
 ### Added - Streaming TTS, turn traces, device bridge, docent pack and China vertical packs (A8, G9, L4, P1, I3)
 
 - **A8 Streaming TTS** (`services/streaming_tts.py`): `POST /api/tts/stream` splits text into a

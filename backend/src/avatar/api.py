@@ -82,6 +82,7 @@ from avatar.schemas import (
     AuthCredentials,
     AuthStatusRead,
     AuthUserRead,
+    AvatarEngineUpdate,
     Capabilities,
     ChannelAbility,
     ChannelCreate,
@@ -96,6 +97,7 @@ from avatar.schemas import (
     CoachSessionStartRead,
     CoachWarmupRequest,
     ComplianceUpdate,
+    ConnectivityCheckRequest,
     ConversationCreate,
     ConversationDetail,
     ConversationRead,
@@ -148,6 +150,9 @@ from avatar.schemas import (
     NoteCreate,
     NoteRead,
     NoteUpdate,
+    ObsSceneRequest,
+    ObsSettingsUpdate,
+    ObsVirtualCameraRequest,
     PendingActionRead,
     PersonaCreate,
     PersonaRead,
@@ -175,6 +180,7 @@ from avatar.schemas import (
     PresenterTranslateRead,
     PresenterTranslateRequest,
     ProviderInfo,
+    RealtimeSessionCreate,
     ReminiscenceSettingsUpdate,
     RenderJobRead,
     RoleplaySessionCreate,
@@ -205,6 +211,7 @@ from avatar.schemas import (
     TranscriptionRead,
     TTSRequest,
     TtsStreamRequest,
+    TurnCredentialRequest,
     VideoRequest,
     VoiceOption,
     VoicesRead,
@@ -217,6 +224,9 @@ from avatar.schemas import (
     WebhookEndpointUpdate,
     WebhookSecretRead,
     WellbeingSettingsUpdate,
+    WhepLaneCreate,
+    WhepSettingsUpdate,
+    WhipConfigRequest,
 )
 from avatar.services.agui import (
     agui_error_events,
@@ -264,6 +274,8 @@ from avatar.services.auth import (
     register_user,
     user_for_token,
 )
+from avatar.services.avatar_engines import list_engines as list_avatar_engines
+from avatar.services.avatar_engines import update_settings as update_avatar_engine_settings
 from avatar.services.brand_kit import (
     apply_brand_overlay,
     load_brand_kit,
@@ -443,6 +455,16 @@ from avatar.services.multi_roleplay import delete_session as delete_roleplay_ses
 from avatar.services.multi_roleplay import get_session as get_roleplay_session
 from avatar.services.multi_roleplay import list_scenarios as list_roleplay_scenarios
 from avatar.services.multi_roleplay import list_sessions as list_roleplay_sessions
+from avatar.services.obs_control import (
+    OBSUnavailable,
+    build_whip_config,
+    list_obs_scenes,
+    probe_obs,
+    set_obs_scene,
+    set_obs_virtual_camera,
+)
+from avatar.services.obs_control import get_settings as get_obs_settings
+from avatar.services.obs_control import update_settings as update_obs_settings
 from avatar.services.obs_overlay import build_obs_scene_collection
 from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
 from avatar.services.persona_cards import (
@@ -476,6 +498,7 @@ from avatar.services.provenance import (
     embed_manifest_in_mp4,
     verify_mp4_provenance,
 )
+from avatar.services.realtime_adapter import contract_info as realtime_contract_info
 from avatar.services.reminiscence import get_settings as get_reminiscence_settings
 from avatar.services.reminiscence import get_stats as get_reminiscence_stats
 from avatar.services.reminiscence import list_sessions as list_reminiscence_sessions
@@ -519,6 +542,11 @@ from avatar.services.temporal_facts import delete_fact as delete_temporal_fact
 from avatar.services.temporal_facts import get_settings as get_temporal_facts_settings
 from avatar.services.temporal_facts import query_facts as query_temporal_facts
 from avatar.services.temporal_facts import update_settings as update_temporal_facts_settings
+from avatar.services.turn_auth import (
+    evaluate_connectivity,
+    turn_status,
+)
+from avatar.services.turn_auth import mint_credentials as mint_turn_credentials
 from avatar.services.turn_spans import clear_turns as clear_trace_turns
 from avatar.services.turn_spans import get_settings as get_trace_settings
 from avatar.services.turn_spans import list_turns as list_trace_turns
@@ -558,6 +586,12 @@ from avatar.services.wellbeing import (
     save_wellbeing_settings,
     wellbeing_snapshot,
 )
+from avatar.services.whep_lane import create_lane as create_whep_lane
+from avatar.services.whep_lane import delete_lane as delete_whep_lane
+from avatar.services.whep_lane import get_settings as get_whep_settings
+from avatar.services.whep_lane import list_lanes as list_whep_lanes
+from avatar.services.whep_lane import render_relay_config
+from avatar.services.whep_lane import update_settings as update_whep_settings
 
 router = APIRouter()
 
@@ -4904,6 +4938,337 @@ def china_pack_plan(
         stops=len(plan["stops"]),
     )
     return plan
+
+
+@router.get("/webrtc/turn-status")
+def webrtc_turn_status() -> dict[str, Any]:
+    """Return TURN URL/TTL status without exposing the shared secret."""
+    return turn_status()
+
+
+@router.get("/webrtc/preflight")
+def webrtc_preflight() -> dict[str, Any]:
+    """Server view of the 'can I connect?' preflight checklist."""
+    return evaluate_connectivity({})
+
+
+@router.post("/webrtc/turn-credentials")
+def webrtc_turn_credentials(
+    payload: TurnCredentialRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Mint short-lived HMAC TURN credentials for one viewer session."""
+    try:
+        credentials = mint_turn_credentials(
+            user_id=payload.user_id, ttl_seconds=payload.ttl_seconds
+        )
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "turn_credentials_issued",
+        username=credentials["username"],
+        expires_at=credentials["expires_at"],
+        urls=len(credentials["urls"]),
+    )
+    return credentials
+
+
+@router.post("/webrtc/connectivity-check")
+def webrtc_connectivity_check(
+    payload: ConnectivityCheckRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    report = evaluate_connectivity(payload.model_dump(exclude_none=True))
+    AuditLog(settings.home).record(
+        "webrtc_connectivity_check",
+        status=report["status"],
+        recommended=report["recommended"],
+    )
+    return report
+
+
+@router.get("/realtime/config")
+def realtime_config() -> dict[str, Any]:
+    return realtime_contract_info()
+
+
+@router.post("/realtime/sessions", status_code=status.HTTP_201_CREATED)
+def realtime_session_create(
+    request: Request,
+    payload: RealtimeSessionCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Create a realtime-shaped local session (text plus optional local WAV audio)."""
+    adapter = request.app.state.realtime_adapter
+    created = adapter.create_session(
+        model=payload.model,
+        voice=payload.voice,
+        instructions=payload.instructions,
+        modalities=payload.modalities,
+    )
+    session_id = created["session"]["id"]
+    AuditLog(settings.home).record(
+        "realtime_session", session_id=session_id, modalities=created["session"]["modalities"]
+    )
+    return {"session": created["session"], "event": created}
+
+
+@router.post("/realtime/sessions/{session_id}/events")
+def realtime_session_event(
+    session_id: str,
+    request: Request,
+    event: dict[str, Any] = Body(...),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    """Handle one realtime-shaped client event and return server events."""
+    adapter = request.app.state.realtime_adapter
+    try:
+        result = adapter.handle_event(session_id, event, voice=voice)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Realtime session not found"
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if str(event.get("type") or "") == "response.create":
+        events = result.get("events") or []
+        audio = any(item.get("type") == "response.audio.delta" for item in events)
+        AuditLog(settings.home).record(
+            "realtime_response",
+            session_id=session_id,
+            response_id=result.get("response_id"),
+            events=len(events),
+            audio=audio,
+        )
+    return result
+
+
+@router.delete("/realtime/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def realtime_session_delete(
+    session_id: str, request: Request, settings: Settings = Depends(get_settings)
+) -> Response:
+    adapter = request.app.state.realtime_adapter
+    if not adapter.delete_session(session_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Realtime session not found"
+        )
+    AuditLog(settings.home).record("realtime_session_closed", session_id=session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/presenter/whep/settings")
+def presenter_whep_settings(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_whep_settings(settings)
+
+
+@router.put("/presenter/whep/settings")
+def presenter_whep_settings_update(
+    payload: WhepSettingsUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        updated = update_whep_settings(settings, payload.model_dump(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("whep_settings_updated", whep_base_url=updated["whep_base_url"])
+    return updated
+
+
+@router.post("/presenter/whep/lanes", status_code=status.HTTP_201_CREATED)
+def presenter_whep_lane_create(
+    payload: WhepLaneCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Create a read-only WHEP playback lane for share links, kiosks and overlays."""
+    try:
+        created = create_whep_lane(
+            settings,
+            stream_name=payload.stream_name,
+            share_token=payload.share_token,
+            label=payload.label,
+            expires_minutes=payload.expires_minutes,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "whep_lane_created",
+        lane_id=created["lane"]["id"],
+        stream_name=created["lane"]["stream_name"],
+        read_only=True,
+    )
+    return created
+
+
+@router.get("/presenter/whep/lanes")
+def presenter_whep_lanes_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"lanes": list_whep_lanes(settings), "read_only": True}
+
+
+@router.delete("/presenter/whep/lanes/{lane_id}", status_code=status.HTTP_204_NO_CONTENT)
+def presenter_whep_lane_delete(
+    lane_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not delete_whep_lane(settings, lane_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="WHEP lane not found")
+    AuditLog(settings.home).record("whep_lane_deleted", lane_id=lane_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/presenter/whep/config")
+def presenter_whep_config(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    lanes = list_whep_lanes(settings)
+    yaml = render_relay_config(settings)
+    AuditLog(
+        settings.home,
+    ).record("whep_config_exported", active_lanes=sum(1 for lane in lanes if lane.get("active")))
+    return {
+        "yaml": yaml,
+        "settings": get_whep_settings(settings),
+        "lane_count": len(lanes),
+        "active_lanes": sum(1 for lane in lanes if lane.get("active")),
+        "interactive_calls_stay_on_gateway": True,
+        "applied_automatically": False,
+        "note": (
+            "Apply this path configuration to your local WHEP relay; "
+            "interactive calls stay on the WebSocket gateway."
+        ),
+    }
+
+
+@router.get("/presenter/obs/settings")
+def presenter_obs_settings(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_obs_settings(settings)
+
+
+@router.put("/presenter/obs/settings")
+def presenter_obs_settings_update(
+    payload: ObsSettingsUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        updated = update_obs_settings(settings, payload.model_dump(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "obs_settings_updated",
+        url=updated["url"],
+        password_configured=updated["password_configured"],
+        scene=updated["scene"],
+    )
+    return updated
+
+
+@router.post("/presenter/obs/probe")
+def presenter_obs_probe(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    result = probe_obs(settings)
+    AuditLog(settings.home).record("obs_probe", connected=bool(result.get("connected")))
+    return result
+
+
+@router.get("/presenter/obs/scenes")
+def presenter_obs_scenes(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    try:
+        result = list_obs_scenes(settings)
+    except OBSUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("obs_scenes", scenes=len(result["scenes"]))
+    return result
+
+
+@router.post("/presenter/obs/scene")
+def presenter_obs_scene(
+    payload: ObsSceneRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = set_obs_scene(settings, payload.scene)
+    except OBSUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("obs_scene", scene=result["scene"])
+    return result
+
+
+@router.post("/presenter/obs/virtual-camera")
+def presenter_obs_virtual_camera(
+    payload: ObsVirtualCameraRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = set_obs_virtual_camera(settings, payload.enabled)
+    except OBSUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("obs_virtual_camera", enabled=payload.enabled)
+    return result
+
+
+@router.post("/presenter/whip/config")
+def presenter_whip_config(
+    payload: WhipConfigRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Create OBS WHIP output settings for ingest into the local relay."""
+    try:
+        config = build_whip_config(settings, stream_name=payload.stream_name)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record("whip_config_created", stream_name=config["stream_name"], server=config["server"])
+    return config
+
+
+@router.get("/presenter/avatar-engines")
+def presenter_avatar_engines(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return list_avatar_engines(settings)
+
+
+@router.put("/presenter/avatar-engines")
+def presenter_avatar_engines_update(
+    payload: AvatarEngineUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        update_avatar_engine_settings(
+            settings, selected=payload.selected, fallback_to_musetalk=payload.fallback_to_musetalk
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    state = list_avatar_engines(settings)
+    AuditLog(
+        settings.home,
+    ).record("avatar_engine_updated", selected=state["selected"], effective=state["effective"])
+    return state
 
 
 # --- Visitor channels and public embed widget ---------------------------------

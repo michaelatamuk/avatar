@@ -123,6 +123,21 @@ suggestions to the persona's type.
   reveal episodes with baked AI labels (anti-fraud drill, museum teaser, language micro-drama),
   and `/api/presenter/overlay-scene` plus the transparent `/overlay` page give an OBS
   virtual-camera scene and labelled lower-third (see `docs/guides/obs-virtual-camera.md`).
+- **TURN credentials, realtime adapter, WHEP lanes, OBS control and pluggable engines.**
+  Short-lived HMAC TURN credentials (`POST /api/webrtc/turn-credentials`) and a
+  connectivity preflight (`/api/webrtc/preflight`, `/api/webrtc/connectivity-check`)
+  recommend TURN/TLS on 443 without shipping static secrets
+  (`docs/guides/webrtc-turn.md`). The realtime-shaped adapter (`/api/realtime/*`)
+  accepts `session.update`, `conversation.item.create` and `response.create` and
+  emits text deltas plus optional local WAV audio deltas
+  (`docs/guides/realtime-adapter.md`). Read-only WHEP playback lanes
+  (`/api/presenter/whep/*`) give watch-only share/kiosk/overlay URLs and a relay
+  path YAML snippet (`docs/guides/whep-lane.md`). OBS WebSocket controls
+  (`/api/presenter/obs/*`) plus WHIP ingest config (`/api/presenter/whip/config`)
+  connect only over WebSocket/WHIP (`docs/guides/obs-websocket-whip.md`). The
+  pluggable avatar-engine registry (`/api/presenter/avatar-engines`) keeps MuseTalk
+  default, offers an optional external HTTP adapter with honest fallback and
+  reserves an unbundled offline Presenter slot (`docs/guides/avatar-engines.md`).
 - **Streaming TTS, turn traces, device bridge, docent pack and China packs.**
   `POST /api/tts/stream` returns sentence-chunked WAV audio as NDJSON so the first
   short chunk can play before the rest is synthesized. Opt-in turn spans
