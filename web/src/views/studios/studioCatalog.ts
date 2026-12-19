@@ -101,11 +101,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'storyboard',
     title: 'Storyboard / Animatic Studio',
+    headline: 'Turn a script into a storyboard',
     description:
-      'Break a script into panels, cast personas, generate consistent panel images and preview an animatic with voices.',
+      'Break a script into panels, capture speaker and dialogue, generate panel images locally and export a self-contained HTML or PDF storyboard.',
     category: 'stories-memory',
-    status: 'planned',
-    keywords: 'storyboard animatic panels script comic',
+    status: 'available',
+    to: '/studios/storyboard',
+    actionKey: 'studios.openStoryboard',
+    keywords: 'storyboard animatic panels script comic export pdf html',
   },
   {
     id: 'visual-novel',

@@ -140,6 +140,10 @@ from avatar.schemas import (
     MusicVideoProjectUpdate,
     MusicVideoSceneCreate,
     MusicVideoSceneUpdate,
+    StoryboardPanelCreate,
+    StoryboardPanelUpdate,
+    StoryboardProjectCreate,
+    StoryboardProjectUpdate,
     PodcastEpisodeCreate,
     PodcastTurnCreate,
     SingSongCreate,
@@ -503,6 +507,20 @@ from avatar.services.enhance import (
     list_images as enhance_list_images,
     list_modes as enhance_list_modes,
     worker_status as enhance_worker_status,
+)
+from avatar.services.storyboard import (
+    add_panel as storyboard_add_panel,
+    create_project as storyboard_create_project,
+    delete_panel as storyboard_delete_panel,
+    delete_project as storyboard_delete_project,
+    export_html as storyboard_export_html,
+    export_pdf as storyboard_export_pdf,
+    generate_panel_image as storyboard_generate_panel_image,
+    get_project as storyboard_get_project,
+    list_projects as storyboard_list_projects,
+    styles as storyboard_styles,
+    update_panel as storyboard_update_panel,
+    update_project as storyboard_update_project,
 )
 from avatar.services.clean import (
     ALLOWED_TYPES as CLEAN_ALLOWED_TYPES,
@@ -11359,6 +11377,185 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/storyboard/info")
+def storyboard_info() -> dict[str, Any]:
+    return {
+        "styles": storyboard_styles(),
+        "durations": [2, 3, 4, 5, 6, 8, 10, 12],
+        "label": "AI-generated",
+        "local_only": True,
+        "note": (
+            "Storyboard Studio runs only on this machine: panel images use the local image "
+            "worker or the built-in Pillow demo renderer; HTML and PDF exports are local."
+        ),
+    }
+
+
+@router.post("/storyboard/projects", status_code=status.HTTP_201_CREATED)
+def storyboard_project_create(
+    payload: StoryboardProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return storyboard_create_project(
+            settings,
+            title=payload.title,
+            script=payload.script,
+            style=payload.style,
+            persona_id=payload.persona_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/storyboard/projects")
+def storyboard_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": storyboard_list_projects(settings)}
+
+
+@router.get("/storyboard/projects/{project_id}")
+def storyboard_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = storyboard_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/storyboard/projects/{project_id}")
+def storyboard_project_update(
+    project_id: str,
+    payload: StoryboardProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = storyboard_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/storyboard/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def storyboard_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not storyboard_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/storyboard/projects/{project_id}/panels", status_code=status.HTTP_201_CREATED)
+def storyboard_panel_add(
+    project_id: str,
+    payload: StoryboardPanelCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        panel = storyboard_add_panel(
+            settings,
+            project_id,
+            prompt=payload.prompt,
+            dialogue=payload.dialogue,
+            speaker=payload.speaker,
+            duration=payload.duration,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if panel is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return panel
+
+
+@router.put("/storyboard/projects/{project_id}/panels/{panel_id}")
+def storyboard_panel_update(
+    project_id: str,
+    panel_id: str,
+    payload: StoryboardPanelUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        panel = storyboard_update_panel(
+            settings, project_id, panel_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if panel is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Panel not found")
+    return panel
+
+
+@router.delete(
+    "/storyboard/projects/{project_id}/panels/{panel_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def storyboard_panel_delete(
+    project_id: str, panel_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not storyboard_delete_panel(settings, project_id, panel_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Panel not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/storyboard/projects/{project_id}/panels/{panel_id}/image")
+def storyboard_panel_image(
+    project_id: str, panel_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        panel = storyboard_generate_panel_image(settings, project_id, panel_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if panel is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Panel not found")
+    return panel
+
+
+@router.get("/storyboard/projects/{project_id}/export")
+def storyboard_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "html":
+        document = storyboard_export_html(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="text/html; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{project_id}-storyboard.html"'
+            },
+        )
+    pdf = storyboard_export_pdf(settings, project_id)
+    if pdf is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-storyboard.pdf"'},
+    )
 
 
 @router.get("/clean/info")

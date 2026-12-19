@@ -33,7 +33,7 @@ a stacked portrait variant for phones: [avatar-architecture-mobile.svg](assets/a
 (used automatically below 700 px via `<picture>`). It summarizes Avatar Studio, the Avatar API control
 plane, `~/.avatar`, Avatar Apps (Photo Clip, Talk & Play, Imagine, Animate, Look, Sing, Sound,
 Personas & Casting Room, Present), Avatar Studios (Practice Studio, Storybook Studio, Memoir
-Studio, Dub Studio, Lesson Studio, Podcast / Interview Studio, Music Video Studio, Tabletop Studio), Other tools (including Enhance and
+Studio, Dub Studio, Lesson Studio, Podcast / Interview Studio, Music Video Studio, Tabletop Studio, Storyboard Studio), Other tools (including Enhance and
 Cutout), the local speech models (voice worker), MuseTalk + ffmpeg, Imagine local image
 generation, Animate local image-to-video, Sing local songs and Sound local audio clips (optional
 diffusers worker or built-in local renderers, never cloud services), Look local vision (worker

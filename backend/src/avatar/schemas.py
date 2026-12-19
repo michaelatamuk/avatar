@@ -1712,6 +1712,34 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class StoryboardProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    script: str = Field(default="", max_length=6000)
+    style: str = Field(default="cinematic", max_length=24)
+    persona_id: str = Field(default="", max_length=80)
+
+
+class StoryboardProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    script: str | None = Field(default=None, max_length=6000)
+    style: str | None = Field(default=None, max_length=24)
+    persona_id: str | None = Field(default=None, max_length=80)
+
+
+class StoryboardPanelCreate(BaseModel):
+    prompt: str = Field(default="", max_length=400)
+    dialogue: str = Field(default="", max_length=400)
+    speaker: str = Field(default="", max_length=60)
+    duration: int = Field(default=3, ge=2, le=12)
+
+
+class StoryboardPanelUpdate(BaseModel):
+    prompt: str | None = Field(default=None, max_length=400)
+    dialogue: str | None = Field(default=None, max_length=400)
+    speaker: str | None = Field(default=None, max_length=60)
+    duration: int | None = Field(default=None, ge=2, le=12)
+
+
 class MusicVideoProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     song_id: str = Field(default="", max_length=80)

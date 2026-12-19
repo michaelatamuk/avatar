@@ -1,0 +1,512 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  addStoryboardPanel,
+  createStoryboardProject,
+  deleteStoryboardPanel,
+  deleteStoryboardProject,
+  generateStoryboardPanelImage,
+  storyboardExportUrl,
+  storyboardInfo,
+  storyboardProjects,
+  updateStoryboardPanel,
+  type StoryboardInfo,
+  type StoryboardPanel,
+  type StoryboardProject,
+} from '../../api/storyboard';
+import { usePersonasOptional } from '../../state/PersonasProvider';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+const FALLBACK_STYLES = [
+  { id: 'cinematic', title: 'Cinematic' },
+  { id: 'neon', title: 'Neon' },
+  { id: 'poster', title: 'Poster' },
+  { id: 'portrait', title: 'Portrait' },
+  { id: 'watercolor', title: 'Watercolor' },
+];
+const FALLBACK_DURATIONS = [2, 3, 4, 5, 6, 8, 10, 12];
+
+function PanelCard({
+  projectId,
+  panel,
+  durations,
+  onUpdated,
+  onDeleted,
+  onError,
+}: {
+  projectId: string;
+  panel: StoryboardPanel;
+  durations: number[];
+  onUpdated: (panel: StoryboardPanel) => void;
+  onDeleted: (panelId: string) => void;
+  onError: (message: string) => void;
+}) {
+  const [prompt, setPrompt] = useState(panel.prompt);
+  const [speaker, setSpeaker] = useState(panel.speaker);
+  const [dialogue, setDialogue] = useState(panel.dialogue);
+  const [duration, setDuration] = useState(panel.duration);
+  const [busy, setBusy] = useState<'save' | 'image' | 'delete' | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function save(): Promise<StoryboardPanel> {
+    const saved = await updateStoryboardPanel(projectId, panel.id, {
+      prompt,
+      speaker,
+      dialogue,
+      duration,
+    });
+    onUpdated(saved);
+    return saved;
+  }
+
+  async function handleSave() {
+    if (busy) return;
+    setBusy('save');
+    setNotice(null);
+    try {
+      await save();
+      setNotice('Panel saved.');
+    } catch (caught) {
+      onError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleGenerate() {
+    if (busy) return;
+    setBusy('image');
+    setNotice(null);
+    try {
+      await save();
+      const generated = await generateStoryboardPanelImage(projectId, panel.id);
+      onUpdated(generated);
+      setNotice(
+        generated.image_generator === 'worker-model'
+          ? 'Panel image made locally by the worker image model.'
+          : 'Panel image made locally with the built-in demo renderer.',
+      );
+    } catch (caught) {
+      onError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleDelete() {
+    if (busy) return;
+    setBusy('delete');
+    setNotice(null);
+    try {
+      await deleteStoryboardPanel(projectId, panel.id);
+      onDeleted(panel.id);
+    } catch (caught) {
+      onError(errorMessage(caught));
+      setBusy(null);
+    }
+  }
+
+  return (
+    <article className="mv-scene-card" data-panel={panel.id}>
+      <div className="mv-scene-frame">
+        {panel.image_url ? (
+          <img src={panel.image_url} alt={`Panel ${panel.order} artwork`} loading="lazy" />
+        ) : (
+          <span className="mv-scene-placeholder">No panel image yet</span>
+        )}
+        <span className="mv-scene-index">Panel {panel.order}</span>
+      </div>
+      <div className="mv-scene-body">
+        <div className="mv-scene-head">
+          <strong>{panel.speaker || `Panel ${panel.order}`}</strong>
+          {panel.image_url && (
+            <span className="imagine-badge">
+              {panel.image_generator === 'worker-model' ? 'Local image model' : 'Local demo'}
+            </span>
+          )}
+        </div>
+        <label className="field">
+          <span className="field-label">Panel prompt</span>
+          <textarea
+            rows={2}
+            value={prompt}
+            maxLength={400}
+            onChange={(event) => setPrompt(event.target.value)}
+          />
+        </label>
+        <div className="mv-scene-row">
+          <label className="field">
+            <span className="field-label">Speaker</span>
+            <input
+              type="text"
+              value={speaker}
+              maxLength={60}
+              placeholder="optional"
+              onChange={(event) => setSpeaker(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Seconds</span>
+            <select
+              value={duration}
+              onChange={(event) => setDuration(Number(event.target.value) || 3)}
+            >
+              {durations.map((value) => (
+                <option key={value} value={value}>
+                  {value}s
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className="field">
+          <span className="field-label">Dialogue or caption</span>
+          <textarea
+            rows={2}
+            value={dialogue}
+            maxLength={400}
+            placeholder="optional spoken line or caption"
+            onChange={(event) => setDialogue(event.target.value)}
+          />
+        </label>
+        <div className="mv-scene-actions">
+          <button
+            type="button"
+            className="primary-button"
+            disabled={busy !== null}
+            onClick={() => void handleGenerate()}
+          >
+            {busy === 'image'
+              ? 'Making image…'
+              : panel.image_url
+                ? 'Regenerate image'
+                : 'Generate image'}
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={busy !== null}
+            onClick={() => void handleSave()}
+          >
+            {busy === 'save' ? 'Saving…' : 'Save panel'}
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            disabled={busy !== null}
+            onClick={() => void handleDelete()}
+          >
+            {busy === 'delete' ? 'Removing…' : 'Remove'}
+          </button>
+        </div>
+        {notice && <p className="field-hint">{notice}</p>}
+      </div>
+    </article>
+  );
+}
+
+export function StoryboardStudio() {
+  const personas = usePersonasOptional()?.personas ?? [];
+  const [info, setInfo] = useState<StoryboardInfo | null>(null);
+  const [projects, setProjects] = useState<StoryboardProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const [title, setTitle] = useState('');
+  const [script, setScript] = useState('');
+  const [style, setStyle] = useState('cinematic');
+  const [personaId, setPersonaId] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([storyboardInfo().catch(() => null), storyboardProjects()])
+      .then(([infoData, projectData]) => {
+        if (cancelled) return;
+        setInfo(infoData);
+        if (infoData?.styles?.[0]?.id) setStyle(infoData.styles[0].id);
+        setProjects(projectData.projects);
+        setSelectedId((current) => current ?? projectData.projects[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const styles = info?.styles?.length ? info.styles : FALLBACK_STYLES;
+  const durations = info?.durations?.length ? info.durations : FALLBACK_DURATIONS;
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: StoryboardProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    const cleaned = title.trim();
+    if (!cleaned || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createStoryboardProject({
+        title: cleaned,
+        script,
+        style,
+        personaId,
+      });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setScript('');
+      setPersonaId('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteProject(projectId: string) {
+    setError(null);
+    try {
+      await deleteStoryboardProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddPanel() {
+    if (!selected || adding) return;
+    setAdding(true);
+    setError(null);
+    try {
+      const panel = await addStoryboardPanel(selected.id, {
+        prompt: `${selected.title}: panel ${selected.panels.length + 1}`,
+        duration: 3,
+      });
+      replaceProject({ ...selected, panels: [...selected.panels, panel] });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  function handlePanelUpdated(updated: StoryboardPanel) {
+    if (!selected) return;
+    replaceProject({
+      ...selected,
+      panels: selected.panels.map((panel) => (panel.id === updated.id ? updated : panel)),
+    });
+  }
+
+  function handlePanelDeleted(panelId: string) {
+    if (!selected) return;
+    const remaining = selected.panels
+      .filter((panel) => panel.id !== panelId)
+      .map((panel, index) => ({ ...panel, order: index + 1 }));
+    replaceProject({ ...selected, panels: remaining });
+  }
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Storyboard / Animatic Studio</p>
+          <h1>Turn a script into a storyboard</h1>
+          <p className="studio-lede">
+            Paste a script or scene beats, break it into panels, describe each shot and let the
+            local image model or built-in demo renderer draw it. Export a self-contained HTML or
+            PDF storyboard.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Storyboard Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New storyboard project">
+          <p className="eyebrow">Step 1</p>
+          <h2>Break down the script</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Project title</span>
+              <input
+                type="text"
+                value={title}
+                maxLength={120}
+                placeholder="e.g. The Lantern Road"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Default panel style</span>
+              <select value={style} onChange={(event) => setStyle(event.target.value)}>
+                {styles.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">Performer persona (optional)</span>
+              <select value={personaId} onChange={(event) => setPersonaId(event.target.value)}>
+                <option value="">No persona reference</option>
+                {personas.map((persona) => (
+                  <option key={persona.id} value={persona.id}>
+                    {persona.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">Script or scene beats (one per line)</span>
+              <textarea
+                rows={6}
+                value={script}
+                maxLength={6000}
+                placeholder={'Mara: The road is not safe tonight.\nWide shot of the foggy gate.\nCaptain Orin: Then we leave at dawn.'}
+                onChange={(event) => setScript(event.target.value)}
+              />
+              <span className="field-hint">
+                Lines like Name: line become speaker + dialogue; plain lines become scene prompts.
+                Leave blank for a three-panel outline (up to 12 panels).
+              </span>
+            </label>
+            {info?.note && <p className="creator-note">{info.note}</p>}
+            <div className="creator-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={creating || !title.trim()}
+              >
+                {creating ? 'Planning locally…' : 'Create storyboard'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section className="creator-card" aria-label="Storyboard projects">
+          <p className="eyebrow">Projects</p>
+          <h2>Your storyboards</h2>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No storyboards yet. Start one on the left.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(project.id)}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>
+                      {project.panels.length} panel{project.panels.length === 1 ? '' : 's'} ·{' '}
+                      {project.style}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button
+              type="button"
+              className="text-button mv-delete-project"
+              onClick={() => void handleDeleteProject(selected.id)}
+            >
+              Delete this storyboard
+            </button>
+          )}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Storyboard panels">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 2 · Storyboard</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.panels.length} panel{selected.panels.length === 1 ? '' : 's'} ·{' '}
+                {selected.label} · local-only
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={adding || selected.panels.length >= 12}
+                onClick={() => void handleAddPanel()}
+              >
+                {adding ? 'Adding…' : 'Add panel'}
+              </button>
+              <a
+                className="primary-button"
+                href={storyboardExportUrl(selected.id, 'html')}
+                download={`${selected.id}-storyboard.html`}
+              >
+                Export HTML
+              </a>
+              <a
+                className="secondary-button"
+                href={storyboardExportUrl(selected.id, 'pdf')}
+                download={`${selected.id}-storyboard.pdf`}
+              >
+                Export PDF
+              </a>
+            </div>
+          </div>
+          <p className="creator-note">{selected.note}</p>
+
+          {selected.panels.length === 0 ? (
+            <p className="field-hint">This storyboard has no panels. Add one to start.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {selected.panels.map((panel) => (
+                <PanelCard
+                  key={panel.id}
+                  projectId={selected.id}
+                  panel={panel}
+                  durations={durations}
+                  onUpdated={handlePanelUpdated}
+                  onDeleted={handlePanelDeleted}
+                  onError={setError}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

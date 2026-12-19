@@ -1,0 +1,160 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+import { StoryboardStudio } from './StoryboardStudio';
+
+let fetchMock: FetchMock | null = null;
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const info = {
+  styles: [
+    { id: 'cinematic', title: 'Cinematic' },
+    { id: 'neon', title: 'Neon' },
+  ],
+  durations: [2, 3, 5],
+  label: 'AI-generated',
+  local_only: true,
+  note: 'Storyboard Studio runs only on this machine.',
+};
+
+const panelOne = {
+  id: 'sbp-1',
+  order: 1,
+  prompt: 'The Lantern Road: Mara: The road is not safe tonight.',
+  dialogue: 'The road is not safe tonight.',
+  speaker: 'Mara',
+  duration: 3,
+  image_id: '',
+  image_url: '',
+  image_generator: '',
+};
+
+const panelTwo = {
+  ...panelOne,
+  id: 'sbp-2',
+  order: 2,
+  prompt: 'The Lantern Road: Wide shot of the foggy gate.',
+  dialogue: '',
+  speaker: '',
+};
+
+const project = {
+  id: 'sb-1',
+  title: 'The Lantern Road',
+  script: 'Mara: The road is not safe tonight.\nWide shot of the foggy gate.',
+  style: 'neon',
+  persona_id: '',
+  status: 'draft',
+  label: 'AI-generated',
+  note: 'Local-only storyboard: panel images use the local image worker or the built-in Pillow demo renderer.',
+  panels: [panelOne, panelTwo],
+  created_at: NOW,
+  updated_at: NOW,
+};
+
+describe('Storyboard Studio', () => {
+  it('creates a storyboard from a script, edits a panel, generates art and links exports', async () => {
+    let createBody: Record<string, unknown> | null = null;
+    let panelBody: Record<string, unknown> | null = null;
+    const edited = {
+      ...panelOne,
+      prompt: 'A foggy gate at dawn',
+      speaker: 'Narrator',
+      dialogue: 'Nothing moved yet.',
+      duration: 5,
+    };
+    const generated = {
+      ...edited,
+      image_id: 'img-sb-1',
+      image_url: '/api/imagine/images/img-sb-1',
+      image_generator: 'worker-model',
+    };
+    fetchMock = installFetchMock([
+      { path: '/api/storyboard/info', body: info },
+      { path: '/api/storyboard/projects', body: { projects: [] } },
+      {
+        method: 'POST',
+        path: '/api/storyboard/projects',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          createBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return project;
+        },
+      },
+      {
+        method: 'PUT',
+        path: '/api/storyboard/projects/sb-1/panels/sbp-1',
+        body: (request: RecordedRequest) => {
+          panelBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return edited;
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/storyboard/projects/sb-1/panels/sbp-1/image',
+        body: generated,
+      },
+    ]);
+    const { user } = renderWithProviders(<StoryboardStudio />, {
+      route: '/studios/storyboard',
+    });
+    await screen.findByRole('heading', { name: 'Turn a script into a storyboard' });
+    await screen.findByRole('option', { name: 'Cinematic' });
+
+    await user.type(screen.getByLabelText('Project title'), 'The Lantern Road');
+    await user.selectOptions(screen.getByLabelText('Default panel style'), 'neon');
+    const scriptField = screen.getByLabelText(/Script or scene beats/);
+    await user.click(scriptField);
+    await user.paste('Mara: The road is not safe tonight.\nWide shot of the foggy gate.');
+    await user.click(screen.getByRole('button', { name: 'Create storyboard' }));
+
+    await screen.findByRole('heading', { name: 'The Lantern Road' });
+    expect(createBody).toMatchObject({
+      title: 'The Lantern Road',
+      style: 'neon',
+    });
+    expect(String(createBody!.script)).toContain('Wide shot of the foggy gate.');
+    const board = screen.getByRole('region', { name: 'Storyboard panels' });
+    expect(within(board).getByText('2 panels · AI-generated · local-only')).toBeInTheDocument();
+    expect(within(board).getByRole('link', { name: 'Export HTML' })).toHaveAttribute(
+      'href',
+      '/api/storyboard/projects/sb-1/export?format=html',
+    );
+    expect(within(board).getByRole('link', { name: 'Export PDF' })).toHaveAttribute(
+      'href',
+      '/api/storyboard/projects/sb-1/export?format=pdf',
+    );
+
+    const first = board.querySelector('[data-panel="sbp-1"]') as HTMLElement;
+    const prompt = within(first).getByLabelText('Panel prompt');
+    await user.clear(prompt);
+    await user.type(prompt, 'A foggy gate at dawn');
+    const speaker = within(first).getByLabelText('Speaker');
+    await user.clear(speaker);
+    await user.type(speaker, 'Narrator');
+    const dialogue = within(first).getByLabelText('Dialogue or caption');
+    await user.clear(dialogue);
+    await user.type(dialogue, 'Nothing moved yet.');
+    await user.selectOptions(within(first).getByLabelText('Seconds'), '5');
+    await user.click(within(first).getByRole('button', { name: 'Generate image' }));
+
+    await screen.findByRole('img', { name: 'Panel 1 artwork' });
+    expect(panelBody).toEqual({
+      prompt: 'A foggy gate at dawn',
+      speaker: 'Narrator',
+      dialogue: 'Nothing moved yet.',
+      duration: 5,
+    });
+    expect(within(first).getByText('Local image model')).toBeInTheDocument();
+    expect(
+      within(first).getByText('Panel image made locally by the worker image model.'),
+    ).toBeInTheDocument();
+  });
+});
