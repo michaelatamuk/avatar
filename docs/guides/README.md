@@ -34,3 +34,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Estate controls](estate.md) - triggers, posthumous playback and real-vs-generated labels.
 - [Docent pack](docent-pack.md) - curator-approved corpus, citations, visitor report, transparency record.
 - China vertical packs (tourism audio guide, vocational training, elder care) are exposed at `/api/china-packs` and described in [integrations-and-packs](../subsystems/integrations-and-packs.md#vertical-packs).
+
+- [Desktop and mobile packaging](packaging.md) - Tauri/Capacitor build and signing checklist.

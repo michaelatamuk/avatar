@@ -613,7 +613,11 @@ def replace_document(
         if duplicate is not None:
             raise KnowledgeError("This document is already in this persona's knowledge base")
     safe_filename = PurePath(filename or "document").name[:200] or "document.txt"
-    delete_document(session, document)
+    session.execute(
+        text("DELETE FROM knowledge_fts WHERE document_id = :document_id"),
+        {"document_id": document.id},
+    )
+    session.execute(delete(KnowledgeChunk).where(KnowledgeChunk.document_id == document.id))
     document.title = (title.strip() or extracted_title or PurePath(safe_filename).stem)[:160]
     document.filename = safe_filename
     document.kind = kind

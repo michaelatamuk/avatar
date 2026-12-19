@@ -151,7 +151,7 @@ REQUIRED = {
 }
 EVIDENCE = [
     "backend/tests/test_sidechannel.py",
-    "web/src/components/WelcomePanel.tsx",
+    "web/src/views/welcome/WelcomeView.tsx",
     "backend/tests/test_export.py",
     "backend/tests/test_presenter_export.py",
     "backend/tests/test_analytics.py",

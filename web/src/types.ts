@@ -64,6 +64,16 @@ export interface VoiceDelivery {
   intensity?: number;
 }
 
+export interface AnswerSource {
+  index: number;
+  document_id?: string | null;
+  title: string;
+  filename: string;
+  snippet: string;
+  chunk_index?: number | null;
+  page?: number | null;
+}
+
 export interface Message {
   id: string;
   conversation_id: string;
@@ -73,6 +83,8 @@ export interface Message {
   intensity?: number;
   gesture?: string;
   pause_ms?: number;
+  sources?: AnswerSource[];
+  grounding?: string | null;
   created_at: string;
 }
 
@@ -340,6 +352,38 @@ export interface RenderJob {
   thumbnail_url?: string | null;
 }
 
+export interface PresenterProjectClip {
+  job_id: string;
+  order_index: number;
+  job: RenderJob | null;
+}
+
+export interface PresenterProject {
+  id: string;
+  persona_id: string;
+  name: string;
+  settings: Record<string, unknown>;
+  clips: PresenterProjectClip[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PresenterShow {
+  id: string;
+  persona_id: string;
+  name: string;
+  template_id: string;
+  voice_id: string;
+  aspect: string;
+  captions: string;
+  language: string;
+  style: string;
+  brand_enabled: boolean;
+  cadence_days: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ShareLink {
   id: string;
   token: string;
@@ -418,6 +462,35 @@ export interface CoachSession {
   created_at: string;
   completed_at: string | null;
   scorecard: CoachScorecard | null;
+}
+
+export interface CoachPlan {
+  id: string;
+  persona_id: string;
+  goal_id: string;
+  label: string;
+  scenario_id: string;
+  topic: string;
+  focus_areas: string[];
+  total_sessions: number;
+  completed_session_ids: string[];
+  completed_count: number;
+  status: string;
+  due_date?: string | null;
+  confidence?: number | null;
+  reflection?: string;
+  next_drill?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CoachPlanProgress {
+  plan: CoachPlan;
+  completed_sessions: number;
+  completion_rate: number;
+  criteria_trend: Record<string, { conversation_id: string; score: number; at: string }[]>;
+  confidence?: number | null;
+  next_drill?: string | null;
 }
 
 export interface CoachSessionStart {

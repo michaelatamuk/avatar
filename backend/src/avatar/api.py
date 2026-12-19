@@ -53,6 +53,7 @@ from avatar.models import (
     ApprovalRecord,
     BackgroundTask,
     Channel,
+    CoachPlan,
     CoachSession,
     ConsentRecord,
     Conversation,
@@ -66,7 +67,10 @@ from avatar.models import (
     MemoryProvenance,
     Message,
     Persona,
+    PresenterProject,
+    PresenterProjectClip,
     PresenterScript,
+    PresenterShow,
     RenderJob,
     ShareLink,
     User,
@@ -76,6 +80,14 @@ from avatar.models import (
 )
 from avatar.modes import MODES
 from avatar.schemas import (
+    PresenterProjectCreate,
+    PresenterProjectUpdate,
+    PresenterProjectRead,
+    PresenterProjectClipRead,
+    PresenterShowCreate,
+    PresenterShowUpdate,
+    PresenterShowRead,
+    PresenterVariantsCreate,
     AguiRunInput,
     AnalyticsSettingUpdate,
     ApprovalRequest,
@@ -98,6 +110,11 @@ from avatar.schemas import (
     ChinaPackPlanRequest,
     CoachScenarioRead,
     CoachScorecardRead,
+    CoachPlanConfidenceUpdate,
+    CoachPlanCreate,
+    CoachPlanProgressRead,
+    CoachPlanRead,
+    CoachPlanUpdate,
     CoachSessionCreate,
     CoachSessionRead,
     CoachSessionStartRead,
@@ -7315,6 +7332,301 @@ def create_presenter_batch(
     return [_job_read(job) for job in jobs]
 
 
+@router.post(
+    "/presenter/jobs/variants",
+    response_model=list[RenderJobRead],
+    status_code=status.HTTP_201_CREATED,
+)
+def create_presenter_variants(
+    payload: PresenterVariantsCreate,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> list[RenderJobRead]:
+    """Queue one render per requested aspect (for example 16:9 and 9:16) from one script."""
+    persona = _get_persona(session, payload.persona_id)
+    aspects = list(dict.fromkeys(payload.aspects))
+    if not aspects:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Choose at least one aspect")
+    script = payload.script.strip()
+    if not script:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty")
+    jobs = [
+        _queue_job(
+            session,
+            settings,
+            persona,
+            f"{payload.title.strip() or 'Presenter clip'} ({aspect})"[:120],
+            script,
+            payload.style,
+            payload.language,
+            payload.voice_id,
+            aspect,
+            payload.captions,
+        )
+        for aspect in aspects
+    ]
+    session.commit()
+    for job in jobs:
+        session.refresh(job)
+    queue: RenderQueue = request.app.state.render_queue
+    queue.notify()
+    return [_job_read(job) for job in jobs]
+
+
+def _presenter_project_clips(session: Session, project_id: str) -> list[PresenterProjectClip]:
+    return list(
+        session.scalars(
+            select(PresenterProjectClip)
+            .where(PresenterProjectClip.project_id == project_id)
+            .order_by(PresenterProjectClip.order_index, PresenterProjectClip.created_at)
+        )
+    )
+
+
+def _presenter_project_read(session: Session, project: PresenterProject) -> PresenterProjectRead:
+    clips_rows = _presenter_project_clips(session, project.id)
+    clips: list[PresenterProjectClipRead] = []
+    for row in clips_rows:
+        job = session.get(RenderJob, row.job_id)
+        clips.append(
+            PresenterProjectClipRead(
+                job_id=row.job_id,
+                order_index=row.order_index,
+                job=_job_read(job) if job is not None else None,
+            )
+        )
+    try:
+        settings_data = json.loads(project.settings_json or "{}")
+    except ValueError:
+        settings_data = {}
+    return PresenterProjectRead(
+        id=project.id,
+        persona_id=project.persona_id,
+        name=project.name,
+        settings=settings_data if isinstance(settings_data, dict) else {},
+        clips=clips,
+        created_at=project.created_at,
+        updated_at=project.updated_at,
+    )
+
+
+def _get_presenter_project(session: Session, project_id: str) -> PresenterProject:
+    project = session.get(PresenterProject, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+def _add_project_clip(session: Session, project: PresenterProject, job_id: str) -> None:
+    job = session.get(RenderJob, job_id)
+    if job is None or job.persona_id != project.persona_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found for this persona")
+    existing = session.scalars(
+        select(PresenterProjectClip).where(
+            PresenterProjectClip.project_id == project.id,
+            PresenterProjectClip.job_id == job_id,
+        )
+    ).first()
+    if existing is not None:
+        return
+    rows = _presenter_project_clips(session, project.id)
+    next_order = (rows[-1].order_index + 1) if rows else 0
+    session.add(
+        PresenterProjectClip(project_id=project.id, job_id=job_id, order_index=next_order)
+    )
+    project.updated_at = _now()
+
+
+@router.get("/presenter/projects", response_model=list[PresenterProjectRead])
+def list_presenter_projects(
+    persona_id: str | None = Query(default=None, max_length=36),
+    session: Session = Depends(get_session),
+) -> list[PresenterProjectRead]:
+    stmt = select(PresenterProject).order_by(PresenterProject.updated_at.desc()).limit(100)
+    if persona_id:
+        stmt = stmt.where(PresenterProject.persona_id == persona_id)
+    return [_presenter_project_read(session, project) for project in session.scalars(stmt)]
+
+
+@router.post(
+    "/presenter/projects", response_model=PresenterProjectRead, status_code=status.HTTP_201_CREATED
+)
+def create_presenter_project(
+    payload: PresenterProjectCreate,
+    session: Session = Depends(get_session),
+) -> PresenterProjectRead:
+    persona = _get_persona(session, payload.persona_id)
+    project = PresenterProject(
+        persona_id=persona.id,
+        name=payload.name.strip() or "Clip project",
+        settings_json=json.dumps(payload.settings, ensure_ascii=False),
+    )
+    session.add(project)
+    session.flush()
+    for job_id in payload.job_ids:
+        _add_project_clip(session, project, job_id)
+    session.commit()
+    session.refresh(project)
+    return _presenter_project_read(session, project)
+
+
+@router.get("/presenter/projects/{project_id}", response_model=PresenterProjectRead)
+def get_presenter_project(
+    project_id: str, session: Session = Depends(get_session)
+) -> PresenterProjectRead:
+    return _presenter_project_read(session, _get_presenter_project(session, project_id))
+
+
+@router.patch("/presenter/projects/{project_id}", response_model=PresenterProjectRead)
+def update_presenter_project(
+    project_id: str,
+    payload: PresenterProjectUpdate,
+    session: Session = Depends(get_session),
+) -> PresenterProjectRead:
+    project = _get_presenter_project(session, project_id)
+    updates = payload.model_dump(exclude_unset=True)
+    if "name" in updates and updates["name"]:
+        project.name = str(updates["name"]).strip()
+    if "settings" in updates and isinstance(updates["settings"], dict):
+        project.settings_json = json.dumps(updates["settings"], ensure_ascii=False)
+    project.updated_at = _now()
+    session.commit()
+    session.refresh(project)
+    return _presenter_project_read(session, project)
+
+
+@router.post(
+    "/presenter/projects/{project_id}/clips",
+    response_model=PresenterProjectRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_presenter_project_clip(
+    project_id: str,
+    payload: dict[str, Any] = Body(...),
+    session: Session = Depends(get_session),
+) -> PresenterProjectRead:
+    project = _get_presenter_project(session, project_id)
+    job_id = str(payload.get("job_id") or "").strip()
+    if not job_id:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="job_id is required")
+    _add_project_clip(session, project, job_id)
+    session.commit()
+    session.refresh(project)
+    return _presenter_project_read(session, project)
+
+
+@router.delete("/presenter/projects/{project_id}/clips/{job_id}", response_model=PresenterProjectRead)
+def remove_presenter_project_clip(
+    project_id: str,
+    job_id: str,
+    session: Session = Depends(get_session),
+) -> PresenterProjectRead:
+    project = _get_presenter_project(session, project_id)
+    row = session.scalars(
+        select(PresenterProjectClip).where(
+            PresenterProjectClip.project_id == project.id,
+            PresenterProjectClip.job_id == job_id,
+        )
+    ).first()
+    if row is not None:
+        session.delete(row)
+        project.updated_at = _now()
+        session.commit()
+    return _presenter_project_read(session, project)
+
+
+@router.delete("/presenter/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_presenter_project(project_id: str, session: Session = Depends(get_session)) -> None:
+    project = _get_presenter_project(session, project_id)
+    session.delete(project)
+    session.commit()
+
+
+def _presenter_show_read(show: PresenterShow) -> PresenterShowRead:
+    return PresenterShowRead(
+        id=show.id,
+        persona_id=show.persona_id,
+        name=show.name,
+        template_id=show.template_id,
+        voice_id=show.voice_id,
+        aspect=show.aspect,
+        captions=show.captions,
+        language=show.language,
+        style=show.style,
+        brand_enabled=bool(show.brand_enabled),
+        cadence_days=show.cadence_days,
+        created_at=show.created_at,
+        updated_at=show.updated_at,
+    )
+
+
+def _get_presenter_show(session: Session, show_id: str) -> PresenterShow:
+    show = session.get(PresenterShow, show_id)
+    if show is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Show not found")
+    return show
+
+
+@router.get("/presenter/shows", response_model=list[PresenterShowRead])
+def list_presenter_shows(
+    persona_id: str | None = Query(default=None, max_length=36),
+    session: Session = Depends(get_session),
+) -> list[PresenterShowRead]:
+    stmt = select(PresenterShow).order_by(PresenterShow.updated_at.desc()).limit(100)
+    if persona_id:
+        stmt = stmt.where(PresenterShow.persona_id == persona_id)
+    return [_presenter_show_read(show) for show in session.scalars(stmt)]
+
+
+@router.post("/presenter/shows", response_model=PresenterShowRead, status_code=status.HTTP_201_CREATED)
+def create_presenter_show(
+    payload: PresenterShowCreate,
+    session: Session = Depends(get_session),
+) -> PresenterShowRead:
+    persona = _get_persona(session, payload.persona_id)
+    show = PresenterShow(
+        persona_id=persona.id,
+        name=payload.name.strip(),
+        template_id=payload.template_id.strip() or "custom",
+        voice_id=payload.voice_id.strip() or "default",
+        aspect=payload.aspect,
+        captions=payload.captions,
+        language=payload.language.strip() or "auto",
+        style=payload.style.strip() or "neutral",
+        brand_enabled=payload.brand_enabled,
+        cadence_days=payload.cadence_days,
+    )
+    session.add(show)
+    session.commit()
+    session.refresh(show)
+    return _presenter_show_read(show)
+
+
+@router.patch("/presenter/shows/{show_id}", response_model=PresenterShowRead)
+def update_presenter_show(
+    show_id: str,
+    payload: PresenterShowUpdate,
+    session: Session = Depends(get_session),
+) -> PresenterShowRead:
+    show = _get_presenter_show(session, show_id)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        if isinstance(value, str):
+            value = value.strip()
+        setattr(show, key, value)
+    show.updated_at = _now()
+    session.commit()
+    session.refresh(show)
+    return _presenter_show_read(show)
+
+
+@router.delete("/presenter/shows/{show_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_presenter_show(show_id: str, session: Session = Depends(get_session)) -> None:
+    show = _get_presenter_show(session, show_id)
+    session.delete(show)
+    session.commit()
+
+
 @router.get("/presenter/jobs", response_model=list[RenderJobRead])
 def list_presenter_jobs(
     persona_id: str | None = Query(default=None, max_length=36),
@@ -7984,10 +8296,214 @@ def _coach_session_read(row: CoachSession) -> CoachSessionRead:
         persona_id=row.persona_id,
         conversation_id=row.conversation_id,
         scenario=CoachScenarioRead(**scenario_to_dict(scenario)),
+        plan_id=row.plan_id,
         created_at=row.created_at,
         completed_at=row.completed_at,
         scorecard=scorecard,
     )
+
+
+def _plan_json_list(raw: str | None) -> list[str]:
+    try:
+        data = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    return [str(item) for item in data] if isinstance(data, list) else []
+
+
+def _coach_plan_sessions(session: Session, plan_id: str) -> list[CoachSession]:
+    return list(
+        session.scalars(
+            select(CoachSession)
+            .where(CoachSession.plan_id == plan_id)
+            .order_by(CoachSession.completed_at, CoachSession.created_at)
+        )
+    )
+
+
+def _latest_plan_drill(sessions: list[CoachSession]) -> str | None:
+    scored = [item for item in sessions if item.scorecard_json]
+    scored.sort(key=lambda item: item.completed_at or item.created_at, reverse=True)
+    for item in scored:
+        try:
+            data = json.loads(item.scorecard_json or "{}")
+        except ValueError:
+            continue
+        if isinstance(data, dict) and str(data.get("next_drill") or "").strip():
+            return str(data["next_drill"]).strip()
+    return None
+
+
+def _coach_plan_read(plan: CoachPlan, sessions: list[CoachSession]) -> CoachPlanRead:
+    completed = _plan_json_list(plan.completed_session_ids)
+    return CoachPlanRead(
+        id=plan.id,
+        persona_id=plan.persona_id,
+        goal_id=plan.goal_id,
+        label=plan.label,
+        scenario_id=plan.scenario_id,
+        topic=plan.topic,
+        focus_areas=_plan_json_list(plan.focus_areas),
+        total_sessions=plan.total_sessions,
+        completed_session_ids=completed,
+        completed_count=len(completed),
+        status=plan.status,
+        due_date=plan.due_date,
+        confidence=plan.confidence,
+        reflection=plan.reflection,
+        next_drill=_latest_plan_drill(sessions),
+        created_at=plan.created_at,
+        updated_at=plan.updated_at,
+    )
+
+
+def _coach_plan_progress(plan: CoachPlan, sessions: list[CoachSession]) -> CoachPlanProgressRead:
+    completed = _plan_json_list(plan.completed_session_ids)
+    trends: dict[str, list[dict[str, Any]]] = {}
+    for row in sessions:
+        if not row.scorecard_json or not row.completed_at:
+            continue
+        try:
+            data = json.loads(row.scorecard_json)
+        except ValueError:
+            continue
+        if not isinstance(data, dict):
+            continue
+        for item in data.get("scores", []):
+            if not isinstance(item, dict):
+                continue
+            criterion = str(item.get("criterion") or "").strip()
+            if not criterion:
+                continue
+            trends.setdefault(criterion, []).append(
+                {
+                    "conversation_id": row.conversation_id,
+                    "score": int(item.get("score", 0)),
+                    "at": row.completed_at.isoformat(timespec="seconds"),
+                }
+            )
+    plan_read = _coach_plan_read(plan, sessions)
+    return CoachPlanProgressRead(
+        plan=plan_read,
+        completed_sessions=len(completed),
+        completion_rate=round(len(completed) / max(1, plan.total_sessions), 3),
+        criteria_trend=trends,
+        confidence=plan.confidence,
+        next_drill=plan_read.next_drill,
+    )
+
+
+def _get_coach_plan(session: Session, plan_id: str) -> CoachPlan:
+    plan = session.get(CoachPlan, plan_id)
+    if plan is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Practice plan not found")
+    return plan
+
+
+@router.get("/coach/plans", response_model=list[CoachPlanRead])
+def list_coach_plans(
+    persona_id: str | None = Query(default=None, max_length=36),
+    plan_status: str | None = Query(default=None, alias="status", max_length=16),
+    session: Session = Depends(get_session),
+) -> list[CoachPlanRead]:
+    stmt = select(CoachPlan).order_by(CoachPlan.updated_at.desc(), CoachPlan.created_at.desc()).limit(100)
+    if persona_id:
+        stmt = stmt.where(CoachPlan.persona_id == persona_id)
+    if plan_status:
+        stmt = stmt.where(CoachPlan.status == plan_status)
+    plans = list(session.scalars(stmt))
+    return [_coach_plan_read(plan, _coach_plan_sessions(session, plan.id)) for plan in plans]
+
+
+@router.post("/coach/plans", response_model=CoachPlanRead, status_code=status.HTTP_201_CREATED)
+def create_coach_plan(
+    payload: CoachPlanCreate,
+    session: Session = Depends(get_session),
+) -> CoachPlanRead:
+    persona = _get_persona(session, payload.persona_id)
+    _require_job_capability(persona, "practice")
+    latest = session.scalars(
+        select(CoachPlan)
+        .where(CoachPlan.persona_id == persona.id, CoachPlan.status == "active")
+        .order_by(CoachPlan.updated_at.desc())
+    ).first()
+    if latest is not None:
+        latest.status = "archived"
+        latest.updated_at = _now()
+    plan = CoachPlan(
+        persona_id=persona.id,
+        goal_id=payload.goal_id.strip(),
+        label=payload.label.strip(),
+        scenario_id=payload.scenario_id.strip(),
+        topic=payload.topic.strip(),
+        focus_areas=json.dumps(payload.focus_areas, ensure_ascii=False),
+        total_sessions=payload.total_sessions,
+        completed_session_ids="[]",
+        status="active",
+        due_date=payload.due_date,
+    )
+    session.add(plan)
+    session.commit()
+    session.refresh(plan)
+    return _coach_plan_read(plan, [])
+
+
+@router.get("/coach/plans/{plan_id}", response_model=CoachPlanRead)
+def get_coach_plan(plan_id: str, session: Session = Depends(get_session)) -> CoachPlanRead:
+    plan = _get_coach_plan(session, plan_id)
+    return _coach_plan_read(plan, _coach_plan_sessions(session, plan.id))
+
+
+@router.patch("/coach/plans/{plan_id}", response_model=CoachPlanRead)
+def update_coach_plan(
+    plan_id: str,
+    payload: CoachPlanUpdate,
+    session: Session = Depends(get_session),
+) -> CoachPlanRead:
+    plan = _get_coach_plan(session, plan_id)
+    updates = payload.model_dump(exclude_unset=True)
+    for key, value in updates.items():
+        if key == "focus_areas":
+            setattr(plan, key, json.dumps([str(item) for item in (value or [])], ensure_ascii=False))
+        elif key == "topic" and isinstance(value, str):
+            setattr(plan, key, value.strip())
+        elif isinstance(value, str):
+            setattr(plan, key, value.strip())
+        else:
+            setattr(plan, key, value)
+    plan.updated_at = _now()
+    session.commit()
+    session.refresh(plan)
+    return _coach_plan_read(plan, _coach_plan_sessions(session, plan.id))
+
+
+@router.delete("/coach/plans/{plan_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_coach_plan(plan_id: str, session: Session = Depends(get_session)) -> None:
+    plan = _get_coach_plan(session, plan_id)
+    for row in _coach_plan_sessions(session, plan.id):
+        row.plan_id = None
+    session.delete(plan)
+    session.commit()
+
+
+@router.get("/coach/plans/{plan_id}/progress", response_model=CoachPlanProgressRead)
+def coach_plan_progress(plan_id: str, session: Session = Depends(get_session)) -> CoachPlanProgressRead:
+    plan = _get_coach_plan(session, plan_id)
+    return _coach_plan_progress(plan, _coach_plan_sessions(session, plan.id))
+
+
+@router.post("/coach/plans/{plan_id}/confidence", response_model=CoachPlanProgressRead)
+def coach_plan_confidence(
+    plan_id: str,
+    payload: CoachPlanConfidenceUpdate,
+    session: Session = Depends(get_session),
+) -> CoachPlanProgressRead:
+    plan = _get_coach_plan(session, plan_id)
+    plan.confidence = payload.confidence
+    plan.updated_at = _now()
+    session.commit()
+    session.refresh(plan)
+    return _coach_plan_progress(plan, _coach_plan_sessions(session, plan.id))
 
 
 @router.get("/coach/scenarios", response_model=list[CoachScenarioRead])
@@ -8004,6 +8520,14 @@ def start_coach_session(
 ) -> CoachSessionStartRead:
     persona = _get_persona(session, payload.persona_id)
     _require_job_capability(persona, "practice")
+    plan: CoachPlan | None = None
+    if payload.plan_id:
+        plan = _get_coach_plan(session, payload.plan_id)
+        if plan.persona_id != persona.id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Practice plan belongs to another persona",
+            )
     try:
         scenario = get_scenario(payload.scenario_id)
     except CoachError as exc:
@@ -8025,6 +8549,8 @@ def start_coach_session(
             session.add(coach_row)
         else:
             coach_row.scenario_id = scenario.id
+        if plan is not None:
+            coach_row.plan_id = plan.id
         coach_row.scorecard_json = None
         coach_row.completed_at = None
     else:
@@ -8034,7 +8560,10 @@ def start_coach_session(
         session.add(conversation)
         session.flush()
         coach_row = CoachSession(
-            persona_id=persona.id, conversation_id=conversation.id, scenario_id=scenario.id
+            persona_id=persona.id,
+            conversation_id=conversation.id,
+            scenario_id=scenario.id,
+            plan_id=plan.id if plan is not None else None,
         )
         session.add(coach_row)
     assistant_message = Message(
@@ -8102,6 +8631,16 @@ def coach_feedback(
         data = fallback_scorecard(scenario, history)
     coach_row.scorecard_json = json.dumps(data, ensure_ascii=False)
     coach_row.completed_at = _now()
+    if coach_row.plan_id:
+        plan_row = session.get(CoachPlan, coach_row.plan_id)
+        if plan_row is not None:
+            done = _plan_json_list(plan_row.completed_session_ids)
+            if coach_row.conversation_id not in done:
+                done.append(coach_row.conversation_id)
+            plan_row.completed_session_ids = json.dumps(done, ensure_ascii=False)
+            if len(done) >= plan_row.total_sessions:
+                plan_row.status = "completed"
+            plan_row.updated_at = _now()
     session.commit()
     return CoachScorecardRead(**data, created_at=coach_row.completed_at)
 
@@ -8214,6 +8753,7 @@ def create_persona(
         purpose=payload.purpose.strip(),
         enabled_jobs=json.dumps(jobs),
         tools_enabled=tools_enabled,
+        knowledge_enabled=bool(payload.knowledge_enabled),
         language=payload.language.strip(),
         system_prompt=payload.system_prompt.strip(),
         voice_id=payload.voice_id.strip(),
@@ -9138,7 +9678,7 @@ def get_knowledge_document(
     return document
 
 
-@router.get("/personas/{persona_id}/knowledge/suggested-questions")
+@router.get("/personas/{persona_id}/suggested-questions")
 def knowledge_suggested_questions(
     persona_id: str,
     limit: int = Query(default=5, ge=1, le=8),

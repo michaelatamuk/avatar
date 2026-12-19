@@ -26,6 +26,7 @@ export interface ConversationsContextValue {
     content: string,
     outOfCharacter?: boolean,
     workspace?: string,
+    generalKnowledge?: boolean,
   ) => Promise<ChatResponse>;
   resolveApproval: (conversationId: string, approved: boolean, args?: Record<string, unknown>) => Promise<void>;
   renameConversation: (conversationId: string, title: string) => Promise<Conversation>;
@@ -83,7 +84,13 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sendMessage = useCallback(
-    async (conversationId: string, content: string, outOfCharacter = false, workspace?: string) => {
+    async (
+      conversationId: string,
+      content: string,
+      outOfCharacter = false,
+      workspace?: string,
+      generalKnowledge = false,
+    ) => {
       const text = content.trim();
       if (!text) throw new Error('Message cannot be empty');
       setBusy(true);
@@ -98,7 +105,13 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       };
       setMessages((previous) => [...previous, optimistic]);
       try {
-        const response = await api.sendMessage(conversationId, text, outOfCharacter, workspace);
+        const response = await api.sendMessage(
+          conversationId,
+          text,
+          outOfCharacter,
+          workspace,
+          generalKnowledge,
+        );
         setMessages((previous) => [
           ...previous.filter((message) => message.id !== optimisticId),
           response.user_message,

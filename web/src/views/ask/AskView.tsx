@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { formatTime } from '../../format';
 import { JobCapabilityNotice } from '../../shell/JobCapabilityNotice';
@@ -16,7 +16,8 @@ import { Button, Spinner } from '../../ui/primitives';
 import { Sheet, useIsMobile } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 import { GENERAL_THREAD_LABEL, isGeneralThread, markGeneralThread } from './askMarkers';
-import { parseGroundedAnswer } from './citations';
+import { parseGroundedAnswer, parseStructuredAnswer, type CitationSource } from './citations';
+import { SourcePanel } from './SourcePanel';
 
 interface AskDocumentsRailProps {
   personaName: string;
@@ -84,6 +85,7 @@ function AskDocumentsRail({
         <span className="note-meta">TXT, Markdown, PDF or PPTX</span>
         <input
           ref={inputRef}
+          id="ask-document-input"
           type="file"
           multiple
           accept=".txt,.md,.markdown,.pdf,.pptx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
@@ -101,6 +103,23 @@ function AskDocumentsRail({
           onClick={() => inputRef.current?.click()}
         >
           {busy ? 'Indexing…' : 'Choose files'}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => {
+            const sample = new File(
+              [
+                'Course outline\n\nLesson 1: Mixing clean colours and preparing the paper.\nLesson 2: Painting soft skies with wet-on-wet washes.\nLesson 3: Finishing your first landscape and framing it.',
+              ],
+              'sample-course-notes.txt',
+              { type: 'text/plain' },
+            );
+            onUpload([sample]);
+          }}
+        >
+          Add sample document
         </Button>
       </div>
       {loading ? (
@@ -145,10 +164,14 @@ interface GroundedMessageProps {
   documents: KnowledgeDocument[];
   personaName: string;
   isLatestAssistant: boolean;
+  generalThread: boolean;
   reading: boolean;
   onReadAloud: (message: Message) => void;
   onSaveAsNote: (message: Message) => void;
   onTurnIntoClip: (message: Message) => void;
+  onOpenSource: (source: CitationSource) => void;
+  onAddDocument: () => void;
+  onAskGeneral: () => void;
 }
 
 function GroundedMessage({
@@ -156,25 +179,37 @@ function GroundedMessage({
   documents,
   personaName,
   isLatestAssistant,
+  generalThread,
   reading,
   onReadAloud,
   onSaveAsNote,
   onTurnIntoClip,
+  onOpenSource,
+  onAddDocument,
+  onAskGeneral,
 }: GroundedMessageProps) {
+  const structured = Array.isArray(message.sources) && message.sources.length > 0;
   const parsed = useMemo(
-    () => parseGroundedAnswer(message.content, documents),
-    [message.content, documents],
+    () =>
+      structured
+        ? parseStructuredAnswer(message.content, message.sources ?? [])
+        : parseGroundedAnswer(message.content, documents),
+    [message.content, message.sources, structured, documents],
   );
   const empty = message.content.trim().length === 0;
+  const grounding = message.grounding ?? (generalThread && !parsed.hasMarkers ? 'general' : null);
+  const isGeneral = message.role === 'assistant' && grounding === 'general';
+  const noCoverage = message.role === 'assistant' && grounding === 'none';
   return (
     <article className={`message message-${message.role} ask-message`}>
       <div className="message-meta">
         <span>{message.role === 'assistant' ? personaName : 'You'}</span>
+        {isGeneral && <span className="ask-general-badge">Answered from general knowledge</span>}
       </div>
       {empty && message.role === 'assistant' ? (
         <p className="ask-no-answer">
           The model did not return an answer. Try rephrasing, or add the source document to this
-          persona’s Knowledge.
+          persona&apos;s Knowledge.
         </p>
       ) : (
         <p className="message-content">
@@ -182,41 +217,77 @@ function GroundedMessage({
             segment.type === 'text' ? (
               <span key={index}>{segment.text}</span>
             ) : (
-              <span
+              <button
                 key={index}
+                type="button"
                 className={`ask-cite-chip ${segment.source.missing ? 'is-missing' : ''}`.trim()}
+                onClick={() => onOpenSource(segment.source)}
+                aria-label={`Open source ${segment.index}: ${segment.source.label}`}
                 title={
                   segment.source.document
-                    ? `${segment.source.label}`
-                    : `${segment.source.label} — no matching document`
+                    ? segment.source.detail
+                      ? `${segment.source.label} - open passage`
+                      : segment.source.label
+                    : `${segment.source.label} - no matching document`
                 }
               >
                 [{segment.index}]
-              </span>
+              </button>
             ),
           )}
         </p>
       )}
-      {parsed.hasMarkers && (
+      {noCoverage && (
+        <div className="ask-no-coverage" role="note">
+          <strong>Your documents don&apos;t cover that.</strong>
+          <p>
+            Nothing in your indexed files matched this question. Add a document that covers it, or
+            ask {personaName} to answer from general knowledge instead.
+          </p>
+          <div className="persona-action-row">
+            <Button size="sm" variant="secondary" onClick={onAddDocument}>
+              Add a document
+            </Button>
+            <Button size="sm" onClick={onAskGeneral} disabled={reading}>
+              Ask using general knowledge
+            </Button>
+          </div>
+        </div>
+      )}
+      {parsed.sources.length > 0 && (
         <section className="ask-sources" aria-label={`Sources (${parsed.sources.length})`}>
           <span className="field-label">Sources ({parsed.sources.length})</span>
           <ol>
             {parsed.sources.map((source) => (
               <li key={source.index} className={source.missing ? 'is-missing' : undefined}>
                 <span className="ask-source-index">[{source.index}]</span>
-                <span>{source.label}</span>
+                <button
+                  type="button"
+                  className="ask-source-open"
+                  onClick={() => onOpenSource(source)}
+                  disabled={source.missing}
+                >
+                  {source.label}
+                </button>
+                {source.detail?.filename && source.detail.filename !== source.label && (
+                  <span className="note-meta">{source.detail.filename}</span>
+                )}
               </li>
             ))}
           </ol>
-          <p className="note-meta">
-            Parsed from answer markers — provisional until checked against the linked documents.
-          </p>
+          {parsed.provisional ? (
+            <p className="note-meta">
+              Parsed from answer markers - provisional until checked against the linked documents.
+            </p>
+          ) : (
+            <p className="note-meta">Matched passages from your documents. Open a source to read it.</p>
+          )}
         </section>
       )}
       {message.role === 'assistant' && isLatestAssistant && !empty && (
         <div className="ask-answer-actions">
           <Button size="sm" variant="secondary" onClick={() => onReadAloud(message)} disabled={reading}>
-            {reading ? 'Reading…' : 'Read aloud'}
+            {reading ? 'Reading...' : 'Read aloud'}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => onSaveAsNote(message)}>
             Save as note
@@ -233,6 +304,8 @@ function GroundedMessage({
 export function AskView() {
   const { threadId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const onboarding = searchParams.get('onboarding');
   const { showToast } = useToast();
   const isMobile = useIsMobile();
   const { personas, activePersonaId, updatePersona, selectPersona } = usePersonas();
@@ -272,6 +345,13 @@ export function AskView() {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [readingId, setReadingId] = useState<string | null>(null);
+  const [selectedSource, setSelectedSource] = useState<CitationSource | null>(null);
+  useEffect(() => {
+    if (onboarding !== 'ask') return;
+    setDraft('What does the course cover?');
+    if (isMobile) setDocsSheetOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboarding]);
 
   const threads = useMemo(
     () =>
@@ -401,24 +481,30 @@ export function AskView() {
     }
   }
 
-  async function submit() {
-    const text = draft.trim();
+  async function submit(textOverride?: string, forceGeneral = false) {
+    const text = (textOverride ?? draft).trim();
     if (!text || busy) return;
     if (!persona) return;
     setError(null);
     let target = threadId ?? activeConversationId;
+    const useGeneral = forceGeneral || generalThread;
     try {
       if (!target) {
         const created = await startConversation(persona.id);
         target = created.id;
       }
-      setDraft('');
-      const response = await sendMessage(target, text, false, 'ask');
+      if (textOverride === undefined) setDraft('');
+      const response = await sendMessage(target, text, false, 'ask', useGeneral);
       if (!threadId) navigate(`/ask/t/${response.conversation.id}`);
     } catch (caught) {
-      setDraft(text);
+      if (textOverride === undefined) setDraft(text);
       setError(caught instanceof Error ? caught.message : 'Could not send the question.');
     }
+  }
+
+  function askGeneralFromNoCoverage() {
+    const lastUser = [...messages].reverse().find((message) => message.role === 'user');
+    if (lastUser) void submit(lastUser.content, true);
   }
 
   async function readAloud(message: Message) {
@@ -455,8 +541,9 @@ export function AskView() {
     if (!message.content.trim()) return;
     setError(null);
     try {
-      await api.createNote(message.content.trim());
-      showToast('Saved to Library ? Notes', 'success');
+      const conversationId = threadId ?? activeConversationId ?? undefined;
+      await api.createNote(message.content.trim(), conversationId, message.id);
+      showToast('Saved to Library · Notes', 'success');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not save the answer as a note.');
     }
@@ -634,10 +721,20 @@ export function AskView() {
                       !busy &&
                       !pendingAction
                     }
+                    generalThread={generalThread}
                     reading={readingId === message.id}
                     onReadAloud={(item) => void readAloud(item)}
                     onSaveAsNote={(item) => void saveAsNote(item)}
                     onTurnIntoClip={turnIntoClip}
+                    onOpenSource={(source) => setSelectedSource(source)}
+                    onAddDocument={() => {
+                      if (isMobile) setDocsSheetOpen(true);
+                      window.setTimeout(() => {
+                        const input = document.getElementById('ask-document-input') as HTMLInputElement | null;
+                        input?.click();
+                      }, 50);
+                    }}
+                    onAskGeneral={askGeneralFromNoCoverage}
                   />
                 ))
             )}
@@ -711,6 +808,8 @@ export function AskView() {
 
         {!isMobile && <aside className="ask-docs-rail" aria-label="Documents">{documentsRail}</aside>}
       </div>
+
+      <SourcePanel source={selectedSource} onClose={() => setSelectedSource(null)} />
 
       {isMobile && (
         <Sheet

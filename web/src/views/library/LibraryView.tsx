@@ -641,6 +641,7 @@ function SharesPanel() {
 }
 
 function RemindersPanel() {
+  const { conversations } = useConversations();
   const [tasks, setTasks] = useState<BackgroundTask[] | null>(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const [title, setTitle] = useState('');
@@ -778,6 +779,18 @@ function RemindersPanel() {
                   {formatDueDate(task.due_at)} · {task.status}
                   {task.acknowledged ? ' · acknowledged' : ''}
                 </span>
+                {task.conversation_id && (() => {
+                  const conversation = conversations.find((item) => item.id === task.conversation_id);
+                  const target = conversation ? conversationWorkspace(conversation) : null;
+                  return (
+                    <Link
+                      className="text-button"
+                      to={target ? target.to : '/library?tab=chats'}
+                    >
+                      Source conversation
+                    </Link>
+                  );
+                })()}
               </div>
               <div className="library-row-actions">
                 {task.status === 'scheduled' && (

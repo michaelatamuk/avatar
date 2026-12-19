@@ -31,6 +31,7 @@ export const APP_ROUTE_PATTERNS = [
   '/',
   '/studio',
   '/welcome',
+  '/welcome/memoir',
   '/login',
   '/register',
   '/practice',
@@ -67,6 +68,8 @@ export function isAppRoute(pathname: string): boolean {
   if (PUBLIC_ROUTE_PATTERNS.some((pattern) => matchPattern(pattern, clean))) return false;
   return (
     clean === '/' ||
+    clean === '/welcome' ||
+    clean.startsWith('/welcome/') ||
     [
       '/welcome',
       '/login',

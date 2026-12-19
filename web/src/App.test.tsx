@@ -61,19 +61,9 @@ describe('Studio shell', () => {
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 
-  it('shows the goal-first welcome on a fresh install and remembers the skip', async () => {
-    window.localStorage.removeItem('avatar.welcome.v1.done');
-    const { user } = renderWithProviders(<App />, { route: '/chat' });
-    expect(
-      await screen.findByRole('heading', {
-        name: 'What should your persona help you do first?',
-      }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Skip for now' }));
-    expect(
-      screen.queryByRole('heading', { name: 'What should your persona help you do first?' }),
-    ).not.toBeInTheDocument();
-    expect(window.localStorage.getItem('avatar.welcome.v1.done')).toBe('1');
+  it('shows the demo banner on a mock studio home until a real model is connected', async () => {
+    renderWithProviders(<App />, { route: '/' });
+    expect(await screen.findByLabelText('Demo model')).toBeInTheDocument();
   });
 
   it('sends on Enter and keeps Shift+Enter inside the composer', async () => {

@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { OverflowMenu, type OverflowMenuGroup } from '../components/OverflowMenu';
 import { ROUTES } from '../routes';
 import type { Persona } from '../types';
 import { Icon, type IconName } from '../ui/Icon';
 import { Avatar } from '../ui/primitives';
+import { applyStudioTheme, readStudioTheme, writeStudioTheme, type StudioTheme } from '../state/theme';
 import { personaDisplayName, personaRoleLabel } from './personaRole';
 
 export type CreateOutcome = 'clip' | 'practice' | 'ask' | 'persona';
@@ -45,6 +47,17 @@ export function Sidebar({
       ],
     },
   ];
+
+  const [theme, setTheme] = useState<StudioTheme>(() => readStudioTheme());
+  useEffect(() => {
+    applyStudioTheme(theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    const next: StudioTheme = theme === 'daylight' ? 'evening' : 'daylight';
+    writeStudioTheme(next);
+    setTheme(next);
+  }
 
   return (
     <aside className="ui-sidebar" aria-label="Studio navigation">
@@ -131,6 +144,14 @@ export function Sidebar({
         </NavLink>
       </nav>
 
+      <button
+        type="button"
+        className="ui-theme-toggle"
+        aria-pressed={theme === 'daylight'}
+        onClick={toggleTheme}
+      >
+        {theme === 'daylight' ? 'Evening theme' : 'Daylight theme'}
+      </button>
       <div className="ui-context-pill">
         <span className="ui-status-dot" aria-hidden="true" />
         {contextLabel}

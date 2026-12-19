@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { listCoachSessions, startCoachSession } from '../../api/coach';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { createCoachPlan, listCoachPlans, listCoachSessions, startCoachSession } from '../../api/coach';
 import { formatTime } from '../../format';
 import { JobCapabilityNotice } from '../../shell/JobCapabilityNotice';
 import { PersonaPicker } from '../../shell/PersonaPicker';
@@ -126,6 +126,8 @@ const GOAL_META: Record<string, { icon: IconName; scene: string }> = {
 
 export function PracticeHome() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const onboarding = searchParams.get('onboarding');
   const { loadConversations } = useConversations();
   const { personas, activePersonaId } = usePersonas();
   const coachPersona =
@@ -135,7 +137,39 @@ export function PracticeHome() {
     null;
   const [plan, setPlan] = useState<PracticePlan | null>(() => loadPracticePlan());
   const [sessions, setSessions] = useState<CoachSession[]>([]);
-  const [builderGoal, setBuilderGoal] = useState<PracticeGoal | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    listCoachPlans(coachPersona?.id)
+      .then((plans) => {
+        if (cancelled) return;
+        const active = plans.find((item) => item.status === 'active') ?? plans[0];
+        if (!active) return;
+        const mapped: PracticePlan = {
+          id: active.id,
+          goalId: active.goal_id,
+          scenarioId: active.scenario_id,
+          label: active.label,
+          personaId: active.persona_id,
+          topic: active.topic,
+          hardest: active.focus_areas,
+          createdAt: active.created_at,
+          sessions: active.total_sessions,
+          completedSessionIds: active.completed_session_ids,
+        };
+        setPlan(mapped);
+        savePracticePlan(mapped);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [coachPersona?.id]);
+  const [builderGoal, setBuilderGoal] = useState<PracticeGoal | null>(() =>
+    onboarding === 'practice' ? goalForId('interview') : null,
+  );
+  useEffect(() => {
+    if (onboarding === 'practice') setBuilderGoal(goalForId('interview'));
+  }, [onboarding]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -155,8 +189,27 @@ export function PracticeHome() {
     setBusy(true);
     setError(null);
     try {
-      const result = await startCoachSession(personaId, goal.scenarioId);
+      let planId =
+        plan?.id && plan.goalId === goal.id && plan.personaId === personaId ? plan.id : undefined;
+      if (!planId) {
+        try {
+          const createdPlan = await createCoachPlan({
+            persona_id: personaId,
+            goal_id: goal.id,
+            label: goal.label,
+            scenario_id: goal.scenarioId,
+            topic,
+            focus_areas: hardest,
+            total_sessions: 7,
+          });
+          planId = createdPlan.id;
+        } catch {
+          // The local plan shell stays available when the plan endpoint is unreachable.
+        }
+      }
+      const result = await startCoachSession(personaId, goal.scenarioId, undefined, planId);
       const nextPlan: PracticePlan = {
+        id: planId,
         goalId: goal.id,
         scenarioId: goal.scenarioId,
         label: goal.label,
@@ -165,7 +218,7 @@ export function PracticeHome() {
         hardest,
         createdAt: new Date().toISOString(),
         sessions: 7,
-        completedSessionIds: [],
+        completedSessionIds: plan && plan.id === planId ? plan.completedSessionIds : [],
       };
       savePracticePlan(nextPlan);
       setPlan(nextPlan);

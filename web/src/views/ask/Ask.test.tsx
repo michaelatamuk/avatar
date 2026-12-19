@@ -338,4 +338,139 @@ describe('AskView', () => {
       window.matchMedia = original;
     }
   });
+
+  it('renders structured sources, opens the source panel and saves note provenance', async () => {
+    const userQuestion = makeMessage({ id: 'u1', role: 'user', content: 'What is the warranty?' });
+    const answer = makeMessage({
+      id: 'a1',
+      role: 'assistant',
+      content: 'The warranty is 25 years [1].',
+      grounding: 'documents',
+      sources: [
+        {
+          index: 1,
+          document_id: 'doc-1',
+          title: 'Warranty guide',
+          filename: 'handbook.txt',
+          snippet: 'Solar panel warranty is 25 years. Contact support for claims.',
+          chunk_index: 0,
+          page: 2,
+        },
+      ],
+    });
+    let noteBody: unknown = null;
+    fetchMock = installFetchMock([
+      ...baseRoutes,
+      { path: '/api/conversations', body: [askConversation] },
+      {
+        path: '/api/conversations/conv-ask',
+        body: makeConversationDetail(askConversation, [userQuestion, answer]),
+      },
+      { path: '/api/personas/persona-atlas/knowledge', body: [doc] },
+      {
+        method: 'POST',
+        path: '/api/notes',
+        body: (request: RecordedRequest) => {
+          noteBody = request.body;
+          return {
+            id: 'note-1',
+            content: 'The warranty is 25 years [1].',
+            created_at: '2026-01-15T10:00:00Z',
+            conversation_id: 'conv-ask',
+            message_id: 'a1',
+          };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(
+      <Providers>
+        <Routes>
+          <Route path="/ask/t/:threadId" element={<AskView />} />
+        </Routes>
+      </Providers>,
+      { route: '/ask/t/conv-ask' },
+    );
+    expect(await screen.findByText(/The warranty is 25 years/)).toBeInTheDocument();
+    expect(screen.queryByText('Answered from general knowledge')).not.toBeInTheDocument();
+    expect(screen.getByText(/Matched passages from your documents/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open source 1: Warranty guide' }));
+    const panel = await screen.findByRole('dialog', { name: 'Warranty guide' });
+    expect(within(panel).getByText('Passage 1')).toBeInTheDocument();
+    expect(within(panel).getByText('handbook.txt')).toBeInTheDocument();
+    expect(within(panel).getByText(/Solar panel warranty is 25 years/)).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Close source' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Save as note' }));
+    await waitFor(() => expect(String(noteBody)).toContain('"conversation_id":"conv-ask"'));
+    expect(String(noteBody)).toContain('"message_id":"a1"');
+  });
+
+  it('shows the no-coverage state and can ask the same question in general mode', async () => {
+    const userQuestion = makeMessage({
+      id: 'u1',
+      role: 'user',
+      content: 'Tell me about quantum bananas',
+    });
+    const noCover = makeMessage({
+      id: 'a1',
+      role: 'assistant',
+      content: 'Your documents do not cover that.',
+      grounding: 'none',
+      sources: [],
+    });
+    let sentBody: unknown = null;
+    fetchMock = installFetchMock([
+      ...baseRoutes,
+      { path: '/api/conversations', body: [askConversation] },
+      {
+        path: '/api/conversations/conv-ask',
+        body: (request: RecordedRequest) => {
+          if (
+            request.method === 'GET'
+          ) {
+            return makeConversationDetail(askConversation, [userQuestion, noCover]);
+          }
+          return makeConversationDetail(askConversation, [userQuestion, noCover]);
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/conversations/conv-ask/messages',
+        body: (request: RecordedRequest) => {
+          sentBody = request.body;
+          return {
+            conversation: askConversation,
+            user_message: makeMessage({ id: 'u2', role: 'user', content: 'Tell me about quantum bananas' }),
+            assistant_message: makeMessage({
+              id: 'a2',
+              role: 'assistant',
+              content: 'Quantum bananas are a playful thought experiment.',
+              grounding: 'general',
+              sources: [],
+            }),
+            pending_action: null,
+          };
+        },
+      },
+      { path: '/api/personas/persona-atlas/knowledge', body: [doc] },
+    ]);
+    const { user } = renderWithProviders(
+      <Providers>
+        <Routes>
+          <Route path="/ask/t/:threadId" element={<AskView />} />
+        </Routes>
+      </Providers>,
+      { route: '/ask/t/conv-ask' },
+    );
+    expect(await screen.findByText("Your documents don't cover that.")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add a document' })).toBeInTheDocument();
+    expect(screen.queryByText('Answered from general knowledge')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ask using general knowledge' }));
+    await waitFor(() =>
+      expect(fetchMock!.calls.some((call) => call.method === 'POST' && call.url === '/api/conversations/conv-ask/messages')).toBe(true),
+    );
+    expect(String(sentBody)).toContain('"general_knowledge":true');
+    expect(String(sentBody)).toContain('"content":"Tell me about quantum bananas"');
+    expect(await screen.findByText('Answered from general knowledge')).toBeInTheDocument();
+  });
 });

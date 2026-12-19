@@ -5,6 +5,47 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - Ask v2, Practice v2, Present v2 and onboarding (plan 221 / 255)
+
+- **Ask v2 (P2-01...P2-12):** knowledge retrieval returns structured metadata (document_id, title,
+  filename, chunk_index, snippet, page, score); assistant messages persist `sources` and
+  `grounding` (`documents`, `none`, `general`); a per-message `general_knowledge` flag keeps
+  documents and general answers separate; deterministic suggested questions endpoint; in-place
+  document replace supersedes chunks while older citations keep titles; Ask UI renders structured
+  citations mapped to clickable chips, a keyboard-accessible SourcePanel with passage/file/section,
+  a "Your documents don't cover that" state with Add a document / Ask using general knowledge, and
+  an explicit general-knowledge badge. Notes and reminders keep provenance links in Library.
+- **Practice v2 (P2-13...P2-20):** server-side practice plans (`coach/plans`) with session links,
+  completion tracking, next-drill from the latest scorecard, criteria trends and confidence;
+  session feedback updates the plan; Home shows Today's 5-min plan card; Practice starts/continues
+  a linked plan; Review adds "Confidence & reflection" (1-5 check-in, interview reflection prompt)
+  and plan-linked Try drill; Practice room shows inline memory proposals (Accept / Edit / No)
+  with the "Things X remembers" link.
+- **Present v2 (P2-21, P2-22, P2-24...P2-27, P2-30):** presenter projects with ordered clips and
+  shared settings; Shows CRUD with template, persona, voice, frame, captions and cadence;
+  multi-aspect variants endpoint and "Also create the other aspect (16:9 + 9:16)" in the studio;
+  Present Home Shows with New episode + Set reminder (existing tasks API) and an API-backed
+  project view with rename, per-clip status, retry and delete; ClipResult Add another clip uses
+  the projects API with local fallback.
+- **Onboarding (P2-55...P2-59):** full-screen `/welcome` with five goal-first choices (Practice,
+  Present, Ask, Memoir, Explore), quiet trust line and "How your data works"; per-outcome
+  first-run flows (Practice plan builder, Present template studio, Ask prefilled question +
+  sample document drop, Memoir consent + first prompt saved as a note, Explore Talk & Play);
+  SetupChecklist v2 with Check again and Setup guide link; DemoBanner shown across the new shell
+  while the demo model is connected; legacy WelcomePanel and old welcome flag removed.
+- **API modules (P1-17):** `web/src/api.ts` split into `web/src/api/{persona,conversation,voice,presenter,knowledge,memory,trust,shares,tasks,mcp,channels,coach,core}.ts` behind the same `api` facade; module test guards every method.
+- **Theme and packaging (P2-61, P3-14, P3-15, P3-20):** Daylight theme toggle in the sidebar with
+  persisted preference and Daylight shell styles; Show cadence reminders; multi-aspect variants
+  UI; desktop/mobile packaging and signing checklist in `docs/guides/packaging.md`.
+- **Live call fix:** native-rate microphone capture with getUserMedia fallback, 450 ms pre-roll,
+  220 VAD floor / 800 ms endpointing and faster-whisper without aggressive VAD filtering; verified
+  with server TTS -> STT roundtrip.
+- **Verification:** Vitest 51 files / 175 tests passing (new Ask v2, Practice v2, Present v2,
+  onboarding, theme and plan tests); Playwright 40 passed / 2 skipped including full onboarding
+  paths on desktop and mobile; backend full pytest suite passed (including test_ask_v2,
+  test_practice_v2 and test_present_v2); originality guard passed (586 files scanned); README/docs
+  links verified (0 missing). Plan: **221 / 255** slices.
+
 ### Studio redesign 2026 - capability model, trust UX and 34 plan slices (plan 183 / 255)
 
 - **Persona capabilities (P2-70…P2-78):** new `services/capabilities.py` resolves role label,

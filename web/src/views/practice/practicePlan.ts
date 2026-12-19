@@ -46,6 +46,7 @@ export const HARDEST_PARTS = [
 ];
 
 export interface PracticePlan {
+  id?: string;
   goalId: string;
   scenarioId: string;
   label: string;

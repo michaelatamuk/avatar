@@ -6,6 +6,9 @@ import { StagePresence } from '../../shell/StagePresence';
 import { TruthPill } from '../../shell/TruthPill';
 import { personaDisplayName, personaRoleLabel } from '../../shell/personaRole';
 import { usePersonas } from '../../state/PersonasProvider';
+import { useEffect, useState } from 'react';
+import { listCoachPlans } from '../../api/coach';
+import type { CoachPlan } from '../../types';
 import { useResumeItem } from './useResumeItem';
 
 const PLAY_CARDS: {
@@ -94,6 +97,42 @@ const JOB_CARDS: {
 ];
 
 const ENABLED_STUDIOS: { id: string; title: string; description: string; to: string }[] = [];
+
+function HomePlanCard() {
+  const [plan, setPlan] = useState<CoachPlan | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    listCoachPlans()
+      .then((plans) => {
+        if (cancelled) return;
+        setPlan(plans.find((item) => item.status === 'active') ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  if (!plan) return null;
+  return (
+    <section className="home-resume home-plan-card" aria-label="Today's practice plan">
+      <span className="home-easel-mark" aria-hidden="true">
+        <Icon name="masks" size={22} />
+      </span>
+      <div className="home-easel-copy">
+        <p className="eyebrow">Your practice plan · Today · 5 min</p>
+        <h2>{plan.label}</h2>
+        <p>
+          {plan.completed_count} of {plan.total_sessions} sessions done. Skipping a day changes
+          nothing.
+        </p>
+      </div>
+      <Link className="home-easel-action" to="/practice">
+        Open plan
+        <Icon name="arrowRight" size={16} />
+      </Link>
+    </section>
+  );
+}
 
 export function HomeView() {
   const { activePersona } = usePersonas();
@@ -190,6 +229,8 @@ export function HomeView() {
           </div>
         </section>
       )}
+
+      <HomePlanCard />
 
       <section className="home-play" aria-labelledby="home-play-title">
         <div className="home-section-head">

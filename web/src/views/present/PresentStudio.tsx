@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import type { RenderJob } from '../../types';
 import { api } from '../../api';
 import { PRESENTER_TEMPLATES, applyPresenterTemplate, findPresenterTemplate } from '../../presenterTemplates';
 import { formatTime, speechLanguage } from '../../format';
@@ -30,6 +31,7 @@ import {
   jobStatusLabel,
   loadPresentProject,
   removeClipFromProject,
+  savePresentProject,
   slugForName,
   titleFromScript,
   type PresentProject,
@@ -125,6 +127,7 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
   const [creatingJob, setCreatingJob] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [project, setProject] = useState<PresentProject | null>(() => loadPresentProject());
+  const [alsoVertical, setAlsoVertical] = useState(false);
   const [brandEnabled, setBrandEnabled] = useState(false);
   const [brandName, setBrandName] = useState('');
   const [brandTagline, setBrandTagline] = useState('');
@@ -140,6 +143,30 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
   const templateAppliedRef = useRef(false);
   const scriptQueryAppliedRef = useRef(false);
   const brandAppliedRef = useRef(false);
+
+  useEffect(() => {
+    if (!projectParam) return;
+    let cancelled = false;
+    api
+      .presenterProjects()
+      .then((projects) => {
+        if (cancelled) return;
+        const found = projects.find((item) => item.id === projectParam);
+        if (!found) return;
+        const mapped: PresentProject = {
+          id: found.id,
+          title: found.name,
+          jobIds: found.clips.map((clip) => clip.job_id),
+          createdAt: found.created_at,
+        };
+        setProject(mapped);
+        savePresentProject(mapped);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [projectParam]);
 
   const activeProject = project && projectParam && project.id === projectParam ? project : null;
   const currentJob = createdJobId
@@ -242,19 +269,59 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
     setCreatingJob(true);
     setError(null);
     try {
-      const job = await api.createPresenterJob({
-        persona_id: persona.id,
-        title: titleFromScript(script),
-        script: script.trim(),
-        language,
-        voice_id: persona.voice_ready ? 'default' : voiceId,
-        style: styleId,
-        aspect,
-        captions,
-      });
-      jobs.upsert(job);
-      setCreatedJobId(job.id);
-      if (activeProject) setProject(addClipToProject(job.id, activeProject.title));
+      const voiceForJob = persona.voice_ready ? 'default' : voiceId;
+      const titleForJob = titleFromScript(script);
+      let createdJobs: RenderJob[];
+      if (alsoVertical) {
+        const aspects = aspect === '9:16' ? ['9:16', '16:9'] : ['16:9', '9:16'];
+        createdJobs = await api.createPresenterVariants({
+          persona_id: persona.id,
+          title: titleForJob,
+          script: script.trim(),
+          language,
+          voice_id: voiceForJob,
+          style: styleId,
+          captions,
+          aspects,
+        });
+      } else {
+        createdJobs = [
+          await api.createPresenterJob({
+            persona_id: persona.id,
+            title: titleForJob,
+            script: script.trim(),
+            language,
+            voice_id: voiceForJob,
+            style: styleId,
+            aspect,
+            captions,
+          }),
+        ];
+      }
+      for (const created of createdJobs) jobs.upsert(created);
+      if (createdJobs[0]) setCreatedJobId(createdJobs[0].id);
+      if (activeProject) {
+        let nextLocal: PresentProject | null = activeProject;
+        for (const created of createdJobs) {
+          try {
+            await api.addPresenterProjectClip(activeProject.id, created.id);
+            nextLocal = nextLocal
+              ? {
+                  ...nextLocal,
+                  jobIds: nextLocal.jobIds.includes(created.id)
+                    ? nextLocal.jobIds
+                    : [...nextLocal.jobIds, created.id],
+                }
+              : nextLocal;
+          } catch {
+            nextLocal = addClipToProject(created.id, activeProject.title);
+          }
+        }
+        if (nextLocal) {
+          setProject(nextLocal);
+          savePresentProject(nextLocal);
+        }
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not start the render.');
     } finally {
@@ -445,7 +512,24 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
                           variant="ghost"
                           onClick={() => {
                             void jobs.remove(job.id).then((ok) => {
-                              if (ok) setProject(removeClipFromProject(job.id));
+                              if (!ok) return;
+                              if (activeProject) {
+                                void api
+                                  .removePresenterProjectClip(activeProject.id, job.id)
+                                  .then((updated) => {
+                                    const mapped: PresentProject = {
+                                      id: updated.id,
+                                      title: updated.name,
+                                      jobIds: updated.clips.map((clip) => clip.job_id),
+                                      createdAt: updated.created_at,
+                                    };
+                                    setProject(mapped);
+                                    savePresentProject(mapped);
+                                  })
+                                  .catch(() => setProject(removeClipFromProject(job.id)));
+                              } else {
+                                setProject(removeClipFromProject(job.id));
+                              }
                             });
                           }}
                         >
@@ -957,6 +1041,15 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
                   )}
                 </div>
               )}
+
+              <label className="checkbox-inline present-variants-toggle">
+                <input
+                  type="checkbox"
+                  checked={alsoVertical}
+                  onChange={(event) => setAlsoVertical(event.target.checked)}
+                />
+                <span>Also create the other aspect (16:9 + 9:16) from this script</span>
+              </label>
 
               {!rendererAvailable ? (
                 <div className="present-draft-only" role="status">

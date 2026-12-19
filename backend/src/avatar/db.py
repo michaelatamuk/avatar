@@ -53,6 +53,13 @@ def apply_light_migrations(engine: Engine) -> None:
             if column not in columns:
                 with engine.begin() as connection:
                     connection.execute(text(f"ALTER TABLE channels ADD COLUMN {column} {ddl}"))
+    if "coach_sessions" in tables:
+        columns = {column["name"] for column in inspector.get_columns("coach_sessions")}
+        if "plan_id" not in columns:
+            with engine.begin() as connection:
+                connection.execute(
+                    text("ALTER TABLE coach_sessions ADD COLUMN plan_id VARCHAR(36)")
+                )
     if "messages" in tables:
         columns = {column["name"] for column in inspector.get_columns("messages")}
         additions = {

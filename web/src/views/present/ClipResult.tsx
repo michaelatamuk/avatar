@@ -65,8 +65,23 @@ export function ClipResult({ pollIntervalMs = 2000 }: ClipResultProps) {
     };
   }, [provenanceOpen, job]);
 
-  function addAnotherClip() {
+  async function addAnotherClip() {
     if (!job) return;
+    try {
+      const existing = loadPresentProject();
+      const created = await api.createPresenterProject({
+        persona_id: job.persona_id,
+        name: existing?.title ?? `${job.title} project`,
+        settings: { aspect: job.aspect, captions: job.captions },
+        job_ids: [job.id],
+      });
+      setProjectTitle(created.name);
+      showToast('Added to clip project', 'info');
+      navigate(`/present/new?project=${encodeURIComponent(created.id)}`);
+      return;
+    } catch {
+      // Fall back to the local project shell when the projects endpoint is unreachable.
+    }
     const existing = loadPresentProject();
     const project = existing ?? startPresentProject(`${job.title} project`);
     addClipToProject(job.id, project.title);
@@ -254,7 +269,7 @@ export function ClipResult({ pollIntervalMs = 2000 }: ClipResultProps) {
           )}
           <div className="clip-result-next" aria-label="Next steps">
             <span className="field-label">Keep going</span>
-            <Button variant="secondary" onClick={addAnotherClip}>
+            <Button variant="secondary" onClick={() => void addAnotherClip()}>
               Add another clip
             </Button>
             {projectTitle && (

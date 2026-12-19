@@ -1,12 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
-import { listCoachSessions, scoreCoachConversation } from '../../api/coach';
+import {
+  coachPlanProgress,
+  listCoachPlans,
+  listCoachSessions,
+  recordPlanConfidence,
+  scoreCoachConversation,
+  startCoachSession,
+  updateCoachPlan,
+} from '../../api/coach';
 import { CoachInlineFeedback } from '../../components/CoachInlineFeedback';
 import { buildCoachClipScript, buildCoachFeedbackMessage } from '../../coachFeedback';
 import { usePersonas } from '../../state/PersonasProvider';
-import type { CoachScorecard, CoachSession } from '../../types';
+import type { CoachPlanProgress, CoachScorecard, CoachSession } from '../../types';
 import { Icon } from '../../ui/Icon';
+import { Button } from '../../ui/primitives';
 import { buildCriteriaTrends, sparklinePoints } from './progress';
 
 interface ReviewLocationState {
@@ -26,6 +35,12 @@ export function ReviewView() {
   const [loading, setLoading] = useState(!initial.scorecard);
   const [scoring, setScoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [planProgress, setPlanProgress] = useState<CoachPlanProgress | null>(null);
+  const [confidenceBusy, setConfidenceBusy] = useState(false);
+  const [reflection, setReflection] = useState('');
+  const [reflectionDirty, setReflectionDirty] = useState(false);
+  const [reflectionBusy, setReflectionBusy] = useState(false);
+  const [reflectionSaved, setReflectionSaved] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +91,88 @@ export function ReviewView() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  useEffect(() => {
+    if (!personaId) return undefined;
+    let cancelled = false;
+    listCoachPlans(personaId)
+      .then(async (plans) => {
+        if (cancelled) return;
+        const chosen = plans.find((item) => item.status === 'active') ?? plans[0];
+        if (!chosen) return;
+        const progress = await coachPlanProgress(chosen.id);
+        if (cancelled) return;
+        setPlanProgress(progress);
+        if (!reflectionDirty) {
+          setReflection(progress.plan.reflection ?? '');
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personaId, scorecard?.created_at]);
+
+  async function saveConfidence(value: number) {
+    if (!planProgress || confidenceBusy) return;
+    setConfidenceBusy(true);
+    try {
+      const next = await recordPlanConfidence(planProgress.plan.id, value);
+      setPlanProgress(next);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not save your confidence check-in.');
+    } finally {
+      setConfidenceBusy(false);
+    }
+  }
+
+  async function saveReflection() {
+    if (!planProgress || reflectionBusy) return;
+    setReflectionBusy(true);
+    setReflectionSaved(null);
+    try {
+      const updated = await updateCoachPlan(planProgress.plan.id, {
+        reflection: reflection.trim(),
+      });
+      setPlanProgress({ ...planProgress, plan: updated });
+      setReflectionDirty(false);
+      setReflectionSaved('Reflection saved.');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not save your reflection.');
+    } finally {
+      setReflectionBusy(false);
+    }
+  }
+
+  function trendSummary(progress: CoachPlanProgress): string | null {
+    const rows = Object.values(progress.criteria_trend).filter((list) => list.length >= 2);
+    if (rows.length === 0) return null;
+    const first = rows.reduce((sum, list) => sum + list[0].score, 0) / rows.length;
+    const last = rows.reduce((sum, list) => sum + list[list.length - 1].score, 0) / rows.length;
+    const delta = Math.round((last - first) * 10) / 10;
+    if (delta > 0) return `Average score is up ${delta} across ${progress.completed_sessions} sessions.`;
+    if (delta < 0) return `Average score moved ${delta} across ${progress.completed_sessions} sessions.`;
+    return `Average score is holding steady across ${progress.completed_sessions} sessions.`;
+  }
+
+  async function tryDrill() {
+    if (!scorecard) return;
+    const drill = scorecard.next_drill || 'Give me another question.';
+    const planId = planProgress?.plan?.id;
+    if (planId && personaId) {
+      try {
+        const started = await startCoachSession(personaId, scorecard.scenario_id, undefined, planId);
+        navigate(`/practice/s/${started.conversation.id}`, {
+          state: { starterDraft: drill, session: started.session },
+        });
+        return;
+      } catch {
+        // Fall back to the current room when a new linked session cannot start.
+      }
+    }
+    returnToRoom(drill);
+  }
 
   async function scoreAgain() {
     setScoring(true);
@@ -161,7 +258,7 @@ export function ReviewView() {
               personaName={coachName}
               busy={scoring}
               error={error}
-              onTryDrill={() => returnToRoom(scorecard.next_drill || 'Give me another question.')}
+              onTryDrill={() => void tryDrill()}
               onAskAbout={() => returnToRoom(buildCoachFeedbackMessage(scorecard))}
               onTurnIntoClip={() => {
                 const script = buildCoachClipScript(scorecard, lastAnswer);
@@ -176,6 +273,72 @@ export function ReviewView() {
             />
           </div>
           <aside className="review-side">
+            {planProgress && (
+              <section className="practice-overview-card review-clarity-card" aria-label="Confidence and reflection">
+                <div className="review-progress-head">
+                  <span className="overview-glyph" aria-hidden="true">
+                    <Icon name="sparkles" size={20} />
+                  </span>
+                  <h2>Confidence &amp; reflection</h2>
+                </div>
+                <p className="field-hint">
+                  {planProgress.completed_sessions} of {planProgress.plan.total_sessions} sessions done.
+                  {trendSummary(planProgress) ? ` ${trendSummary(planProgress)}` : ' Finish another session to see your trend.'}
+                </p>
+                <div className="review-confidence" role="group" aria-label="Confidence check-in">
+                  <span className="field-label">How confident do you feel now?</span>
+                  <div className="review-confidence-buttons">
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className="review-confidence-button"
+                        aria-pressed={(planProgress.confidence ?? null) === value}
+                        disabled={confidenceBusy}
+                        onClick={() => void saveConfidence(value)}
+                      >
+                        {value}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="note-meta">
+                    {planProgress.confidence
+                      ? `You rated your confidence ${planProgress.confidence} of 5.`
+                      : 'Optional check-in: pick 1 to 5.'}
+                  </span>
+                </div>
+                {scorecard.scenario_id === 'interview' && (
+                  <label className="field review-reflection">
+                    <span className="field-label">Post-interview reflection</span>
+                    <textarea
+                      value={reflection}
+                      onChange={(event) => {
+                        setReflection(event.target.value);
+                        setReflectionDirty(true);
+                      }}
+                      rows={2}
+                      maxLength={2000}
+                      placeholder="What would you do differently next time?"
+                    />
+                    <div className="persona-action-row">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={reflectionBusy || !reflectionDirty}
+                        onClick={() => void saveReflection()}
+                      >
+                        {reflectionBusy ? 'Saving...' : 'Save reflection'}
+                      </Button>
+                      {reflectionSaved && (
+                        <span className="note-meta" role="status">
+                          {reflectionSaved}
+                        </span>
+                      )}
+                    </div>
+                  </label>
+                )}
+              </section>
+            )}
             <section className="practice-overview-card review-progress-card" aria-label="Progress by criterion">
               <div className="review-progress-head">
                 <span className="overview-glyph" aria-hidden="true">

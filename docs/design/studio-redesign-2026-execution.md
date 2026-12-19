@@ -193,7 +193,7 @@ stays reachable.
 ### 1C State extraction and API split
 
 - [x] **P1-16** Extract HTTP core from `api.ts` into `web/src/api/http.ts` (request, ensureOk, error normalization, JSON/FormData helpers, abort support).
-- [ ] **P1-17** Split `api.ts` into domain modules (`api/personas.ts`, `conversations.ts`, `voice.ts`, `presenter.ts`, `coach.ts`, `knowledge.ts`, `memory.ts`, `trust.ts`, `shares.ts`, `tasks.ts`, `mcp.ts`, `channels.ts`, `auth.ts`, `studios.ts` stub); keep `api.ts` as a re-export barrel until migration ends.
+- [x] **P1-17** Split `api.ts` into domain modules (`api/personas.ts`, `conversations.ts`, `voice.ts`, `presenter.ts`, `coach.ts`, `knowledge.ts`, `memory.ts`, `trust.ts`, `shares.ts`, `tasks.ts`, `mcp.ts`, `channels.ts`, `auth.ts`, `studios.ts` stub); keep `api.ts` as a re-export barrel until migration ends.
 - [x] **P1-18** Build `CapabilitiesProvider`/`useCapabilities`: loads `/api/meta`, `/api/voice/status`, `/api/auth/status`, live transport; exposes `mock`, `providerLabel`, `voiceReady`, `lipsyncReady`, `rendererAvailable`, and `whyUnavailable` reasons.
 - [x] **P1-19** Build `PersonasProvider`: list/create/update/delete, photo/voice CRUD, active persona selection persisted and reflected in URL where relevant.
 - [x] **P1-20** Build `ConversationsProvider`: list/detail/send/approval/delete/rename, optimistic pending state, shared by Talk, Ask and Practice rooms.
@@ -312,42 +312,42 @@ system lands; Memoir Studio becomes the first complete vertical Studio.
 
 ### 2A Structured citations and Ask v2
 
-- [ ] **P2-01** Backend: refactor knowledge retrieval to return matched chunks with metadata (`document_id`, `title`, `page` when known, `chunk_index`, `snippet`, `score`); keep existing search API behavior.
-- [ ] **P2-02** Backend: add `sources` array to assistant message payload and persistence while backward compatible; cover with `test_knowledge.py` / message tests.
-- [ ] **P2-03** Backend: add grounding status (`documents` / `general` / `none`) and "no relevant excerpts" behavior when knowledge is on but nothing matches; prompt instructs model not to guess.
-- [ ] **P2-04** Backend: per-thread/per-message general-knowledge flag with API parameter; tests confirm no silent blending with documents.
-- [ ] **P2-05** Backend: endpoint returning suggested questions extracted from indexed documents (or deterministic chunk-based) + tests.
-- [ ] **P2-06** Backend: document replace/update flow so refreshed files supersede old chunks while old citations keep titles; tests.
-- [ ] **P2-07** FE: update `Message` types and AnswerCard to render sources from structured payload with inline markers mapped to chips; fallback to P1-63 parser only for old records.
-- [ ] **P2-08** FE: SourcePanel/sheet with passage snippet, document title, page/section; keyboard accessible; mobile sheet.
-- [ ] **P2-09** FE: "Your documents don't cover that" state with Add a document / Ask using general knowledge actions.
-- [ ] **P2-10** FE: explicit general-knowledge badge and thread styling; tests ensure documents mode never shows it and vice versa.
-- [ ] **P2-11** FE: saved notes/reminders show provenance (source thread/answer) in Library; delete/link work.
-- [ ] **P2-12** Ask v2 tests: structured citations, no-source state, general mode, source sheet, mobile.
+- [x] **P2-01** Backend: refactor knowledge retrieval to return matched chunks with metadata (`document_id`, `title`, `page` when known, `chunk_index`, `snippet`, `score`); keep existing search API behavior.
+- [x] **P2-02** Backend: add `sources` array to assistant message payload and persistence while backward compatible; cover with `test_knowledge.py` / message tests.
+- [x] **P2-03** Backend: add grounding status (`documents` / `general` / `none`) and "no relevant excerpts" behavior when knowledge is on but nothing matches; prompt instructs model not to guess.
+- [x] **P2-04** Backend: per-thread/per-message general-knowledge flag with API parameter; tests confirm no silent blending with documents.
+- [x] **P2-05** Backend: endpoint returning suggested questions extracted from indexed documents (or deterministic chunk-based) + tests.
+- [x] **P2-06** Backend: document replace/update flow so refreshed files supersede old chunks while old citations keep titles; tests.
+- [x] **P2-07** FE: update `Message` types and AnswerCard to render sources from structured payload with inline markers mapped to chips; fallback to P1-63 parser only for old records.
+- [x] **P2-08** FE: SourcePanel/sheet with passage snippet, document title, page/section; keyboard accessible; mobile sheet.
+- [x] **P2-09** FE: "Your documents don't cover that" state with Add a document / Ask using general knowledge actions.
+- [x] **P2-10** FE: explicit general-knowledge badge and thread styling; tests ensure documents mode never shows it and vice versa.
+- [x] **P2-11** FE: saved notes/reminders show provenance (source thread/answer) in Library; delete/link work.
+- [x] **P2-12** Ask v2 tests: structured citations, no-source state, general mode, source sheet, mobile.
 
 ### 2B Practice v2
 
-- [ ] **P2-13** Backend: practice plan model + API (`coach/plans`: goal, focus areas, persona, due date, 7 sessions, status) with migration and tests.
-- [ ] **P2-14** Backend: link plan sessions to coach sessions/conversations and return next-drill suggestion derived from latest scorecard; tests.
-- [ ] **P2-15** Backend: plan progress/outcome summary endpoint (reuse `outcomes` service where possible) exposing per-criteria trend and self-rated confidence; tests.
-- [ ] **P2-16** FE: replace client plan shell with plan API; plan card on Home and Practice ("Today · 5 min"), change goal, skipping a day changes nothing copy.
-- [ ] **P2-17** FE: post-session "You're getting clearer" trend + optional confidence check-in (1–5) and post-interview reflection prompt.
-- [ ] **P2-18** FE: inline memory proposal card after relevant coach replies using memory candidates (Accept/Edit/No) with "Things X remembers" link.
-- [ ] **P2-19** FE: "Try drill now" continues plan with suggested drill; "Turn into clip script" carries answer/feedback into Present; cross-action tests.
-- [ ] **P2-20** Practice v2 tests (backend + FE) covering plan lifecycle, next drill, no-guilt skip, memory proposal acceptance, progress chart.
+- [x] **P2-13** Backend: practice plan model + API (`coach/plans`: goal, focus areas, persona, due date, 7 sessions, status) with migration and tests.
+- [x] **P2-14** Backend: link plan sessions to coach sessions/conversations and return next-drill suggestion derived from latest scorecard; tests.
+- [x] **P2-15** Backend: plan progress/outcome summary endpoint (reuse `outcomes` service where possible) exposing per-criteria trend and self-rated confidence; tests.
+- [x] **P2-16** FE: replace client plan shell with plan API; plan card on Home and Practice ("Today · 5 min"), change goal, skipping a day changes nothing copy.
+- [x] **P2-17** FE: post-session "You're getting clearer" trend + optional confidence check-in (1–5) and post-interview reflection prompt.
+- [x] **P2-18** FE: inline memory proposal card after relevant coach replies using memory candidates (Accept/Edit/No) with "Things X remembers" link.
+- [x] **P2-19** FE: "Try drill now" continues plan with suggested drill; "Turn into clip script" carries answer/feedback into Present; cross-action tests.
+- [x] **P2-20** Practice v2 tests (backend + FE) covering plan lifecycle, next drill, no-guilt skip, memory proposal acceptance, progress chart.
 
 ### 2C Present v2
 
-- [ ] **P2-21** Backend: Presenter project/batch model (`presenter/projects` with ordered clips and shared settings) + API + tests; per-clip jobs remain render jobs.
-- [ ] **P2-22** Backend: Shows model (`presenter/shows`: name, template, persona/voice/frame/captions/brand defaults, optional cadence) + CRUD + tests.
+- [x] **P2-21** Backend: Presenter project/batch model (`presenter/projects` with ordered clips and shared settings) + API + tests; per-clip jobs remain render jobs.
+- [x] **P2-22** Backend: Shows model (`presenter/shows`: name, template, persona/voice/frame/captions/brand defaults, optional cadence) + CRUD + tests.
 - [x] **P2-23** Backend: expose capability/setup reason (`why unavailable` for renderer/voice) in meta or status endpoints; tests.
-- [ ] **P2-24** Backend: evaluate multi-aspect export (16:9 + 9:16) from one script against renderer; if supported implement and test, else publish contract note and skip UI.
-- [ ] **P2-25** FE: project view with "Add another clip", per-clip cards, statuses, retry failed and project naming; delete client-only grouping from P1-59.
-- [ ] **P2-26** FE: Shows on PresentHome; "New episode" duplicates Show settings and opens studio; optional reminder creation via existing tasks API; tests.
-- [ ] **P2-27** FE: ClipResult polish (thumbnail, export progress, share verification, Library update); thumbnails handle missing preview gracefully.
+- [x] **P2-24** Backend: evaluate multi-aspect export (16:9 + 9:16) from one script against renderer; if supported implement and test, else publish contract note and skip UI.
+- [x] **P2-25** FE: project view with "Add another clip", per-clip cards, statuses, retry failed and project naming; delete client-only grouping from P1-59.
+- [x] **P2-26** FE: Shows on PresentHome; "New episode" duplicates Show settings and opens studio; optional reminder creation via existing tasks API; tests.
+- [x] **P2-27** FE: ClipResult polish (thumbnail, export progress, share verification, Library update); thumbnails handle missing preview gracefully.
 - [x] **P2-28** FE: refine template starter copy/prompts and add tests asserting each template's frame/captions/duration hints.
 - [x] **P2-29** FE: renderer setup flow from Present setup card (doctor/status checks, guide link, recheck button); tests for unavailable/available states.
-- [ ] **P2-30** Present v2 tests: backend project/show/status tests; FE project batch, Show episode, reminder, failure recovery.
+- [x] **P2-30** Present v2 tests: backend project/show/status tests; FE project batch, Show episode, reminder, failure recovery.
 
 ### 2D Trust UX redesign
 
@@ -381,16 +381,16 @@ system lands; Memoir Studio becomes the first complete vertical Studio.
 
 ### 2F Onboarding v2
 
-- [ ] **P2-55** Build `/welcome` full-screen goal-first onboarding: five choices (Practice, Present, Ask, Memoir, Explore), "try the others anytime", quiet trust line, "How your data works" link; no tour modal.
-- [ ] **P2-56** Per-outcome first-run flows: Practice starts plan builder + first session; Present opens template workspace; Ask opens document dropzone with sample; Memoir opens consent + first prompt; Explore opens Nova text.
-- [ ] **P2-57** Setup checklist v2 with live status refresh and setup guide links; demo banner persists until a real model is connected; test banner on first mock reply.
-- [ ] **P2-58** Remove legacy welcome/FirstRun remnants and stale localStorage keys after migration; update tests.
-- [ ] **P2-59** Onboarding Playwright tests desktop + mobile for each welcome path; verify no microphone/camera permission prompt during onboarding.
+- [x] **P2-55** Build `/welcome` full-screen goal-first onboarding: five choices (Practice, Present, Ask, Memoir, Explore), "try the others anytime", quiet trust line, "How your data works" link; no tour modal.
+- [x] **P2-56** Per-outcome first-run flows: Practice starts plan builder + first session; Present opens template workspace; Ask opens document dropzone with sample; Memoir opens consent + first prompt; Explore opens Nova text.
+- [x] **P2-57** Setup checklist v2 with live status refresh and setup guide links; demo banner persists until a real model is connected; test banner on first mock reply.
+- [x] **P2-58** Remove legacy welcome/FirstRun remnants and stale localStorage keys after migration; update tests.
+- [x] **P2-59** Onboarding Playwright tests desktop + mobile for each welcome path; verify no microphone/camera permission prompt during onboarding.
 
 ### 2G Daylight Studio visual system v2
 
 - [ ] **P2-60** Add self-hosted fonts via `@fontsource` packages (editorial serif for display/emotional headings, UI sans for body); no external font CDN; verify offline build and bundle size.
-- [ ] **P2-61** Apply Daylight tokens/typography/spacing/radii/icons to AppShell, Home, Persona, Practice, Present, Ask, Library, Settings, Labs; keep Evening/Stage dark theme toggle working.
+- [x] **P2-61** Apply Daylight tokens/typography/spacing/radii/icons to AppShell, Home, Persona, Practice, Present, Ask, Library, Settings, Labs; keep Evening/Stage dark theme toggle working.
 - [x] **P2-62** Restyle public pages `VerifyPage`, `SharePage`, `EmbedPage` and `AuthScreen` with Daylight language; keep URLs/behavior; add render tests.
 - [x] **P2-63** Replace `CompanionFace` single face with distinct persona illustrations/monograms; remove fake gaze/blink overlays; presence motion only while listening/thinking; verify Calm hides it.
 - [ ] **P2-64** Motion pass (160–220ms ease-out, page transitions, render shimmer) with reduced-motion guards; add Playwright visual snapshots for Home, Present studio, Practice room, Ask answer.
@@ -451,8 +451,8 @@ backstage, ecosystem and packaging — without bloating the primary navigation.
 
 ### 3D Cadence, Labs & API console
 
-- [ ] **P3-14** FE: optional Show cadence reminders via existing tasks (never auto-post); tests.
-- [ ] **P3-15** FE: multi-aspect variants UI if P2-24 backend supports it; otherwise keep a documented contract page only.
+- [x] **P3-14** FE: optional Show cadence reminders via existing tasks (never auto-post); tests.
+- [x] **P3-15** FE: multi-aspect variants UI if P2-24 backend supports it; otherwise keep a documented contract page only.
 - [x] **P3-16** Labs & API full console pass: availability manifest from backend capabilities, setup links, contract-only pages documented, no dead controls.
 - [ ] **P3-17** Move any remaining legacy modal/sheet settings into Labs pages; delete obsolete component code; tests.
 
@@ -460,7 +460,7 @@ backstage, ecosystem and packaging — without bloating the primary navigation.
 
 - [x] **P3-18** Persona export/import cards and curated template gallery (no marketplace); validation tests.
 - [x] **P3-19** Offline Library metadata cache + backup/restore UI in Settings → Data; service worker stays API-free.
-- [ ] **P3-20** Desktop/mobile packaging around the PWA (Tauri/Capacitor): build scripts, signing checklist, docs; release remains operator-run.
+- [x] **P3-20** Desktop/mobile packaging around the PWA (Tauri/Capacitor): build scripts, signing checklist, docs; release remains operator-run.
 - [ ] **P3-21** Internationalization: externalize copy, keep CN profile under Publishing/compliance, caregiver/guardian wording review, accessibility audit with real assistive tech.
 - [x] **P3-22** Product metrics review against WCO targets; document keep/iterate/retire decisions per Studio/job.
 - [x] **P3-23** Final docs, CHANGELOG, originality and link checks; release notes.
@@ -473,7 +473,7 @@ Total slices: 255 (`P0` 60 · `P1` 94 · `P2` 78 · `P3` 23). The two persona-vs
 (#35–#36) were added after 76 slices were complete to make "one persona, many jobs" explicit in
 both UI and backend contracts.
 
-Progress: 185 / 255 slices checked (all Phase 0, P1-01...P1-90 except P1-88, P1-91...P1-94; P2-23, P2-28, P2-29, P2-31...P2-40, P2-62, P2-63, P2-65, P2-66, P2-68...P2-78; P3-16, P3-18, P3-19, P3-22, P3-23).
+Progress: 222 / 255 slices checked.
 
 Visual direction correction (after user review): the new views now use **The Living Stage** ?
 dark theatrical creative-studio canvas, stage-lit persona presence, room portals and editorial

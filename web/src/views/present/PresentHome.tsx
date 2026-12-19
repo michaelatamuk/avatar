@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
-import type { AnalyticsSummary } from '../../types';
+import type { AnalyticsSummary, PresenterProject, PresenterShow } from '../../types';
 import { PRESENTER_TEMPLATES } from '../../presenterTemplates';
 import { formatTime } from '../../format';
 import { PersonaPicker } from '../../shell/PersonaPicker';
@@ -11,6 +11,7 @@ import { useCapabilities } from '../../state/CapabilitiesProvider';
 import { usePersonas } from '../../state/PersonasProvider';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Button, Spinner } from '../../ui/primitives';
+import { useToast } from '../../ui/Toast';
 import { usePresenterJobs } from './hooks/usePresenterJobs';
 import { usePresenterScripts } from './hooks/usePresenterScripts';
 import { formatDuration, estimateSeconds, jobStatusLabel } from './presentUtils';
@@ -32,8 +33,11 @@ export function PresentHome() {
   const navigate = useNavigate();
   const { personas, activePersonaId, selectPersona } = usePersonas();
   const { rendererAvailable, voiceReady, whyUnavailable, refresh: refreshCapabilities } = useCapabilities();
+  const { showToast } = useToast();
   const [checkingSetup, setCheckingSetup] = useState(false);
   const [insights, setInsights] = useState<AnalyticsSummary | null>(null);
+  const [shows, setShows] = useState<PresenterShow[]>([]);
+  const [projects, setProjects] = useState<PresenterProject[]>([]);
   const { jobs, loading: jobsLoading, error: jobsError, retry, remove } = usePresenterJobs(undefined);
   const presenterPersona =
     personas.find((persona) => persona.mode === 'presenter') ??
@@ -62,6 +66,39 @@ export function PresentHome() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .presenterShows()
+      .then((items) => {
+        if (!cancelled) setShows(items);
+      })
+      .catch(() => undefined);
+    api
+      .presenterProjects()
+      .then((items) => {
+        if (!cancelled) setProjects(items);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function setShowReminder(show: PresenterShow) {
+    const days = show.cadence_days ?? 7;
+    try {
+      await api.createTask({
+        title: `New episode: ${show.name}`,
+        due_at: new Date(Date.now() + days * 86400000).toISOString(),
+        persona_id: show.persona_id,
+      });
+      showToast('Reminder created in Library', 'success');
+    } catch (caught) {
+      showToast(caught instanceof Error ? caught.message : 'Could not create the reminder.', 'error');
+    }
+  }
 
   async function recheckSetup() {
     setCheckingSetup(true);
@@ -142,6 +179,108 @@ export function PresentHome() {
             <a className="text-button" href="/docs/guides/README.md" target="_blank" rel="noreferrer">
               Setup guide
             </a>
+          </div>
+        </section>
+      )}
+
+      {shows.length > 0 && (
+        <section className="present-shows-section" aria-label="Shows">
+          <div className="present-section-head">
+            <p className="eyebrow">Shows</p>
+            <h2>Recurring episodes keep the same look.</h2>
+          </div>
+          <div className="present-show-grid">
+            {shows.map((show) => (
+              <article key={show.id} className="present-show-card">
+                <div>
+                  <strong>{show.name}</strong>
+                  <span className="note-meta">
+                    {show.template_id} · {show.aspect} · {show.captions === 'burned' ? 'captions on' : 'no captions'}
+                    {show.cadence_days ? ` · every ${show.cadence_days} days` : ''}
+                  </span>
+                </div>
+                <div className="present-clip-actions">
+                  <Link
+                    className="text-button"
+                    to={`/present/new?template=${encodeURIComponent(show.template_id)}&show=${encodeURIComponent(show.id)}`}
+                  >
+                    New episode
+                  </Link>
+                  <Button size="sm" variant="secondary" onClick={() => void setShowReminder(show)}>
+                    Set reminder
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {projects.length > 0 && (
+        <section className="present-projects-section" aria-label="Clip projects">
+          <div className="present-section-head">
+            <p className="eyebrow">Clip projects</p>
+            <h2>Group clips into a series.</h2>
+          </div>
+          <div className="present-project-grid">
+            {projects.map((project) => (
+              <article key={project.id} className="present-project-card">
+                <div className="present-project-card-head">
+                  <strong>{project.name}</strong>
+                  <input
+                    aria-label={`Rename ${project.name}`}
+                    defaultValue={project.name}
+                    onBlur={(event) => {
+                      const next = event.target.value.trim();
+                      if (next && next !== project.name) {
+                        void api
+                          .updatePresenterProject(project.id, { name: next })
+                          .then((updated) =>
+                            setProjects((previous) =>
+                              previous.map((item) => (item.id === updated.id ? updated : item)),
+                            ),
+                          )
+                          .catch(() => undefined);
+                      }
+                    }}
+                  />
+                </div>
+                <ul className="present-project-clip-list">
+                  {project.clips.map((clip) => (
+                    <li key={clip.job_id}>
+                      <Link to={`/present/${clip.job_id}`}>
+                        {clip.job?.title ?? 'Clip'}
+                      </Link>
+                      <span className={`present-job-state status-${clip.job?.status ?? 'queued'}`}>
+                        {jobStatusLabel(clip.job?.status ?? 'queued')}
+                      </span>
+                      {clip.job?.status === 'failed' && (
+                        <Button size="sm" variant="secondary" onClick={() => void retry(clip.job_id)}>
+                          Retry
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <div className="present-clip-actions">
+                  <Link className="text-button" to={`/present/new?project=${encodeURIComponent(project.id)}`}>
+                    Add another clip
+                  </Link>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      void api
+                        .deletePresenterProject(project.id)
+                        .then(() => setProjects((previous) => previous.filter((item) => item.id !== project.id)))
+                        .catch(() => undefined)
+                    }
+                  >
+                    Delete project
+                  </Button>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
       )}

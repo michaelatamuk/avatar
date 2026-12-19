@@ -435,6 +435,9 @@ export async function installStudioApiMock(
       });
     }
     if (method === 'GET' && path === '/api/presenter/scripts') return json(route, []);
+    if (method === 'GET' && path === '/api/presenter/shows') return json(route, []);
+    if (method === 'GET' && path === '/api/presenter/projects') return json(route, []);
+    if (method === 'GET' && path === '/api/coach/plans') return json(route, []);
     if (method === 'GET' && path === '/api/presenter/jobs') return json(route, state.presenterJobs);
     if (method === 'POST' && path === '/api/presenter/jobs') {
       const body = request.postDataJSON() as Record<string, unknown>;

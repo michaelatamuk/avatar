@@ -260,6 +260,59 @@ class RenderJob(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
+class PresenterProject(Base):
+    """Named collection of presenter clips with shared settings."""
+
+    __tablename__ = "presenter_projects"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    persona_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), default="Clip project")
+    settings_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class PresenterProjectClip(Base):
+    """Ordered membership of a render job inside a presenter project."""
+
+    __tablename__ = "presenter_project_clips"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("presenter_projects.id", ondelete="CASCADE"), index=True
+    )
+    job_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("render_jobs.id", ondelete="CASCADE"), index=True
+    )
+    order_index: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class PresenterShow(Base):
+    """Reusable show defaults for recurring episodes (name, template, persona and framing)."""
+
+    __tablename__ = "presenter_shows"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    persona_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), default="New show")
+    template_id: Mapped[str] = mapped_column(String(48), default="custom")
+    voice_id: Mapped[str] = mapped_column(String(80), default="default")
+    aspect: Mapped[str] = mapped_column(String(12), default="16:9")
+    captions: Mapped[str] = mapped_column(String(16), default="burned")
+    language: Mapped[str] = mapped_column(String(16), default="auto")
+    style: Mapped[str] = mapped_column(String(32), default="neutral")
+    brand_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    cadence_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
 class PresenterScript(Base):
     """Saved Presenter script in the per-persona script library."""
 
@@ -405,9 +458,34 @@ class CoachSession(Base):
         String(36), ForeignKey("conversations.id", ondelete="CASCADE"), unique=True, index=True
     )
     scenario_id: Mapped[str] = mapped_column(String(48))
+    plan_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     scorecard_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CoachPlan(Base):
+    """A multi-session practice plan stored on the server (seven sessions by default)."""
+
+    __tablename__ = "coach_plans"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    persona_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
+    )
+    goal_id: Mapped[str] = mapped_column(String(40), default="interview")
+    label: Mapped[str] = mapped_column(String(120), default="Practice plan")
+    scenario_id: Mapped[str] = mapped_column(String(48), default="interview")
+    topic: Mapped[str] = mapped_column(String(200), default="")
+    focus_areas: Mapped[str] = mapped_column(Text, default="[]")
+    total_sessions: Mapped[int] = mapped_column(Integer, default=7)
+    completed_session_ids: Mapped[str] = mapped_column(Text, default="[]")
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
+    due_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    confidence: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reflection: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
 class ConversationSummary(Base):

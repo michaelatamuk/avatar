@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
+import { Button } from '../ui/primitives';
 import { useCapabilities } from '../state/CapabilitiesProvider';
 import { usePersonas } from '../state/PersonasProvider';
 
 export function SetupChecklist() {
-  const { mock, voiceReady, rendererAvailable } = useCapabilities();
+  const { mock, voiceReady, rendererAvailable, refresh, loading } = useCapabilities();
   const { personas, activePersona } = usePersonas();
   const hasPhoto = personas.some((persona) => Boolean(persona.photo_url));
   const items = [
@@ -62,6 +63,24 @@ export function SetupChecklist() {
           </li>
         ))}
       </ul>
+      <div className="setup-checklist-actions">
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => void refresh()}
+          disabled={loading}
+        >
+          {loading ? 'Checking...' : 'Check again'}
+        </Button>
+        <a
+          className="text-button"
+          href="/docs/guides/README.md"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Setup guide
+        </a>
+      </div>
     </details>
   );
 }

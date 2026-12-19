@@ -157,24 +157,48 @@ test('deep links load app routes, /studio redirects Home and unknown paths show 
   ).toBeVisible();
 });
 
-test('fresh install starts with the goal-first welcome and Practice opens Vera', async ({
+test('fresh install /welcome onboarding offers five choices and Practice opens the plan builder', async ({
   page,
 }) => {
-  await installStudioApiMock(page, { welcomeDone: false });
-  await page.goto('/chat');
-  await expect(
-    page.getByRole('heading', { name: 'What should your persona help you do first?' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: /Get ready for a real conversation/i }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Vera · Speaking coach' })).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'What should your persona help you do first?' }),
-  ).toHaveCount(0);
-  const scenarioCard = page.locator('.scenario-card').filter({ hasText: 'Job interview rehearsal' });
-  await expect(scenarioCard).toBeVisible();
-  await expect(scenarioCard).toHaveClass(/is-focused/);
-  const storedFlag = await page.evaluate(() => window.localStorage.getItem('avatar.welcome.v1.done'));
+  await page.goto('/welcome');
+  await expect(page.getByRole('heading', { name: 'What do you want to do first?' })).toBeVisible();
+  for (const label of ['Practice', 'Present', 'Ask', 'Memoir', 'Explore']) {
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByText(/You can try the others anytime/)).toBeVisible();
+  await page.getByRole('link', { name: /Rehearse a conversation/ }).click();
+  await expect(page).toHaveURL(/\/practice\?onboarding=practice$/);
+  await expect(page.getByRole('heading', { name: 'What are you getting ready for?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start my first 5 minutes' })).toBeVisible();
+  const storedFlag = await page.evaluate(() => window.localStorage.getItem('avatar.onboarding.v1.done'));
   expect(storedFlag).toBe('1');
+});
+
+test('onboarding paths open Present templates, Ask with a sample, Memoir consent and Talk', async ({
+  page,
+}) => {
+  await page.goto('/welcome');
+  await page.getByRole('link', { name: /Make a talking-head clip/ }).click();
+  await expect(page).toHaveURL(/\/present\/new\?template=course-intro/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a video' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Script' })).toHaveValue(/Welcome to the course/);
+
+  await page.goto('/welcome');
+  await page.getByRole('link', { name: /Ask your own documents/ }).click();
+  await expect(page).toHaveURL(/\/ask\?onboarding=ask$/);
+  await expect(page.getByLabel('Message Atlas')).toHaveValue('What does the course cover?');
+  await expect(page.getByRole('button', { name: 'Add sample document' })).toBeVisible();
+
+  await page.goto('/welcome');
+  await page.getByRole('link', { name: /Keep a family story/ }).click();
+  await expect(page).toHaveURL(/\/welcome\/memoir$/);
+  await expect(page.getByRole('heading', { name: 'Your memories stay yours.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save my first memory' })).toBeDisabled();
+
+  await page.goto('/welcome');
+  await page.getByRole('link', { name: /Just talk to your persona/ }).click();
+  await expect(page).toHaveURL(/\/talk\?onboarding=explore$/);
+  await expect(page.getByRole('heading', { name: 'Nova is on stage' })).toBeVisible();
 });
 
 test('mobile: cast sheet, recents, room menu and composer stay reachable', async ({

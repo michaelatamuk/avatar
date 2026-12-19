@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { listCoachSessions, scoreCoachConversation } from '../../api/coach';
 import { ApprovalCard } from '../../components/ApprovalCard';
+import { api } from '../../api';
 import { OverflowMenu, type OverflowMenuGroup } from '../../components/OverflowMenu';
 import { JobCapabilityNotice } from '../../shell/JobCapabilityNotice';
 import { PersonaPicker } from '../../shell/PersonaPicker';
@@ -13,9 +14,10 @@ import { usePersonas } from '../../state/PersonasProvider';
 import { readRealTalkDefault } from '../../state/studioPreferences';
 import { useDraft } from '../../state/useDraft';
 import { useVoice } from '../../state/VoiceProvider';
-import type { CoachSession } from '../../types';
+import type { CoachSession, MemoryCandidate } from '../../types';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
+import { useToast } from '../../ui/Toast';
 import { MemoryDrawer } from '../persona/MemoryDrawer';
 import {
   loadPracticePlan,
@@ -31,6 +33,7 @@ interface RoomLocationState {
 
 export function PracticeRoom() {
   const { id = '' } = useParams();
+  const { showToast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
   const roomState = (location.state ?? {}) as RoomLocationState;
@@ -61,6 +64,10 @@ export function PracticeRoom() {
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const [candidates, setCandidates] = useState<MemoryCandidate[]>([]);
+  const [editingCandidateId, setEditingCandidateId] = useState<string | null>(null);
+  const [candidateDraft, setCandidateDraft] = useState('');
+  const [candidateBusy, setCandidateBusy] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -95,6 +102,55 @@ export function PracticeRoom() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  useEffect(() => {
+    const targetPersona = personaId || activePersonaId;
+    if (!targetPersona || messages.length === 0) return undefined;
+    let cancelled = false;
+    api
+      .memoryCandidates(targetPersona)
+      .then((items) => {
+        if (!cancelled) setCandidates(items.filter((item) => item.status === 'pending'));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personaId, activePersonaId, messages.length]);
+
+  async function acceptCandidate(candidate: MemoryCandidate, content?: string) {
+    if (!persona || candidateBusy) return;
+    setCandidateBusy(true);
+    try {
+      await api.acceptMemoryCandidate(persona.id, candidate.id, content);
+      setCandidates((previous) => previous.filter((item) => item.id !== candidate.id));
+      setEditingCandidateId(null);
+      showToast(`Saved to ${persona.name}'s memory`, 'success');
+    } catch (candidateError) {
+      setError(
+        candidateError instanceof Error ? candidateError.message : 'Could not save that memory.',
+      );
+    } finally {
+      setCandidateBusy(false);
+    }
+  }
+
+  async function dismissCandidate(candidate: MemoryCandidate) {
+    if (!persona || candidateBusy) return;
+    setCandidateBusy(true);
+    try {
+      await api.dismissMemoryCandidate(persona.id, candidate.id);
+      setCandidates((previous) => previous.filter((item) => item.id !== candidate.id));
+      setEditingCandidateId(null);
+    } catch (candidateError) {
+      setError(
+        candidateError instanceof Error ? candidateError.message : 'Could not dismiss that proposal.',
+      );
+    } finally {
+      setCandidateBusy(false);
+    }
+  }
 
   useEffect(
     () => () => {
@@ -398,6 +454,73 @@ export function PracticeRoom() {
                 {scoring ? 'Scoring…' : 'End & get feedback'}
               </Button>
             </div>
+          )}
+
+          {candidates.length > 0 && persona && (
+            <section className="practice-memory-proposal" aria-label="Memory proposal">
+              <div className="practice-memory-proposal-head">
+                <span className="field-label">Memory proposal</span>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => setMemoryOpen(true)}
+                >
+                  Things {persona.name} remembers
+                </button>
+              </div>
+              <p>{candidates[0].content}</p>
+              {editingCandidateId === candidates[0].id ? (
+                <label className="field">
+                  <span className="field-label">Edit before saving</span>
+                  <textarea
+                    value={candidateDraft}
+                    onChange={(event) => setCandidateDraft(event.target.value)}
+                    rows={2}
+                    maxLength={1000}
+                  />
+                </label>
+              ) : null}
+              <div className="persona-action-row">
+                {editingCandidateId === candidates[0].id ? (
+                  <Button
+                    size="sm"
+                    disabled={candidateBusy || !candidateDraft.trim()}
+                    onClick={() => void acceptCandidate(candidates[0], candidateDraft.trim())}
+                  >
+                    Save edited memory
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    disabled={candidateBusy}
+                    onClick={() => void acceptCandidate(candidates[0])}
+                  >
+                    Accept
+                  </Button>
+                )}
+                {editingCandidateId !== candidates[0].id && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={candidateBusy}
+                    onClick={() => {
+                      setEditingCandidateId(candidates[0].id);
+                      setCandidateDraft(candidates[0].content);
+                    }}
+                  >
+                    Edit
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={candidateBusy}
+                  onClick={() => void dismissCandidate(candidates[0])}
+                >
+                  No
+                </Button>
+              </div>
+            </section>
           )}
 
           <form

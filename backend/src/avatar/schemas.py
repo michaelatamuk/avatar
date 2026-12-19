@@ -21,6 +21,7 @@ class PersonaBase(BaseModel):
     purpose: str = Field(default="", max_length=400)
     enabled_jobs: list[JobName] = Field(default_factory=list)
     tools_enabled: bool = False
+    knowledge_enabled: bool = False
     language: str = Field(default="auto", min_length=1, max_length=16)
     system_prompt: str = Field(default="", max_length=4000)
     voice_id: str = Field(default="", max_length=80)
@@ -498,6 +499,64 @@ class CoachSessionCreate(BaseModel):
     persona_id: str = Field(min_length=1, max_length=36)
     scenario_id: str = Field(min_length=1, max_length=48)
     conversation_id: str | None = Field(default=None, max_length=36)
+    plan_id: str | None = Field(default=None, max_length=36)
+
+
+class CoachPlanCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    goal_id: str = Field(default="interview", min_length=1, max_length=40)
+    label: str = Field(default="Practice plan", min_length=1, max_length=120)
+    scenario_id: str = Field(default="interview", min_length=1, max_length=48)
+    topic: str = Field(default="", max_length=200)
+    focus_areas: list[str] = Field(default_factory=list, max_length=20)
+    total_sessions: int = Field(default=7, ge=1, le=30)
+    due_date: datetime | None = None
+
+
+class CoachPlanUpdate(BaseModel):
+    label: str | None = Field(default=None, min_length=1, max_length=120)
+    scenario_id: str | None = Field(default=None, min_length=1, max_length=48)
+    goal_id: str | None = Field(default=None, min_length=1, max_length=40)
+    topic: str | None = Field(default=None, max_length=200)
+    focus_areas: list[str] | None = Field(default=None, max_length=20)
+    total_sessions: int | None = Field(default=None, ge=1, le=30)
+    status: Literal["active", "completed", "archived"] | None = None
+    due_date: datetime | None = None
+    confidence: int | None = Field(default=None, ge=1, le=5)
+    reflection: str | None = Field(default=None, max_length=2000)
+
+
+class CoachPlanConfidenceUpdate(BaseModel):
+    confidence: int = Field(ge=1, le=5)
+
+
+class CoachPlanRead(BaseModel):
+    id: str
+    persona_id: str
+    goal_id: str
+    label: str
+    scenario_id: str
+    topic: str = ""
+    focus_areas: list[str] = Field(default_factory=list)
+    total_sessions: int = 7
+    completed_session_ids: list[str] = Field(default_factory=list)
+    completed_count: int = 0
+    status: str = "active"
+    due_date: datetime | None = None
+    confidence: int | None = None
+    reflection: str = ""
+    next_drill: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class CoachPlanProgressRead(BaseModel):
+    plan: CoachPlanRead
+    completed_sessions: int
+    completion_rate: float
+    criteria_trend: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+    confidence: int | None = None
+    next_drill: str | None = None
 
 
 class CoachScoreItem(BaseModel):
@@ -522,6 +581,7 @@ class CoachSessionRead(BaseModel):
     persona_id: str
     conversation_id: str
     scenario: CoachScenarioRead
+    plan_id: str | None = None
     created_at: datetime
     completed_at: datetime | None = None
     scorecard: CoachScorecardRead | None = None
@@ -533,8 +593,90 @@ class CoachSessionStartRead(BaseModel):
     assistant_message: MessageRead
 
 
+class PresenterProjectCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    name: str = Field(default="Clip project", min_length=1, max_length=120)
+    settings: dict[str, Any] = Field(default_factory=dict)
+    job_ids: list[str] = Field(default_factory=list, max_length=100)
+
+
+class PresenterProjectUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    settings: dict[str, Any] | None = None
+
+
+class PresenterProjectClipRead(BaseModel):
+    job_id: str
+    order_index: int = 0
+    job: RenderJobRead | None = None
+
+
+class PresenterProjectRead(BaseModel):
+    id: str
+    persona_id: str
+    name: str
+    settings: dict[str, Any] = Field(default_factory=dict)
+    clips: list[PresenterProjectClipRead] = Field(default_factory=list)
+    created_at: datetime
+    updated_at: datetime
+
+
+class PresenterShowCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    name: str = Field(min_length=1, max_length=120)
+    template_id: str = Field(default="custom", max_length=48)
+    voice_id: str = Field(default="default", max_length=80)
+    aspect: Literal["original", "16:9", "9:16"] = "16:9"
+    captions: Literal["none", "burned"] = "burned"
+    language: str = Field(default="auto", min_length=1, max_length=16)
+    style: str = Field(default="neutral", max_length=32)
+    brand_enabled: bool = False
+    cadence_days: int | None = Field(default=None, ge=1, le=30)
+
+
+class PresenterShowUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    template_id: str | None = Field(default=None, max_length=48)
+    voice_id: str | None = Field(default=None, max_length=80)
+    aspect: Literal["original", "16:9", "9:16"] | None = None
+    captions: Literal["none", "burned"] | None = None
+    language: str | None = Field(default=None, min_length=1, max_length=16)
+    style: str | None = Field(default=None, max_length=32)
+    brand_enabled: bool | None = None
+    cadence_days: int | None = Field(default=None, ge=1, le=30)
+
+
+class PresenterShowRead(BaseModel):
+    id: str
+    persona_id: str
+    name: str
+    template_id: str
+    voice_id: str
+    aspect: str
+    captions: str
+    language: str
+    style: str
+    brand_enabled: bool = False
+    cadence_days: int | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class PresenterVariantsCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    title: str = Field(default="Presenter clip", min_length=1, max_length=120)
+    script: str = Field(min_length=1, max_length=2000)
+    language: str = Field(default="auto", max_length=16)
+    voice_id: str = Field(default="default", max_length=80)
+    style: str = Field(default="neutral", max_length=32)
+    captions: Literal["none", "burned"] = "burned"
+    aspects: list[Literal["16:9", "9:16"]] = Field(min_length=1, max_length=3)
+
+
 class NoteCreate(BaseModel):
     content: str = Field(min_length=1, max_length=20000)
+    conversation_id: str | None = Field(default=None, max_length=36)
+    message_id: str | None = Field(default=None, max_length=36)
 
 
 class NoteUpdate(BaseModel):
@@ -545,6 +687,8 @@ class NoteRead(BaseModel):
     id: str
     content: str
     created_at: datetime
+    conversation_id: str | None = None
+    message_id: str | None = None
 
 
 class VoiceOption(BaseModel):

@@ -14,7 +14,6 @@ import { DemoBanner } from './components/DemoBanner';
 import { EmptyConversation } from './components/EmptyConversation';
 import { CastSheet, RecentsSheet } from './components/MobileSheets';
 import { OverflowMenu, type OverflowMenuGroup } from './components/OverflowMenu';
-import { WelcomePanel, type WelcomePath } from './components/WelcomePanel';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { NotFound } from './components/NotFound';
 import { providerStatusLabel, providerStatusTitle } from './providerLabel';
@@ -23,6 +22,7 @@ import { AppShell } from './shell/AppShell';
 import { personaDisplayName, personaRoleLabel } from './shell/personaRole';
 import { AppProviders } from './state/AppProviders';
 import { readCalmDefault, readRealTalkDefault, writeCalmDefault } from './state/studioPreferences';
+import { useCapabilities } from './state/CapabilitiesProvider';
 import { useConversations } from './state/ConversationsProvider';
 import { usePersonas } from './state/PersonasProvider';
 import { ViewBoundary } from './ui/ErrorBoundary';
@@ -31,6 +31,8 @@ import { ModelDestinationDialog } from './components/ModelDestinationDialog';
 import { CreatePersonaView } from './views/persona/CreatePersonaView';
 import { PersonaView } from './views/persona/PersonaView';
 import { HomeView } from './views/home/HomeView';
+import { WelcomeView } from './views/welcome/WelcomeView';
+import { MemoirWelcome } from './views/welcome/MemoirWelcome';
 import { PresentHome } from './views/present/PresentHome';
 import { PresentStudio } from './views/present/PresentStudio';
 import { ClipResult } from './views/present/ClipResult';
@@ -171,6 +173,7 @@ function NewShellLayout() {
   const { personas, activePersonaId, selectPersona } = usePersonas();
   const { conversations, openConversation } = useConversations();
   const [calm, setCalm] = useState(() => readCalmDefault());
+  const { mock } = useCapabilities();
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -206,6 +209,7 @@ function NewShellLayout() {
           });
         }}
       >
+        {mock && <DemoBanner />}
         <ViewBoundary>
           <Outlet />
         </ViewBoundary>
@@ -223,13 +227,14 @@ const LEGACY_STUDIO_ROUTES = [
 export default function App() {
   return (
     <Routes>
+      <Route path="/welcome" element={<WelcomeView />} />
+      <Route path="/welcome/memoir" element={<MemoirWelcome />} />
       <Route path={ROUTES.verify} element={<VerifyPage />} />
       <Route path="/share/:token" element={<ShareRoute />} />
       <Route path="/embed/:token" element={<EmbedRoute />} />
       <Route path={ROUTES.legacyStudio} element={<Navigate to={ROUTES.home} replace />} />
       <Route element={<AppProviders><NewShellLayout /></AppProviders>}>
         <Route path="/" element={<HomeView />} />
-        <Route path="/welcome" element={<HomeView />} />
         <Route path="/login" element={<HomeView />} />
         <Route path="/register" element={<HomeView />} />
         <Route path="/personas/new" element={<CreatePersonaView />} />
@@ -287,14 +292,7 @@ function Studio() {
   const [coachOpen, setCoachOpen] = useState(false);
   const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
   const [sessionSeconds, setSessionSeconds] = useState(0);
-  const [welcomeDone, setWelcomeDone] = useState(() => {
-    try {
-      return window.localStorage.getItem('avatar.welcome.v1.done') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [focusedScenarioId, setFocusedScenarioId] = useState<string | null>(null);
+  const [focusedScenarioId] = useState<string | null>(null);
   const [recentsOpen, setRecentsOpen] = useState(false);
   const [castOpen, setCastOpen] = useState(false);
   const [modelDialogOpen, setModelDialogOpen] = useState(false);
@@ -427,7 +425,6 @@ function Studio() {
     }),
     [lastAssistant],
   );
-  const showWelcome = !welcomeDone && messages.length === 0 && !thinking;
   const personaConversations = useMemo(
     () =>
       conversations
@@ -984,44 +981,6 @@ function Studio() {
     textareaRef.current?.focus();
   }
 
-
-  function markWelcomeDone() {
-    setWelcomeDone(true);
-    try {
-      window.localStorage.setItem('avatar.welcome.v1.done', '1');
-    } catch {
-      // localStorage may be unavailable in private/embedded contexts
-    }
-  }
-
-  async function chooseWelcomePath(path: WelcomePath) {
-    markWelcomeDone();
-    if (path === 'practice') {
-      const coach = personas.find((persona) => persona.mode === 'coach');
-      if (coach && coach.id !== activePersonaId) await selectPersona(coach.id);
-      const scenario =
-        coachScenarios.find((item) => /interview/i.test(`${item.id} ${item.title}`)) ??
-        coachScenarios[0] ??
-        null;
-      setFocusedScenarioId(scenario?.id ?? null);
-      return;
-    }
-    if (path === 'present') {
-      const presenter = personas.find((persona) => persona.mode === 'presenter');
-      if (presenter && presenter.id !== activePersonaId) await selectPersona(presenter.id);
-      navigate('/present/new?template=course-intro');
-      return;
-    }
-    if (path === 'ask') {
-      const assistant = personas.find((persona) => persona.mode === 'assistant');
-      if (assistant && assistant.id !== activePersonaId) await selectPersona(assistant.id);
-      stopSpeech();
-      navigate('/ask');
-      return;
-    }
-    const companion = personas.find((persona) => persona.mode === 'companion');
-    if (companion && companion.id !== activePersonaId) await selectPersona(companion.id);
-  }
 
   async function removeConversation(conversation: Conversation) {
     if (busy) return;
@@ -1979,7 +1938,7 @@ function Studio() {
                   menuClassName="room-menu-list"
                 />
               </div>
-              {meta?.provider.mock && !showWelcome && messages.length > 0 && <DemoBanner />}
+              {meta?.provider.mock && messages.length > 0 && <DemoBanner />}
               {calmMode && (
                 <p className="calm-note" role="note">
                   Calm mode is on — the avatar picture and motion are hidden. Text and voice still
@@ -1999,13 +1958,7 @@ function Studio() {
                 aria-relevant="additions text"
                 aria-label={`Conversation with ${activePersona.name}`}
               >
-                {showWelcome ? (
-                  <WelcomePanel
-                    onChoose={(path) => void chooseWelcomePath(path)}
-                    onSkip={markWelcomeDone}
-                    disabled={busy}
-                  />
-                ) : messages.length === 0 && !thinking ? (
+                {messages.length === 0 && !thinking ? (
                   <EmptyConversation
                     persona={activePersona}
                     roleLabel={activeMode?.label}
