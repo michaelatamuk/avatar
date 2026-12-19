@@ -63,7 +63,9 @@ The next product slice is the GUI/IA overhaul described in full in
 routed Practice / Present / Ask / Studios / Library, persona workspace separated from mode,
 Daylight Studio visual language, trust UX at point of decision and Labs & API backstage.
 The saved plan includes the critique, audiences, hero journeys, wireframes, migration map,
-phased roadmap, metrics and copy rules.
+phased roadmap, metrics and copy rules. The granular execution checklist — slice IDs, exit
+gates and traceability to the 34 roadmap epics — is in
+[`design/studio-redesign-2026-execution.md`](design/studio-redesign-2026-execution.md).
 
 ## Non-goals and boundaries
 

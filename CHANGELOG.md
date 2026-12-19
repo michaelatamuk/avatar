@@ -12,6 +12,9 @@ project uses Semantic Versioning.
   Ask, Talk), hero journeys, "The Open Studio" IA and Daylight Studio design language, migration
   map from current modals/components, phased roadmap with checkboxes, risks, success metrics and
   copy/messaging rules. Linked from README, roadmap and `docs/design/README.md`.
+- Added [docs/design/studio-redesign-2026-execution.md](docs/design/studio-redesign-2026-execution.md):
+  executable slice plan expanding the 34 roadmap epics into granular checkboxes (`P0-*`–`P3-*`)
+  with global definition of done, verification commands and traceability matrix.
 
 ### Docs - Architecture map, subsystem guides, diagrams and README rewrite
 

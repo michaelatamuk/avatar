@@ -1,7 +1,8 @@
 # Avatar Studio redesign 2026 — from capability console to purpose-led persona studio
 
-Status: **plan, not yet implemented** · Owner: product + frontend + backend · Source of truth for
-the next GUI slices.
+Status: **plan, not yet implemented** · Owner: product + frontend + backend · Design source of
+truth for the next GUI slices. The executable slice breakdown (IDs, checkboxes, exit gates) is in
+[`studio-redesign-2026-execution.md`](studio-redesign-2026-execution.md).
 
 This document is the full design and delivery plan for rethinking Avatar's user interface,
 navigation, onboarding, visual language and product packaging. It keeps the existing backend
@@ -741,7 +742,12 @@ up video renderer. Demo notice on first mock reply with connect CTA.
 
 ## 8. Implementation roadmap
 
-### Phase 0 — Quick wins (1–2 weeks, no backend changes required)
+This section is the epic-level roadmap (34 epics). Each epic is expanded into small, tracked,
+independently verifiable slices in
+[`studio-redesign-2026-execution.md`](studio-redesign-2026-execution.md); that file is the
+canonical progress checklist.
+
+### Phase 0 - Quick wins (1-2 weeks, no backend changes required)
 
 - [ ] **Header declutter:** stage header keeps persona name/role, context label, contextual
   primary action if relevant, and one `⋯` overflow; edit persona opens from name/card; group

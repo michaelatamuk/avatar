@@ -280,7 +280,7 @@ and [SECURITY.md](SECURITY.md).
 
 ## Docs
 
-- [Architecture map](ARCHITECTURE.md) · [Subsystem guides](docs/subsystems/README.md) · [Reference](docs/reference.md) · [Verification](docs/verification/README.md) · [Studio redesign 2026 plan](docs/design/studio-redesign-2026.md)
+- [Architecture map](ARCHITECTURE.md) · [Subsystem guides](docs/subsystems/README.md) · [Reference](docs/reference.md) · [Verification](docs/verification/README.md) · [Studio redesign 2026 plan](docs/design/studio-redesign-2026.md) · [Slice checklist](docs/design/studio-redesign-2026-execution.md)
 - [Feature guides](docs/guides/README.md) · [Integrations: embed & `<avatar-stage>`](docs/integrations/embed.md), [webhooks](docs/integrations/webhooks.md), [openJiuwen & JiuwenSwarm](docs/integrations/openjiuwen.md), [persona cards](docs/integrations/persona-cards.md)
 - [Plan](docs/plan.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [v0.1.0 release notes](docs/release-notes-v0.1.0.md)
 - [Security, privacy & safety](docs/security.md) · [Security review & threat model](docs/security-review.md) · [Accessibility statement](docs/accessibility.md) · [Security policy](SECURITY.md)
