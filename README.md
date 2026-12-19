@@ -83,13 +83,13 @@ Separate workflows that run on the same engine. They are not "Avatar" itself, bu
 | 9 | **Memoir Studio** | **Studios → Memoir Studio** | Answer a weekly prompt by recording or typing, add photos and captions, order chapters, share a read-only family link, export the book and configure legacy settings |
 
 <p align="center">
-  <img src="docs/assets/readme/09-studios.jpg" alt="Studios shelf with Memoir, Storybook, Docent and Care sessions" width="49%" />
-  <img src="docs/assets/readme/06-practice.jpg" alt="Practice home with rehearsal goals" width="49%" />
+  <img src="docs/assets/readme/studio-practice-review.jpg" alt="Practice review: That was strong, 4.1 / 5, evidence quotes, confidence and reflection" width="49%" />
+  <img src="docs/assets/readme/studio-storybook-player.jpg" alt="Storybook player: illustrated child avatar, narrated bedtime story with highlighted words and Download story" width="49%" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/10-storybook.jpg" alt="Storybook Studio: add a parent voice, create a story" width="49%" />
-  <img src="docs/assets/readme/11-docent.jpg" alt="Curator Docent desk with corpus, preview and entry kit" width="49%" />
+  <img src="docs/assets/readme/studio-docent-answer.jpg" alt="Curator Docent desk: an AI-labelled visitor answer with its curator-approved source" width="49%" />
+  <img src="docs/assets/readme/studio-memoir-chapter.jpg" alt="Memoir chapter: real recording badge, audio player, transcript, photo caption and a read-only family link" width="49%" />
 </p>
 
 ## Utilities
