@@ -2191,6 +2191,17 @@ def save_presenter_script(
     return PresenterScriptRead.model_validate(record)
 
 
+@router.get("/presenter/scripts/{script_id}", response_model=PresenterScriptRead)
+def get_presenter_script(
+    script_id: str, session: Session = Depends(get_session)
+) -> PresenterScript:
+    """Read one saved Presenter script."""
+    record = session.get(PresenterScript, script_id)
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Saved script not found")
+    return record
+
+
 @router.delete("/presenter/scripts/{script_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_presenter_script(
     script_id: str,

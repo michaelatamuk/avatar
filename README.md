@@ -148,6 +148,7 @@ suggestions to the persona's type.
   (normalized, 120 chars, audited).
 - **Webhooks API.** `GET /api/webhooks/{id}` reads one endpoint (secret excluded).
 - **Channels API.** `GET /api/channels/{id}` reads one visitor channel configuration.
+- **Presenter scripts API.** `GET /api/presenter/scripts/{id}` reads one saved script.
 - **Shares API.** `GET /api/shares/{id}` reads one share link (metadata only, no secrets).
 - **Tasks API.** `GET /api/tasks/{id}` reads one task-centre item, `PATCH /api/tasks/{id}` renames it; list, create, acknowledge
   and delete are available under `/api/tasks`.

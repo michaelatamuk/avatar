@@ -5,6 +5,11 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Single saved Presenter script read
+
+- `GET /api/presenter/scripts/{script_id}` returns one saved script (404 when missing).
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_presenter_script_read.py`.
+
 ### Added ? Single webhook endpoint read
 
 - `GET /api/webhooks/{endpoint_id}` returns one webhook configuration (`WebhookEndpointRead`,
