@@ -372,7 +372,7 @@ def build_persona_manifest(
     consent_id = (
         consent.get("id") if isinstance(consent, dict) and consent.get("active", True) else None
     )
-    is_video = resolved_type in {"presenter_render", "video_reply"}
+    is_video = resolved_type in {"presenter_render", "video_reply", "presenter_preview"}
     resolved_aspect = aspect or (job.aspect if job is not None else "original")
     resolved_captions = captions or (job.captions if job is not None else "none")
     manifest_format = MANIFEST_FORMAT

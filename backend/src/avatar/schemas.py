@@ -297,6 +297,16 @@ class PresenterExportRequest(BaseModel):
     include_video: bool = True
 
 
+class PresenterPreviewRequest(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    script: str = Field(min_length=1, max_length=8000)
+    style: str = Field(default="neutral", max_length=32)
+    language: str = Field(default="auto", min_length=2, max_length=16)
+    voice_id: str = Field(default="default", max_length=80)
+    aspect: Literal["original", "16:9", "9:16"] = "original"
+    captions: Literal["none", "burned"] = "none"
+
+
 class PresenterScriptCreate(BaseModel):
     persona_id: str = Field(min_length=1, max_length=36)
     title: str = Field(default="", max_length=120)

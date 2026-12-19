@@ -328,6 +328,29 @@ export const api = {
     await ensureOk(response);
     return response.text();
   },
+  previewPresenter: async (input: {
+    persona_id: string;
+    script: string;
+    style?: string;
+    language?: string;
+    voice_id?: string;
+    aspect?: string;
+    captions?: string;
+  }): Promise<{ blob: Blob; previewText: string }> => {
+    const response = await fetch('/api/presenter/preview', {
+      method: 'POST',
+      ...jsonBody(input),
+    });
+    await ensureOk(response);
+    const encoded = response.headers.get('x-avatar-preview-text') ?? '';
+    let previewText = '';
+    try {
+      previewText = encoded ? decodeURIComponent(encoded) : '';
+    } catch {
+      previewText = '';
+    }
+    return { blob: await response.blob(), previewText };
+  },
   presenterJobs: (personaId?: string) =>
     request<RenderJob[]>(
       personaId

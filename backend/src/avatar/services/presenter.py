@@ -146,6 +146,44 @@ def resolve_speech_language(text: str, language: str) -> str:
     return "en"
 
 
+PREVIEW_MAX_WORDS = 8
+PREVIEW_MAX_CHARS = 72
+PREVIEW_MIN_WORDS = 4
+_SENTENCE_END = (".", "!", "?", "。", "！", "？", "…")
+
+
+def preview_excerpt(
+    script: str,
+    max_words: int = PREVIEW_MAX_WORDS,
+    max_chars: int = PREVIEW_MAX_CHARS,
+    min_words: int = PREVIEW_MIN_WORDS,
+) -> str:
+    """First few words of a script (~3 seconds of speech) for a quick Presenter preview."""
+    cleaned = re.sub(r"https?://\S+", " ", script)
+    cleaned = re.sub(r"[#*_`>~|]+", " ", cleaned)
+    cleaned = " ".join(cleaned.split())
+    if any("\u4e00" <= char <= "\u9fff" for char in cleaned):
+        limit = min(max_chars, 16)
+        match = re.match(r"^(.{2,16}?[。！？…!?])", cleaned)
+        if match and len(match.group(1)) <= limit:
+            return match.group(1)
+        return cleaned[: min(limit, 14)].rstrip(" ，,、；;：:")
+    words = [word for word in cleaned.split(" ") if word and re.search(r"\w", word)]
+    if not words:
+        return ""
+    excerpt = ""
+    for index, word in enumerate(words[:max_words]):
+        candidate = f"{excerpt} {word}".strip()
+        if len(candidate) > max_chars:
+            if not excerpt:
+                excerpt = word[:max_chars]
+            break
+        excerpt = candidate
+        if index + 1 >= min_words and word.endswith(_SENTENCE_END):
+            break
+    return excerpt.rstrip(' ,;:–—-/&"')
+
+
 def render_persona_video(
     settings: Settings,
     voice: Any,

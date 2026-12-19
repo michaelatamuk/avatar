@@ -1675,6 +1675,10 @@ function PresenterModal({
   const [error, setError] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const videoUrlRef = useRef<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewText, setPreviewText] = useState('');
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const previewUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -1686,6 +1690,10 @@ function PresenterModal({
       if (videoUrlRef.current) {
         URL.revokeObjectURL(videoUrlRef.current);
         videoUrlRef.current = null;
+      }
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
       }
     };
   }, [onClose, shareJobId]);
@@ -2008,6 +2016,42 @@ function PresenterModal({
     }
   }
 
+  function clearPreview() {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPreviewUrl(null);
+    setPreviewText('');
+  }
+
+  async function previewClip() {
+    const raw = script.trim();
+    if (!raw || previewBusy || generating || !persona.photo_url) return;
+    setPreviewBusy(true);
+    setError(null);
+    try {
+      const result = await api.previewPresenter({
+        persona_id: persona.id,
+        script: raw,
+        style: styleId,
+        language: scriptLanguage || speechLanguage(raw, persona.language),
+        voice_id: persona.voice_ready ? 'default' : voiceId,
+        aspect,
+        captions,
+      });
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      const url = URL.createObjectURL(result.blob);
+      previewUrlRef.current = url;
+      setPreviewUrl(url);
+      setPreviewText(result.previewText);
+    } catch (previewError) {
+      setError(errorMessage(previewError));
+    } finally {
+      setPreviewBusy(false);
+    }
+  }
+
   const downloadName = `${slug}-presenter.mp4`;
 
   return (
@@ -2241,6 +2285,26 @@ function PresenterModal({
           </p>
         )}
 
+        {previewUrl && (
+          <div className="presenter-result presenter-preview-result">
+            <div className="presenter-result-head">
+              <span className="field-label">3-second preview</span>
+              {previewText && <span className="preview-excerpt">“{previewText}”</span>}
+              <button type="button" className="text-button" onClick={clearPreview}>
+                Clear
+              </button>
+            </div>
+            <video
+              className="presenter-video presenter-preview-video"
+              src={previewUrl}
+              controls
+              autoPlay
+              playsInline
+              aria-label={`${persona.name} 3-second presenter preview`}
+            />
+          </div>
+        )}
+
         {videoUrl && (
           <div className="presenter-result">
             <video
@@ -2456,14 +2520,28 @@ function PresenterModal({
         </section>
 
         <div className="modal-actions">
-          <button type="button" className="ghost-button" onClick={onClose} disabled={generating}>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={onClose}
+            disabled={generating || previewBusy}
+          >
             Close
+          </button>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => void previewClip()}
+            disabled={previewBusy || generating || polishing || !script.trim() || !persona.photo_url}
+            title="Render only the first few words (~3 seconds) to check framing, voice and captions before a full render"
+          >
+            {previewBusy ? 'Rendering preview…' : 'Preview 3s'}
           </button>
           <button
             type="button"
             className="primary-button"
             onClick={() => void generate()}
-            disabled={generating || polishing || !script.trim()}
+            disabled={generating || previewBusy || polishing || !script.trim()}
           >
             {generating ? 'Rendering video…' : videoUrl ? 'Regenerate video' : 'Generate video'}
           </button>

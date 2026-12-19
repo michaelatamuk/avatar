@@ -5,6 +5,26 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Presenter 3-second preview (plan D3)
+
+- `services/presenter.py` `preview_excerpt`: strips URLs and Markdown markers, takes at most 8
+  words / 72 characters, stops at a sentence boundary once at least 4 words are collected and
+  trims dangling punctuation; CJK scripts cut at a short opening sentence or a 16-character cap.
+- `POST /api/presenter/preview` (`{persona_id, script, style?, language?, voice_id?, aspect?,
+  captions?}`): moderates the excerpt (`moderation_blocked` source `presenter_preview`), requires
+  a persona photo, renders synchronously through the same TTS + lip-sync pipeline with the chosen
+  framing/captions, and returns an inline MP4 (`Cache-Control: no-store`,
+  `X-Avatar-Preview-Text` percent-encoded excerpt). Previews never create a `RenderJob` or
+  watermark record but carry a signed provenance manifest (`content.type = presenter_preview`,
+  embedded in the MP4 `uuid` box). Errors: 400 without photo, 422 empty/validation/moderation,
+  503 when the worker is unavailable, 404 unknown persona.
+- Studio Presenter: **Preview 3s** button beside **Generate video**; a dashed preview card shows
+  the player, the spoken excerpt and a **Clear** action; object URLs are revoked on clear,
+  replacement and close, and Close/Generate are disabled while a preview renders.
+- Docs/tests: CHANGELOG/README; `backend/tests/test_presenter_preview.py` (excerpt trimming and
+  limits, inline MP4 + manifest signature/structure, aspect/captions/language forwarding,
+  no queued jobs, validation, moderation blocklist and worker failure mapping).
+
 ### Added — Presenter export pack: thumbnails, per-clip subtitles and batch ZIP (plan E4)
 
 - `services/presenter_export.py`: thumbnails for ready renders (`GET

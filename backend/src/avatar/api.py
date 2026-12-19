@@ -136,6 +136,7 @@ from avatar.schemas import (
     PresenterDraftRequest,
     PresenterExportRequest,
     PresenterJobCreate,
+    PresenterPreviewRequest,
     PresenterScriptCreate,
     PresenterScriptRead,
     PresenterSourceRead,
@@ -312,6 +313,7 @@ from avatar.services.presenter import (
     PresenterError,
     RenderQueue,
     generate_subtitles,
+    preview_excerpt,
     render_job_path,
     render_persona_video,
     resolve_speech_language,
@@ -2044,6 +2046,80 @@ def presenter_subtitles(payload: PresenterSubtitlesRequest) -> Response:
         content=body,
         media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="subtitles.{payload.format}"'},
+    )
+
+
+@router.post("/presenter/preview")
+def presenter_preview(
+    payload: PresenterPreviewRequest,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> Response:
+    """Render the first ~3 seconds of a script as an inline MP4 preview (not queued)."""
+    persona = _get_persona(session, payload.persona_id)
+    if not persona.photo_path:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a photo to this persona to enable lip-synced video replies",
+        )
+    excerpt = preview_excerpt(payload.script)
+    if not excerpt:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
+        )
+    moderation = moderate_text(excerpt, settings)
+    if not moderation.allowed:
+        record_moderation_blocked(
+            settings,
+            moderation,
+            source="presenter_preview",
+            text=excerpt,
+            persona_id=persona.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail
+        )
+    content_id = f"preview-{uuid.uuid4()}"
+    try:
+        video = render_persona_video(
+            settings,
+            voice,
+            persona,
+            excerpt,
+            payload.language,
+            payload.voice_id,
+            "",
+            aspect=payload.aspect,
+            captions=payload.captions,
+        )
+    except PresenterError as exc:
+        message = str(exc)
+        if "photo" in message.lower() or "spoken" in message.lower():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message) from exc
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message
+        ) from exc
+    video_sha256 = hashlib.sha256(video).hexdigest()
+    manifest = build_persona_manifest(
+        session,
+        settings,
+        persona,
+        content_type="presenter_preview",
+        content_id=content_id,
+        video_sha256=video_sha256,
+        aspect=payload.aspect,
+        captions=payload.captions,
+    )
+    packaged = embed_manifest_in_mp4(video, manifest)
+    return Response(
+        content=packaged,
+        media_type="video/mp4",
+        headers={
+            "Content-Disposition": 'inline; filename="presenter-preview.mp4"',
+            "X-Avatar-Preview-Text": quote(excerpt, safe=""),
+            "Cache-Control": "no-store",
+        },
     )
 
 
