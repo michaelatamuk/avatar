@@ -21,8 +21,8 @@ Worker settings use the `AVATAR_WORKER_*` prefix; template: [worker/.env.example
 | `AVATAR_ALLOWED_TOOLS` | empty | Optional comma-separated extra allowlist. |
 | `AVATAR_AUTO_MEMORY` / `AVATAR_MEMORY_PROPOSALS` | `true` / `true` | Auto-memory extraction and candidate mode. |
 | `AVATAR_WORKER_URL` / `_TOKEN` / `_TIMEOUT_SECONDS` | empty / empty / `180` | Optional GPU worker connection. |
-| `AVATAR_LIVE_VAD_THRESHOLD` | `450` | Live-call energy threshold. |
-| `AVATAR_LIVE_SILENCE_MS` / `_MIN_SPEECH_MS` / `_MAX_UTTERANCE_MS` | `700` / `250` / `15000` | Live endpointing windows. |
+| `AVATAR_LIVE_VAD_THRESHOLD` | `220` | Live-call energy floor for speech detection. |
+| `AVATAR_LIVE_SILENCE_MS` / `_MIN_SPEECH_MS` / `_MAX_UTTERANCE_MS` | `800` / `200` / `15000` | Live endpointing windows; every utterance keeps a 450 ms pre-roll. |
 | `AVATAR_SWARM_URL` / `_TOKEN` / `_MODEL` / `_TIMEOUT_SECONDS` | empty | Optional read-only JiuwenSwarm bridge; never started or modified by Avatar. |
 | `AVATAR_MCP_TIMEOUT_SECONDS` / `AVATAR_WEBHOOK_TIMEOUT_SECONDS` | `10` / `5` | Outbound connector/delivery timeouts. |
 | `AVATAR_VISION_MODEL` / `_BASE_URL` / `_API_KEY` / `_TIMEOUT_SECONDS` | empty / `60` | One-shot vision model; empty model disables Look unless mock. |

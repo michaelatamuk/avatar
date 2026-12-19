@@ -18,11 +18,13 @@ class FakeLiveVoice:
         self.transcribe_delay = transcribe_delay
         self.transcribe_calls = 0
         self.synthesize_calls = 0
+        self.last_wav_bytes = 0
 
     def transcribe(
         self, data: bytes, filename: str = "", content_type: str = ""
     ) -> dict[str, object]:
         self.transcribe_calls += 1
+        self.last_wav_bytes = len(data)
         if self.transcribe_delay:
             time.sleep(self.transcribe_delay)
         return {"text": f"hello number {self.transcribe_calls}", "language": "en"}
@@ -167,3 +169,37 @@ def test_live_transport_and_ping_preflight(tmp_path: Path) -> None:
             ws.send_text("not json")
             ws.send_json({"type": "ping", "t": "second"})
             assert ws.receive_json()["t"] == "second"
+
+
+def test_live_call_keeps_preroll_and_soft_speech(tmp_path: Path) -> None:
+    voice = FakeLiveVoice()
+    app = create_app(_settings(tmp_path), voice=voice)  # type: ignore[arg-type]
+    with TestClient(app) as client:
+        conversation_id = _conversation(client)
+        with client.websocket_connect(f"/api/conversations/{conversation_id}/live") as ws:
+            ws.receive_json()
+            # Quiet lead-in below the VAD floor, then soft speech at the new lower floor,
+            # then a short pause that should not drop the utterance.
+            _send_frames(ws, _tone(250, amplitude=80))
+            _send_frames(ws, _tone(350, amplitude=420))
+            _send_frames(ws, _silence(900))
+            events = _receive_until(ws, lambda event: event.get("type") == "reply")
+            reply = events[-1]
+            assert reply["type"] == "reply"
+            # 250 ms preroll + 350 ms speech + 300 ms trailing silence are all included.
+            assert voice.last_wav_bytes > int(0.85 * 16000 * 2)
+            assert reply["user_text"] == "hello number 1"
+
+
+def test_live_call_treats_soft_speech_as_speech(tmp_path: Path) -> None:
+    voice = FakeLiveVoice()
+    app = create_app(_settings(tmp_path), voice=voice)  # type: ignore[arg-type]
+    with TestClient(app) as client:
+        conversation_id = _conversation(client)
+        with client.websocket_connect(f"/api/conversations/{conversation_id}/live") as ws:
+            ws.receive_json()
+            _send_frames(ws, _tone(300, amplitude=360))
+            _send_frames(ws, _silence(900))
+            events = _receive_until(ws, lambda event: event.get("type") == "reply")
+            assert events[-1]["type"] == "reply"
+            assert voice.transcribe_calls == 1

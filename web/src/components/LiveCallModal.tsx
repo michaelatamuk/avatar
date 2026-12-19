@@ -159,11 +159,13 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
 
     function attachAudioPipeline(stream: MediaStream) {
       const AudioContextClass = window.AudioContext;
+      // Always capture at the device's native rate: forcing 16 kHz on Android/iOS can yield
+      // silent or badly resampled buffers. resampleTo16k converts each frame for the server.
       let context: AudioContext;
       try {
-        context = new AudioContextClass({ sampleRate: 16000 });
-      } catch {
         context = new AudioContextClass();
+      } catch {
+        context = new AudioContextClass({ sampleRate: 48000 });
       }
       contextRef.current = context;
       context.addEventListener('statechange', () => {
@@ -176,7 +178,7 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
         }
       });
       const source = context.createMediaStreamSource(stream);
-      const processor = context.createScriptProcessor(4096, 1, 1);
+      const processor = context.createScriptProcessor(2048, 1, 1);
       processorRef.current = processor;
       const sink = context.createGain();
       sink.gain.value = 0;
@@ -199,8 +201,11 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
           speechFramesRef.current = 0;
         }
         if (!activeSocket || activeSocket.readyState !== WebSocket.OPEN) return;
-        const pcm = resampleTo16k(input, context.sampleRate);
-        activeSocket.send(pcm.buffer);
+        // Some mobile browsers report a nominal sampleRate while running at a multiple
+        // (for example 16000 vs 48000); fall back to the actual output if it looks off.
+        const inputRate = context.sampleRate > 0 ? context.sampleRate : 48000;
+        const pcm = resampleTo16k(input, inputRate);
+        if (pcm.byteLength > 0) activeSocket.send(pcm.buffer);
       };
       source.connect(processor);
       processor.connect(sink);
@@ -364,7 +369,10 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
         bargeRef.current = true;
         setPhase('listening');
       } else if (type === 'notice') {
-        setError(String(payload.text ?? 'I did not catch that.'));
+        setError(
+          String(payload.text ?? "I didn't catch that - try speaking a little closer to the microphone."),
+        );
+        if (!closedRef.current) setPhase('listening');
       } else if (type === 'error') {
         setError(String(payload.detail ?? 'Live call error'));
         setPhase('error');
@@ -390,9 +398,14 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        });
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
         if (closedRef.current) {
           stream.getTracks().forEach((track) => track.stop());
           return;

@@ -442,6 +442,9 @@ from avatar.services.knowledge import (
     ingest_document,
     knowledge_kind,
     search_knowledge,
+    suggested_questions,
+    replace_document,
+    retrieve_for_answer,
 )
 from avatar.services.knowledge import delete_document as delete_knowledge_document
 from avatar.services.language_mix import (
@@ -2318,6 +2321,30 @@ def export_audit_log(
     )
 
 
+def _notes_meta_path(settings: Settings) -> Path:
+    return settings.home / "notes_meta.json"
+
+
+def _load_notes_meta(settings: Settings) -> dict[str, dict[str, Any]]:
+    path = _notes_meta_path(settings)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_notes_meta(settings: Settings, meta: dict[str, dict[str, Any]]) -> None:
+    path = _notes_meta_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 @router.put("/notes/{note_id}", response_model=NoteRead)
 def update_note(
     note_id: str,
@@ -2369,8 +2396,22 @@ def create_note(
         os.replace(temp, target)
     finally:
         temp.unlink(missing_ok=True)
+    if payload.conversation_id:
+        meta = _load_notes_meta(settings)
+        meta[note_id] = {
+            "conversation_id": payload.conversation_id,
+            "message_id": payload.message_id,
+        }
+        _save_notes_meta(settings, meta)
     AuditLog(settings.home).record("note_created", note_id=note_id, characters=len(content))
-    return NoteRead(id=note_id, content=content, created_at=now)
+    provenance = _load_notes_meta(settings).get(note_id, {})
+    return NoteRead(
+        id=note_id,
+        content=content,
+        created_at=now,
+        conversation_id=provenance.get("conversation_id"),
+        message_id=provenance.get("message_id"),
+    )
 
 
 @router.get("/notes/{note_id}", response_model=NoteRead)
@@ -2387,7 +2428,14 @@ def get_note(note_id: str, settings: Settings = Depends(get_settings)) -> NoteRe
         created = datetime.fromtimestamp(candidate.stat().st_mtime, UTC)
     except OSError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found") from exc
-    return NoteRead(id=note_id, content=content.strip(), created_at=created)
+    provenance = _load_notes_meta(settings).get(note_id, {})
+    return NoteRead(
+        id=note_id,
+        content=content.strip(),
+        created_at=created,
+        conversation_id=provenance.get("conversation_id"),
+        message_id=provenance.get("message_id"),
+    )
 
 
 PROVIDER_PRESETS: list[dict[str, Any]] = [
@@ -2445,7 +2493,16 @@ def list_notes(
             created = datetime.fromtimestamp(path.stat().st_mtime, UTC)
         except OSError:
             continue
-        notes.append(NoteRead(id=path.name, content=content.strip(), created_at=created))
+        provenance = _load_notes_meta(settings).get(path.name, {})
+        notes.append(
+            NoteRead(
+                id=path.name,
+                content=content.strip(),
+                created_at=created,
+                conversation_id=provenance.get("conversation_id"),
+                message_id=provenance.get("message_id"),
+            )
+        )
     query = (q or "").strip().lower()
     if query:
         notes = [note for note in notes if query in note.content.lower()]
@@ -2462,6 +2519,10 @@ def delete_note(note_id: str, settings: Settings = Depends(get_settings)) -> Non
     if not candidate.is_relative_to(directory) or not candidate.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
     candidate.unlink(missing_ok=True)
+    meta = _load_notes_meta(settings)
+    if note_id in meta:
+        meta.pop(note_id, None)
+        _save_notes_meta(settings, meta)
     AuditLog(settings.home).record("note_deleted", note_id=note_id)
 
 
@@ -9077,6 +9138,63 @@ def get_knowledge_document(
     return document
 
 
+@router.get("/personas/{persona_id}/knowledge/suggested-questions")
+def knowledge_suggested_questions(
+    persona_id: str,
+    limit: int = Query(default=5, ge=1, le=8),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Deterministic suggested questions from the persona's indexed documents."""
+    _get_persona(session, persona_id)
+    return {"questions": suggested_questions(session, persona_id, limit)}
+
+
+@router.post(
+    "/personas/{persona_id}/knowledge/{document_id}/replace",
+    response_model=KnowledgeDocumentRead,
+)
+async def replace_knowledge_document(
+    persona_id: str,
+    document_id: str,
+    file: UploadFile = File(...),
+    title: str = Form(default="", max_length=160),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> KnowledgeDocumentRead:
+    """Refresh one indexed document in place so new chunks supersede the old ones."""
+    persona = _get_persona(session, persona_id)
+    document = session.get(KnowledgeDocument, document_id)
+    if document is None or document.persona_id != persona.id:
+        raise HTTPException(status_code=404, detail="Knowledge document not found")
+    filename = PurePath(file.filename or document.filename or "document.txt").name[:200]
+    try:
+        knowledge_kind(filename, file.content_type or "")
+    except KnowledgeError as exc:
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
+    data = await file.read(MAX_DOC_BYTES + 1)
+    if len(data) > MAX_DOC_BYTES:
+        raise HTTPException(status_code=413, detail="File is larger than 10 MB")
+    if not data:
+        raise HTTPException(status_code=400, detail="File is empty")
+    try:
+        updated = replace_document(
+            session, settings, document, filename, file.content_type or "", data, title=title
+        )
+    except KnowledgeError as exc:
+        message = str(exc)
+        code = 409 if ("already" in message.lower()) else 400
+        raise HTTPException(status_code=code, detail=message) from exc
+    AuditLog(settings.home).record(
+        "knowledge_document_replaced",
+        persona_id=persona.id,
+        document_id=updated.id,
+        kind=updated.kind,
+        chunks=updated.chunk_count,
+        sha256=updated.sha256,
+    )
+    return KnowledgeDocumentRead.model_validate(updated)
+
+
 @router.post("/personas/{persona_id}/knowledge/search", response_model=KnowledgeSearchRead)
 def search_persona_knowledge(
     persona_id: str,
@@ -9100,6 +9218,8 @@ def search_persona_knowledge(
                 filename=str(item["filename"]),
                 chunk_index=int(item["chunk_index"]),
                 excerpt=str(item["excerpt"]),
+                snippet=str(item.get("excerpt", item.get("content", "")))[:600],
+                page=item.get("page"),
                 score=float(item["score"]),
                 retrieval=str(item.get("retrieval", "fts")),
             )
@@ -9688,6 +9808,7 @@ def post_message(
                 payload.content,
                 mode_override=mode_override,
                 extra_addendum=extra_addendum,
+                general_knowledge=payload.general_knowledge,
             )
         else:
             user_message, assistant_message = send_message(
@@ -9699,6 +9820,7 @@ def post_message(
                 payload.content,
                 extra_addendum=extra_addendum,
                 mode_override=mode_override,
+                general_knowledge=payload.general_knowledge,
             )
     except (ChatError, LLMError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -10306,7 +10428,12 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
             if not transcript:
                 state["turn"] = None
                 await set_state("listening")
-                await safe_send({"type": "notice", "text": "I didn't catch that."})
+                await safe_send(
+                    {
+                        "type": "notice",
+                        "text": "I didn't catch that - try speaking a little closer to the microphone.",
+                    }
+                )
                 return
             result = await run_in_threadpool(
                 _live_generate, session_factory, settings, llm, conversation_id, transcript
@@ -10381,6 +10508,8 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                 await fail_turn(f"Live turn failed ({exc.__class__.__name__})")
 
     utterance = bytearray()
+    preroll = bytearray()
+    max_preroll_bytes = int(LIVE_SAMPLE_RATE * 2 * 0.45)
     speech_started = False
     silence_ms = 0.0
     speech_ms = 0.0
@@ -10425,18 +10554,30 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                     continue
                 rms = _pcm_rms(data)
                 frame_ms = (len(data) // 2) / LIVE_SAMPLE_RATE * 1000.0
-                speaking_now = rms >= settings.live_vad_threshold
+                speaking_now = rms >= float(settings.live_vad_threshold)
                 active = state["turn"] is not None and not state["turn"]["cancelled"]
                 if active and speaking_now and state["mode"] in {"thinking", "speaking"}:
                     await cancel_current_turn()
-                if speaking_now:
+                if speaking_now and not speech_started:
+                    # Start the utterance with the buffered 450 ms pre-roll so soft first
+                    # syllables and consonants are included instead of clipped.
                     speech_started = True
                     speech_ms += frame_ms
                     silence_ms = 0.0
+                    utterance = bytearray(preroll)
                     utterance.extend(data)
+                    preroll = bytearray()
                 elif speech_started:
-                    silence_ms += frame_ms
                     utterance.extend(data)
+                    if speaking_now:
+                        speech_ms += frame_ms
+                        silence_ms = 0.0
+                    else:
+                        silence_ms += frame_ms
+                else:
+                    preroll.extend(data)
+                    if len(preroll) > max_preroll_bytes:
+                        del preroll[: len(preroll) - max_preroll_bytes]
                 if speech_started and (
                     silence_ms >= settings.live_silence_ms
                     or speech_ms >= settings.live_max_utterance_ms

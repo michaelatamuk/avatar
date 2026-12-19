@@ -195,9 +195,19 @@ class FasterWhisperSTT:
                 samples,
                 language=self._language,
                 beam_size=5,
-                vad_filter=True,
+                vad_filter=False,
+                condition_on_previous_text=False,
             )
-            text = "".join(segment.text for segment in segments).strip()
+            spoken: list[str] = []
+            for segment in segments:
+                no_speech = float(getattr(segment, "no_speech_prob", 0.0) or 0.0)
+                avg_logprob = float(getattr(segment, "avg_logprob", 0.0) or 0.0)
+                if no_speech > 0.9 and avg_logprob < -1.0:
+                    continue
+                text_piece = str(getattr(segment, "text", "") or "").strip()
+                if text_piece:
+                    spoken.append(text_piece)
+            text = " ".join(spoken).strip()
         except Exception as exc:  # pragma: no cover - model runtime dependent
             raise EngineError(f"Speech recognition failed: {exc.__class__.__name__}") from exc
         language = getattr(info, "language", None)

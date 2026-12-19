@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import uuid
 from datetime import UTC, datetime
 
@@ -492,6 +494,16 @@ class Message(Base):
     pause_ms: Mapped[int] = mapped_column(Integer, default=0)
     audio_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     video_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    sources_json: Mapped[str] = mapped_column(Text, default="[]")
+    grounding: Mapped[str] = mapped_column(String(16), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+    @property
+    def sources(self) -> list[dict[str, object]]:
+        try:
+            data = json.loads(self.sources_json or "[]")
+        except ValueError:
+            return []
+        return data if isinstance(data, list) else []

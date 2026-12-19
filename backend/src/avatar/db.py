@@ -60,6 +60,8 @@ def apply_light_migrations(engine: Engine) -> None:
             "intensity": "FLOAT NOT NULL DEFAULT 0.5",
             "gesture": "VARCHAR(24) NOT NULL DEFAULT 'none'",
             "pause_ms": "INTEGER NOT NULL DEFAULT 0",
+            "sources_json": "TEXT NOT NULL DEFAULT '[]'",
+            "grounding": "VARCHAR(16) NOT NULL DEFAULT ''",
         }
         for column, ddl in additions.items():
             if column not in columns:

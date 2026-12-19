@@ -126,6 +126,16 @@ class ConversationRead(BaseModel):
     updated_at: datetime
 
 
+class AnswerSourceRead(BaseModel):
+    index: int
+    document_id: str | None = None
+    title: str = ""
+    filename: str = ""
+    snippet: str = ""
+    chunk_index: int | None = None
+    page: int | None = None
+
+
 class MessageRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -137,6 +147,8 @@ class MessageRead(BaseModel):
     intensity: float = 0.5
     gesture: str = "none"
     pause_ms: int = 0
+    sources: list[AnswerSourceRead] = Field(default_factory=list)
+    grounding: str | None = None
     created_at: datetime
 
 
@@ -148,6 +160,7 @@ class MessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
     out_of_character: bool = False
     workspace: WorkspaceName | None = None
+    general_knowledge: bool = False
 
 
 class HelplineRead(BaseModel):
@@ -680,6 +693,8 @@ class KnowledgeChunkRead(BaseModel):
     filename: str
     chunk_index: int
     excerpt: str
+    snippet: str = ""
+    page: int | None = None
     score: float = 0.0
     retrieval: str = "fts"
 

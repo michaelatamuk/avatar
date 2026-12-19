@@ -49,9 +49,9 @@ class Settings(BaseSettings):
     worker_timeout_seconds: float = 180.0
 
     # Live call mode: PCM16 16 kHz mono over WebSocket with energy VAD and barge-in.
-    live_vad_threshold: int = 450
-    live_silence_ms: int = 700
-    live_min_speech_ms: int = 250
+    live_vad_threshold: int = 220
+    live_silence_ms: int = 800
+    live_min_speech_ms: int = 200
     live_max_utterance_ms: int = 15000
 
     # Optional bridge to a separately running JiuwenSwarm service (never started or modified

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -14,7 +16,7 @@ from avatar.modes import require_mode
 from avatar.services.audit import AuditLog
 from avatar.services.coach import SCENARIOS, scenario_prompt
 from avatar.services.guardrails import redact_sensitive
-from avatar.services.knowledge import build_knowledge_addendum
+from avatar.services.knowledge import retrieve_for_answer
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.openjiuwen_agent import (
     TOOLS_PROMPT,
@@ -188,6 +190,7 @@ def send_agent_message(
     content: str,
     mode_override: str | None = None,
     extra_addendum: str = "",
+    general_knowledge: bool = False,
 ) -> tuple[Message, Message, PendingAction | None]:
     """Persist the user message, run the openJiuwen assistant and persist the reply."""
 
@@ -213,9 +216,14 @@ def send_agent_message(
         + "\n\n"
         + TOOLS_PROMPT
     )
-    knowledge_addendum = build_knowledge_addendum(session, settings, persona, text)
-    if knowledge_addendum:
-        system_prompt += "\n\n" + knowledge_addendum
+    sources: list[dict[str, object]] = []
+    grounding = "general"
+    if not general_knowledge:
+        knowledge_addendum, sources, grounding = retrieve_for_answer(
+            session, settings, persona, text
+        )
+        if knowledge_addendum:
+            system_prompt += "\n\n" + knowledge_addendum
     result = manager.run_turn(conversation.id, text, persona.name, system_prompt)
     delivery = parse_sidechannel(result.text)
 
@@ -227,6 +235,8 @@ def send_agent_message(
         intensity=delivery.intensity,
         gesture=delivery.gesture,
         pause_ms=delivery.pause_ms,
+        sources_json=json.dumps(sources, ensure_ascii=False),
+        grounding=grounding,
     )
     conversation.messages.append(assistant_message)
     touch_conversation(conversation)
@@ -270,6 +280,7 @@ def send_message(
     extra_addendum: str = "",
     use_knowledge: bool = True,
     mode_override: str | None = None,
+    general_knowledge: bool = False,
 ) -> tuple[Message, Message]:
     """Persist the user message, call the provider and persist the assistant reply."""
 
@@ -296,8 +307,12 @@ def send_message(
             addenda.append(scenario_prompt(scenario))
     if extra_addendum.strip():
         addenda.append(extra_addendum.strip())
-    if use_knowledge:
-        knowledge_addendum = build_knowledge_addendum(session, settings, persona, text)
+    sources: list[dict[str, object]] = []
+    grounding = "general"
+    if use_knowledge and not general_knowledge:
+        knowledge_addendum, sources, grounding = retrieve_for_answer(
+            session, settings, persona, text
+        )
         if knowledge_addendum:
             addenda.append(knowledge_addendum)
     summary = maybe_summarize(session, settings, llm, conversation, history)
@@ -332,6 +347,8 @@ def send_message(
         intensity=delivery.intensity,
         gesture=delivery.gesture,
         pause_ms=delivery.pause_ms,
+        sources_json=json.dumps(sources, ensure_ascii=False),
+        grounding=grounding,
     )
     conversation.messages.append(assistant_message)
     touch_conversation(conversation)
