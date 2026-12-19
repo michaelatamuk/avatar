@@ -23,6 +23,21 @@ talking clips, spoken chat and video replies. Around that core sit **Avatar Stud
 workflows that reuse the same engine (voice, storage, AI labels, rendering) but are their own
 tools, plus a few **utilities** in the same sidebar.
 
+<p align="center">
+  <img src="docs/assets/video-reply-demo.gif" alt="A photo turns into a lip-synced talking clip" width="56%" />
+  <img src="docs/assets/readme/03-clip-result.jpg" alt="Clip result: the photo talks, with AI label, downloads and Try next" width="42%" />
+</p>
+
+<p align="center"><i>The wow part: one photo and one line in — a lip-sync talking clip out.
+<a href="docs/assets/video-reply-demo.mp4">Download the MP4</a>.</i></p>
+
+<p align="center">
+  <img src="docs/assets/readme/01-start.jpg" alt="Avatar start screen: upload a photo" width="49%" />
+  <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Type one line and pick a voice" width="49%" />
+</p>
+
+<p align="center"><i>Making the clip takes three taps: upload a photo, type one line, press Create my clip.</i></p>
+
 ## Core Avatar
 
 These are what "Avatar" means: a character you can see and hear.
@@ -33,11 +48,6 @@ These are what "Avatar" means: a character you can see and hear.
 | 2 | **Talk & Play** | **Talk & Play** in the sidebar | Chat in text with automatic voice replies, turn a reply into a video, or press **Voice chat** for a live spoken call with memory |
 | 3 | **Personas & Casting Room** | **Cast a new character** | Build a character from a template or scratch: photo, look, preset or consented cloned voice, memory and enabled jobs |
 | 4 | **Present** | **Present** in the sidebar | Turn a script into a captioned talking-head clip with templates, translations, variants (16:9 + 9:16), Shows, projects and provenanced exports |
-
-<p align="center">
-  <img src="docs/assets/readme/01-start.jpg" alt="Avatar start screen: upload a photo, type one line, get a lip-sync clip" width="49%" />
-  <img src="docs/assets/readme/03-clip-result.jpg" alt="Clip result with Try next shelf" width="49%" />
-</p>
 
 <p align="center">
   <img src="docs/assets/readme/04-home.jpg" alt="Studio Home with the active persona and job cards" width="49%" />

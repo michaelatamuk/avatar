@@ -527,8 +527,10 @@ export async function installStudioApiMock(
     if (method === 'GET' && path === '/api/presenter/jobs') return json(route, state.presenterJobs);
     if (method === 'POST' && path === '/api/presenter/jobs') {
       const body = request.postDataJSON() as Record<string, unknown>;
+      const nextIndex = state.presenterJobs.length + 1;
+      const nextJobId = `job-${nextIndex}`;
       const job = {
-        id: `job-${state.presenterJobs.length + 1}`,
+        id: nextJobId,
         persona_id: (body.persona_id as string) || 'persona-lyra',
         title: (body.title as string) || 'Course intro',
         script: (body.script as string) || '',
@@ -541,8 +543,8 @@ export async function installStudioApiMock(
         error: null,
         created_at: NOW,
         updated_at: NOW,
-        video_url: `/api/presenter/jobs/${state.presenterJobs.length + 1}/video`,
-        thumbnail_url: null,
+        video_url: `/api/presenter/jobs/${nextJobId}/video`,
+        thumbnail_url: `/api/presenter/jobs/${nextJobId}/thumbnail`,
       };
       state.presenterJobs.unshift(job);
       return json(route, job, 201);
