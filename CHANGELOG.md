@@ -5,6 +5,11 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed - Mobile composer layout and visible voice toggle
+
+- On narrow screens the composer now puts the message field on its own full-width row and collapses Look, Check setup and Live call to compact icon buttons, so the textarea is no longer squeezed to a sliver.
+- Added a mobile voice on/off button beside the send button; the reused TTS audio element is attached to the DOM with `playsinline` for more reliable mobile playback.
+
 ### Fixed - Mobile spoken replies and replay button
 
 - Sending a message now unlocks one reusable audio element inside the tap gesture, so synthesized replies can start playing after the network round-trip on mobile browsers that block late autoplay.

@@ -5496,3 +5496,88 @@ body {
   padding-top: 6px;
   border-top: 1px solid var(--line);
 }
+
+/* Mobile composer: keep the text field full-width and tools icon-sized. */
+
+.tts-audio {
+  display: none;
+}
+
+.composer-voice-button {
+  display: none;
+}
+
+.call-check-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 11px;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 10px;
+}
+
+@media (max-width: 720px) {
+  .composer {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 9px 9px 11px;
+  }
+
+  .composer textarea {
+    order: -2;
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: 44px;
+    max-height: 140px;
+    padding: 6px 4px 4px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .composer .button-label {
+    display: none;
+  }
+
+  .composer .look-button,
+  .composer .call-check-button,
+  .composer .live-call-button,
+  .composer-voice-button {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    flex: none;
+    justify-content: center;
+    align-items: center;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  .composer .live-call-button span[aria-hidden='true'],
+  .composer .look-button span[aria-hidden='true'] {
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .composer-voice-button {
+    display: inline-flex;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .composer-voice-button.is-on {
+    border-color: rgba(255, 93, 143, 0.36);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  .composer .send-button {
+    width: 42px;
+    height: 42px;
+    margin-left: auto;
+  }
+}

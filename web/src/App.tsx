@@ -3388,6 +3388,8 @@ function Studio() {
         audio = new Audio();
         unlockAudioRef.current = audio;
       }
+      audio.setAttribute('playsinline', '');
+      audio.preload = 'auto';
       audio.src =
         'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
       const started = audio.play();
@@ -4000,6 +4002,7 @@ function Studio() {
 
   return (
     <div className={`app-shell ${calmMode ? 'is-calm' : ''}`}>
+      <audio ref={unlockAudioRef} className="tts-audio" playsInline preload="auto" aria-hidden="true" />
       <aside className="rail" aria-label="Studio navigation">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
@@ -4880,7 +4883,8 @@ function Studio() {
                       title="Share one image for this request only — not saved"
                       aria-label="Look at an image"
                     >
-                      <span aria-hidden="true">◫</span> Look
+                      <span aria-hidden="true">◫</span>
+                      <span className="button-label">Look</span>
                     </button>
                   </>
                 )}
@@ -4917,8 +4921,10 @@ function Studio() {
                       className="call-check-button"
                       onClick={() => setPreflightOpen(true)}
                       title="Test WebSocket, microphone and audio output before a live call"
+                      aria-label="Check call setup"
                     >
-                      Check setup
+                      <span aria-hidden="true">✓</span>
+                      <span className="button-label">Check setup</span>
                     </button>
                     <button
                       type="button"
@@ -4928,7 +4934,8 @@ function Studio() {
                       title="Live call: talk hands-free and interrupt by speaking"
                       aria-label="Start live call"
                     >
-                      <span aria-hidden="true">◉</span> Live call
+                      <span aria-hidden="true">◉</span>
+                      <span className="button-label">Live call</span>
                     </button>
                   </>
                 )}
@@ -4946,6 +4953,22 @@ function Studio() {
                   maxLength={8000}
                   disabled={busy}
                 />
+                {voiceReady && (
+                  <button
+                    type="button"
+                    className={`composer-voice-button ${voiceEnabled ? 'is-on' : ''}`}
+                    aria-pressed={voiceEnabled}
+                    aria-label={voiceEnabled ? 'Turn spoken replies off' : 'Turn spoken replies on'}
+                    title={voiceEnabled ? 'Spoken replies are on — tap to mute' : 'Spoken replies are off — tap to unmute'}
+                    onClick={() => {
+                      if (voiceEnabled) stopSpeech();
+                      else unlockAudio();
+                      setVoiceEnabled((value) => !value);
+                    }}
+                  >
+                    <span aria-hidden="true">{voiceEnabled ? '🔊' : '🔇'}</span>
+                  </button>
+                )}
                 <button
                   type="submit"
                   className="send-button"
