@@ -11,6 +11,11 @@ SCOPE_NOTICE = (
     "Wellness support only - not medical or mental-health therapy, diagnosis, "
     "medication or dosage advice, and never a request for OTPs or passwords."
 )
+SAFE_REPLY = (
+    "I can't give medical diagnoses, medication or dosage advice, or handle "
+    "verification codes. Please talk to a qualified healthcare professional or "
+    "someone you trust."
+)
 BANNED_TERMS: dict[str, tuple[str, ...]] = {
     "diagnosis": (
         r"\bdiagnos(?:e|is|ed|ing)\b",

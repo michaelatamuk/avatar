@@ -5,6 +5,29 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added - Follow-up hardening: outcomes, wellness wiring, child safety, estate controls and accessibility (D10, F12, F13, F14, G11)
+
+- **D10 Outcome metrics** (`services/outcomes.py`, `docs/guides/outcomes.md`):
+  validated outcome records and summary for pre/post skill gains, next-item
+  correctness, time-to-competency, retention, inter-rater reliability and
+  unaided transfer gap.
+- **F12 Wellness guardrail wiring** (`services/chat.py`, `services/moderation.py`,
+  `docs/guides/wellness-policy.md`): assistant chat replies with blocked claims are
+  replaced with a safe refusal (`wellness_reply_replaced` audit); `moderate_output_text`
+  adds the policy to embed speech, Presenter scripts and live-call replies before TTS.
+- **F13 Child mode guardian dashboard + clone guard** (`services/child_safety.py`,
+  `docs/guides/child-safety.md`): child education policy, guardian dashboard with
+  today's usage and alerts, and `check-clone` blocking child face/voice cloning and
+  enforcing under-14 guardian consent.
+- **F14 Estate lifecycle controls** (`services/estate.py`, `docs/guides/estate.md`):
+  estate settings with documented/executor/incapacity triggers, posthumous playback
+  opt-in with executor/next-of-kin validation, retention years and access evaluation
+  with separate real-recording vs generated-in-style labels.
+- **G11 Accessibility conformance statement** (`services/accessibility.py`,
+  `/accessibility`, `docs/accessibility.md`): WCAG 2.2 AA / EN 301 549 partial
+  conformance page and API with implemented features, known gaps and feedback.
+- Tests: `backend/tests/test_outcomes_followup_slice.py`.
+
 ### Added - WebRTC gateway, streaming lip-sync, desktop/mobile shells, human puppet and wellness policy (A1, A4, G10, P4, F11)
 
 - **A1 WebRTC media-gateway contract** (`services/media_gateway.py`,

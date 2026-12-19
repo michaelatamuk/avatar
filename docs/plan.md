@@ -666,6 +666,14 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **P4 · P2 · L — Human-puppet VTuber mode**: webcam tracking drives the avatar while the creator
   speaks in their own voice; OBS overlay, chat-triggered hotkeys; complements H3's AI companion option.
 
+### Wave 4 follow-up hardening
+
+- [x] **D10 ? P1 ? S ? Outcome metrics.** Local records and summary for pre/post skill gains, next-item correctness, time-to-competency, retention, inter-rater reliability and unaided vs aided transfer; audit metadata only.
+- [x] **F12 ? P1 ? S ? Wellness claim policy wiring.** Assistant chat replies with blocked diagnosis/dosage/cure/OTP claims are replaced with a safe refusal; spoken output moderation applies the policy to embed speech, Presenter scripts and live-call replies before TTS.
+- [x] **F13 ? P1 ? S ? Child-mode guardian dashboard and child-clone guard.** Policy, guardian dashboard with today's usage and alerts, child face/voice clone prohibition, under-14 guardian-consent gate and session break controls.
+- [x] **F14 ? P1 ? S ? Legacy/estate lifecycle triggers and labels.** Executor/next-of-kin access evaluation, documented/executor/incapacity triggers, posthumous playback opt-in, multi-decade retention and explicit real-recording vs generated-in-style labels.
+- [x] **G11 ? P1 ? S ? Accessibility conformance statement.** `/accessibility` page and `/api/accessibility/conformance` WCAG 2.2 AA / EN 301 549 partial-conformance statement with implemented features, known gaps and feedback.
+
 ### Gaps and sharpening from the vertical-apps report
 
 - **D2 pedagogy engine**: add pronunciation scoring, wait-then-hint, answer withholding, explain-back,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 from avatar.config import Settings
 from avatar.models import CoachSession, Conversation, ConversationSummary, Message, Persona
 from avatar.modes import require_mode
+from avatar.services.audit import AuditLog
 from avatar.services.coach import SCENARIOS, scenario_prompt
 from avatar.services.guardrails import redact_sensitive
 from avatar.services.knowledge import build_knowledge_addendum
@@ -21,6 +23,8 @@ from avatar.services.openjiuwen_agent import (
 )
 from avatar.services.sidechannel import SIDE_CHANNEL_INSTRUCTION, parse_sidechannel
 from avatar.services.wellbeing import get_wellbeing_settings, minor_mode_enabled, wellbeing_addendum
+from avatar.services.wellness_policy import SAFE_REPLY
+from avatar.services.wellness_policy import check_claim as check_wellness_claim
 
 
 class ChatError(RuntimeError):
@@ -300,6 +304,15 @@ def send_message(
     )
     reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
     delivery = parse_sidechannel(reply)
+    wellness = check_wellness_claim(delivery.text)
+    if not wellness["allowed"] and wellness["findings"]:
+        AuditLog(settings.home).record(
+            "wellness_reply_replaced",
+            persona_id=persona.id,
+            conversation_id=conversation.id,
+            categories=wellness["categories"],
+        )
+        delivery = replace(delivery, text=SAFE_REPLY, emotion="neutral", gesture="none")
 
     assistant_message = Message(
         conversation_id=conversation.id,

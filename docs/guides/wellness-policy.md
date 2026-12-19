@@ -25,3 +25,10 @@ wellness features.
   `state_gate`), `categories`, findings, escalation and state flags.
 
 Audit logs record the decision, categories and state, never the claim text.
+
+## Guardrail wiring
+
+The policy is wired into assistant output paths: chat replies containing blocked
+claims are replaced with a safe refusal and audited as `wellness_reply_replaced`;
+spoken output moderation (`moderate_output_text`) covers embed speech, Presenter
+scripts and live-call replies before TTS so blocked claims are not spoken.

@@ -1414,3 +1414,41 @@ class PuppetChatRequest(BaseModel):
 class HealthClaimCheckRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     state: str | None = Field(default=None, max_length=2)
+
+
+class OutcomeRecordCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=80)
+    learner_id: str = Field(min_length=1, max_length=80)
+    skill: str = Field(min_length=1, max_length=120)
+    kind: str = Field(min_length=1, max_length=40)
+    score: float | None = Field(default=None, ge=0, le=100000)
+    max_score: float = Field(default=100.0, gt=0, le=10000)
+    minutes: float | None = Field(default=None, ge=0, le=100000)
+    correct: bool | None = None
+    aided: bool = False
+    rater_id: str = Field(default="", max_length=80)
+    target_id: str = Field(default="", max_length=80)
+
+
+class ChildCloneCheckRequest(BaseModel):
+    kind: str = Field(min_length=1, max_length=20)
+    subject_is_child: bool = False
+    subject_age: int | None = Field(default=None, ge=0, le=120)
+    guardian_consent: bool = False
+
+
+class EstateSettingsUpdate(BaseModel):
+    trigger: str | None = Field(default=None, max_length=30)
+    posthumous_playback_enabled: bool | None = None
+    retention_years: int | None = Field(default=None, ge=1, le=100)
+    executor_name: str | None = Field(default=None, max_length=120)
+    executor_contact: str | None = Field(default=None, max_length=160)
+    trusted_contact_name: str | None = Field(default=None, max_length=120)
+    trusted_contact_contact: str | None = Field(default=None, max_length=160)
+    documented_instruction: str | None = Field(default=None, max_length=500)
+
+
+class EstateAccessRequest(BaseModel):
+    requester: str = Field(min_length=1, max_length=20)
+    trigger: str = Field(default="none", max_length=30)
+    playback: str = Field(default="real_recording", max_length=30)

@@ -13,6 +13,7 @@ from avatar.config import Settings
 from avatar.db import Base, apply_light_migrations, create_db_engine, create_session_factory
 from avatar.middleware import AuthMiddleware, EmbedCorsMiddleware, RateLimitMiddleware
 from avatar.presets import seed_presets
+from avatar.services.accessibility import accessibility_html
 from avatar.services.channel_limits import ChannelLimiter
 from avatar.services.kiosk import kiosk_html
 from avatar.services.llm import build_llm
@@ -100,6 +101,11 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     @app.get("/puppet/", include_in_schema=False)
     def puppet_page() -> HTMLResponse:
         return HTMLResponse(puppet_html())
+
+    @app.get("/accessibility", include_in_schema=False)
+    @app.get("/accessibility/", include_in_schema=False)
+    def accessibility_page() -> HTMLResponse:
+        return HTMLResponse(accessibility_html())
 
     if settings.web_dist is not None and settings.web_dist.is_dir():
         index_file = settings.web_dist / "index.html"

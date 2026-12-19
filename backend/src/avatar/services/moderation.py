@@ -105,6 +105,31 @@ def moderate_text(text: str, settings: Settings) -> ModerationResult:
     return ALLOWED
 
 
+def moderate_output_text(text: str, settings: Settings) -> ModerationResult:
+    """Moderation for assistant/spoken output including the wellness claim policy."""
+    base = moderate_text(text, settings)
+    if not base.allowed:
+        return base
+    if not text.strip():
+        return ALLOWED
+    from avatar.services.wellness_policy import check_claim
+
+    try:
+        claim = check_claim(text)
+    except ValueError:
+        return ALLOWED
+    if not claim["allowed"] and claim["findings"]:
+        return ModerationResult(
+            allowed=False,
+            category="wellness_policy",
+            detail=(
+                "This text can't be spoken under the health/wellness claim policy "
+                "(no diagnosis, dosage, cure claims or OTP requests)."
+            ),
+        )
+    return ALLOWED
+
+
 def record_moderation_blocked(
     settings: Settings,
     result: ModerationResult,

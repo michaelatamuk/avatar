@@ -123,6 +123,18 @@ suggestions to the persona's type.
   reveal episodes with baked AI labels (anti-fraud drill, museum teaser, language micro-drama),
   and `/api/presenter/overlay-scene` plus the transparent `/overlay` page give an OBS
   virtual-camera scene and labelled lower-third (see `docs/guides/obs-virtual-camera.md`).
+- **Outcome metrics, wellness guardrail wiring, child-safety dashboard, estate
+  controls and accessibility statement.** `POST/GET /api/outcomes/*` records and
+  summarizes pre/post skill gains, next-item correctness, time-to-competency,
+  retention, rater reliability and unaided transfer (`docs/guides/outcomes.md`).
+  The wellness claim policy is wired into chat replies (blocked claims replaced
+  with a safe refusal) and spoken output moderation (`docs/guides/wellness-policy.md`).
+  Child-mode policy, guardian dashboard and child face/voice clone guard live at
+  `/api/child-safety/*` (`docs/guides/child-safety.md`). Memoir estate settings
+  and access evaluation cover incapacity/death triggers, posthumous playback rules
+  and real-recording vs generated-in-style labels (`docs/guides/estate.md`).
+  `/accessibility` and `/api/accessibility/conformance` publish the WCAG 2.2 AA /
+  EN 301 549 partial-conformance statement (`docs/accessibility.md`).
 - **WebRTC gateway contract, streaming lip-sync, desktop/mobile shells, human-puppet
   mode and wellness claim policy.** The WebRTC media-gateway contract (`/api/webrtc/offer`,
   DataChannel `chat`/`human`/`interrupt_talk`/`is_speaking`/`action`, 20 ms pacing,

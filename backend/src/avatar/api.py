@@ -93,6 +93,7 @@ from avatar.schemas import (
     ChannelRead,
     ChannelUpdate,
     ChatResponse,
+    ChildCloneCheckRequest,
     ChinaPackPlanRequest,
     CoachScenarioRead,
     CoachScorecardRead,
@@ -123,6 +124,8 @@ from avatar.schemas import (
     EmbedFeatures,
     EmbedPersonaInfo,
     EmbedSpeechRequest,
+    EstateAccessRequest,
+    EstateSettingsUpdate,
     ForgetReceiptRead,
     ForgetRequest,
     HealthClaimCheckRequest,
@@ -162,6 +165,7 @@ from avatar.schemas import (
     ObsSceneRequest,
     ObsSettingsUpdate,
     ObsVirtualCameraRequest,
+    OutcomeRecordCreate,
     PacingQualityRequest,
     PendingActionRead,
     PersonaCreate,
@@ -248,6 +252,9 @@ from avatar.schemas import (
     WhepSettingsUpdate,
     WhipConfigRequest,
 )
+from avatar.services.accessibility import (
+    conformance_statement as accessibility_conformance_statement,
+)
 from avatar.services.agui import (
     agui_error_events,
     agui_run_events,
@@ -328,6 +335,9 @@ from avatar.services.chat import (
     send_message,
     touch_conversation,
 )
+from avatar.services.child_safety import check_clone_request as check_child_clone_request
+from avatar.services.child_safety import guardian_dashboard as child_guardian_dashboard
+from avatar.services.child_safety import policy as child_safety_policy
 from avatar.services.china_packs import AI_LABEL as CHINA_PACK_AI_LABEL
 from avatar.services.china_packs import SPOKEN_NOTICE as CHINA_PACK_SPOKEN_NOTICE
 from avatar.services.china_packs import build_pack_plan as build_china_pack_plan
@@ -383,6 +393,9 @@ from avatar.services.drama import build_episodes as build_drama_episodes
 from avatar.services.drama import list_templates as list_drama_templates
 from avatar.services.egress import policy_snapshot
 from avatar.services.embeddings import embedding_status
+from avatar.services.estate import evaluate_access as evaluate_estate_access
+from avatar.services.estate import get_settings as get_estate_settings
+from avatar.services.estate import update_settings as update_estate_settings
 from avatar.services.guardrails import (
     crisis_addendum,
     crisis_card,
@@ -490,7 +503,7 @@ from avatar.services.memory import (
     source_excerpt,
 )
 from avatar.services.moderation import (
-    moderate_text,
+    moderate_output_text,
     record_moderation_blocked,
 )
 from avatar.services.multi_roleplay import add_turn as add_roleplay_turn
@@ -512,6 +525,9 @@ from avatar.services.obs_control import get_settings as get_obs_settings
 from avatar.services.obs_control import update_settings as update_obs_settings
 from avatar.services.obs_overlay import build_obs_scene_collection
 from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
+from avatar.services.outcomes import list_outcomes as list_learning_outcomes
+from avatar.services.outcomes import record_outcome as record_learning_outcome
+from avatar.services.outcomes import summarize_outcomes as summarize_learning_outcomes
 from avatar.services.persona_cards import (
     PersonaCardError,
     export_persona_card,
@@ -2369,7 +2385,7 @@ def text_to_speech(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
         )
-    moderation = moderate_text(text, settings)
+    moderation = moderate_output_text(text, settings)
     if not moderation.allowed:
         record_moderation_blocked(
             settings,
@@ -2965,7 +2981,7 @@ def presenter_preview(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
         )
-    moderation = moderate_text(excerpt, settings)
+    moderation = moderate_output_text(excerpt, settings)
     if not moderation.allowed:
         record_moderation_blocked(
             settings,
@@ -6237,6 +6253,164 @@ def wellness_claim_check(
     return result
 
 
+@router.post("/outcomes/records", status_code=status.HTTP_201_CREATED)
+def outcomes_record_create(
+    payload: OutcomeRecordCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        record = record_learning_outcome(
+            settings,
+            persona_id=payload.persona_id,
+            learner_id=payload.learner_id,
+            skill=payload.skill,
+            kind=payload.kind,
+            score=payload.score,
+            max_score=payload.max_score,
+            minutes=payload.minutes,
+            correct=payload.correct,
+            aided=payload.aided,
+            rater_id=payload.rater_id,
+            target_id=payload.target_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "outcome_recorded",
+        persona_id=record["persona_id"],
+        kind=record["kind"],
+        percent=record["percent"],
+    )
+    return record
+
+
+@router.get("/outcomes/records")
+def outcomes_records_list(
+    persona_id: str | None = Query(default=None, max_length=80),
+    learner_id: str | None = Query(default=None, max_length=80),
+    kind: str | None = Query(default=None, max_length=40),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    return {
+        "records": list_learning_outcomes(
+            settings, persona_id=persona_id, learner_id=learner_id, kind=kind
+        )
+    }
+
+
+@router.get("/outcomes/summary")
+def outcomes_summary(
+    persona_id: str | None = Query(default=None, max_length=80),
+    learner_id: str | None = Query(default=None, max_length=80),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    return summarize_learning_outcomes(settings, persona_id=persona_id, learner_id=learner_id)
+
+
+@router.get("/child-safety/policy")
+def child_safety_policy_route() -> dict[str, Any]:
+    return child_safety_policy()
+
+
+@router.get("/child-safety/dashboard")
+def child_safety_dashboard_route(
+    persona_id: str | None = Query(default=None, max_length=80),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    return child_guardian_dashboard(session, settings, persona_id=persona_id)
+
+
+@router.post("/child-safety/check-clone")
+def child_safety_check_clone(
+    payload: ChildCloneCheckRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = check_child_clone_request(
+            kind=payload.kind,
+            subject_is_child=payload.subject_is_child,
+            subject_age=payload.subject_age,
+            guardian_consent=payload.guardian_consent,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "child_clone_check",
+        kind=result["kind"],
+        allowed=result["allowed"],
+        reason=result["reason"],
+    )
+    return result
+
+
+@router.get("/memoir/estate")
+def memoir_estate_settings(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_estate_settings(settings)
+
+
+@router.put("/memoir/estate")
+def memoir_estate_settings_update(
+    payload: EstateSettingsUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        updated = update_estate_settings(settings, payload.model_dump(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "memoir_estate_updated",
+        trigger=updated["trigger"],
+        posthumous_playback_enabled=updated["posthumous_playback_enabled"],
+    )
+    return updated
+
+
+@router.post("/memoir/estate/access")
+def memoir_estate_access(
+    payload: EstateAccessRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = evaluate_estate_access(
+            settings,
+            requester=payload.requester,
+            trigger=payload.trigger,
+            playback=payload.playback,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "memoir_estate_access",
+        allowed=result["allowed"],
+        requester=result["requester"],
+        trigger=result["trigger"],
+        playback=result["playback"],
+    )
+    return result
+
+
+@router.get("/accessibility/conformance")
+def accessibility_conformance() -> dict[str, Any]:
+    return accessibility_conformance_statement()
+
+
 # --- Visitor channels and public embed widget ---------------------------------
 
 
@@ -6736,7 +6910,7 @@ def embed_speech(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
         )
     persona = _get_persona(session, channel.persona_id)
-    moderation = moderate_text(text, settings)
+    moderation = moderate_output_text(text, settings)
     if not moderation.allowed:
         record_moderation_blocked(
             settings,
@@ -6857,7 +7031,7 @@ def _queue_job(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
         )
-    moderation = moderate_text(cleaned, settings)
+    moderation = moderate_output_text(cleaned, settings)
     if not moderation.allowed:
         record_moderation_blocked(
             settings,
@@ -9884,7 +10058,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
             reply_text = str(result["reply"])
             audio_b64: str | None = None
             moderated = False
-            moderation = moderate_text(reply_text, settings)
+            moderation = moderate_output_text(reply_text, settings)
             if not moderation.allowed:
                 moderated = True
                 record_moderation_blocked(
