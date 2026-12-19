@@ -365,6 +365,30 @@ export const api = {
     await ensureOk(response);
     return response.text();
   },
+  presenterSegments: (script: string) =>
+    request<{
+      segments: { index: number; text: string; characters: number; est_seconds: number }[];
+      total_seconds: number;
+      words_per_minute: number;
+    }>('/api/presenter/segments', { method: 'POST', ...jsonBody({ script }) }),
+  translatePresenterSegments: (
+    personaId: string,
+    segments: string[],
+    targetLanguage: string,
+    glossary = '',
+  ) =>
+    request<{ segments: string[]; target_language: string }>(
+      '/api/presenter/segments/translate',
+      {
+        method: 'POST',
+        ...jsonBody({
+          persona_id: personaId,
+          segments,
+          target_language: targetLanguage,
+          glossary,
+        }),
+      },
+    ),
   previewPresenter: async (input: {
     persona_id: string;
     script: string;
@@ -373,6 +397,7 @@ export const api = {
     voice_id?: string;
     aspect?: string;
     captions?: string;
+    full?: boolean;
   }): Promise<{ blob: Blob; previewText: string }> => {
     const response = await fetch('/api/presenter/preview', {
       method: 'POST',

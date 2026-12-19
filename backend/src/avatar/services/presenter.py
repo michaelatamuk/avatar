@@ -314,6 +314,33 @@ def _caption_chunks(script: str, max_chars: int = 84) -> list[str]:
     return chunks
 
 
+def split_segments(script: str, limit: int = 12) -> list[dict[str, Any]]:
+    """Split a script into proofreading/dubbing segments with rough speaking-time estimates."""
+    text = " ".join(script.split())
+    if not text:
+        return []
+    max_chars = 160
+    chunks = _caption_chunks(text, max_chars=max_chars)
+    while len(chunks) > limit and max_chars < 1200:
+        max_chars = min(1200, max_chars * 2)
+        chunks = _caption_chunks(text, max_chars=max_chars)
+    if len(chunks) > limit:
+        chunks = [*chunks[: limit - 1], " ".join(chunks[limit - 1 :])]
+    segments: list[dict[str, Any]] = []
+    for index, chunk in enumerate(chunks, start=1):
+        words = max(1, len(chunk.split()))
+        seconds = max(1.0, round(words / 150 * 60 + 0.35, 2))
+        segments.append(
+            {
+                "index": index,
+                "text": chunk,
+                "characters": len(chunk),
+                "est_seconds": seconds,
+            }
+        )
+    return segments
+
+
 def generate_subtitles(
     script: str,
     fmt: str = "srt",

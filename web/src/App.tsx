@@ -1674,6 +1674,10 @@ function PresenterModal({
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioBusy, setAudioBusy] = useState(false);
+  const [segments, setSegments] = useState<string[] | null>(null);
+  const [segmentEstimates, setSegmentEstimates] = useState<number[]>([]);
+  const [segmentsBusy, setSegmentsBusy] = useState<'load' | 'translate' | null>(null);
+  const [previewingSegment, setPreviewingSegment] = useState<number | null>(null);
   const [aspect, setAspect] = useState<'original' | '16:9' | '9:16'>('original');
   const [captions, setCaptions] = useState<'none' | 'burned'>('none');
   const [sourcing, setSourcing] = useState(false);
@@ -2069,10 +2073,15 @@ function PresenterModal({
     setPreviewText('');
   }
 
-  async function previewClip() {
-    const raw = script.trim();
+  async function runPreview(
+    text: string,
+    full = false,
+    segmentIndex: number | null = null,
+  ) {
+    const raw = text.trim();
     if (!raw || previewBusy || generating || !persona.photo_url) return;
     setPreviewBusy(true);
+    setPreviewingSegment(segmentIndex);
     setError(null);
     try {
       const result = await api.previewPresenter({
@@ -2083,6 +2092,7 @@ function PresenterModal({
         voice_id: persona.voice_ready ? 'default' : voiceId,
         aspect,
         captions,
+        full,
       });
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
       const url = URL.createObjectURL(result.blob);
@@ -2093,6 +2103,72 @@ function PresenterModal({
       setError(errorMessage(previewError));
     } finally {
       setPreviewBusy(false);
+      setPreviewingSegment(null);
+    }
+  }
+
+  async function previewClip() {
+    await runPreview(script);
+  }
+
+  async function openSegments() {
+    const raw = script.trim();
+    if (!raw || segmentsBusy) return;
+    setSegmentsBusy('load');
+    setError(null);
+    try {
+      const result = await api.presenterSegments(raw);
+      setSegments(result.segments.map((item) => item.text));
+      setSegmentEstimates(result.segments.map((item) => item.est_seconds));
+    } catch (segmentError) {
+      setError(errorMessage(segmentError));
+    } finally {
+      setSegmentsBusy(null);
+    }
+  }
+
+  function updateSegment(index: number, value: string) {
+    setSegments((previous) =>
+      previous
+        ? previous.map((item, itemIndex) => (itemIndex === index ? value : item))
+        : previous,
+    );
+  }
+
+  function applySegments() {
+    if (!segments) return;
+    const joined = segments
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join(' ');
+    if (joined) setScript(joined.slice(0, 2000));
+    setSegments(null);
+    setSegmentEstimates([]);
+    setError(null);
+  }
+
+  async function translateSegments() {
+    if (!segments || segmentsBusy) return;
+    const cleaned = segments.map((item) => item.trim());
+    if (cleaned.some((item) => !item)) {
+      setError('Every segment needs some text before translating.');
+      return;
+    }
+    setSegmentsBusy('translate');
+    setError(null);
+    try {
+      const result = await api.translatePresenterSegments(
+        persona.id,
+        cleaned,
+        dubLanguage,
+        glossary,
+      );
+      setSegments(result.segments);
+      setScriptLanguage(result.target_language);
+    } catch (segmentError) {
+      setError(errorMessage(segmentError));
+    } finally {
+      setSegmentsBusy(null);
     }
   }
 
@@ -2379,6 +2455,15 @@ function PresenterModal({
               <button
                 type="button"
                 className="text-button"
+                onClick={() => void openSegments()}
+                disabled={!script.trim() || segmentsBusy !== null}
+                title="Split the script into segments to proofread, translate or preview one at a time"
+              >
+                {segmentsBusy === 'load' ? 'Splitting…' : 'Proofread segments'}
+              </button>
+              <button
+                type="button"
+                className="text-button"
                 onClick={() => void downloadSubtitles('srt')}
                 disabled={!script.trim() || subtitleBusy !== null}
                 title="Download estimated SRT subtitles for this script"
@@ -2397,6 +2482,84 @@ function PresenterModal({
             </div>
           </div>
         </div>
+
+        {segments && (
+          <section className="presenter-segments" aria-label="Script segments">
+            <div className="presenter-queue-head">
+              <span className="field-label">Script segments ({segments.length})</span>
+              <div className="presenter-segment-actions">
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => void translateSegments()}
+                  disabled={segmentsBusy !== null || previewBusy || generating}
+                  title="Translate each segment with the selected language and glossary"
+                >
+                  {segmentsBusy === 'translate' ? 'Translating…' : 'Translate segments'}
+                </button>
+                <button
+                  type="button"
+                  className="primary-button small-primary"
+                  onClick={applySegments}
+                  disabled={segmentsBusy !== null}
+                >
+                  Apply to script
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    setSegments(null);
+                    setSegmentEstimates([]);
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            <ul className="segment-list">
+              {segments.map((segment, index) => (
+                <li key={index} className="segment-row">
+                  <span className="segment-index">{index + 1}</span>
+                  <textarea
+                    className="segment-input"
+                    value={segment}
+                    onChange={(event) => updateSegment(index, event.target.value)}
+                    rows={2}
+                    maxLength={1200}
+                    aria-label={`Segment ${index + 1}`}
+                  />
+                  <div className="segment-side">
+                    <span className="note-meta">
+                      {segmentEstimates[index] !== undefined
+                        ? `~${segmentEstimates[index].toFixed(1)}s`
+                        : ''}
+                    </span>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => void runPreview(segment, true, index)}
+                      disabled={
+                        previewBusy ||
+                        generating ||
+                        !segment.trim() ||
+                        !persona.photo_url ||
+                        segmentsBusy !== null
+                      }
+                      title="Re-render this segment as an inline preview with its full text"
+                    >
+                      {previewingSegment === index ? 'Rendering…' : 'Preview'}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <span className="field-hint">
+              Edit any segment, translate all segments with the current language and glossary,
+              preview a single segment, then apply the result back to the full script.
+            </span>
+          </section>
+        )}
 
         <div className="presenter-dub-row" aria-label="Translate or dub this script">
           <label className="field">

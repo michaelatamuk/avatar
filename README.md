@@ -83,7 +83,9 @@ suggestions to the persona's type.
   speakable script with **✦ Polish with AI** in seven styles, **draft it from a public URL, a
   PDF/PPTX upload, or pasted notes**, **translate/dub it into 19 languages with an optional
   glossary**, **transcribe an audio or video recording into the script** with the local speech
-  recognizer, download SRT/VTT subtitles, render, preview and download the MP4 — or check a
+  recognizer, **proofread and translate the script segment by segment** (edit each segment,
+  translate with the glossary, preview a single segment inline, then apply it back),
+  download SRT/VTT subtitles, render, preview and download the MP4 — or check a
   **Preview 3s** clip of the first few words with the chosen framing and captions first, or queue
   single clips and batches for background rendering. Choose **Original / 16:9 wide / 9:16 vertical**
   framing (cropped on the worker in the same pass as the AI label), optionally **burn captions

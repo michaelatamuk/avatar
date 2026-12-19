@@ -314,6 +314,36 @@ class PresenterPreviewRequest(BaseModel):
     voice_id: str = Field(default="default", max_length=80)
     aspect: Literal["original", "16:9", "9:16"] = "original"
     captions: Literal["none", "burned"] = "none"
+    full: bool = False
+
+
+class PresenterSegmentsRequest(BaseModel):
+    script: str = Field(min_length=1, max_length=8000)
+
+
+class PresenterSegmentRead(BaseModel):
+    index: int
+    text: str
+    characters: int
+    est_seconds: float
+
+
+class PresenterSegmentsRead(BaseModel):
+    segments: list[PresenterSegmentRead]
+    total_seconds: float
+    words_per_minute: int = 150
+
+
+class PresenterSegmentsTranslateRequest(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    segments: list[str] = Field(min_length=1, max_length=12)
+    target_language: str = Field(min_length=2, max_length=16)
+    glossary: str = Field(default="", max_length=1000)
+
+
+class PresenterSegmentsTranslateRead(BaseModel):
+    segments: list[str]
+    target_language: str
 
 
 class PresenterScriptCreate(BaseModel):

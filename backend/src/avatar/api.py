@@ -140,6 +140,11 @@ from avatar.schemas import (
     PresenterPreviewRequest,
     PresenterScriptCreate,
     PresenterScriptRead,
+    PresenterSegmentRead,
+    PresenterSegmentsRead,
+    PresenterSegmentsRequest,
+    PresenterSegmentsTranslateRead,
+    PresenterSegmentsTranslateRequest,
     PresenterSourceRead,
     PresenterSourceRequest,
     PresenterStyleRead,
@@ -342,6 +347,7 @@ from avatar.services.presenter import (
     render_job_path,
     render_persona_video,
     resolve_speech_language,
+    split_segments,
     style_instructions,
     translate_instruction,
 )
@@ -2212,6 +2218,84 @@ def update_presenter_brand(
     return {**saved, "overlay_available": overlay_available(settings)}
 
 
+@router.post("/presenter/segments", response_model=PresenterSegmentsRead)
+def presenter_segments(payload: PresenterSegmentsRequest) -> PresenterSegmentsRead:
+    """Split a script into up to 12 proofreading segments with speaking-time estimates."""
+    segments = split_segments(payload.script)
+    if not segments:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
+        )
+    total = round(sum(float(item["est_seconds"]) for item in segments), 2)
+    return PresenterSegmentsRead(
+        segments=[PresenterSegmentRead(**item) for item in segments],
+        total_seconds=total,
+    )
+
+
+@router.post("/presenter/segments/translate", response_model=PresenterSegmentsTranslateRead)
+def presenter_segments_translate(
+    payload: PresenterSegmentsTranslateRequest,
+    session: Session = Depends(get_session),
+    llm: LLMProvider = Depends(get_llm),
+    settings: Settings = Depends(get_settings),
+) -> PresenterSegmentsTranslateRead:
+    """Translate each proofreading segment separately, keeping them aligned 1:1."""
+    persona = _get_persona(session, payload.persona_id)
+    target = payload.target_language.strip().lower()
+    if not LANGUAGE_CODE_PATTERN.match(target):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="target_language must be a language code like ru, en, zh or pt-BR",
+        )
+    cleaned_segments: list[str] = []
+    for raw in payload.segments:
+        text = raw.strip()
+        if not text:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Segments cannot be empty",
+            )
+        if len(text) > 1200:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Each segment must be at most 1200 characters",
+            )
+        cleaned_segments.append(text)
+    system_prompt, glossary_prefix = translate_instruction(target, payload.glossary)
+    if persona.system_prompt.strip():
+        system_prompt += f" Presenter guidance: {persona.system_prompt.strip()[:600]}"
+    translated_segments: list[str] = []
+    for segment in cleaned_segments:
+        try:
+            translated = llm.complete(
+                [
+                    ChatMessage(role="system", content=system_prompt),
+                    ChatMessage(role="user", content=f"{glossary_prefix}{segment}"),
+                ]
+            )
+        except LLMError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Presenter translation failed",
+            ) from exc
+        cleaned = " ".join(translated.split())[:1200]
+        if not cleaned:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="The language model returned an empty translation",
+            )
+        translated_segments.append(cleaned)
+    AuditLog(settings.home).record(
+        "presenter_segments_translated",
+        persona_id=persona.id,
+        target_language=target.split("-")[0],
+        segments=len(translated_segments),
+        characters=sum(len(item) for item in translated_segments),
+    )
+    return PresenterSegmentsTranslateRead(segments=translated_segments, target_language=target)
+
+
 @router.post("/presenter/preview")
 def presenter_preview(
     payload: PresenterPreviewRequest,
@@ -2226,7 +2310,10 @@ def presenter_preview(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Add a photo to this persona to enable lip-synced video replies",
         )
-    excerpt = preview_excerpt(payload.script)
+    if payload.full:
+        excerpt = " ".join(payload.script.split())[:1200]
+    else:
+        excerpt = preview_excerpt(payload.script)
     if not excerpt:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"

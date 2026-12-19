@@ -5,6 +5,27 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Dubbing-room segment proofreading and per-segment re-render (plan D5, second slice)
+
+- `services/presenter.py` `split_segments`: splits a script into up to 12 sentence-aware chunks
+  (adaptive 160–1200 characters) and estimates speaking time per segment.
+- `POST /api/presenter/segments` returns `{segments: [{index, text, characters, est_seconds}],
+  total_seconds, words_per_minute}` (422 for empty/too long scripts).
+- `POST /api/presenter/segments/translate` (`{persona_id, segments[1..12], target_language,
+  glossary?}`): validates the persona, language code and each non-empty segment (≤1200 chars),
+  translates every segment 1:1 with the existing speakable-dubbing prompt, persona guidance and
+  glossary, returns aligned segments, maps LLM failures to 502 and audits
+  `presenter_segments_translated` (segment count and characters only).
+- `POST /api/presenter/preview` accepts `full: true` to re-render a whole segment (normalized,
+  capped at 1200 chars) instead of the ~3-second excerpt; the excerpt remains the default.
+- Studio Presenter: **Proofread segments** action opens a segment panel with numbered editable
+  textareas and duration estimates, **Translate segments** (uses the selected dub language and
+  glossary, updates the script language), **Apply to script**, **Close**, and a per-segment
+  **Preview** button that re-renders that segment inline through the preview card.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_dubbing_segments.py` (splitting and
+  12-segment cap, segments API validation, aligned translation with glossary + audit + 502
+  mapping, full vs excerpt preview).
+
 ### Added — Presenter brand kit (plan D3)
 
 - New `services/brand_kit.py`: stores a local `brand_kit.json` (`enabled`, `brand_name` up to 32
