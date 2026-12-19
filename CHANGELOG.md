@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Single task read endpoint
+
+- `GET /api/tasks/{task_id}` returns one task-centre item (404 when missing), placed after
+  `/api/tasks/notifications` so the static route keeps precedence.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_task_read.py`.
+
 ### Added ? Note creation endpoint
 
 - `POST /api/notes` (`{content}`, 1?20000 chars) creates an atomic `note-YYYYMMDD-HHMMSS-xxxxxx.md`

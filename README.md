@@ -146,6 +146,8 @@ suggestions to the persona's type.
   database, a writable home directory and free disk space for orchestrators (200 / 503).
 - **Conversation rename.** `PATCH /api/conversations/{id}` with `{title}` renames a chat
   (normalized, 120 chars, audited).
+- **Tasks API.** `GET /api/tasks/{id}` reads one task-centre item; list, create, acknowledge
+  and delete are available under `/api/tasks`.
 - **Notes API.** `POST /api/notes` creates a saved note, `GET /api/notes` lists them, `GET /api/notes/{id}` reads one, `PUT /api/notes/{id}` updates it and
   `DELETE /api/notes/{id}` removes it (strict `note-*.md` filenames only).
 - **Conversation search.** `GET /api/conversations/search?q=?` finds past messages across

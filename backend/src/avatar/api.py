@@ -768,6 +768,15 @@ def task_notifications(request: Request, session: Session = Depends(get_session)
     return [_task_read(task) for task in session.scalars(stmt)]
 
 
+@router.get("/tasks/{task_id}", response_model=TaskRead)
+def get_task(task_id: str, session: Session = Depends(get_session)) -> TaskRead:
+    """Read one task-centre item by id."""
+    task = session.get(BackgroundTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    return _task_read(task)
+
+
 @router.post("/tasks", response_model=TaskRead, status_code=status.HTTP_201_CREATED)
 def create_task(
     payload: TaskCreate,
