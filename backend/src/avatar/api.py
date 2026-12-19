@@ -1772,6 +1772,32 @@ def list_audit(
     return AuditLog(settings.home).recent(limit)
 
 
+@router.get("/audit/verify")
+def verify_audit_log(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """Verify the local hash-chained audit log and return its entry count and tail hash."""
+    summary = AuditLog(settings.home).summary()
+    return {"format": "avatar-audit-log-v1", **summary}
+
+
+@router.get("/audit/export")
+def export_audit_log(settings: Settings = Depends(get_settings)) -> Response:
+    """Download the complete local audit log as JSON Lines (metadata only)."""
+    now = _now()
+    path = settings.home / "audit.jsonl"
+    body = ""
+    if path.is_file():
+        try:
+            body = path.read_text(encoding="utf-8")
+        except OSError:
+            body = ""
+    filename = f"avatar-audit-{now.strftime('%Y%m%d-%H%M%S')}.jsonl"
+    return Response(
+        content=body,
+        media_type="application/x-ndjson; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @router.get("/notes", response_model=list[NoteRead])
 def list_notes(settings: Settings = Depends(get_settings)) -> list[NoteRead]:
     directory = settings.home / "notes"

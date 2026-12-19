@@ -75,6 +75,27 @@ class AuditLog:
             return []
         return list(reversed(entries[-max(1, limit) :]))
 
+    def summary(self) -> dict[str, object]:
+        lines: list[str] = []
+        if self.path.is_file():
+            try:
+                lines = [
+                    line
+                    for line in self.path.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+            except OSError:
+                lines = []
+        tail_hash = None
+        if lines:
+            try:
+                last = json.loads(lines[-1])
+                if isinstance(last, dict) and isinstance(last.get("hash"), str):
+                    tail_hash = last["hash"]
+            except ValueError:
+                tail_hash = None
+        return {"verified": self.verify(), "entries": len(lines), "tail_hash": tail_hash}
+
     def verify(self) -> bool:
         if not self.path.is_file():
             return True
