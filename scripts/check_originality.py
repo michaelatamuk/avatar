@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CITATION_ALLOWLIST = {
     "docs/plan.md",
     "docs/positioning.md",
-    "docs/design/hero-concepts.md",
     "docs/decisions/0002-clean-room-and-licensing.md",
     "THIRD_PARTY_NOTICES.md",
     "docs/release-notes-v0.1.0.md",

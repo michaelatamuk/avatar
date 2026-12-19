@@ -15,12 +15,18 @@ project uses Semantic Versioning.
 - Seven original SVG diagrams in light and dark variants under `docs/assets/architecture/`:
   system overview, request lifecycle, media pipeline, live-call sequence, trust boundaries, data
   model and deployment topology.
-- New hero banner (v3): `docs/assets/banner-hero-v3.svg` source plus 1200x600, 2400x1200 and
-  1280x640 social JPEG renders; README now uses the new wordmark/presence-orb hero.
+- New hero banner (v4): `docs/assets/banner-hero-v4.svg` source plus 1200x600, 2400x1200 and
+  1280x640 social JPEG renders, leading with "Your own AI presence. On your machine." and
+  outcome-based pills (`RUNS ON YOUR HARDWARE`, `CONSENT-FIRST VOICE`, `HUMAN-APPROVED ACTIONS`,
+  `FACE + VOICE + MEMORY`) instead of the old banner and "no telemetry" badge.
+- README rebuilt tightly around one audience and one job: privacy-minded creators, coaches and
+  tinkerers who want their own AI presence on their own hardware; "Which parts do I need?" table,
+  explicit "not bundled" list and concise docs index. Removed superseded banner, reply-pipeline,
+  persona-studio and old hero-concept assets; `THIRD_PARTY_NOTICES.md` and `docs/guides/README.md`
+  updated.
 - New [docs/reference.md](docs/reference.md), [docs/verification/README.md](docs/verification/README.md);
   refreshed [docs/roadmap.md](docs/roadmap.md), [docs/security.md](docs/security.md) and
-  [docs/positioning.md](docs/positioning.md); README rebuilt around overview, architecture,
-  quick start, capability map, privacy, docs index and development.
+  [docs/positioning.md](docs/positioning.md).
 
 ### Added - Follow-up hardening: outcomes, wellness wiring, child safety, estate controls and accessibility (D10, F12, F13, F14, G11)
 

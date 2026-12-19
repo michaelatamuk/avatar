@@ -87,10 +87,10 @@ them.
 
 ## 5. Original Avatar assets
 
-- `docs/assets/banner-hero-v2*.jpg`, `docs/assets/hero-concepts/*`, `docs/assets/banner.svg`,
-  `docs/assets/reply-pipeline.svg`, `web/public/favicon.svg`, `web/public/icon-*.png`,
-  `web/public/apple-touch-icon.png`, and studio screenshots (`docs/assets/studio-demo.jpg`,
-  `docs/assets/persona-studio.jpg`) were created for Avatar. The host portrait / lip-synced demo
-  clips use a photo supplied by the project owner for Avatar's README and demo, with permission.
+- `docs/assets/banner-hero-v4*.jpg`, `docs/assets/banner-hero-v4.svg`,
+  `docs/assets/architecture/*`, `web/public/favicon.svg`, `web/public/icon-*.png`,
+  `web/public/apple-touch-icon.png`, and the studio screenshot (`docs/assets/studio-demo.jpg`)
+  were created for Avatar. The host portrait / lip-synced demo clips use a photo supplied by the
+  project owner for Avatar's README and demo, with permission.
 - The built-in persona prompts and coach scenarios are original text written for Avatar.
 - System fonts are used at runtime; no font files are bundled.

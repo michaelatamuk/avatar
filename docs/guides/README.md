@@ -1,0 +1,36 @@
+# Feature guides
+
+Short, task-oriented guides for optional features and contracts. For the system map start at
+[ARCHITECTURE.md](../../ARCHITECTURE.md) and [docs/subsystems](../subsystems/README.md).
+
+## Media, live calls and engines
+
+- [Turn-taking and barge-in](turn-taking.md) - frame controller, backchannels, stop words, latency targets.
+- [Streaming lip-sync and idle](streaming-lipsync.md) - FPS gate, worker pool, idle loop and shaped noise.
+- [WebRTC media gateway](webrtc-gateway.md) - offer, DataChannels, pacing, PLI and standalone media process.
+- [TURN and connectivity preflight](webrtc-turn.md) - short-lived credentials and transport advice.
+- [Realtime-shaped adapter](realtime-adapter.md) - session/item/response events with text and local WAV.
+- [WHEP read-only lanes](whep-lane.md) - watch-only playback URLs and relay path config.
+- [OBS WebSocket and WHIP](obs-websocket-whip.md) - scene control and ingest settings.
+- [OBS virtual camera](obs-virtual-camera.md) - overlay page and importable scene collection.
+- [Meeting presence](meeting-presence.md) - labelled identity, spoken disclosure and virtual-camera kit.
+- [Avatar engines](avatar-engines.md) - default MuseTalk, optional external HTTP adapter, fallback.
+- [Media engine option](media-engine.md) - native beta option, OpenH264 caveat, jitter/pacing scoring.
+
+## Communication, devices and interfaces
+
+- [Device bridge](device-bridge.md) - plush toys, robots and ESP32 speakers with offline replies and guardian limits.
+- [Kiosk and WeChat bridge](kiosk-and-wechat.md) - QR/NFC kiosk sessions and legal-gated login bridge.
+- [Browser automation](browser-automation.md) - isolated profiles, domain allowlists, approvals and screenshot evidence.
+- [MCP sandbox](mcp-sandbox.md) - untrusted MCP servers/code tools, limits and approval tokens.
+- [Human-puppet VTuber](human-puppet.md) - local webcam motion tracking, hotkeys and creator voice.
+- [Desktop and mobile shells](desktop-mobile-shells.md) - Tauri 2 and Capacitor scaffolds reusing the PWA.
+
+## Trust, safety and vertical packs
+
+- [Wellness policy](wellness-policy.md) - claim bans, crisis escalation and state-law gating.
+- [Outcome metrics](outcomes.md) - pre/post gains, next-item, retention, rater reliability, transfer.
+- [Child safety](child-safety.md) - guardian dashboard, child-clone guard and under-14 consent.
+- [Estate controls](estate.md) - triggers, posthumous playback and real-vs-generated labels.
+- [Docent pack](docent-pack.md) - curator-approved corpus, citations, visitor report, transparency record.
+- China vertical packs (tourism audio guide, vocational training, elder care) are exposed at `/api/china-packs` and described in [integrations-and-packs](../subsystems/integrations-and-packs.md#vertical-packs).
