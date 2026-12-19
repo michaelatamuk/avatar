@@ -42,6 +42,7 @@ from avatar.models import (
     CoachSession,
     ConsentRecord,
     Conversation,
+    ConversationSummary,
     Memory,
     MemoryProvenance,
     Message,
@@ -1364,6 +1365,11 @@ def delete_persona(
     session.execute(delete(CoachSession).where(CoachSession.persona_id == persona_id))
     session.execute(delete(MemoryProvenance).where(MemoryProvenance.persona_id == persona_id))
     session.execute(delete(ConsentRecord).where(ConsentRecord.persona_id == persona_id))
+    session.execute(
+        delete(ConversationSummary).where(
+            ConversationSummary.conversation_id.in_(conversation_ids or ["__none__"])
+        )
+    )
     session.delete(persona)
     session.commit()
     remove_persona_media(settings.media_root, persona_id)
@@ -1710,6 +1716,9 @@ def delete_conversation(conversation_id: str, session: Session = Depends(get_ses
     conversation = _get_conversation(session, conversation_id)
     session.execute(delete(ApprovalRecord).where(ApprovalRecord.conversation_id == conversation_id))
     session.execute(delete(CoachSession).where(CoachSession.conversation_id == conversation_id))
+    session.execute(
+        delete(ConversationSummary).where(ConversationSummary.conversation_id == conversation_id)
+    )
     session.execute(
         delete(ShareLink).where(
             ShareLink.resource_type == "conversation",

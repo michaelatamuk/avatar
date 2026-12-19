@@ -5,6 +5,16 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Rolling conversation summary for long chats (plan C3)
+
+- When a conversation exceeds `AVATAR_CONTEXT_MESSAGES`, older turns are compacted into a rolling
+  `conversation_summaries` record (previous summary + newly aged-out messages, max ~120 words) and
+  injected into the system prompt as "Summary of earlier conversation"; only the most recent
+  `context_messages` turns are sent verbatim, keeping token usage bounded. Best-effort: a failed
+  summarization keeps the previous summary and never blocks a reply; mock-provider chats skip
+  summarization. Summaries are deleted with their conversation/persona and covered by tests
+  (`tests/test_summary.py`).
+
 ### Added — Calm (low-stimulus) mode and accessibility semantics (plan J1 / J4 / J9)
 
 - **Calm mode** toggle in the studio header (persisted in `localStorage`): hides the avatar

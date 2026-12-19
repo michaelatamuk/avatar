@@ -8,10 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from avatar.config import Settings
-from avatar.models import CoachSession, Conversation, Message, Persona
+from avatar.models import CoachSession, Conversation, ConversationSummary, Message, Persona
 from avatar.modes import require_mode
 from avatar.services.coach import SCENARIOS, scenario_prompt
-from avatar.services.llm import ChatMessage, LLMProvider
+from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.openjiuwen_agent import (
     TOOLS_PROMPT,
     OpenJiuwenManager,
@@ -57,23 +57,105 @@ def build_system_prompt(persona: Persona, extra_addendum: str = "") -> str:
     return "\n\n".join(part for part in system_parts if part)
 
 
+SUMMARY_SYSTEM_PROMPT = (
+    "You maintain a compact running summary of an ongoing conversation for an AI persona. "
+    "Merge the previous summary (if any) with the new messages into one concise summary of at "
+    "most 120 words. Preserve durable facts, user preferences, decisions, promises and open "
+    "threads, and do not invent details. Write in the language most of the conversation uses. "
+    "Output only the summary text."
+)
+
+
 def build_messages(
     persona: Persona,
     conversation: Conversation,
     history: list[Message],
     context_messages: int,
     extra_addendum: str = "",
+    summary: str = "",
 ) -> list[ChatMessage]:
-    """Compose the provider context from persona, mode, memories and recent history."""
+    """Compose the provider context from persona, mode, memories, summary and recent history."""
 
-    result: list[ChatMessage] = [
-        ChatMessage(role="system", content=build_system_prompt(persona, extra_addendum))
-    ]
+    system_prompt = build_system_prompt(persona, extra_addendum)
+    if summary.strip():
+        system_prompt += f"\n\nSummary of earlier conversation:\n{summary.strip()}"
+    result: list[ChatMessage] = [ChatMessage(role="system", content=system_prompt)]
     recent = history[-context_messages:] if context_messages > 0 else history
     for message in recent:
         if message.role in {"user", "assistant"}:
             result.append(ChatMessage(role=message.role, content=message.content))
     return result
+
+
+def _message_transcript(messages: list[Message], limit: int = 6000) -> str:
+    lines: list[str] = []
+    for message in messages:
+        if message.role not in {"user", "assistant"}:
+            continue
+        speaker = "User" if message.role == "user" else "Assistant"
+        lines.append(f"{speaker}: {message.content.strip()}")
+    text = "\n".join(lines)
+    return text[-limit:]
+
+
+def maybe_summarize(
+    session: Session,
+    settings: Settings,
+    llm: LLMProvider,
+    conversation: Conversation,
+    history: list[Message],
+) -> str:
+    """Keep a rolling summary of older turns when the conversation overflows the context window.
+
+    Returns the summary to include in the prompt (empty when there is none). Best-effort: a
+    failed summarization keeps the previous summary and never blocks the reply.
+    """
+    if settings.context_messages <= 0 or len(history) <= settings.context_messages:
+        row = session.get(ConversationSummary, conversation.id)
+        return row.summary if row is not None else ""
+    older_count = len(history) - settings.context_messages
+    row = session.get(ConversationSummary, conversation.id)
+    previous_summary = row.summary if row is not None else ""
+    previous_count = row.message_count if row is not None else 0
+    if older_count <= previous_count or llm.is_mock:
+        return previous_summary
+    older_messages = history[:older_count]
+    new_messages = older_messages[previous_count:]
+    if not new_messages:
+        return previous_summary
+    user_prompt = (
+        (f"Previous summary:\n{previous_summary.strip()}\n\n" if previous_summary.strip() else "")
+        + "New messages to merge:\n"
+        + _message_transcript(new_messages)
+    )
+    try:
+        summary = llm.complete(
+            [
+                ChatMessage(role="system", content=SUMMARY_SYSTEM_PROMPT),
+                ChatMessage(role="user", content=user_prompt),
+            ]
+        ).strip()
+    except LLMError:
+        return previous_summary
+    except Exception:
+        return previous_summary
+    summary = " ".join(summary.split())[:1200]
+    if not summary:
+        return previous_summary
+    if row is None:
+        session.add(
+            ConversationSummary(
+                conversation_id=conversation.id,
+                summary=summary,
+                message_count=older_count,
+            )
+        )
+    else:
+        row.summary = summary
+        row.message_count = older_count
+        row.updated_at = datetime.now(UTC)
+    session.commit()
+    return summary
 
 
 def send_agent_message(
@@ -155,8 +237,14 @@ def send_message(
         scenario = SCENARIOS.get(coach_session.scenario_id)
         if scenario is not None:
             extra_addendum = scenario_prompt(scenario)
+    summary = maybe_summarize(session, settings, llm, conversation, history)
     provider_messages = build_messages(
-        persona, conversation, history, settings.context_messages, extra_addendum
+        persona,
+        conversation,
+        history,
+        settings.context_messages,
+        extra_addendum,
+        summary,
     )
     reply = llm.complete(provider_messages)
 
