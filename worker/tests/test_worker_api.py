@@ -16,8 +16,11 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["capabilities"]["tts"] is True
     assert body["capabilities"]["lipsync"] is False
     assert body["capabilities"]["voice_clone"] is True
+    assert body["capabilities"]["image"] is True
     assert body["models"]["stt"]["state"] == "ready"
     assert body["models"]["tts"]["state"] == "ready"
+    assert body["models"]["image"]["state"] == "ready"
+    assert body["models"]["image"]["model"] == "fake-image"
 
 
 def test_voices_lists_qwen3_presets(client: TestClient) -> None:
@@ -325,3 +328,59 @@ def test_lipsync_captions_are_forwarded_and_validated(tmp_path: Path) -> None:
             data={"captions": json.dumps([f"line {index}" for index in range(81)])},
         )
         assert too_many.status_code == 422
+
+
+def test_image_generates_and_forwards_reference_photo() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/image",
+        data={
+            "prompt": "  A cat astronaut  ",
+            "negative_prompt": "  blurry   text ",
+            "width": "512",
+            "height": "512",
+            "steps": "4",
+            "guidance": "0",
+            "seed": "7",
+            "strength": "0.4",
+        },
+        files={"reference": ("me.png", b"fake-png", "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content == b"fakepng-bytes"
+    calls = client.app.state.service._image_engine.calls
+    assert calls[0]["prompt"] == "A cat astronaut"
+    assert calls[0]["negative_prompt"] == "blurry text"
+    assert calls[0]["width"] == 512
+    assert calls[0]["height"] == 512
+    assert calls[0]["steps"] == 4
+    assert calls[0]["guidance"] == 0
+    assert calls[0]["seed"] == 7
+    assert calls[0]["strength"] == 0.4
+    assert calls[0]["reference_image"] == b"fake-png"
+
+
+def test_image_validation_and_size_limits() -> None:
+    client, _, _ = make_client(max_audio_bytes=8)
+    assert client.post("/v1/image", data={"prompt": "   "}).status_code == 422
+    assert client.post("/v1/image", data={"prompt": "x" * 1001}).status_code == 422
+    assert (
+        client.post("/v1/image", data={"prompt": "ok", "steps": "99"}).status_code == 422
+    )
+    assert (
+        client.post("/v1/image", data={"prompt": "ok", "guidance": "25"}).status_code == 422
+    )
+    assert client.post("/v1/image", data={"prompt": "ok", "strength": "2"}).status_code == 422
+    bad_type = client.post(
+        "/v1/image",
+        data={"prompt": "ok"},
+        files={"reference": ("notes.txt", b"hello", "text/plain")},
+    )
+    assert bad_type.status_code == 415
+    too_big = client.post(
+        "/v1/image",
+        data={"prompt": "ok"},
+        files={"reference": ("me.png", b"0123456789", "image/png")},
+    )
+    assert too_big.status_code == 413

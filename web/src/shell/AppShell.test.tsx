@@ -34,6 +34,7 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     expect(nav.querySelector('a[href="/studios"]')).toHaveClass('is-active');
     expect(nav.querySelector('a[href="/home"]')).not.toHaveClass('is-active');
+    expect(nav.querySelector('a[href="/imagine"]')).toHaveTextContent('Imagine');
     expect(screen.getByText('Speaking coach')).toBeInTheDocument();
     expect(screen.getByText('On this device')).toBeInTheDocument();
 
@@ -43,6 +44,10 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     await user.click(screen.getByRole('button', { name: 'Create new' }));
     await user.click(screen.getByRole('menuitem', { name: 'New clip' }));
     expect(onCreate).toHaveBeenCalledWith('clip');
+
+    await user.click(screen.getByRole('button', { name: 'Create new' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Imagine a picture' }));
+    expect(onCreate).toHaveBeenCalledWith('imagine');
   });
 
   it('shows a mobile persona and chats sheet with settings access', async () => {
@@ -77,6 +82,7 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
   it('resolves contextual titles for app paths', () => {
     expect(titleForPath('/')).toBe('Home');
     expect(titleForPath('/practice/s/1/review')).toBe('Practice');
+    expect(titleForPath('/imagine')).toBe('Imagine');
     expect(titleForPath('/present/new')).toBe('Present');
     expect(titleForPath('/ask/t/1')).toBe('Ask');
     expect(titleForPath('/personas/p1/memory')).toBe('Persona');

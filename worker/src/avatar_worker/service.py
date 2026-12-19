@@ -12,6 +12,7 @@ from avatar_worker.engines import (
     SUPPORTED_LANGUAGES,
     VOICE_PRESETS,
     EngineError,
+    ImageEngine,
     STTEngine,
     Transcript,
     TTSEngine,
@@ -39,6 +40,7 @@ class WorkerService:
         settings: WorkerSettings,
         stt_engine: STTEngine | None = None,
         tts_engine: TTSEngine | None = None,
+        image_engine: ImageEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -56,8 +58,18 @@ class WorkerService:
         self._tts_lock = threading.Lock()
         self._lipsync_lock = threading.Lock()
         self._lipsync: MuseTalkLipsync | None = None
+        self._image_engine: ImageEngine | None = image_engine
+        self._image_state = _EngineSlot(
+            state="ready" if image_engine is not None else "not_loaded",
+            model=getattr(image_engine, "model_name", settings.image_model),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
+
+    def _get_image_engine(self) -> ImageEngine:
+        if self._image_engine is None:
+            self._image_engine = ImageEngine(self.settings)
+        return self._image_engine
 
     def _get_lipsync(self) -> MuseTalkLipsync:
         if self._lipsync is None:
@@ -95,6 +107,7 @@ class WorkerService:
             "tts": self._tts is not None,
             "lipsync": self._get_lipsync().available(),
             "voice_clone": self._tts is not None,
+            "image": self._get_image_engine().available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -115,6 +128,12 @@ class WorkerService:
                     backend=self.settings.tts_backend,
                     model=self._tts_state.model,
                     error=self._tts_state.error,
+                ),
+                "image": ModelStatus(
+                    state=self._image_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.image_backend,
+                    model=self._image_state.model,
+                    error=self._image_state.error,
                 ),
             },
         )
@@ -168,6 +187,46 @@ class WorkerService:
                             self._tts_state.error = str(exc)
                     else:
                         self._tts_state.state = "ready"
+
+    def generate_image(
+        self,
+        prompt: str,
+        negative_prompt: str = "",
+        width: int = 768,
+        height: int = 768,
+        steps: int = 0,
+        guidance: float | None = None,
+        seed: int | None = None,
+        reference_image: bytes | None = None,
+        strength: float = 0.55,
+    ) -> bytes:
+        engine = self._get_image_engine()
+        if not engine.available():
+            raise WorkerError("Image generation is not available on this worker")
+        self._image_state.state = "loading"
+        try:
+            image = engine.generate(
+                prompt,
+                negative_prompt=negative_prompt,
+                width=width,
+                height=height,
+                steps=steps,
+                guidance=guidance,
+                seed=seed,
+                reference_image=reference_image,
+                strength=strength,
+            )
+        except EngineError as exc:
+            self._image_state.state = "error"
+            self._image_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._image_state.state = "error"
+            self._image_state.error = exc.__class__.__name__
+            raise WorkerError(f"Image generation failed: {exc.__class__.__name__}") from exc
+        self._image_state.state = "ready"
+        self._image_state.error = None
+        return image
 
     def transcribe(self, audio_path: Path) -> Transcript:
         self._ensure_engines()

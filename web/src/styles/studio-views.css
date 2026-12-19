@@ -2793,7 +2793,7 @@
 
 .home-play-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   align-items: stretch;
 }
@@ -2858,6 +2858,14 @@
   background: radial-gradient(circle, rgba(255, 196, 107, 0.5), transparent 68%);
 }
 
+.home-play-imagine .home-play-aura {
+  width: 260px;
+  height: 260px;
+  left: -96px;
+  bottom: -110px;
+  background: radial-gradient(circle, rgba(90, 214, 255, 0.45), transparent 68%);
+}
+
 .home-play-card:hover .home-play-aura {
   transform: scale(1.14);
   opacity: 1;
@@ -2876,6 +2884,11 @@
 .home-play-clip .home-job-icon {
   background: linear-gradient(140deg, #ffe3a8, #ff9f5c);
   color: #2a1406;
+}
+
+.home-play-imagine .home-job-icon {
+  background: linear-gradient(140deg, #d6f3ff, #6fd0ff);
+  color: #0a2334;
 }
 
 .home-play-card .eyebrow {
@@ -2915,21 +2928,12 @@
   .home-play-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .home-play-clip {
-    grid-column: span 2;
-    min-height: 250px;
-  }
 }
 
 @media (max-width: 720px) {
   .home-play-grid {
     grid-template-columns: 1fr;
     gap: 14px;
-  }
-
-  .home-play-clip {
-    grid-column: auto;
   }
 
   .home-play-card {

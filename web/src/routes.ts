@@ -7,6 +7,7 @@ export const ROUTES = {
   practice: '/practice',
   practiceSession: (id: string) => `/practice/s/${encodeURIComponent(id)}`,
   practiceReview: (id: string) => `/practice/s/${encodeURIComponent(id)}/review`,
+  imagine: '/imagine',
   present: '/present',
   presentQuick: '/present/quick',
   presentNew: '/present/new',
@@ -40,6 +41,7 @@ export const APP_ROUTE_PATTERNS = [
   '/practice',
   '/practice/s/:id',
   '/practice/s/:id/review',
+  '/imagine',
   '/present',
   '/present/quick',
   '/present/new',
@@ -92,6 +94,7 @@ export function isAppRoute(pathname: string): boolean {
       '/login',
       '/register',
       '/practice',
+      '/imagine',
       '/present',
       '/ask',
       '/studios',
@@ -100,7 +103,7 @@ export function isAppRoute(pathname: string): boolean {
       '/library',
       '/labs',
     ].includes(clean) ||
-    /^\/(practice|present|ask|studios|personas|settings)(\/|$)/.test(clean)
+    /^\/(practice|imagine|present|ask|studios|personas|settings)(\/|$)/.test(clean)
   );
 }
 

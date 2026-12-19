@@ -451,6 +451,15 @@ from avatar.services.creator_studios import (
     list_podcast_episodes,
     update_dub_job,
 )
+from avatar.services.imagine import (
+    delete_image as delete_imagine_image,
+    generate_image as generate_imagine_image,
+    image_path as imagine_image_path,
+    list_aspects as imagine_list_aspects,
+    list_images as imagine_list_images,
+    list_styles as imagine_list_styles,
+    worker_status as imagine_worker_status,
+)
 from avatar.services.doctor import run_doctor
 from avatar.services.drama import build_episodes as build_drama_episodes
 from avatar.services.drama import list_templates as list_drama_templates
@@ -11228,6 +11237,107 @@ def live_transport() -> dict[str, Any]:
             "this transport."
         ),
     }
+
+
+# ---------------------------------------------------------------- Imagine (local images)
+
+
+@router.get("/imagine/styles")
+def imagine_styles(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {
+        "styles": imagine_list_styles(),
+        "aspects": imagine_list_aspects(),
+        "label": "AI-generated",
+        "local_only": True,
+        "worker": imagine_worker_status(settings),
+        "note": (
+            "Imagine runs only on this machine: a local diffusers worker when available, "
+            "otherwise the built-in local renderer. No cloud image service is called."
+        ),
+    }
+
+
+@router.get("/imagine/images")
+def imagine_images(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"images": imagine_list_images(settings)}
+
+
+@router.post("/imagine/images", status_code=status.HTTP_201_CREATED)
+async def imagine_image_create(
+    prompt: str = Form(...),
+    style: str = Form(default="portrait"),
+    aspect: str = Form(default="1:1"),
+    persona_id: str = Form(default=""),
+    seed: int | None = Form(default=None),
+    reference: UploadFile | None = File(default=None),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    reference_bytes: bytes | None = None
+    if reference is not None and reference.filename:
+        content_type = (reference.content_type or "").lower()
+        if content_type and not content_type.startswith("image/"):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Reference must be an image",
+            )
+        data = await reference.read(settings.max_upload_bytes + 1)
+        if len(data) > settings.max_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Reference photo is too large",
+            )
+        if data:
+            reference_bytes = data
+    elif persona_id.strip():
+        persona = session.get(Persona, persona_id.strip())
+        if persona is not None and persona.photo_path:
+            media_root = settings.media_root.resolve()
+            candidate = (settings.media_root / persona.photo_path).resolve()
+            if candidate.is_relative_to(media_root) and candidate.is_file():
+                data = candidate.read_bytes()
+                if len(data) <= settings.max_upload_bytes:
+                    reference_bytes = data
+    try:
+        return generate_imagine_image(
+            settings,
+            prompt=prompt,
+            style=style,
+            aspect=aspect,
+            persona_id=persona_id,
+            reference_image=reference_bytes,
+            seed=seed,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/imagine/images/{image_id}")
+def imagine_image_file(
+    image_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = imagine_image_path(settings, image_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Image not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.delete("/imagine/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
+def imagine_image_delete(
+    image_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not delete_imagine_image(settings, image_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ---------------------------------------------------------------- Creator studios

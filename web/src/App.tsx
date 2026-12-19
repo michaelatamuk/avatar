@@ -15,6 +15,7 @@ import { usePersonas } from './state/PersonasProvider';
 import { ViewBoundary } from './ui/ErrorBoundary';
 import { AskView } from './views/ask/AskView';
 import { HomeView } from './views/home/HomeView';
+import { ImagineStudio } from './views/imagine/ImagineStudio';
 import { StartView } from './views/start/StartView';
 import { LabsLayout } from './views/labs/LabsLayout';
 import { LibraryView } from './views/library/LibraryView';
@@ -85,6 +86,7 @@ function NewShellLayout() {
         onCreate={(outcome) => {
           if (outcome === 'photo-clip') navigate('/present/quick');
           else if (outcome === 'clip') navigate('/present/new');
+          else if (outcome === 'imagine') navigate('/imagine');
           else if (outcome === 'practice') navigate('/practice');
           else if (outcome === 'ask') navigate('/ask');
           else navigate('/personas/new');
@@ -126,6 +128,7 @@ export default function App() {
         <Route path="/practice" element={<PracticeHome />} />
         <Route path="/practice/s/:id" element={<PracticeRoom />} />
         <Route path="/practice/s/:id/review" element={<ReviewView />} />
+        <Route path="/imagine" element={<ImagineStudio />} />
         <Route path="/present" element={<PresentHome />} />
         <Route path="/present/quick" element={<QuickClipStudio />} />
         <Route path="/present/new" element={<PresentStudio />} />

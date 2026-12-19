@@ -10,6 +10,7 @@ import { Sidebar, type CreateOutcome } from './Sidebar';
 const MOBILE_NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, label: 'Home', icon: 'home', end: true },
   { to: ROUTES.presentQuick, label: 'Photo Clip', icon: 'image' },
+  { to: ROUTES.imagine, label: 'Imagine', icon: 'palette' },
   { to: ROUTES.present, label: 'Present', icon: 'play' },
   { to: ROUTES.studios, label: 'Studios', icon: 'studios' },
   { to: '/tools', label: 'Other tools', icon: 'book' },
@@ -17,6 +18,7 @@ const MOBILE_NAV: { to: string; label: string; icon: IconName; end?: boolean }[]
 
 const TITLES: { prefix: string; title: string }[] = [
   { prefix: '/practice', title: 'Practice' },
+  { prefix: '/imagine', title: 'Imagine' },
   { prefix: '/present', title: 'Present' },
   { prefix: '/ask', title: 'Ask' },
   { prefix: '/talk', title: 'Talk & Play' },

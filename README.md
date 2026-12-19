@@ -19,7 +19,7 @@ Open Avatar and you land on one simple thing: **upload a photo → type one line
 talking clip** in about a minute. No setup, no script editor, no sidebar.
 
 That is what Avatar is about: characters with a face, a voice, a memory and a personality —
-talking clips, spoken chat and video replies. Alongside **Avatar Apps** live **Avatar Studios** —
+talking clips, spoken chat, video replies and local pictures. Alongside **Avatar Apps** live **Avatar Studios** —
 workflows that reuse Avatar's persona, voice or chat engine.
 
 <p align="center">
@@ -32,14 +32,15 @@ workflows that reuse Avatar's persona, voice or chat engine.
 
 ## Avatar Apps
 
-The everyday character apps — a face, a voice and a memory you can see and hear.
+The everyday character apps — a face, a voice, a memory and a local image canvas you can see and hear.
 
 | # | App | Scenario |
 | --- | --- | --- |
 | 1 | **Photo Clip** | You want a talking clip from an ordinary photo → upload one photo, type one line and pick a voice; you get a captioned clip you can download or share by link. |
 | 2 | **Talk & Play** | You want to ask something or talk without typing → write or speak to your persona and hear replies in its voice; you can also get a short video reply or call the persona for a live voice conversation. |
-| 3 | **Present** | You want a video with a talking presenter without filming yourself → paste a script, choose a persona, voice and format; you get a captioned video you can download, share by link or export with signed provenance. |
-| 4 | **Personas & Casting Room** | You want a character that looks, sounds and remembers the way you need → set its photo, voice, memory and roles once; the same persona works across every Avatar mode. |
+| 3 | **Imagine** | You want a picture of your character in a new scene or style → describe the scene, pick a style and aspect; a local image model draws it on this machine (optionally from a persona or uploaded photo as the reference), with an AI-generated label. |
+| 4 | **Present** | You want a video with a talking presenter without filming yourself → paste a script, choose a persona, voice and format; you get a captioned video you can download, share by link or export with signed provenance. |
+| 5 | **Personas & Casting Room** | You want a character that looks, sounds and remembers the way you need → set its photo, voice, memory and roles once; the same persona works across every Avatar mode. |
 
 <p align="center">
   <img src="docs/assets/readme/04-home.jpg" alt="Studio Home with the active persona and job cards" width="49%" />
@@ -65,6 +66,10 @@ The everyday character apps — a face, a voice and a memory you can see and hea
   model loads; replies are cached for instant replay).
 - **Memory:** explicit notes, accepted proposals, conversation summary and a memory drawer per
   persona.
+- **Imagine:** local image generation. The optional GPU worker runs diffusers text-to-image, or
+  image-to-image when a persona or uploaded photo is supplied as the reference; without the worker,
+  a built-in Pillow renderer makes demo artwork offline. Every picture carries the AI-generated
+  label and PNG metadata, and a non-local worker URL is ignored — no cloud image service is called.
 - **Trust:** AI-generated labels, watermarks, AIGC metadata and signed provenance on generated
   media; approval cards for tools and actions; a public verify page checks exports. Real recordings
   and synthetic media are always labelled separately.
@@ -76,12 +81,12 @@ separate from the core app.
 
 | # | Studio | Scenario |
 | --- | --- | --- |
-| 5 | **Practice Studio** | You have an interview, presentation or hard conversation coming up → rehearse it with a coach and get scores by criterion, a practice plan and your next exercise. |
-| 6 | **Storybook Studio** | You want your child to hear bedtime stories in your voice even when you are not there → record about one minute of your speech once, and every story you create is narrated in that voice with highlighted words. |
-| 7 | **Memoir Studio** | You want to preserve family memories → record or type a story and add photos; you get a book chapter you can share with family by a read-only link or export as a book or audiobook pack. |
-| 8 | **Dub Studio** | You have a video in one language and want to reach people in another → paste the script, pick the target language and a voice; you get a translated dub script you can hear and edit, or render as a talking-head video with a persona. |
-| 9 | **Lesson Studio** | You need to learn or explain a topic quickly → give Lesson Studio a topic and optional notes; it builds a short lesson with a summary, key points and a quick quiz, ready to listen to or render as a video. |
-| 10 | **Podcast / Interview Studio** | You want to record an interview or podcast but have no host → a persona asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas. |
+| 6 | **Practice Studio** | You have an interview, presentation or hard conversation coming up → rehearse it with a coach and get scores by criterion, a practice plan and your next exercise. |
+| 7 | **Storybook Studio** | You want your child to hear bedtime stories in your voice even when you are not there → record about one minute of your speech once, and every story you create is narrated in that voice with highlighted words. |
+| 8 | **Memoir Studio** | You want to preserve family memories → record or type a story and add photos; you get a book chapter you can share with family by a read-only link or export as a book or audiobook pack. |
+| 9 | **Dub Studio** | You have a video in one language and want to reach people in another → paste the script, pick the target language and a voice; you get a translated dub script you can hear and edit, or render as a talking-head video with a persona. |
+| 10 | **Lesson Studio** | You need to learn or explain a topic quickly → give Lesson Studio a topic and optional notes; it builds a short lesson with a summary, key points and a quick quiz, ready to listen to or render as a video. |
+| 11 | **Podcast / Interview Studio** | You want to record an interview or podcast but have no host → a persona asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas. |
 
 <p align="center">
   <img src="docs/assets/readme/studio-practice-review.jpg" alt="Practice review: That was strong, 4.1 / 5, evidence quotes, confidence and reflection" width="32%" />
@@ -97,11 +102,11 @@ rules.
 
 | # | Tool | Scenario |
 | --- | --- | --- |
-| 11 | **Curator Docent** | You run a museum or a venue and want guests to get answers on their own → you review and approve the facts the guide is allowed to use and put a QR code at the entrance; a guest scans it or walks up to a tablet, asks a question, and gets an answer only from the material you approved, with its source and an AI label. |
-| 12 | **Care sessions** | You work in a care home or in care and want a calm activity with a resident → pick a topic such as childhood or family, and the app suggests questions; you can also bring a photo or a song, sit and talk together, and at the end get a short note for the next carer — the camera never records, and the conversation is not saved unless you choose to. |
-| 13 | **Ask** | You have documents you need answers from → upload TXT, Markdown, PDF or PPTX files and ask questions; get grounded answers with clickable citations, sources, notes and reminders. |
-| 14 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
-| 15 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
+| 12 | **Curator Docent** | You run a museum or a venue and want guests to get answers on their own → you review and approve the facts the guide is allowed to use and put a QR code at the entrance; a guest scans it or walks up to a tablet, asks a question, and gets an answer only from the material you approved, with its source and an AI label. |
+| 13 | **Care sessions** | You work in a care home or in care and want a calm activity with a resident → pick a topic such as childhood or family, and the app suggests questions; you can also bring a photo or a song, sit and talk together, and at the end get a short note for the next carer — the camera never records, and the conversation is not saved unless you choose to. |
+| 14 | **Ask** | You have documents you need answers from → upload TXT, Markdown, PDF or PPTX files and ask questions; get grounded answers with clickable citations, sources, notes and reminders. |
+| 15 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
+| 16 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
 
 ### Shared interfaces
 
@@ -112,8 +117,8 @@ visitor kiosk and docent pages, stream overlay and export verification.
 
 <p align="center">
   <picture>
-    <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg?v=8">
-    <img src="docs/assets/architecture/avatar-architecture.svg?v=8" alt="Avatar architecture: Avatar Studio → Avatar API control plane on this machine → ~/.avatar; Avatar Apps (Photo Clip, Talk & Play, Personas & Casting, Present); Avatar Studios (Practice Studio, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio, Podcast / Interview Studio); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Photo clip & render, Coach & feedback, Knowledge & search, Studio & tool packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
+    <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg?v=9">
+    <img src="docs/assets/architecture/avatar-architecture.svg?v=9" alt="Avatar architecture: Avatar Studio → Avatar API control plane on this machine → ~/.avatar; Avatar Apps (Photo Clip, Talk & Play, Imagine, Personas & Casting, Present); Avatar Studios (Practice Studio, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio, Podcast / Interview Studio); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Photo clip & render, Coach & feedback, Knowledge & search, Studio & tool packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); Imagine local image generation (optional diffusers worker or built-in local renderer, no cloud image service); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
   </picture>
 </p>
 
@@ -175,6 +180,7 @@ $env:AVATAR_LLM_MODEL    = "qwen2.5:7b"
 | **Text studio** | Python + Node only | Avatar Apps text chat, Present scripts, Practice, Ask, Memoir, Storybook text, Docent, Care, Library, Settings/Labs; demo model or your configured model |
 | **+ Voice** | GPU worker (`worker/`, NVIDIA GPU recommended) | Spoken replies, live voice calls, preset voices, consented voice cloning, Storybook narration |
 | **+ Video** | MuseTalk renderer (`deploy/setup-musetalk.sh`, ~5.5 GB weights) | Photo → lip-sync clips, Present previews/renders, chat video replies |
+| **+ Images** | GPU worker image extra (`diffusers` + `torch`; SD-Turbo ~2 GB or SDXL / FLUX weights) | Imagine diffusion pictures (the built-in Pillow renderer works offline) |
 | **+ Assistant tools** | Backend `agent` extra + OpenAI-compatible model | openJiuwen ReActAgent tools with on-screen approval cards |
 | **Everything in Docker** | Docker Compose | API + built studio on `127.0.0.1:8787`; optional GPU worker profile |
 
@@ -190,6 +196,12 @@ $env:AVATAR_WORKER_TOKEN = "choose-a-long-random-token"
 # health check: http://127.0.0.1:8793/health (token protected)
 ```
 
+Local image generation for Imagine is included in `.[all]` (or `pip install -e ".[image]"`). The
+worker serves `POST /v1/image` with diffusers; pick the model with
+`AVATAR_WORKER_IMAGE_MODEL` (default `stabilityai/sd-turbo`, Apache-2.0; `black-forest-labs/FLUX.1-schnell`
+for higher quality on 12–24 GB VRAM). Imagine only calls a loopback worker URL — without one it uses
+the built-in local renderer. See [docs/guides/imagine.md](docs/guides/imagine.md).
+
 See [docs/guides/README.md](docs/guides/README.md) for the video renderer setup, Docker, packaging
 and the full guide index.
 
@@ -197,6 +209,7 @@ and the full guide index.
 
 - [docs/guides/README.md](docs/guides/README.md) — setup guides for every helper and feature.
 - [docs/subsystems/studios.md](docs/subsystems/studios.md) — Memoir, Storybook, Docent and Care.
+- [docs/guides/imagine.md](docs/guides/imagine.md) — local-only image generation, worker models and reference photos.
 - [docs/subsystems/web-studio.md](docs/subsystems/web-studio.md) — the Living Studio shell, themes,
   bundle budget and accessibility.
 - [docs/architecture.md](docs/architecture.md) — architecture walkthrough.

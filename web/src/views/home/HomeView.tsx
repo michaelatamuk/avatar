@@ -34,6 +34,17 @@ const PLAY_CARDS: {
     note: 'Lights up',
   },
   {
+    to: '/imagine',
+    play: 'imagine',
+    eyebrow: 'Imagine · New picture',
+    title: 'Picture your persona anywhere.',
+    description:
+      'Describe a scene, pick a style and generate a picture locally — with your persona photo as the reference.',
+    action: 'Open Imagine',
+    icon: 'palette',
+    note: 'Fresh canvas',
+  },
+  {
     to: '/personas/new',
     play: 'cast',
     eyebrow: 'Casting Room · New character',

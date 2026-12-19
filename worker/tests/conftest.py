@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -50,12 +51,26 @@ class FakeTTS:
         return b"RIFFfake-wav-bytes"
 
 
+@dataclass
+class FakeImage:
+    model_name: str = "fake-image"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, prompt: str, **kwargs: Any) -> bytes:
+        self.calls.append({"prompt": prompt, **kwargs})
+        return b"fakepng-bytes"
+
+
 def make_client(
     token: str = "",
     max_audio_bytes: int = 1024 * 1024,
     max_tts_chars: int = 2000,
     stt: FakeSTT | None = None,
     tts: FakeTTS | None = None,
+    image: FakeImage | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
     settings = WorkerSettings(
         token=token,
@@ -66,7 +81,12 @@ def make_client(
     )
     fake_stt = stt or FakeSTT()
     fake_tts = tts or FakeTTS()
-    service = WorkerService(settings, stt_engine=fake_stt, tts_engine=fake_tts)
+    service = WorkerService(
+        settings,
+        stt_engine=fake_stt,
+        tts_engine=fake_tts,
+        image_engine=image or FakeImage(),
+    )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 
 

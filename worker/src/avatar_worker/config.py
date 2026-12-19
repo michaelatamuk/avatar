@@ -32,6 +32,14 @@ class WorkerSettings(BaseSettings):
     tts_clone_model: str = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
     tts_speaker: str = "vivian"
 
+    # Optional local image generation (Imagine app): diffusers pipeline, no cloud APIs.
+    # image_backend: "diffusers" (default) or "none" to disable.
+    image_backend: str = "diffusers"
+    image_model: str = "stabilityai/sd-turbo"
+    image_steps: int = 0  # 0 = auto (turbo/schnell 4, standard 24)
+    image_guidance: float = -1.0  # < 0 = auto (turbo/schnell 0, standard 5)
+    image_max_side: int = 1024
+
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False

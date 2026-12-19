@@ -60,6 +60,20 @@ export function CommandPalette({
         run: go(ROUTES.practice),
       },
       {
+        id: 'nav-imagine',
+        label: 'Go to Imagine',
+        hint: 'Navigate',
+        keywords: 'generate image picture art draw local',
+        run: go(ROUTES.imagine),
+      },
+      {
+        id: 'action-imagine',
+        label: 'Imagine a picture',
+        hint: 'Action',
+        keywords: 'new image photo local generate',
+        run: go(ROUTES.imagine),
+      },
+      {
         id: 'nav-present',
         label: 'Go to Present',
         hint: 'Navigate',

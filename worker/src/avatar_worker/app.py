@@ -53,7 +53,7 @@ def create_app(
     app = FastAPI(
         title="Avatar Worker",
         version=__version__,
-        description="Speech recognition, synthesis and lip-sync for Avatar.",
+        description="Local speech, lip-sync and image generation worker for Avatar.",
         lifespan=lifespan,
     )
     app.state.settings = settings
@@ -255,6 +255,78 @@ def create_app(
             language=result.language,
             duration_seconds=result.duration_seconds,
         )
+
+    @app.post("/v1/image", dependencies=[Depends(verify_token)])
+    async def image(
+        prompt: str = Form(...),
+        negative_prompt: str = Form(default=""),
+        width: int = Form(default=768),
+        height: int = Form(default=768),
+        steps: int = Form(default=0),
+        guidance: float = Form(default=-1.0),
+        seed: int | None = Form(default=None),
+        strength: float = Form(default=0.55),
+        reference: UploadFile | None = File(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        cleaned = " ".join(prompt.split())
+        if not cleaned:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty"
+            )
+        if len(cleaned) > 1000:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Prompt is longer than 1000 characters",
+            )
+        side = max(256, min(settings.image_max_side, 1024))
+        width = max(256, min(side, (int(width) // 8) * 8))
+        height = max(256, min(side, (int(height) // 8) * 8))
+        if steps < 0 or steps > 80:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid step count"
+            )
+        if guidance > 20:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid guidance value"
+            )
+        if strength < 0 or strength > 1:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid strength value"
+            )
+        reference_bytes: bytes | None = None
+        if reference is not None and reference.filename:
+            content_type = (reference.content_type or "").lower()
+            if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+                raise HTTPException(
+                    status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                    detail="Reference photo must be JPEG, PNG or WebP",
+                )
+            data = await reference.read(settings.max_audio_bytes + 1)
+            if len(data) > settings.max_audio_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Reference photo is too large",
+                )
+            if data:
+                reference_bytes = data
+        try:
+            png = svc.generate_image(
+                cleaned,
+                negative_prompt=" ".join(negative_prompt.split())[:600],
+                width=width,
+                height=height,
+                steps=steps,
+                guidance=guidance if guidance >= 0 else None,
+                seed=seed,
+                reference_image=reference_bytes,
+                strength=strength,
+            )
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=png, media_type="image/png")
 
     return app
 

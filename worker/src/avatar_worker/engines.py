@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -389,6 +390,132 @@ class Qwen3TTS:
         finally:
             if converted_reference is not None:
                 converted_reference.unlink(missing_ok=True)
+
+
+class ImageEngine:
+    """Optional local image engine backed by diffusers (no cloud calls).
+
+    Text prompts use text-to-image; when a reference photo is supplied, it switches to an
+    image-to-image pipeline created from the same weights to keep the person's likeness.
+    """
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.image_model
+        self._pipe: Any = None
+        self._img2img: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.image_backend.strip().lower()
+        return backend not in {"", "none", "disabled"}
+
+    def load(self) -> None:
+        try:
+            import diffusers  # noqa: F401
+            import torch  # noqa: F401
+        except ImportError as exc:  # pragma: no cover - requires image extra
+            raise EngineError(
+                "Image generation is not installed: add the worker 'image' extra (diffusers, torch)"
+            ) from exc
+        try:
+            import diffusers
+            import torch
+
+            dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
+            pipe = diffusers.AutoPipelineForText2Image.from_pretrained(
+                self.model_name, torch_dtype=dtype
+            )
+            pipe = pipe.to(self.device)
+            self._pipe = pipe
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load image model: {exc.__class__.__name__}") from exc
+
+    def _image_to_image(self) -> Any:
+        if self._img2img is None:
+            from diffusers import AutoPipelineForImage2Image
+
+            self._img2img = AutoPipelineForImage2Image.from_pipe(self._pipe)
+        return self._img2img
+
+    def _prepare_reference(self, reference_image: bytes, width: int, height: int) -> Any:
+        try:
+            from PIL import Image as PILImage
+            from PIL import ImageOps
+
+            with PILImage.open(io.BytesIO(reference_image)) as source:
+                return ImageOps.fit(
+                    source.convert("RGB"),
+                    (width, height),
+                    method=PILImage.Resampling.LANCZOS,
+                    centering=(0.5, 0.35),
+                )
+        except Exception as exc:
+            raise EngineError("Reference photo is not a valid image") from exc
+
+    def generate(
+        self,
+        prompt: str,
+        negative_prompt: str = "",
+        width: int = 768,
+        height: int = 768,
+        steps: int = 0,
+        guidance: float | None = None,
+        seed: int | None = None,
+        reference_image: bytes | None = None,
+        strength: float = 0.55,
+    ) -> bytes:
+        if not self.available():
+            raise EngineError("Image generation is disabled on this worker")
+        with self._lock:
+            if self._pipe is None:
+                self.load()
+            try:
+                import torch
+
+                lowered = self.model_name.lower()
+                fast = "turbo" in lowered or "schnell" in lowered
+                default_steps = 4 if fast else 24
+                step_count = steps if steps > 0 else (self.settings.image_steps or default_steps)
+                if guidance is not None and guidance >= 0:
+                    guidance_value = guidance
+                elif self.settings.image_guidance >= 0:
+                    guidance_value = self.settings.image_guidance
+                else:
+                    guidance_value = 0.0 if fast else 5.0
+                generator = None
+                if seed is not None:
+                    generator = torch.Generator(device=self.device).manual_seed(int(seed))
+                kwargs: dict[str, Any] = {
+                    "prompt": prompt,
+                    "width": width,
+                    "height": height,
+                    "num_inference_steps": step_count,
+                    "guidance_scale": guidance_value,
+                }
+                if negative_prompt.strip():
+                    kwargs["negative_prompt"] = negative_prompt.strip()
+                if generator is not None:
+                    kwargs["generator"] = generator
+                pipe = self._pipe
+                if reference_image:
+                    pipe = self._image_to_image()
+                    kwargs["image"] = self._prepare_reference(reference_image, width, height)
+                    kwargs["strength"] = max(0.1, min(0.95, float(strength)))
+                try:
+                    result = pipe(**kwargs)
+                except TypeError:
+                    kwargs.pop("negative_prompt", None)
+                    result = pipe(**kwargs)
+                image = result.images[0]
+                buffer = io.BytesIO()
+                image.save(buffer, format="PNG")
+                return buffer.getvalue()
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Image generation failed: {exc.__class__.__name__}") from exc
 
 
 def build_stt(settings: WorkerSettings) -> STTEngine | None:

@@ -14,6 +14,7 @@ export type IconName =
   | 'record'
   | 'stop'
   | 'image'
+  | 'palette'
   | 'plus'
   | 'home'
   | 'search'
@@ -66,6 +67,14 @@ const ICONS: Record<IconName, ReactNode> = {
       <rect x="3" y="5" width="18" height="14" rx="2" />
       <circle cx="8.5" cy="10" r="1.5" />
       <path d="M21 15l-5-4-9 7" />
+    </>
+  ),
+  palette: (
+    <>
+      <path d="M12 3a9 9 0 1 0 0 18c1.3 0 2.1-.9 2.1-2 0-.6-.3-1.1-.3-1.7 0-.8.6-1.4 1.4-1.4H17a4 4 0 0 0 4-4c0-4.6-4-8.9-9-8.9z" />
+      <circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="10.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="8" r="1" fill="currentColor" stroke="none" />
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,

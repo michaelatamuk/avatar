@@ -14,6 +14,7 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [OBS WebSocket and WHIP](obs-websocket-whip.md) - scene control and ingest settings.
 - [OBS virtual camera](obs-virtual-camera.md) - overlay page and importable scene collection.
 - [Meeting presence](meeting-presence.md) - labelled identity, spoken disclosure and virtual-camera kit.
+- [Imagine local images](imagine.md) - local-only image generation, reference photos, worker models and `/v1/image`.
 - [Avatar engines](avatar-engines.md) - default MuseTalk, optional external HTTP adapter, fallback.
 - [Media engine option](media-engine.md) - native beta option, OpenH264 caveat, jitter/pacing scoring.
 
