@@ -62,6 +62,16 @@ def apply_light_migrations(engine: Engine) -> None:
             if column not in columns:
                 with engine.begin() as connection:
                     connection.execute(text(f"ALTER TABLE messages ADD COLUMN {column} {ddl}"))
+    if "render_jobs" in tables:
+        columns = {column["name"] for column in inspector.get_columns("render_jobs")}
+        if "aspect" not in columns:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "ALTER TABLE render_jobs ADD COLUMN aspect VARCHAR(12) NOT NULL "
+                        "DEFAULT 'original'"
+                    )
+                )
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

@@ -55,6 +55,7 @@ class MuseTalkLipsync:
         self._burn_in = settings.burn_in_label
         self._label_text = settings.label_text.strip() or "AI-generated content"
         self._label_font = settings.label_font.strip()
+        self._default_aspect = settings.video_aspect.strip() or "original"
 
     @property
     def repo_dir(self) -> Path | None:
@@ -160,23 +161,41 @@ class MuseTalkLipsync:
                 return str(path)
         return None
 
-    def _burn_in_label(self, video: bytes) -> bytes:
-        """Overlay the visible AI-generated label on every frame with ffmpeg."""
-        if not self._burn_in or not video:
+    def _postprocess(self, video: bytes, aspect: str = "original") -> bytes:
+        """Crop to a requested aspect ratio and overlay the visible AI label with ffmpeg."""
+        if aspect not in {"original", "16:9", "9:16"}:
+            raise LipsyncError("Unsupported aspect ratio")
+        if not video or (not self._burn_in and aspect == "original"):
             return video
         try:
             ffmpeg = self._ffmpeg()
         except LipsyncError:
             return video
-        font = self._font_path()
-        if font is None:
+        filters: list[str] = []
+        if aspect == "16:9":
+            filters.append(
+                "crop=w='trunc(min(iw,ih*16/9)/2)*2':h='trunc(min(ih,iw*9/16)/2)*2':"
+                "x='(iw-ow)/2':y='(ih-oh)/2'"
+            )
+        elif aspect == "9:16":
+            filters.append(
+                "crop=w='trunc(min(iw,ih*9/16)/2)*2':h='trunc(min(ih,iw*16/9)/2)*2':"
+                "x='(iw-ow)/2':y='(ih-oh)/2'"
+            )
+        if self._burn_in:
+            font = self._font_path()
+            if font is not None:
+                font_filter = font.replace("\\", "/").replace(":", "\\:")
+                text_filter = (
+                    self._label_text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+                )
+                filters.append(
+                    f"drawtext=fontfile='{font_filter}':text='{text_filter}':fontcolor=white@0.92:"
+                    "fontsize=22:box=1:boxcolor=black@0.55:boxborderw=8:x=w-tw-18:y=h-th-18"
+                )
+        if not filters:
             return video
-        font_filter = font.replace("\\", "/").replace(":", "\\:")
-        text_filter = self._label_text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
-        filter_graph = (
-            f"drawtext=fontfile='{font_filter}':text='{text_filter}':fontcolor=white@0.92:"
-            "fontsize=22:box=1:boxcolor=black@0.55:boxborderw=8:x=w-tw-18:y=h-th-18"
-        )
+        filter_graph = ",".join(filters)
         try:
             with tempfile.TemporaryDirectory(prefix="avatar-label-") as tmp:
                 source = Path(tmp) / "source.mp4"
@@ -220,11 +239,14 @@ class MuseTalkLipsync:
         except OSError as exc:
             raise LipsyncError(f"Burning in the AI label failed: {exc.__class__.__name__}") from exc
 
-    def render(self, photo_path: Path, audio_path: Path) -> bytes:
+    def render(self, photo_path: Path, audio_path: Path, aspect: str | None = None) -> bytes:
         if not self.available():
             raise LipsyncError("MuseTalk is not available on this worker")
+        chosen_aspect = self._default_aspect if aspect is None else aspect
+        if chosen_aspect not in {"original", "16:9", "9:16"}:
+            raise LipsyncError("Unsupported aspect ratio")
         if self._server_url:
-            return self._burn_in_label(self._render_via_server(photo_path, audio_path))
+            return self._postprocess(self._render_via_server(photo_path, audio_path), chosen_aspect)
         repo = self.repo_dir
         python = self.python
         assert repo is not None and python is not None
@@ -313,7 +335,7 @@ class MuseTalkLipsync:
             output = avatar_dir / "vid_output" / "audio_0.mp4"
             if not output.is_file():
                 raise LipsyncError("MuseTalk finished without producing a video file")
-            return self._burn_in_label(output.read_bytes())
+            return self._postprocess(output.read_bytes(), chosen_aspect)
         except subprocess.TimeoutExpired as exc:
             raise LipsyncError("Lip-sync rendering timed out") from exc
         except OSError as exc:

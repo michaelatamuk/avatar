@@ -288,6 +288,7 @@ def build_persona_manifest(
     content_id: str | None = None,
     watermark_token: str | None = None,
     video_sha256: str | None = None,
+    aspect: str | None = None,
     sign: bool = True,
 ) -> dict[str, Any]:
     photo_rel = persona.photo_path
@@ -371,6 +372,7 @@ def build_persona_manifest(
         consent.get("id") if isinstance(consent, dict) and consent.get("active", True) else None
     )
     is_video = resolved_type in {"presenter_render", "video_reply"}
+    resolved_aspect = aspect or (job.aspect if job is not None else "original")
     manifest_format = MANIFEST_FORMAT
     manifest_version = MANIFEST_VERSION
     manifest: dict[str, Any] = {
@@ -383,6 +385,7 @@ def build_persona_manifest(
             "type": resolved_type,
             "id": resolved_id,
             "sha256": artifact_sha,
+            "aspect": resolved_aspect,
         },
         "app": {"name": APP_NAME, "version": __version__},
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -492,5 +495,6 @@ def build_persona_manifest(
             "created_at": _iso(job.created_at),
             "video_sha256": artifact_sha,
             "watermark_token": token,
+            "aspect": resolved_aspect,
         }
     return sign_manifest(manifest, settings) if sign else manifest

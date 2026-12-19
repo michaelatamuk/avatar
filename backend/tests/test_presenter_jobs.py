@@ -12,12 +12,14 @@ from avatar.config import Settings
 class FakeVideoVoice:
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.lipsync_kwargs: list[dict[str, object]] = []
 
     def synthesize(self, text: str, **kwargs: object) -> bytes:
         self.calls.append(text)
         return b"RIFFwav"
 
-    def lipsync(self, *args: object) -> bytes:
+    def lipsync(self, *args: object, **kwargs: object) -> bytes:
+        self.lipsync_kwargs.append(dict(kwargs))
         return b"\x00\x00\x00\x18ftypmp42video"
 
 
@@ -178,3 +180,134 @@ def test_render_job_requires_photo(client: TestClient) -> None:
     )
     assert response.status_code == 400
     assert "photo" in response.json()["detail"].lower()
+
+
+def test_presenter_jobs_forward_aspect_ratio_and_record_it_in_manifest(tmp_path: Path) -> None:
+    from avatar.services.provenance import extract_manifest_from_mp4
+
+    client, voice = _client(tmp_path)
+    try:
+        persona_id = _persona_with_photo(client)
+        created = client.post(
+            "/api/presenter/jobs",
+            json={
+                "persona_id": persona_id,
+                "title": "Vertical clip",
+                "script": "Hello in vertical video.",
+                "language": "en",
+                "aspect": "9:16",
+            },
+        )
+        assert created.status_code == 201
+        job = created.json()
+        assert job["aspect"] == "9:16"
+        deadline = time.time() + 5
+        current = job
+        while current["status"] in {"queued", "rendering"} and time.time() < deadline:
+            time.sleep(0.05)
+            current = client.get(f"/api/presenter/jobs/{job['id']}").json()
+        assert current["status"] == "ready"
+        assert current["aspect"] == "9:16"
+        assert voice.lipsync_kwargs[-1].get("aspect") == "9:16"
+        video = client.get(current["video_url"])
+        extracted = extract_manifest_from_mp4(video.content)
+        assert extracted is not None
+        manifest = extracted[0]
+        assert manifest["render"]["aspect"] == "9:16"
+        assert manifest["content"]["aspect"] == "9:16"
+
+        # Default original framing does not send an aspect kwarg to the worker.
+        default = client.post(
+            "/api/presenter/jobs",
+            json={"persona_id": persona_id, "script": "Hello default framing."},
+        ).json()
+        assert default["aspect"] == "original"
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            if client.get(f"/api/presenter/jobs/{default['id']}").json()["status"] == "ready":
+                break
+            time.sleep(0.05)
+        assert "aspect" not in voice.lipsync_kwargs[-1]
+
+        # Batch items can mix aspect ratios.
+        batch = client.post(
+            "/api/presenter/jobs/batch",
+            json={
+                "persona_id": persona_id,
+                "items": [
+                    {"title": "Wide", "script": "Wide batch clip.", "aspect": "16:9"},
+                    {"title": "Square", "script": "Original batch clip.", "aspect": "original"},
+                ],
+            },
+        )
+        assert batch.status_code == 201
+        batch_ids = [item["id"] for item in batch.json()]
+        deadline = time.time() + 5
+        statuses: list[str] = []
+        while time.time() < deadline:
+            statuses = [
+                client.get(f"/api/presenter/jobs/{job_id}").json()["status"] for job_id in batch_ids
+            ]
+            if all(status == "ready" for status in statuses):
+                break
+            time.sleep(0.05)
+        assert statuses == ["ready", "ready"]
+        recent_aspects = [kwargs.get("aspect") for kwargs in voice.lipsync_kwargs[-2:]]
+        assert recent_aspects == ["16:9", None]
+        wide_video = client.get(f"/api/presenter/jobs/{batch_ids[0]}/video")
+        wide_manifest = extract_manifest_from_mp4(wide_video.content)
+        assert wide_manifest is not None and wide_manifest[0]["render"]["aspect"] == "16:9"
+
+        invalid = client.post(
+            "/api/presenter/jobs",
+            json={"persona_id": persona_id, "script": "Bad aspect.", "aspect": "4:3"},
+        )
+        assert invalid.status_code == 422
+
+        # Chat video replies accept an aspect too and record it in the manifest.
+        reply = client.post(
+            f"/api/personas/{persona_id}/video",
+            json={"text": "Hello vertical reply.", "language": "en", "aspect": "16:9"},
+        )
+        assert reply.status_code == 200
+        assert voice.lipsync_kwargs[-1].get("aspect") == "16:9"
+        reply_manifest = extract_manifest_from_mp4(reply.content)
+        assert reply_manifest is not None
+        assert reply_manifest[0]["content"]["aspect"] == "16:9"
+        bad_reply = client.post(
+            f"/api/personas/{persona_id}/video",
+            json={"text": "Hello.", "language": "en", "aspect": "21:9"},
+        )
+        assert bad_reply.status_code == 422
+    finally:
+        client.app.state.render_queue.stop()  # type: ignore[attr-defined]
+        client.close()
+
+
+def test_voice_client_sends_aspect_only_when_not_original(tmp_path: Path) -> None:
+    import httpx
+
+    from avatar.services.voice import VoiceClient
+
+    captured: list[bytes] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request.content)
+        return httpx.Response(
+            200, content=b"\x00\x00\x00\x18ftypmp42video", headers={"content-type": "video/mp4"}
+        )
+
+    settings = Settings(
+        home=tmp_path / "home",
+        llm_provider="mock",
+        worker_url="http://worker.test",
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    client = VoiceClient(settings, transport=httpx.MockTransport(handler))
+    client.lipsync(
+        b"png", "face.png", "image/png", b"wav", "speech.wav", "audio/wav", aspect="9:16"
+    )
+    assert b'name="aspect"' in captured[-1]
+    assert b"9:16" in captured[-1]
+    client.lipsync(b"png", "face.png", "image/png", b"wav", "speech.wav", "audio/wav")
+    assert b'name="aspect"' not in captured[-1]

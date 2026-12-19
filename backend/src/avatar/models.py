@@ -244,6 +244,7 @@ class RenderJob(Base):
     style: Mapped[str] = mapped_column(String(32), default="neutral")
     language: Mapped[str] = mapped_column(String(16), default="auto")
     voice_id: Mapped[str] = mapped_column(String(80), default="default")
+    aspect: Mapped[str] = mapped_column(String(12), default="original")
     status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
     error: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

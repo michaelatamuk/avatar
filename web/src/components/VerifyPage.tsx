@@ -210,6 +210,12 @@ export function VerifyPage() {
                             </dd>
                           </>
                         )}
+                        {manifest.content?.aspect && (
+                          <>
+                            <dt>Framing</dt>
+                            <dd>{manifest.content.aspect}</dd>
+                          </>
+                        )}
                         {manifest.render?.job_id && (
                           <>
                             <dt>Render</dt>

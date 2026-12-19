@@ -141,8 +141,15 @@ def create_app(
     async def lipsync(
         photo: UploadFile = File(...),
         audio: UploadFile = File(...),
+        aspect: str = Form(default="original"),
         svc: WorkerService = Depends(get_service),
     ) -> Response:
+        aspect = aspect.strip() or "original"
+        if aspect not in {"original", "16:9", "9:16"}:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Unsupported aspect ratio (use original, 16:9 or 9:16)",
+            )
         photo_type = (photo.content_type or "").split(";")[0].strip().lower()
         audio_type = (audio.content_type or "").split(";")[0].strip().lower()
         if photo_type and photo_type not in ALLOWED_PHOTO_TYPES:
@@ -176,7 +183,7 @@ def create_app(
             audio_handle.write(audio_data)
             audio_path = Path(audio_handle.name)
         try:
-            video = svc.lipsync(photo_path, audio_path)
+            video = svc.lipsync(photo_path, audio_path, aspect)
         except WorkerError as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)

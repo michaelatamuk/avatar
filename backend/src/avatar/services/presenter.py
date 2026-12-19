@@ -153,6 +153,7 @@ def render_persona_video(
     voice_id: str = "default",
     instruct: str = "",
     watermark_token: str = "",
+    aspect: str = "original",
 ) -> bytes:
     """Synthesize speech and lip-synced video for a persona (shared by replies and Presenter)."""
     from avatar.services.voice import VoiceUnavailable
@@ -198,6 +199,9 @@ def render_persona_video(
             stamped = embed_wav_watermark(audio, watermark_token)
             if stamped is not None:
                 audio = stamped
+        lipsync_kwargs: dict[str, Any] = {}
+        if aspect != "original":
+            lipsync_kwargs["aspect"] = aspect
         return bytes(
             voice.lipsync(
                 photo_bytes,
@@ -206,6 +210,7 @@ def render_persona_video(
                 audio,
                 "speech.wav",
                 "audio/wav",
+                **lipsync_kwargs,
             )
         )
     except VoiceUnavailable as exc:
@@ -368,6 +373,7 @@ class RenderQueue:
                     job.language,
                     job.voice_id,
                     watermark_token=watermark_token,
+                    aspect=job.aspect,
                 )
                 video_sha256 = hashlib.sha256(video).hexdigest()
                 job.status = "ready"
@@ -382,6 +388,7 @@ class RenderQueue:
                     content_id=job.id,
                     watermark_token=watermark_token,
                     video_sha256=video_sha256,
+                    aspect=job.aspect,
                 )
                 packaged = embed_manifest_in_mp4(video, manifest)
                 directory = self._settings.home / "renders"

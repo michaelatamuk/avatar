@@ -1768,6 +1768,7 @@ def persona_video(
             payload.voice_id,
             style_instruction(payload.emotion, payload.intensity),
             watermark_token=watermark_token,
+            aspect=payload.aspect,
         )
     except PresenterError as exc:
         session.rollback()
@@ -1786,6 +1787,7 @@ def persona_video(
         content_id=content_id,
         watermark_token=watermark_token,
         video_sha256=video_sha256,
+        aspect=payload.aspect,
     )
     packaged = embed_manifest_in_mp4(video, manifest)
     session.commit()
@@ -2235,6 +2237,7 @@ def _job_read(job: RenderJob) -> RenderJobRead:
         style=job.style,
         language=job.language,
         voice_id=job.voice_id,
+        aspect=job.aspect,
         status=job.status,
         error=job.error,
         created_at=job.created_at,
@@ -2251,6 +2254,7 @@ def _queue_job(
     style: str,
     language: str,
     voice_id: str,
+    aspect: str = "original",
 ) -> RenderJob:
     if not persona.photo_path:
         raise HTTPException(
@@ -2269,6 +2273,7 @@ def _queue_job(
         style=style.strip().lower() or "neutral",
         language=language.strip() or "auto",
         voice_id=voice_id.strip() or "default",
+        aspect=aspect if aspect in {"original", "16:9", "9:16"} else "original",
         status="queued",
     )
     session.add(job)
@@ -2290,6 +2295,7 @@ def create_presenter_job(
         payload.style,
         payload.language,
         payload.voice_id,
+        payload.aspect,
     )
     session.commit()
     session.refresh(job)
@@ -2318,6 +2324,7 @@ def create_presenter_batch(
             "neutral",
             item.language,
             item.voice_id,
+            item.aspect,
         )
         for item in payload.items
     ]

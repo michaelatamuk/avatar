@@ -48,6 +48,8 @@ class WorkerSettings(BaseSettings):
     burn_in_label: bool = True
     label_text: str = "AI-generated content"
     label_font: str = ""
+    # Default output framing: original | 16:9 | 9:16 (per-request aspect can override).
+    video_aspect: str = "original"
 
     hf_home: Path | None = None
     cache_dir: Path | None = None

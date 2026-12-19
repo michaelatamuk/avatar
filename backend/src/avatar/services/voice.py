@@ -145,6 +145,7 @@ class VoiceClient:
         audio: bytes,
         audio_filename: str,
         audio_content_type: str,
+        aspect: str = "original",
     ) -> bytes:
         if not self.configured:
             raise VoiceUnavailable("Voice worker is not configured")
@@ -152,11 +153,13 @@ class VoiceClient:
             "photo": (photo_filename, photo, photo_content_type),
             "audio": (audio_filename, audio, audio_content_type),
         }
+        data = {"aspect": aspect} if aspect != "original" else None
         try:
             with self._client(self._settings.worker_timeout_seconds) as client:
                 response = client.post(
                     f"{self._base_url}/v1/lipsync",
                     files=files,
+                    data=data,
                     headers=self._headers(),
                 )
         except httpx.HTTPError as exc:

@@ -79,9 +79,10 @@ suggestions to the persona's type.
   speakable script with **✦ Polish with AI** in seven styles, **draft it from a public URL, a
   PDF/PPTX upload, or pasted notes**, **translate/dub it into 19 languages with an optional
   glossary**, download SRT/VTT subtitles, render, preview and download the MP4 — or queue single
-  clips and batches for background rendering. Save scripts with their style/language to a
-  per-persona **Saved scripts** library, load them back later, and **Retry** failed renders while
-  finished files are published atomically.
+  clips and batches for background rendering. Choose **Original / 16:9 wide / 9:16 vertical**
+  framing (cropped on the worker in the same pass as the AI label), save scripts with their
+  style/language to a per-persona **Saved scripts** library, load them back later, and **Retry**
+  failed renders while finished files are published atomically.
 - **Practice & feedback.** Five coach scenarios (café order, directions, job interview, hard
   conversation, pitch) stay in role, then give a rubric scorecard with quotes from what you said
   and a progress history.

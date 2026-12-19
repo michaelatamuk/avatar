@@ -1545,6 +1545,7 @@ function PresenterModal({
   const [translating, setTranslating] = useState(false);
   const [sourceInput, setSourceInput] = useState('');
   const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [aspect, setAspect] = useState<'original' | '16:9' | '9:16'>('original');
   const [sourcing, setSourcing] = useState(false);
   const [scriptLanguage, setScriptLanguage] = useState<string | null>(null);
   const [subtitleBusy, setSubtitleBusy] = useState<'srt' | 'vtt' | null>(null);
@@ -1688,6 +1689,8 @@ function PresenterModal({
         text,
         scriptLanguage || speechLanguage(text, persona.language),
         persona.voice_ready ? undefined : voiceId,
+        undefined,
+        aspect,
       );
       if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
       const url = URL.createObjectURL(blob);
@@ -1740,6 +1743,7 @@ function PresenterModal({
           language: scriptLanguage || speechLanguage(raw, persona.language),
           voice_id: voiceForJob,
           style: styleId,
+          aspect,
         });
         setJobs((previous) => [job, ...previous.filter((item) => item.id !== job.id)]);
       } else {
@@ -1750,6 +1754,7 @@ function PresenterModal({
             script: part,
             language: scriptLanguage || speechLanguage(part, persona.language),
             voice_id: voiceForJob,
+            aspect,
           })),
         );
         setJobs((previous) => [...created, ...previous]);
@@ -1903,6 +1908,19 @@ function PresenterModal({
               </select>
             </label>
           )}
+          <label className="field presenter-style-field">
+            <span className="field-label">Frame</span>
+            <select
+              value={aspect}
+              onChange={(event) =>
+                setAspect(event.target.value as 'original' | '16:9' | '9:16')
+              }
+            >
+              <option value="original">Original photo framing</option>
+              <option value="16:9">16:9 wide</option>
+              <option value="9:16">9:16 vertical</option>
+            </select>
+          </label>
         </div>
 
         <div className="presenter-source-row" aria-label="Draft from a URL or notes">
@@ -2155,6 +2173,7 @@ function PresenterModal({
                     <span className="job-title">{job.title}</span>
                     <span className="note-meta">
                       <span className={`job-status job-status-${job.status}`}>{job.status}</span>
+                      {job.aspect && job.aspect !== 'original' ? ` · ${job.aspect}` : ''}
                       {job.status === 'failed' && job.error ? ` · ${job.error}` : ''}
                     </span>
                   </div>

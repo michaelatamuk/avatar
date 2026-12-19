@@ -229,3 +229,42 @@ def test_engine_failure_is_bounded() -> None:
     response = client.post("/v1/tts", data={"text": "Hi", "language": "en"})
     assert response.status_code == 503
     assert "secret details" not in response.text
+
+
+def test_lipsync_aspect_is_forwarded_and_validated(tmp_path: Path) -> None:
+    from avatar_worker.app import create_app
+    from avatar_worker.config import WorkerSettings
+    from avatar_worker.service import WorkerService
+
+    class AspectLipsync:
+        def __init__(self) -> None:
+            self.aspects: list[str] = []
+
+        def available(self) -> bool:
+            return True
+
+        def render(self, photo_path: Path, audio_path: Path, aspect: str = "original") -> bytes:
+            self.aspects.append(aspect)
+            return b"\x00\x00\x00\x18ftypmp42video"
+
+    settings = WorkerSettings(device="cpu", _env_file=None)  # type: ignore[call-arg]
+    service = WorkerService(settings, stt_engine=FakeSTT(), tts_engine=FakeTTS())
+    renderer = AspectLipsync()
+    service._lipsync = renderer  # type: ignore[assignment]
+    files = {
+        "photo": ("face.png", b"fake-png", "image/png"),
+        "audio": ("speech.wav", b"fake-wav", "audio/wav"),
+    }
+    with TestClient(create_app(settings, service=service)) as client:
+        vertical = client.post("/v1/lipsync", files=files, data={"aspect": "9:16"})
+        assert vertical.status_code == 200
+        assert renderer.aspects == ["9:16"]
+        default = client.post("/v1/lipsync", files=files)
+        assert default.status_code == 200
+        assert renderer.aspects[-1] == "original"
+        wide = client.post("/v1/lipsync", files=files, data={"aspect": "16:9"})
+        assert wide.status_code == 200
+        assert renderer.aspects[-1] == "16:9"
+        bad = client.post("/v1/lipsync", files=files, data={"aspect": "4:3"})
+        assert bad.status_code == 422
+        assert "aspect" in bad.json()["detail"].lower()

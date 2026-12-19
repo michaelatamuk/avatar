@@ -227,6 +227,7 @@ export interface RenderJob {
   style: string;
   language: string;
   voice_id: string;
+  aspect?: string;
   status: 'queued' | 'rendering' | 'ready' | 'failed' | string;
   error: string | null;
   created_at: string;
@@ -411,7 +412,7 @@ export interface ProvenanceManifest {
   label: string;
   content_id?: string;
   consent_id?: string | null;
-  content?: { type: string; id: string; sha256?: string | null };
+  content?: { type: string; id: string; sha256?: string | null; aspect?: string };
   signature?: { alg: string; key_id: string; value: string };
   layers?: {
     visible_mark?: { label: string; surfaces?: string[]; burned_in?: boolean };
@@ -458,6 +459,7 @@ export interface ProvenanceManifest {
     created_at: string | null;
     video_sha256?: string | null;
     watermark_token?: string | null;
+    aspect?: string;
   };
 }
 

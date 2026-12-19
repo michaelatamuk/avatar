@@ -135,3 +135,90 @@ def test_burn_in_label_when_ffmpeg_and_font_available(tmp_path: Path) -> None:
         check=False,
     )
     assert check.returncode == 0, check.stderr
+
+
+def test_aspect_crops_to_9_16_and_16_9_when_ffmpeg_available(tmp_path: Path) -> None:
+    import shutil
+    import subprocess
+
+    ffmpeg = shutil.which("ffmpeg")
+    ffprobe = shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        pytest.skip("ffmpeg and ffprobe are required for the aspect crop test")
+    sample = tmp_path / "square.mp4"
+    generated = subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=navy:s=320x320:d=0.5",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=0.5",
+            "-shortest",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            str(sample),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    if generated.returncode != 0 or not sample.is_file():
+        pytest.skip("ffmpeg cannot encode the synthetic square clip")
+    source_bytes = sample.read_bytes()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=source_bytes)
+
+    settings = WorkerSettings(
+        device="cpu",
+        musetalk_dir=str(tmp_path),
+        musetalk_server_url="http://musetalk.test/",
+        musetalk_timeout_seconds=30,
+        burn_in_label=False,
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    lipsync = MuseTalkLipsync(settings, transport=httpx.MockTransport(handler))
+    photo = tmp_path / "face.png"
+    photo.write_bytes(b"fake-png")
+    audio = tmp_path / "speech.wav"
+    audio.write_bytes(b"RIFFfake-wav")
+    with pytest.raises(LipsyncError, match="aspect"):
+        lipsync.render(photo, audio, aspect="4:3")
+    for aspect, expected in (("9:16", "180x320"), ("16:9", "320x180")):
+        cropped = lipsync.render(photo, audio, aspect=aspect)
+        assert cropped != source_bytes
+        assert cropped[4:8] == b"ftyp"
+        target = tmp_path / f"crop-{aspect.replace(':', '-')}.mp4"
+        target.write_bytes(cropped)
+        probe = subprocess.run(
+            [
+                ffprobe,
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "stream=width,height",
+                "-of",
+                "csv=s=x:p=0",
+                str(target),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        assert probe.returncode == 0, probe.stderr
+        assert probe.stdout.strip() == expected

@@ -5,6 +5,25 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Presenter 16:9 and 9:16 framing (plan D3, second slice)
+
+- `render_jobs.aspect` (`original` | `16:9` | `9:16`, additive SQLite migration) and
+  `aspect` on Presenter job/batch items, `RenderJobRead`, persona video replies
+  (`VideoRequest`) and manifests (`content.aspect`, `render.aspect`); invalid values return 422.
+- Worker `/v1/lipsync` accepts `aspect` (validated), `WorkerService` forwards it to
+  `MuseTalkLipsync`, and the post-process ffmpeg pass crops to the requested ratio
+  (`crop` with even-dimension `trunc` expressions) in the same pass as the burned-in AI label;
+  default original framing is unchanged and does not send the extra form field.
+- Backend voice client sends `aspect` only when not `original`; render queue, retry, manifests
+  and persona video replies all preserve the requested framing.
+- Studio: Presenter modal gains a **Frame** selector (Original photo framing / 16:9 wide /
+  9:16 vertical) used by direct renders, queued clips and batch items; queue cards show the
+  chosen aspect; `/verify` shows the manifest framing.
+- Docs/tests: CHANGELOG/README; backend tests in `tests/test_presenter_jobs.py` (single/batch/
+  default aspect forwarding, manifest fields, persona video aspect, voice client multipart
+  field, 422 validation); worker tests in `tests/test_worker_api.py` (aspect forwarded +
+  validated) and `tests/test_lipsync.py` (real ffmpeg crop to 180×320 / 320×180 with ffprobe).
+
 ### Added — Presenter Studio 2.0: saved script library, failed-render retry and atomic publish (plan D3, first slice)
 
 - New `presenter_scripts` table and script library API: `GET /api/presenter/scripts`
