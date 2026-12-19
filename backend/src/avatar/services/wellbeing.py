@@ -20,6 +20,10 @@ KEY_MINOR_MODE = "wellbeing_minor_mode"
 KEY_DAILY_MINUTES = "wellbeing_daily_minutes"
 KEY_QUIET_START = "wellbeing_quiet_start"
 KEY_QUIET_END = "wellbeing_quiet_end"
+KEY_GUARDIAN_NAME = "wellbeing_guardian_name"
+KEY_GUARDIAN_CONTACT = "wellbeing_guardian_contact"
+KEY_EMERGENCY_CONTACT = "wellbeing_emergency_contact"
+KEY_GUARDIAN_CONSENT = "wellbeing_guardian_consent"
 TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 MAX_DAILY_MINUTES = 600
 
@@ -42,6 +46,10 @@ class WellbeingSettings:
     daily_minutes: int = 0
     quiet_start: str = ""
     quiet_end: str = ""
+    guardian_name: str = ""
+    guardian_contact: str = ""
+    emergency_contact: str = ""
+    guardian_consent: bool = False
 
     @property
     def quiet_hours_configured(self) -> bool:
@@ -83,11 +91,21 @@ def get_wellbeing_settings(session: Session) -> WellbeingSettings:
     if not quiet_start or not quiet_end or quiet_start == quiet_end:
         quiet_start = ""
         quiet_end = ""
+    guardian_consent = _get_setting(session, KEY_GUARDIAN_CONSENT).strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
     return WellbeingSettings(
         minor_mode=minor_mode,
         daily_minutes=minutes,
         quiet_start=quiet_start,
         quiet_end=quiet_end,
+        guardian_name=_get_setting(session, KEY_GUARDIAN_NAME).strip()[:80],
+        guardian_contact=_get_setting(session, KEY_GUARDIAN_CONTACT).strip()[:120],
+        emergency_contact=_get_setting(session, KEY_EMERGENCY_CONTACT).strip()[:160],
+        guardian_consent=guardian_consent,
     )
 
 
@@ -111,6 +129,11 @@ def save_wellbeing_settings(
     quiet_start: str | None = None,
     quiet_end: str | None = None,
     update_quiet_hours: bool = False,
+    guardian_name: str | None = None,
+    guardian_contact: str | None = None,
+    emergency_contact: str | None = None,
+    guardian_consent: bool | None = None,
+    update_guardian: bool = False,
 ) -> WellbeingSettings:
     if minor_mode is not None:
         _set_setting(session, KEY_MINOR_MODE, "1" if minor_mode else "0")
@@ -122,6 +145,18 @@ def save_wellbeing_settings(
         start, end = validate_quiet_hours(quiet_start or "", quiet_end or "")
         _set_setting(session, KEY_QUIET_START, start)
         _set_setting(session, KEY_QUIET_END, end)
+    if update_guardian:
+        g_name = (guardian_name or "").strip()[:80]
+        g_contact = (guardian_contact or "").strip()[:120]
+        emergency = (emergency_contact or "").strip()[:160]
+        if guardian_consent and (not g_name or not g_contact):
+            raise ValueError(
+                "Guardian name and contact are required when guardian consent is recorded"
+            )
+        _set_setting(session, KEY_GUARDIAN_NAME, g_name)
+        _set_setting(session, KEY_GUARDIAN_CONTACT, g_contact)
+        _set_setting(session, KEY_EMERGENCY_CONTACT, emergency)
+        _set_setting(session, KEY_GUARDIAN_CONSENT, "1" if guardian_consent else "0")
     session.commit()
     return get_wellbeing_settings(session)
 
@@ -152,6 +187,10 @@ def wellbeing_snapshot(session: Session, now: datetime | None = None) -> dict[st
         "quiet_hours_start": settings.quiet_start,
         "quiet_hours_end": settings.quiet_end,
         "quiet_hours_active": in_quiet_hours(settings, now),
+        "guardian_name": settings.guardian_name,
+        "guardian_contact": settings.guardian_contact,
+        "emergency_contact": settings.emergency_contact,
+        "guardian_consent": settings.guardian_consent,
     }
 
 

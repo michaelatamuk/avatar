@@ -126,7 +126,9 @@ suggestions to the persona's type.
   chat, companion personas and voice cloning; adds age-appropriate guidance), a gentle session
   time-limit reminder and **quiet hours** that hide reminder banners and pause break prompts.
   Replies always respect AI identity and avoid guilt, exclusivity, streaks or claims of feelings
-  and professional expertise.
+  and professional expertise. Guardian and emergency contacts can be stored locally with an
+  under-14 guardian-consent note, and the voice-clone consent statement is bilingual
+  (English + 简体中文, including “never used to train models”).
 - **Guardrails before a voice speaks.** Severe text categories and an optional custom phrase
   blocklist are checked before TTS, embed speech, live-call audio and Presenter/video renders;
   blocked live-call replies stay as text with a notice, and audit events store only category,

@@ -985,6 +985,13 @@ def update_wellbeing_settings(
     update_quiet = (
         "quiet_start" in payload.model_fields_set or "quiet_end" in payload.model_fields_set
     )
+    guardian_fields = {
+        "guardian_name",
+        "guardian_contact",
+        "emergency_contact",
+        "guardian_consent",
+    }
+    update_guardian = bool(guardian_fields & payload.model_fields_set)
     try:
         saved = save_wellbeing_settings(
             session,
@@ -993,6 +1000,11 @@ def update_wellbeing_settings(
             quiet_start=payload.quiet_start,
             quiet_end=payload.quiet_end,
             update_quiet_hours=update_quiet,
+            guardian_name=payload.guardian_name,
+            guardian_contact=payload.guardian_contact,
+            emergency_contact=payload.emergency_contact,
+            guardian_consent=payload.guardian_consent,
+            update_guardian=update_guardian,
         )
     except ValueError as exc:
         raise HTTPException(
@@ -1003,6 +1015,9 @@ def update_wellbeing_settings(
         minor_mode=saved.minor_mode,
         daily_minutes=saved.daily_minutes,
         quiet_hours=saved.quiet_hours_configured,
+        guardian_consent=saved.guardian_consent,
+        has_guardian_contact=bool(saved.guardian_contact),
+        has_emergency_contact=bool(saved.emergency_contact),
     )
     return wellbeing_snapshot(session)
 

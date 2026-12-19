@@ -580,6 +580,10 @@ export const api = {
     daily_minutes?: number;
     quiet_start?: string;
     quiet_end?: string;
+    guardian_name?: string;
+    guardian_contact?: string;
+    emergency_contact?: string;
+    guardian_consent?: boolean;
   }) =>
     request<WellbeingStatus>('/api/wellbeing/settings', {
       method: 'PUT',

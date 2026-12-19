@@ -413,7 +413,12 @@ function CreatePersonaModal({
                 disabled={!voiceFile}
                 onChange={(event) => setVoiceConsent(event.target.checked)}
               />
-              <span>I confirm this is my own voice or I have explicit permission to clone it.</span>
+              <span>
+                I confirm this is my own voice or I have explicit permission to clone it; the
+                sample is never used to train models.
+                <br />
+                我确认本人为声音所有者或已获得明确授权，同意将该声音用于克隆与语音合成，且不会用于模型训练。
+              </span>
             </label>
           </div>
         </div>
@@ -1268,7 +1273,12 @@ function PersonaEditorModal({
                 disabled={!voiceFile}
                 onChange={(event) => setVoiceConsent(event.target.checked)}
               />
-              <span>I confirm this is my own voice or I have explicit permission to clone it.</span>
+              <span>
+                I confirm this is my own voice or I have explicit permission to clone it; the
+                sample is never used to train models.
+                <br />
+                我确认本人为声音所有者或已获得明确授权，同意将该声音用于克隆与语音合成，且不会用于模型训练。
+              </span>
             </label>
           </div>
         </div>

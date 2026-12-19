@@ -82,6 +82,10 @@ def test_wellbeing_settings_api_validation_and_audit(tmp_path: Path) -> None:
             "quiet_hours_start": "",
             "quiet_hours_end": "",
             "quiet_hours_active": False,
+            "guardian_name": "",
+            "guardian_contact": "",
+            "emergency_contact": "",
+            "guardian_consent": False,
         }
 
         for bad in (

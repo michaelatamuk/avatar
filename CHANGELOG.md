@@ -5,6 +5,22 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — China compliance pack: bilingual voice consent and guardian/emergency contacts (plan F6, first slice)
+
+- Voice-clone attestation (`VOICE_ATTESTATION_TEXT`) is now bilingual (English + 简体中文) and
+  states the sample is never used to train models; new consent records and their evidence hash
+  include it. Both voice-upload consent labels in the studio show the bilingual statement.
+- Wellbeing settings gain local-only guardian and emergency fields (`guardian_name`,
+  `guardian_contact`, `emergency_contact`, `guardian_consent` for a child under 14):
+  `GET /api/wellbeing` returns them, `PUT /api/wellbeing/settings` validates that guardian name
+  and contact are present when consent is recorded, supports partial updates and audits only
+  flags (`guardian_consent`, `has_guardian_contact`, `has_emergency_contact`) — never the raw
+  contact values. The Wellbeing modal shows a **Guardian & emergency contacts (stored locally)**
+  section with the four controls.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_compliance_consent.py` (guardian fields
+  validation/partial update/clear, metadata-only audit, bilingual attestation text) and updated
+  `test_wellbeing.py` snapshot expectations.
+
 ### Added — China GB 45438-2025 labelling profile: spoken notice and opening-frame banner (plan F9, second slice)
 
 - New `services/compliance.py`: local `compliance.json` (`profile`: `standard` or `cn_gb45438`)

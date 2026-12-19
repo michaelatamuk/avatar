@@ -231,6 +231,10 @@ export interface WellbeingStatus {
   quiet_hours_start: string;
   quiet_hours_end: string;
   quiet_hours_active: boolean;
+  guardian_name?: string;
+  guardian_contact?: string;
+  emergency_contact?: string;
+  guardian_consent?: boolean;
 }
 
 export interface AnalyticsTopQuestion {

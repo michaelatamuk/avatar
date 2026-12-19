@@ -25,6 +25,10 @@ export function WellbeingModal({ status, onClose, onUpdated }: WellbeingModalPro
   const [dailyMinutes, setDailyMinutes] = useState(status.daily_minutes);
   const [quietStart, setQuietStart] = useState(status.quiet_hours_start);
   const [quietEnd, setQuietEnd] = useState(status.quiet_hours_end);
+  const [guardianName, setGuardianName] = useState(status.guardian_name ?? '');
+  const [guardianContact, setGuardianContact] = useState(status.guardian_contact ?? '');
+  const [emergencyContact, setEmergencyContact] = useState(status.emergency_contact ?? '');
+  const [guardianConsent, setGuardianConsent] = useState(Boolean(status.guardian_consent));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +75,10 @@ export function WellbeingModal({ status, onClose, onUpdated }: WellbeingModalPro
         daily_minutes: dailyMinutes,
         quiet_start: start,
         quiet_end: end,
+        guardian_name: guardianName.trim(),
+        guardian_contact: guardianContact.trim(),
+        emergency_contact: emergencyContact.trim(),
+        guardian_consent: guardianConsent,
       });
       const updatedCompliance = await api.updateCompliance({
         profile: cnProfile ? 'cn_gb45438' : 'standard',
@@ -179,6 +187,53 @@ export function WellbeingModal({ status, onClose, onUpdated }: WellbeingModalPro
           quiet hours end) and the 2-hour break prompt is paused.
           {status.quiet_hours_active ? ' Quiet hours are active right now.' : ''}
         </p>
+        <div className="wellbeing-compliance">
+          <span className="field-label">Guardian &amp; emergency contacts (stored locally)</span>
+          <div className="field-grid">
+            <label className="field">
+              <span className="field-label">Guardian name</span>
+              <input
+                value={guardianName}
+                onChange={(event) => setGuardianName(event.target.value)}
+                maxLength={80}
+                placeholder="Parent or guardian"
+                disabled={saving}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Guardian contact</span>
+              <input
+                value={guardianContact}
+                onChange={(event) => setGuardianContact(event.target.value)}
+                maxLength={120}
+                placeholder="Phone or email"
+                disabled={saving}
+              />
+            </label>
+          </div>
+          <label className="field">
+            <span className="field-label">Emergency contact (optional)</span>
+            <input
+              value={emergencyContact}
+              onChange={(event) => setEmergencyContact(event.target.value)}
+              maxLength={160}
+              placeholder="Local crisis line or trusted adult"
+              disabled={saving}
+            />
+          </label>
+          <label className="checkbox-inline wellbeing-toggle">
+            <input
+              type="checkbox"
+              checked={guardianConsent}
+              onChange={(event) => setGuardianConsent(event.target.checked)}
+              disabled={saving}
+            />
+            <span>
+              <strong>Guardian consent recorded</strong> — for a child under 14 (未满14周岁).
+              Requires guardian name and contact.
+            </span>
+          </label>
+        </div>
         <div className="wellbeing-compliance">
           <span className="field-label">China GB 45438-2025 labelling profile</span>
           <label className="checkbox-inline wellbeing-toggle">

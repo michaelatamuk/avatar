@@ -999,6 +999,10 @@ class WellbeingSettingsUpdate(BaseModel):
     daily_minutes: int | None = Field(default=None, ge=0, le=600)
     quiet_start: str | None = Field(default=None, max_length=5)
     quiet_end: str | None = Field(default=None, max_length=5)
+    guardian_name: str | None = Field(default=None, max_length=80)
+    guardian_contact: str | None = Field(default=None, max_length=120)
+    emergency_contact: str | None = Field(default=None, max_length=160)
+    guardian_consent: bool | None = None
 
     @model_validator(mode="after")
     def _quiet_pair(self) -> WellbeingSettingsUpdate:

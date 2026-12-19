@@ -48,7 +48,11 @@ VOICE_CONTENT_TYPES: dict[str, str] = {
 
 VOICE_META_FILENAME = "voice_meta.json"
 VOICE_CONSENT_VERSION = "1.0"
-VOICE_ATTESTATION_TEXT = "I confirm this is my own voice or I have explicit permission to clone it."
+VOICE_ATTESTATION_TEXT = (
+    "I confirm this is my own voice or I have explicit permission to clone it, and the sample "
+    "will not be used to train models. "
+    "我确认本人为声音所有者或已获得明确授权，同意将该声音用于克隆与语音合成，且不会用于模型训练。"
+)
 VOICE_CONSENT_SCOPES = ("tts", "lipsync", "presenter")
 
 
