@@ -350,6 +350,11 @@ menu.
   timestamped, downloadable receipt and is recorded in the local audit log; revoking a voice clone
   also deletes clips rendered with it. Deleting the whole persona removes everything including its
   photo.
+- **Data archive and deletion report.** The same panel offers a one-click ZIP copy of everything
+  stored on this machine (personas, chats, memories and provenance, notes, tasks, knowledge
+  documents, consents, channels/shares metadata, settings, audit log and persona media; API keys,
+  tokens, password hashes and signing keys are excluded) and a JSON **deletion report** that lists
+  deletion events and verifies the audit hash chain.
 - **"Look at this" never keeps your images.** Attach one image with **Look** and tick explicit
   consent: the image is sent once to the configured vision model, never written to disk or the
   database, and the panel auto-clears after the reply. Without a vision model configured the

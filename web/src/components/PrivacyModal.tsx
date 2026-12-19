@@ -69,6 +69,7 @@ export function PrivacyModal({ persona, onClose, onChanged }: PrivacyModalProps)
   const [busyScope, setBusyScope] = useState<ScopeId | null>(null);
   const [confirmScope, setConfirmScope] = useState<ScopeId | null>(null);
   const [receipts, setReceipts] = useState<ForgetReceipt[]>([]);
+  const [exportBusy, setExportBusy] = useState<'archive' | 'report' | null>(null);
 
   async function refresh() {
     try {
@@ -141,6 +142,34 @@ export function PrivacyModal({ persona, onClose, onChanged }: PrivacyModalProps)
       new Blob([JSON.stringify(receipt, null, 2)], { type: 'application/json' }),
       `forget-receipt-${receipt.receipt_id.slice(0, 8)}.json`,
     );
+  }
+
+  async function downloadArchive() {
+    if (exportBusy) return;
+    setExportBusy('archive');
+    setError(null);
+    try {
+      const { blob, filename } = await api.exportDataArchive();
+      downloadBlob(blob, filename);
+    } catch (exportError) {
+      setError(errorMessage(exportError));
+    } finally {
+      setExportBusy(null);
+    }
+  }
+
+  async function downloadDeletionReport() {
+    if (exportBusy) return;
+    setExportBusy('report');
+    setError(null);
+    try {
+      const { blob, filename } = await api.deletionReport();
+      downloadBlob(blob, filename);
+    } catch (exportError) {
+      setError(errorMessage(exportError));
+    } finally {
+      setExportBusy(null);
+    }
   }
 
   return (
@@ -221,6 +250,36 @@ export function PrivacyModal({ persona, onClose, onChanged }: PrivacyModalProps)
             </ul>
           </>
         ) : null}
+        <section
+          className="receipt-panel data-archive-panel"
+          aria-label="Data archive and deletion report"
+        >
+          <span className="field-label">Data archive &amp; deletion report</span>
+          <p className="field-hint">
+            Download a ZIP copy of everything stored on this machine (personas, chats, memories,
+            notes, tasks, knowledge documents, consents, settings, audit log and media) or a JSON
+            deletion report verified against the audit hash chain. API keys, tokens, password
+            hashes and signing keys are never included.
+          </p>
+          <div className="data-archive-actions">
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => void downloadDeletionReport()}
+              disabled={exportBusy !== null}
+            >
+              {exportBusy === 'report' ? 'Preparing report…' : 'Deletion report (.json)'}
+            </button>
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => void downloadArchive()}
+              disabled={exportBusy !== null}
+            >
+              {exportBusy === 'archive' ? 'Preparing archive…' : 'Download data archive (.zip)'}
+            </button>
+          </div>
+        </section>
         {receipts.length > 0 && (
           <section className="receipt-panel" aria-label="Deletion receipts">
             <span className="field-label">Deletion receipts</span>

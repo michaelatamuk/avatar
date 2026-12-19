@@ -472,6 +472,23 @@ export const api = {
     const match = /filename="?([^";]+)"?/i.exec(disposition);
     return { blob: await response.blob(), filename: match?.[1] ?? `conversation.${format}` };
   },
+  exportDataArchive: async (): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch('/api/data/export');
+    await ensureOk(response);
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    return { blob: await response.blob(), filename: match?.[1] ?? 'avatar-data-archive.zip' };
+  },
+  deletionReport: async (): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch('/api/data/deletion-report');
+    await ensureOk(response);
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    return {
+      blob: await response.blob(),
+      filename: match?.[1] ?? 'avatar-deletion-report.json',
+    };
+  },
   coachScenarios: () => request<CoachScenario[]>('/api/coach/scenarios'),
   coachSessions: (personaId?: string) =>
     request<CoachSession[]>(

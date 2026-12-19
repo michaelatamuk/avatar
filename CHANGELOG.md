@@ -5,6 +5,34 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Local data archive and deletion report (plan F8)
+
+- New `services/data_archive.py`: `build_data_archive` creates a ZIP copy from local storage with
+  `manifest.json` (`avatar-data-archive-v1`, app/version, counts, sorted file list, excluded
+  secrets list), `personas.json` + copied persona photos/voice samples under
+  `media/personas/{id}/`, `memories.json` with provenance, `memory_candidates.json`,
+  `conversations.json` (messages, emotions, summaries), `coach_sessions.json`, `notes.json`,
+  `tasks.json`, `knowledge.json` plus per-document extracted text under `knowledge/`, channels
+  and shares metadata (no tokens/password hashes), render jobs, saved Presenter scripts,
+  consents, watermarks, integrations, users (no password hashes), local settings, a settings
+  summary without secrets, `audit.jsonl` and `deletion_report.json`.
+- `build_deletion_report` parses the hash-chained audit log, reports audit verification/entries/
+  tail hash, per-event counts and newest-first deletion events (`data_forgotten`,
+  `conversation_deleted`, `note_deleted`, `persona_deleted`, `consent_revoked`,
+  `knowledge_document_deleted`, `memory_deleted`, `memories_cleared`, `analytics_cleared`,
+  `channel_deleted`, `presenter_script_deleted`, `task_cancelled`, `mcp_connector_deleted`,
+  `webhook_deleted`).
+- API: `GET /api/data/export` (ZIP download, audits `data_archive_exported`) and
+  `GET /api/data/deletion-report` (JSON download, audits `deletion_report_exported`). Deleting a
+  note, conversation or persona now records metadata-only audit events (`note_deleted`,
+  `conversation_deleted` with message count, `persona_deleted` with related counts).
+- Studio **Privacy** modal: new **Data archive & deletion report** panel with **Deletion report
+  (.json)** and **Download data archive (.zip)** buttons, busy and error states.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_data_archive.py` (archive layout/content
+  assertions, manifest/counts, media copy, secret/token/password exclusion, deletion report event
+  tracking for forget/conversation/note/persona deletes, audit-chain verification, export audit
+  events).
+
 ### Added — Presenter audio/video transcription into the script (plan D5, first slice)
 
 - `POST /api/presenter/from-audio` (multipart `file`, `persona_id`, `style?`,

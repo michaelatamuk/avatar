@@ -239,6 +239,7 @@ from avatar.services.coach import (
     scenario_prompt,
     scenario_to_dict,
 )
+from avatar.services.data_archive import build_data_archive, build_deletion_report
 from avatar.services.doc_extract import (
     MAX_DOC_BYTES,
     DocExtractError,
@@ -1662,6 +1663,7 @@ def delete_note(note_id: str, settings: Settings = Depends(get_settings)) -> Non
     if not candidate.is_relative_to(directory) or not candidate.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
     candidate.unlink(missing_ok=True)
+    AuditLog(settings.home).record("note_deleted", note_id=note_id)
 
 
 @router.get("/voice/status", response_model=VoiceStatus)
@@ -4059,6 +4061,13 @@ def delete_persona(
     session.delete(persona)
     session.commit()
     remove_persona_media(settings.media_root, persona_id)
+    AuditLog(settings.home).record(
+        "persona_deleted",
+        persona_id=persona_id,
+        conversations=len(conversation_ids),
+        renders=len(job_ids),
+        channels=len(channel_ids),
+    )
 
 
 @router.post("/personas/{persona_id}/photo", response_model=PersonaRead)
@@ -4512,6 +4521,46 @@ def presenter_job_provenance(
 MAX_VERIFY_BYTES = 80 * 1024 * 1024
 WAV_CONTENT_TYPES = {"audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"}
 VIDEO_CONTENT_TYPES = {"video/mp4", "video/quicktime"}
+
+
+# --- Local data archive and deletion report (F8) -------------------------------
+
+
+@router.get("/data/export")
+def export_data_archive(
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Download a local ZIP copy of all user data (credentials and tokens excluded)."""
+    now = _now()
+    archive = build_data_archive(session, settings, exported_at=now.isoformat(timespec="seconds"))
+    AuditLog(settings.home).record("data_archive_exported", bytes=len(archive))
+    filename = f"avatar-data-archive-{now.strftime('%Y%m%d-%H%M%S')}.zip"
+    return Response(
+        content=archive,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/data/deletion-report")
+def export_deletion_report(
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Download a JSON report of deletion events with audit hash-chain verification."""
+    now = _now()
+    report = build_deletion_report(settings, generated_at=now.isoformat(timespec="seconds"))
+    AuditLog(settings.home).record(
+        "deletion_report_exported",
+        deletions=report["summary"]["deletion_events"],
+        verified=report["audit"]["verified"],
+    )
+    filename = f"avatar-deletion-report-{now.strftime('%Y%m%d-%H%M%S')}.json"
+    return Response(
+        content=json.dumps(report, ensure_ascii=False, indent=2),
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.post("/verify")
@@ -5019,8 +5068,21 @@ def get_conversation(
 
 
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_conversation(conversation_id: str, session: Session = Depends(get_session)) -> None:
+def delete_conversation(
+    conversation_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
     conversation = _get_conversation(session, conversation_id)
+    persona_id = conversation.persona_id
+    message_count = int(
+        session.scalar(
+            select(func.count())
+            .select_from(Message)
+            .where(Message.conversation_id == conversation_id)
+        )
+        or 0
+    )
     session.execute(delete(ApprovalRecord).where(ApprovalRecord.conversation_id == conversation_id))
     session.execute(delete(CoachSession).where(CoachSession.conversation_id == conversation_id))
     session.execute(
@@ -5035,6 +5097,12 @@ def delete_conversation(conversation_id: str, session: Session = Depends(get_ses
     )
     session.delete(conversation)
     session.commit()
+    AuditLog(settings.home).record(
+        "conversation_deleted",
+        conversation_id=conversation_id,
+        persona_id=persona_id,
+        messages=message_count,
+    )
 
 
 def _extract_memories_task(
