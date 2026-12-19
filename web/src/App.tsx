@@ -11,6 +11,7 @@ import { ApiError, api } from './api';
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { AuditModal } from './components/AuditModal';
 import { CallPreflightModal } from './components/CallPreflightModal';
+import { CompanionFace } from './components/CompanionFace';
 import { AuthScreen } from './components/AuthScreen';
 import { ChannelsModal } from './components/ChannelsModal';
 import { ConnectorsModal } from './components/ConnectorsModal';
@@ -3861,9 +3862,7 @@ function Studio() {
                       className="presence-photo"
                     />
                   ) : (
-                    <div className={`presence-monogram mode-${activePersona.mode}`}>
-                      {initials(activePersona.name)}
-                    </div>
+                    <CompanionFace name={activePersona.name} />
                   )}
                   <div className="presence-gaze" aria-hidden="true" />
                   <div className="presence-blink" aria-hidden="true" />

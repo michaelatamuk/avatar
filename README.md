@@ -63,7 +63,9 @@ suggestions to the persona's type.
   record, and can be replaced or removed whenever you like.
 - **Talk instead of typing.** Record a message in the browser, get an automatic transcript in any
   of the supported languages, edit it if you like, and send.
-- **A face that speaks.** Give a persona a photo and press **▶ Video reply**: Avatar writes the
+- **A face that speaks.** Personas without a photo use an original animated illustrated companion
+  face (blink, gaze drift, talking mouth, mood-driven brows and cheeks). Give a persona a photo
+  and press **▶ Video reply**: Avatar writes the
   speech and renders a lip-synced MP4. With the persistent MuseTalk renderer a short reply takes
   about 7 seconds on our H100 NVL (see [benchmarks](docs/benchmarks.md)); when playback ends or
   fails, the view cross-fades back to the persona's photo.
@@ -379,7 +381,7 @@ guard over every shipped surface. See [docs/positioning.md](docs/positioning.md)
 
 - [Roadmap](docs/roadmap.md) · [Full research-based plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Security, privacy and safety](docs/security.md) · [Security review & threat model](docs/security-review.md)
 - [Benchmarks](docs/benchmarks.md) · [Positioning & originality](docs/positioning.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Clean-room & licensing decision](docs/decisions/0002-clean-room-and-licensing.md)
-- [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen & JiuwenSwarm integration](docs/integrations/openjiuwen.md) · [Visitor channels & `<avatar-stage>` embed](docs/integrations/embed.md) · [Persona cards & Character Card import](docs/integrations/persona-cards.md) · [Signed webhooks](docs/integrations/webhooks.md) · [Changelog](CHANGELOG.md) · [Release notes v0.1.0](docs/release-notes-v0.1.0.md)
+- [Foundation decisions](docs/decisions/0001-foundation.md) · [Companion face decision](docs/decisions/0003-companion-face.md) · [openJiuwen & JiuwenSwarm integration](docs/integrations/openjiuwen.md) · [Visitor channels & `<avatar-stage>` embed](docs/integrations/embed.md) · [Persona cards & Character Card import](docs/integrations/persona-cards.md) · [Signed webhooks](docs/integrations/webhooks.md) · [Changelog](CHANGELOG.md) · [Release notes v0.1.0](docs/release-notes-v0.1.0.md)
 - [Contributing guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Configuration template](.env.example) · [Worker configuration](worker/.env.example)
 - Packaging: [Dockerfile](Dockerfile) · [docker-compose.yml](docker-compose.yml) · [Windows installer](install.ps1) · [benchmark script](scripts/benchmark.py) · [SBOM generator](scripts/generate_sbom.py)
 - GPU setup scripts: [MuseTalk setup](deploy/setup-musetalk.sh) · [persistent MuseTalk renderer](deploy/avatar-musetalk-start.sh) · [worker start](deploy/avatar-worker-start.sh) · [backend start](deploy/avatar-api-start.sh)

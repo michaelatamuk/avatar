@@ -5,6 +5,17 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Lightweight illustrated companion face for personas without a photo (plan H3, first slice)
+
+- New original inline SVG `CompanionFace` component replaces the static monogram in the presence
+  card for personas without a photo: blinking eyes, idle gaze drift, soft float, talking mouth
+  while `is-speaking`, and emotion-driven brows/cheeks/mouth from the existing side-channel
+  classes; card gesture animations and calm/reduced-motion rules continue to apply.
+- Fully original vector artwork (no third-party assets or Live2D/VRM runtime); CPU-only and
+  accessible (`role="img"`, labelled per persona). Decision and deferred Live2D/VRM evaluation
+  recorded in `docs/decisions/0003-companion-face.md`.
+- Frontend build + existing tests; live browser check of the illustrated stage on demo presets.
+
 ### Added — Moderation gate before speech/video and duplicate-likeness photo warning (plan F4, first slice)
 
 - `services/moderation.py`: deterministic high-precision moderation gate run before TTS and
