@@ -155,6 +155,7 @@ suggestions to the persona's type.
 - **Shares API.** `GET /api/shares/{id}` reads one share link (metadata only, no secrets).
 - **Tasks API.** `GET /api/tasks/{id}` reads one task-centre item, `PATCH /api/tasks/{id}` renames it; list, create, acknowledge
   and delete are available under `/api/tasks`.
+- **Knowledge API.** `GET /api/personas/{id}/knowledge/{document_id}` reads one document.
 - **Memories API.** `GET /api/personas/{id}/memories/{memory_id}` reads one memory with
   provenance; `DELETE /api/personas/{id}/memories/{memory_id}` deletes a single memory.
 - **Notes API.** `POST /api/notes` creates a saved note, `GET /api/notes` lists them, `GET /api/notes/{id}` reads one, `PUT /api/notes/{id}` updates it and

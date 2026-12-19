@@ -5279,6 +5279,22 @@ def knowledge_status(settings: Settings = Depends(get_settings)) -> dict[str, An
     return embedding_status(settings)
 
 
+@router.get("/personas/{persona_id}/knowledge/{document_id}", response_model=KnowledgeDocumentRead)
+def get_knowledge_document(
+    persona_id: str,
+    document_id: str,
+    session: Session = Depends(get_session),
+) -> KnowledgeDocument:
+    """Read one knowledge document's metadata."""
+    _get_persona(session, persona_id)
+    document = session.get(KnowledgeDocument, document_id)
+    if document is None or document.persona_id != persona_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge document not found"
+        )
+    return document
+
+
 @router.post("/personas/{persona_id}/knowledge/search", response_model=KnowledgeSearchRead)
 def search_persona_knowledge(
     persona_id: str,

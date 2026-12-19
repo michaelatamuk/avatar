@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Single knowledge document read
+
+- `GET /api/personas/{persona_id}/knowledge/{document_id}` returns one document's metadata
+  (`KnowledgeDocumentRead`), 404 when missing or owned by another persona.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_knowledge_document_read.py`.
+
 ### Added ? Conversation summary read endpoint
 
 - `GET /api/conversations/{id}/summary` returns the stored rolling summary, message count and
