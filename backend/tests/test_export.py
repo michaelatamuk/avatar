@@ -182,10 +182,16 @@ def test_export_pack_handles_empty_conversation(client: TestClient) -> None:
     persona = client.get("/api/personas").json()[0]
     conversation = client.post("/api/conversations", json={"persona_id": persona["id"]}).json()
     conversation_id = conversation["id"]
+    with client.app.state.session_factory() as session:
+        row = session.get(Conversation, conversation_id)
+        assert row is not None
+        row.title = "Empty check."
+        session.commit()
     assert client.get(f"/api/conversations/{conversation_id}/export?format=srt").text == ""
     assert client.get(f"/api/conversations/{conversation_id}/export?format=vtt").text == "WEBVTT\n"
     pack = client.get(f"/api/conversations/{conversation_id}/export?format=zip")
     assert pack.status_code == 200
+    assert pack.headers["content-disposition"] == 'attachment; filename="Empty-check.zip"'
     with zipfile.ZipFile(io.BytesIO(pack.content)) as archive:
         assert "summary.txt" not in archive.namelist()
         manifest = json.loads(archive.read("manifest.json").decode("utf-8"))

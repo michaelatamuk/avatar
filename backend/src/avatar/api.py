@@ -3285,7 +3285,8 @@ def export_conversation(
         body = md_body
         media_type = "text/markdown; charset=utf-8"
     safe_name = (
-        re.sub(r"[^A-Za-z0-9._-]+", "-", conversation.title).strip("-")[:50] or "conversation"
+        re.sub(r"[^A-Za-z0-9._-]+", "-", conversation.title).strip("-.")[:50].strip("-.")
+        or "conversation"
     )
     return Response(
         content=body,
