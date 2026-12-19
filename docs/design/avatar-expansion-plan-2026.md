@@ -883,6 +883,72 @@ Language) before the heavier real-time/3D studios; Mirror + Gesture unlock live 
 presenter video feel much more alive, while Capture/Restyle/Capture remain last because of their
 GPU cost and UI scope.
 
+## Work slice estimate
+
+A slice is one vertical, deployable increment: backend/worker/API + minimal UI + tests + docs +
+deploy verification (multi-step studios are split into 2–4 vertical slices, one per user-visible
+capability). Already-built Imagine, Animate, Look and Sing are not counted.
+
+### Wave 1 remaining: 36 slices
+
+| Item | Slices | Slice breakdown |
+| --- | --- | --- |
+| Navigation foundation | 2 | `/apps` hub + Home/mobile/palette reduction; Studio shelf categories/search/planned-status foundation |
+| Sound app | 1 | Worker `/v1/sound` + built-in synth + `/sound` page/gallery/tests |
+| Sculpt app | 2 | Worker/API/storage; 3D viewer + turntable preview + GLB export/tests |
+| Enhance | 1 | Worker/API + Pillow fallback + Imagine/Memoir integration |
+| Clean | 1 | Worker/API + basic filter fallback + Podcast/Memoir hooks |
+| Edit (Imagine tab) | 1 | Edit endpoint + Imagine Create/Edit UI + gallery/tests |
+| Watch (Look tab) | 1 | Video upload + worker + Look Photo/Video tabs |
+| Speech-to-speech Dub | 1 | Audio/video upload → STT + translate + TTS in Dub |
+| SVC + Cover tab | 2 | SVC worker + consent; Sing Cover tab + synced lyrics/lip-sync |
+| Music Video Studio | 4 | Project CRUD/scene board; scene image generation; scene motion/lip-sync to song; export/render + tests |
+| Family Archive / Restoration Studio | 3 | Archive shelf + Enhance/Colorize; real memories recording; slideshow/book/export/share |
+| Storyboard / Animatic Studio | 3 | Projects/panels + images; voices/timing; animatic preview + PDF/export |
+| Game Master / Tabletop Studio | 3 | Campaign/cast + GM loop/dice; Imagine scenes/portraits + Sound; recap/export/safety |
+| 3D Exhibit / Diorama Studio | 3 | Objects + Sculpt gallery; Docent facts/approval; public exhibit page/viewer/QR |
+| Shorts / Clip Studio | 3 | Upload + Scribe/Watch analysis; ffmpeg vertical clips/captions; Dub/share pack |
+| Audio Description Studio | 2 | Analysis/draft + timed editor; TTS track + SRT/export |
+| Karaoke / Cover Studio | 3 | Clean stems + upload; SVC + consent; synced lyrics + lip-sync/export |
+
+### Wave 2: 60 slices
+
+| Item | Slices | Slice breakdown |
+| --- | --- | --- |
+| Cutout | 1 | Worker/API + Pillow fallback + UI |
+| Scribe | 1 | Diarization worker + segments API + fallback |
+| Scan | 1 | OCR worker + document UI + Ask integration |
+| Verify | 2 | Detector worker/API + provenance checks; verify UI/receipts |
+| Revoice | 2 | Worker + consent/watermark; Dub/Podcast integration |
+| Pronunciation scoring | 1 | Forced-alignment endpoint + text-diff fallback |
+| Mirror | 3 | Browser tracking/live session; recorded motion-transfer worker; Talk/overlay integration |
+| Gesture | 2 | Gesture worker; Present integration/label |
+| Dress | 2 | Try-on worker; consent/safety gates + UI |
+| Capture | 3 | Async reconstruction job/queue; splat viewer; 360 fallback/export |
+| Restyle | 2 | Async video worker; UI + basic-filter fallback |
+| Briefing / Meeting Intelligence Studio | 3 | Upload + Scribe transcript; extraction/brief; summary video/export |
+| Live Show / Stream Studio | 4 | Show/cue data; live avatar mode; overlays/Sound; episodes/highlights |
+| Documentary / Biopic Studio | 4 | Project/timeline; interviews + archive; restyle clips; export/disclosure |
+| Access Studio | 3 | Captions/transcript; audio description; easy-read/package + sign placeholder |
+| Language Studio | 3 | Roleplay + pronunciation; lessons; songs/progress |
+| Fashion / Lookbook Studio | 3 | Wardrobe + try-on; looks/scenes; lookbook/runway export |
+| Campaign / Ad Studio | 3 | Brief/scripts; Present formats; Dub/localization/pack |
+| Interactive Story / Visual Novel Studio | 4 | Branch graph/editor; scenes/portraits; voices/Sound; playable export |
+| Immersive Venue / Space Studio | 3 | Capture/Sculpt models; facts/guide; public/VR/access page |
+| Choreo / Dance Studio | 3 | Motion reference + transfer; song sync; tutorial/export |
+| Puppet Theater / Kids Play Studio | 3 | Guardian controls/cast; puppet control/Mirror; story/Sing/SFX/recording |
+| Provenance / Media Desk Studio | 3 | Verify/metadata ingest; sources/licences/disclosure; verification pages/audit |
+| Navigation/studio shelf rollout polish | 1 | Pinning/recent/search across apps + 26 studios |
+
+### Totals
+
+- **Wave 1 remaining:** 36 slices (17 table rows: nav 2 + abilities 11 + studios 24).
+- **Wave 2:** 60 slices (abilities 20 + studios 39 + nav polish 1).
+- **Committed plan total:** **96 slices** (~90–100 depending on splitting) across **14 phases**
+  (Wave 1 phases 1–7, Wave 2 phases 8–14).
+- **Wave 3 candidates (not committed):** roughly **15–20 additional slices** if the top seven
+  candidates are promoted later; no new studios are scheduled for Wave 3 yet.
+
 ## Per-ability implementation checklist (repeat for each item)
 
 - [ ] Model licence checked and documented.
