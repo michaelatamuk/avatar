@@ -5,6 +5,13 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Conversation message search
+
+- `GET /api/conversations/search?q=&limit=` searches message content case-insensitively and
+  returns newest-first hits with `conversation_id`, `persona_id`, title, message id/role,
+  normalized 240-character snippet and timestamp (422 for blank queries or invalid limits).
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_conversation_search.py`.
+
 ### Added — Readiness probe endpoint (plan G1)
 
 - `GET /api/health/ready` checks the database, writes/removes a probe file in the Avatar home and

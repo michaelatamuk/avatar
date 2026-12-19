@@ -5392,6 +5392,42 @@ def create_conversation(
     return conversation
 
 
+@router.get("/conversations/search")
+def search_conversations(
+    q: str = Query(min_length=1, max_length=200),
+    limit: int = Query(default=20, ge=1, le=50),
+    session: Session = Depends(get_session),
+) -> list[dict[str, Any]]:
+    """Search conversation messages by keyword (case-insensitive substring)."""
+    query = q.strip()
+    if not query:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Query cannot be empty"
+        )
+    pattern = f"%{query.lower()}%"
+    stmt = (
+        select(Message, Conversation)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(func.lower(Message.content).like(pattern))
+        .order_by(Message.created_at.desc())
+        .limit(limit)
+    )
+    results: list[dict[str, Any]] = []
+    for message, conversation in session.execute(stmt).all():
+        results.append(
+            {
+                "conversation_id": conversation.id,
+                "persona_id": conversation.persona_id,
+                "title": conversation.title,
+                "message_id": message.id,
+                "role": message.role,
+                "snippet": " ".join(message.content.split())[:240],
+                "created_at": message.created_at.isoformat(),
+            }
+        )
+    return results
+
+
 @router.get("/conversations/{conversation_id}", response_model=ConversationDetail)
 def get_conversation(
     conversation_id: str, session: Session = Depends(get_session)
