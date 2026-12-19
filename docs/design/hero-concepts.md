@@ -4,17 +4,17 @@
 > README hero because its card-stack panel feels like a friendly mobile product
 > and leads with privacy, consent and staying in charge. The portrait is a
 > real lip-synced **speaking frame** from a warm greeting clip generated with
-> the same MuseTalk pipeline (Aiden voice: "Hello! Welcome in — I am really
-> happy to see you. What would you like to talk about today?", t = 1.67 s),
-> chosen from several generated clips for a natural, flattering open smile
-> while speaking, and saved as
-> [`host-speaking-frame.jpg`](../assets/hero-concepts/host-speaking-frame.jpg),
+> the same MuseTalk pipeline (Uncle Fu voice: "Hey there! So glad you stopped
+> by. Tell me, how has your day been so far?", t = 2.50 s), chosen by the
+> project owner for a natural, flattering open smile while speaking, and saved
+> as [`host-speaking-frame.jpg`](../assets/hero-concepts/host-speaking-frame.jpg),
 > so the `SPEAKING` badge matches the face. The chosen draft is baked to
-> [`docs/assets/banner-hero.jpg`](../assets/banner-hero.jpg) (1200×600),
-> [`banner-hero@2x.jpg`](../assets/banner-hero@2x.jpg) (2400×1200) and
-> [`banner-hero-social.jpg`](../assets/banner-hero-social.jpg) (1280×640 social
-> preview); `README.md` uses `banner-hero.jpg`. The earlier `banner.svg` remains
-> in the repo as the previous hero. Everything below is the original exploration.
+> [`docs/assets/banner-hero-v2.jpg`](../assets/banner-hero-v2.jpg) (1200×600),
+> [`banner-hero-v2-2x.jpg`](../assets/banner-hero-v2-2x.jpg) (2400×1200) and
+> [`banner-hero-v2-social.jpg`](../assets/banner-hero-v2-social.jpg) (1280×640
+> social preview); `README.md` uses `banner-hero-v2.jpg` (the new name busts
+> GitHub's image cache). The earlier `banner.svg` remains in the repo as the
+> previous hero. Everything below is the original exploration.
 
 Design exploration for the GitHub README hero. Three of the concepts
 below are drafted as lightweight SVG mockups in

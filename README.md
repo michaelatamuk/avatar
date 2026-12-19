@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/banner-hero.jpg" alt="Avatar — A face. A voice. A memory. Yours. On your machine. A warm, smiling portrait of the host mid-speech beside cards for remembering what matters, consent first, and staying in charge." width="100%" />
+  <img src="docs/assets/banner-hero-v2.jpg" alt="Avatar — A face. A voice. A memory. Yours. On your machine. A warm, smiling portrait of the host mid-speech beside cards for remembering what matters, consent first, and staying in charge." width="100%" />
 </div>
 
 # Avatar
