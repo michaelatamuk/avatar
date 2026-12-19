@@ -9,10 +9,10 @@ import { Sidebar, type CreateOutcome } from './Sidebar';
 
 const MOBILE_NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, label: 'Home', icon: 'home', end: true },
-  { to: ROUTES.studios, label: 'Studios', icon: 'studios' },
+  { to: ROUTES.presentQuick, label: 'Photo Clip', icon: 'image' },
   { to: ROUTES.present, label: 'Present', icon: 'play' },
-  { to: ROUTES.ask, label: 'Ask', icon: 'search' },
-  { to: ROUTES.library, label: 'Library', icon: 'folder' },
+  { to: ROUTES.studios, label: 'Studios', icon: 'studios' },
+  { to: '/tools', label: 'Other tools', icon: 'book' },
 ];
 
 const TITLES: { prefix: string; title: string }[] = [
@@ -21,6 +21,7 @@ const TITLES: { prefix: string; title: string }[] = [
   { prefix: '/ask', title: 'Ask' },
   { prefix: '/talk', title: 'Talk & Play' },
   { prefix: '/studios', title: 'Studios' },
+  { prefix: '/tools', title: 'Other tools' },
   { prefix: '/library', title: 'Library' },
   { prefix: '/personas', title: 'Persona' },
   { prefix: '/settings', title: 'Settings' },

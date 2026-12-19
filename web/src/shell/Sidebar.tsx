@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { OverflowMenu, type OverflowMenuGroup } from '../components/OverflowMenu';
 import { useI18n } from '../i18n';
 import type { Locale } from '../i18n/messages';
@@ -17,9 +17,8 @@ const PRIMARY_NAV: { to: string; key: string; icon: IconName; end?: boolean }[] 
   { to: ROUTES.presentQuick, key: 'nav.photoClip', icon: 'image' },
   { to: ROUTES.talk, key: 'nav.talk', icon: 'sparkles' },
   { to: ROUTES.present, key: 'nav.present', icon: 'play' },
-  { to: ROUTES.ask, key: 'nav.ask', icon: 'search' },
   { to: ROUTES.studios, key: 'nav.studios', icon: 'studios' },
-  { to: ROUTES.library, key: 'nav.library', icon: 'folder' },
+  { to: '/tools', key: 'nav.otherTools', icon: 'book' },
 ];
 
 export interface SidebarProps {
@@ -53,7 +52,6 @@ export function Sidebar({
 
   const { locale, setLocale, t, options } = useI18n();
   const location = useLocation();
-  const otherToolsActive = location.pathname === '/studios' && location.hash === '#other-tools';
   const [theme, setTheme] = useState<StudioTheme>(() => readStudioTheme());
   useEffect(() => {
     applyStudioTheme(theme);
@@ -98,7 +96,8 @@ export function Sidebar({
             end={item.end}
             className={({ isActive }) => {
               const active =
-                isActive && !(item.to === ROUTES.studios && location.hash === '#other-tools');
+                isActive &&
+                !(item.to === ROUTES.present && location.pathname.startsWith('/present/quick'));
               return `ui-sidebar-link ${active ? 'is-active' : ''}`.trim();
             }}
           >
@@ -106,13 +105,6 @@ export function Sidebar({
             {t(item.key)}
           </NavLink>
         ))}
-        <Link
-          to="/studios#other-tools"
-          className={`ui-sidebar-link ${otherToolsActive ? 'is-active' : ''}`.trim()}
-        >
-          <Icon name="book" size={18} />
-          {t('nav.otherTools')}
-        </Link>
       </nav>
 
       <div className="ui-sidebar-divider" role="separator" />
@@ -143,23 +135,6 @@ export function Sidebar({
       </div>
 
       <div className="ui-sidebar-divider" role="separator" />
-
-      <nav className="ui-sidebar-nav" aria-label={t('nav.backstage')}>
-        <NavLink
-          to={ROUTES.settings()}
-          className={({ isActive }) => `ui-sidebar-link ${isActive ? 'is-active' : ''}`.trim()}
-        >
-          <Icon name="settings" size={18} />
-          {t('nav.settings')}
-        </NavLink>
-        <NavLink
-          to={ROUTES.labs}
-          className={({ isActive }) => `ui-sidebar-link ${isActive ? 'is-active' : ''}`.trim()}
-        >
-          <Icon name="labs" size={18} />
-          {t('nav.labs')}
-        </NavLink>
-      </nav>
 
       <label className="ui-language-select">
         <span className="ui-sidebar-label">{t('nav.language')}</span>

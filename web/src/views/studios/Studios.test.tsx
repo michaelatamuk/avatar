@@ -267,14 +267,11 @@ describe('Studios shelf', () => {
       'href',
       '/studios/podcast',
     );
-    expect(screen.getByRole('link', { name: 'Open Curator Docent' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open Other tools' })).toHaveAttribute(
       'href',
-      '/studios/docent',
+      '/tools',
     );
-    expect(screen.getByRole('link', { name: 'Open session runner' })).toHaveAttribute(
-      'href',
-      '/studios/care',
-    );
+    expect(screen.queryByRole('link', { name: 'Open Curator Docent' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Labs & API' })).toHaveAttribute('href', '/labs');
     expect(screen.queryByText(/Coming soon/i)).not.toBeInTheDocument();
   });

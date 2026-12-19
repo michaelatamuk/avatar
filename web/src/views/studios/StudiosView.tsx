@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 
 const AVATAR_STUDIOS = [
@@ -59,39 +58,8 @@ const AVATAR_STUDIOS = [
   },
 ];
 
-const OTHER_TOOLS = [
-  {
-    id: 'docent',
-    to: '/studios/docent',
-    eyebrow: 'Curator Docent',
-    title: 'A venue guide that only answers from approved notes',
-    description:
-      'Approve every answer, print a QR poster and table tent, and run the visitor kiosk with visible sources and a permanent AI-docent label.',
-    actionKey: 'studios.openDocent',
-  },
-  {
-    id: 'care',
-    to: '/studios/care',
-    eyebrow: 'Care sessions',
-    title: 'Staff-facilitated reminiscence sessions',
-    description:
-      'Pick a theme, bring photos or a song, skip the camera and keep usage stats only unless staff opt in to notes.',
-    actionKey: 'studios.openCare',
-  },
-];
-
 export function StudiosView() {
   const { t } = useI18n();
-  const location = useLocation();
-
-  useEffect(() => {
-    if (location.hash !== '#other-tools') return undefined;
-    const timer = window.setTimeout(() => {
-      document.getElementById('other-tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
-    return () => window.clearTimeout(timer);
-  }, [location.hash]);
-
   return (
     <div className="studios-shelf">
       <header className="studios-shelf-head">
@@ -119,25 +87,15 @@ export function StudiosView() {
         </div>
       </section>
 
-      <section id="other-tools" className="studios-section" aria-label={t('studios.otherTools')}>
-        <div className="studios-section-head">
-          <h2>{t('studios.otherTools')}</h2>
+      <aside className="studios-labs-strip" aria-label={t('studios.otherTools')}>
+        <div>
+          <strong>{t('studios.otherTools')}</strong>
           <p>{t('studios.otherToolsSub')}</p>
         </div>
-        <div className="studios-card-grid">
-          {OTHER_TOOLS.map((studio) => (
-            <article key={studio.id} className="studios-card" data-studio={studio.id}>
-              <span className="eyebrow">{studio.eyebrow}</span>
-              <h3>{studio.title}</h3>
-              <p>{studio.description}</p>
-              <Link className="ui-button ui-button-primary" to={studio.to}>
-                {t(studio.actionKey)}
-              </Link>
-            </article>
-          ))}
-        </div>
-        <p className="field-hint">{t('studios.otherToolsHint')}</p>
-      </section>
+        <Link className="ui-button ui-button-primary" to="/tools">
+          {t('studios.openOtherTools')}
+        </Link>
+      </aside>
 
       <aside className="studios-labs-strip" aria-label="More tools in Labs">
         <div>

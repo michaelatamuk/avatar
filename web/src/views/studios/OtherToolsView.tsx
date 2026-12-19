@@ -1,0 +1,84 @@
+import { Link } from 'react-router-dom';
+import { useI18n } from '../../i18n';
+
+const OTHER_TOOLS = [
+  {
+    id: 'docent',
+    to: '/studios/docent',
+    eyebrow: 'Curator Docent',
+    title: 'A venue guide that only answers from approved notes',
+    description:
+      'Approve every answer, print a QR poster and table tent, and run the visitor kiosk with visible sources and a permanent AI-docent label.',
+    actionKey: 'studios.openDocent',
+  },
+  {
+    id: 'care',
+    to: '/studios/care',
+    eyebrow: 'Care sessions',
+    title: 'Staff-facilitated reminiscence sessions',
+    description:
+      'Pick a theme, bring photos or a song, skip the camera and keep usage stats only unless staff opt in to notes.',
+    actionKey: 'studios.openCare',
+  },
+  {
+    id: 'ask',
+    to: '/ask',
+    eyebrow: 'Ask',
+    title: 'Ask your own documents',
+    description:
+      'Upload TXT, Markdown, PDF or PPTX files and get grounded answers with clickable citations, sources, notes and reminders.',
+    actionKey: 'tools.openAsk',
+  },
+  {
+    id: 'library',
+    to: '/library',
+    eyebrow: 'Library',
+    title: 'Everything you made, in one archive',
+    description:
+      'Browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up.',
+    actionKey: 'tools.openLibrary',
+  },
+  {
+    id: 'settings',
+    to: '/settings',
+    eyebrow: 'Settings & Labs',
+    title: 'Tune the studio and its connections',
+    description:
+      'Adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers.',
+    actionKey: 'tools.openSettings',
+    secondaryTo: '/labs',
+    secondaryKey: 'tools.openLabs',
+  },
+];
+
+export function OtherToolsView() {
+  const { t } = useI18n();
+  return (
+    <div className="studios-shelf">
+      <header className="studios-shelf-head">
+        <p className="eyebrow">{t('tools.eyebrow')}</p>
+        <h1>{t('tools.title')}</h1>
+        <p className="studios-shelf-sub">{t('tools.subtitle')}</p>
+      </header>
+      <div className="studios-card-grid">
+        {OTHER_TOOLS.map((tool) => (
+          <article key={tool.id} className="studios-card" data-tool={tool.id}>
+            <span className="eyebrow">{tool.eyebrow}</span>
+            <h3>{tool.title}</h3>
+            <p>{tool.description}</p>
+            <div className="persona-action-row">
+              <Link className="ui-button ui-button-primary" to={tool.to}>
+                {t(tool.actionKey)}
+              </Link>
+              {'secondaryTo' in tool && tool.secondaryTo && (
+                <Link className="text-button" to={tool.secondaryTo}>
+                  {t(tool.secondaryKey as string)}
+                </Link>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}

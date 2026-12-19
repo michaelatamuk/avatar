@@ -13,7 +13,21 @@ vi.mock('../../state/VoiceProvider', () => ({
 
 import { DubStudio } from './DubStudio';
 import { LessonStudio } from './LessonStudio';
+import { OtherToolsView } from './OtherToolsView';
 import { PodcastStudio } from './PodcastStudio';
+
+describe('Other tools', () => {
+  it('lists every non-Avatar tool with its own destination', () => {
+    renderWithProviders(<OtherToolsView />, { route: '/tools' });
+    expect(screen.getByRole('heading', { name: 'Other tools' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Curator Docent' })).toHaveAttribute('href', '/studios/docent');
+    expect(screen.getByRole('link', { name: 'Open session runner' })).toHaveAttribute('href', '/studios/care');
+    expect(screen.getByRole('link', { name: 'Open Ask' })).toHaveAttribute('href', '/ask');
+    expect(screen.getByRole('link', { name: 'Open Library' })).toHaveAttribute('href', '/library');
+    expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/settings');
+    expect(screen.getByRole('link', { name: /Labs & API/ })).toHaveAttribute('href', '/labs');
+  });
+});
 
 let fetchMock: FetchMock | null = null;
 

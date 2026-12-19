@@ -33,6 +33,7 @@ import { DocentStudio } from './views/studios/DocentStudio';
 import { DubStudio } from './views/studios/DubStudio';
 import { LessonStudio } from './views/studios/LessonStudio';
 import { PodcastStudio } from './views/studios/PodcastStudio';
+import { OtherToolsView } from './views/studios/OtherToolsView';
 import { MemoirChapter } from './views/studios/MemoirChapter';
 import { MemoirHome } from './views/studios/MemoirHome';
 import { MemoirLegacySettings } from './views/studios/MemoirLegacySettings';
@@ -143,6 +144,7 @@ export default function App() {
         <Route path="/studios/podcast" element={<PodcastStudio />} />
         <Route path="/studios/docent" element={<DocentStudio />} />
         <Route path="/studios/care" element={<CareRunner />} />
+        <Route path="/tools" element={<OtherToolsView />} />
         <Route path="/library" element={<LibraryView />} />
         <Route path="/settings" element={<SettingsLayout />} />
         <Route path="/settings/:section" element={<SettingsLayout />} />

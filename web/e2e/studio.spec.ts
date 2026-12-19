@@ -45,7 +45,9 @@ test('sidebar opens studios and library inside the new shell', async ({ page }, 
   await page.getByRole('complementary', { name: 'Studio navigation' }).getByRole('link', { name: 'Studios' }).click();
   await expect(page).toHaveURL(/\/studios$/);
   await expect(page.getByRole('heading', { name: 'Longer projects, one shelf' })).toBeVisible();
-  await page.getByRole('complementary', { name: 'Studio navigation' }).getByRole('link', { name: 'Library' }).click();
+  await page.getByRole('complementary', { name: 'Studio navigation' }).getByRole('link', { name: 'Other tools' }).click();
+  await expect(page).toHaveURL(/\/tools$/);
+  await page.getByRole('link', { name: 'Open Library' }).click();
   await expect(page).toHaveURL(/\/library$/);
   await expect(page.getByRole('heading', { level: 1, name: /The archive/ })).toBeVisible();
 });
@@ -391,6 +393,7 @@ test('new living stage views pass automated WCAG A/AA checks', async ({ page }) 
     '/labs',
     '/welcome',
     '/studios',
+    '/tools',
     '/studios/memoir',
     '/studios/memoir/legacy',
     '/studios/storybook',
@@ -421,6 +424,7 @@ test('mobile parity: core views have no horizontal scroll at 360, 390 and 430 px
     '/settings',
     '/labs',
     '/studios',
+    '/tools',
     '/studios/memoir',
     '/studios/storybook',
     '/studios/dub',
