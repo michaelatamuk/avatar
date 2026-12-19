@@ -80,7 +80,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   canvas/bbox as speaking frames; if running live silence, use low-level shaped noise (zeros are
   out-of-distribution for wav2vec2 and cause phantom mouthing). One worker = one live session; pool
   workers and return explicit queued/`busy` state instead of oversubscribing VRAM.
-- [ ] **A5 · P1 · M — “Look at this” scoped screen/photo share.** One screenshot/photo per request
+- [x] **A5 · P1 · M — “Look at this” scoped screen/photo share.** One screenshot/photo per request
   by default (not continuous capture), persistent red indicator, auto-stop on stop-share, local
   OCR/VLM first; no cross-app capture or cloud upload without consent.
 - [ ] **A6 · P1 · M — Meeting companion.** Mic + system audio, consent banner, live captions,
@@ -149,7 +149,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 - [ ] **D1 · P1 · S/M — Persona studio polish.** Photo crop/validation, in-browser voice recording
   flow with consent, live persona preview, script/style starter packs with rubrics.
-- [ ] **D2 · P1 · M — Coach packs and scorecards.** Scenario cards (language role-play, interview,
+- [x] **D2 · P1 · M — Coach packs and scorecards.** Scenario cards (language role-play, interview,
   hard conversation), role/rubric, post-session scorecard with evidence quotes and next drill;
   progress history.
 - [ ] **D3 · P1 · M — Presenter Studio 2.0.** Presets/brand kit, 16:9/9:16, burned-in or SRT/VTT
@@ -178,9 +178,9 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   config without prompts/keys. `<avatar-stage>` web component + JS/React SDK: `mount/connect/ask/
   say/interrupt/mic`, events `state`, `subtitle`, `tool`; page abilities via DataChannel
   `tool_call`/`tool_result` with optional approval per ability.
-- [ ] **E2 · P1 · M — Share links.** Read-only video/chat page with password, expiry, view limit,
+- [x] **E2 · P1 · M — Share links.** Read-only video/chat page with password, expiry, view limit,
   OG card, AI label, download; unlisted default; scoped API tokens.
-- [ ] **E3 · P1 · M — PWA / mobile polish.** Installable Studio (manifest/icons), safe-area layout,
+- [x] **E3 · P1 · M — PWA / mobile polish.** Installable Studio (manifest/icons), safe-area layout,
   background reconnect, offline shell, queued renders, phone capture via QR; Electron desktop pet
   later.
 - [x] **E4 · P1 · S — Exports pack.** Vertical video, SRT/VTT, thumbnails, batch export.
@@ -205,7 +205,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **F4 · P1 · M — Moderation and guardrails.** Moderate text before TTS; policy-check tool
   arguments; RAG/vision prompt-injection filtering; egress kill switch; NSFW/violence/public-figure
   blocks; upload duplicate-likeness warning.
-- [ ] **F5 · P1 · M — Wellbeing and minors.** Companion/voice cloning/open-ended chat 18+ default
+- [x] **F5 · P1 · M — Wellbeing and minors.** Companion/voice cloning/open-ended chat 18+ default
   where appropriate; minor mode (companion off, time limits, guardian notice/consent under 14);
   localized crisis phrases/helplines; break/quiet-hour reminders; no claims of feelings/sentience/
   professional expertise; no guilt/exclusivity/streaks; “forget me” deletes DB/vectors/summaries/
@@ -216,7 +216,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   (age/guardian/emergency contact, crisis intervention, two-hour reminders, easy exit, data copy/
   delete, separate training consent, security assessment/filing, live real-name/virtual-avatar
   registration).
-- [ ] **F7 · P1 · S — Audit/tamper evidence.** Hash-chained local audit log of tool calls,
+- [x] **F7 · P1 · S — Audit/tamper evidence.** Hash-chained local audit log of tool calls,
   approvals, memory writes/deletes, renders and outbound data, linked to artifacts.
 - [ ] **F8 · P1 · S — Data hygiene.** Encryption at rest for photos/voice where feasible, no
   training on user data by default, retention/cleanup, preview-before-save; export/delete report.
@@ -231,7 +231,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   weights (OpenTalking/other project example).
 - [ ] **G4 · P1 · S — Latency and quality benchmarks.** Publish p50/p95 for first audio, first
   lip-synced frame, interrupt latency, video render time on H100; stage-timing schema + metrics.
-- [ ] **G5 · P1 · M — Hosted-mode auth/accounts.** Rate limits, upload quotas, session auth, CSRF/
+- [x] **G5 · P1 · M — Hosted-mode auth/accounts.** Rate limits, upload quotas, session auth, CSRF/
   origin checks; local mode stays account-free; SSO/audit/retention for team/enterprise tier later.
 - [ ] **G6 · P2 · M — Billing/credits optional layer?** Avatar positioning: unlimited local
   renders, no per-minute meter; paid support/onboarding/templates/enterprise features instead.
@@ -363,7 +363,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **A10 · P1 · M — WHEP read-only playback lane** via MediaMTX for share links, kiosks, OBS browser source and watch-only viewers; keep interactive calls on the A1 gateway.
 - [ ] **A11 · P1 · M — `wrtc` media engine option** (libwebrtc M152) behind the A1 transport interface; track beta status, OpenH264 download/patent caveat and jitter-buffer/pacing quality; keep aiortc fallback.
 - [ ] **A12 · P0 · S — TURN/TLS on 443 + short-lived REST credentials + “can I connect?” preflight tester** (UDP/non-443 blocked in corporate/IoT Wi-Fi; 8443 often fails). Use coturn pinned images or LiveKit embedded TURN if adopted; never ship static TURN secrets.
-- [ ] **A13 · P0 · S — iOS Safari audio-resilience module**: handle `visibilitychange` and `AudioContext.state === "interrupted"`, recreate context/element on user tap (never blindly await `resume()`), wake-lock/keep-visible call mode, explicit “tap to reconnect audio” after app switch, acceptance tests for WebKit bugs (291892/281955/281566).
+- [x] **A13 · P0 · S — iOS Safari audio-resilience module**: handle `visibilitychange` and `AudioContext.state === "interrupted"`, recreate context/element on user tap (never blindly await `resume()`), wake-lock/keep-visible call mode, explicit “tap to reconnect audio” after app switch, acceptance tests for WebKit bugs (291892/281955/281566).
 - [ ] **A14 · P2 · M — WHIP ingest + OBS WebSocket scene control** for Presenter/meeting scenes; integrate OBS via WebSocket/WHIP only (GPL-2.0, never bundle).
 - [ ] **A15 · P2 · M — OpenAI-Realtime-shaped adapter** for cloud/self-hosted fallbacks (Qwen-Omni-Realtime via DashScope, Gemini Live, vLLM-Omni `/v1/realtime`) behind one event contract; local Qwen3-TTS remains default.
 - [ ] **B10 · P1 · M — AG-UI 1.0 event bridge** for Studio/task centre (run lifecycle, tool calls, interrupts/resume, token usage, subagent attribution) replacing bespoke event names; **A2UI 1.0 allow-listed catalog** for approval cards, scorecards and tool results (no arbitrary HTML).

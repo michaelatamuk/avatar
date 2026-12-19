@@ -5,6 +5,17 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed ? Mark eight more shipped backlog items as done in the plan
+
+- `docs/plan.md` checks off **A5** one-shot consented vision with no retention, **A13** iOS/Safari
+  audio-resilience (wake lock, visibility/audio state handling, reconnect banner, preflight
+  tester), **D2** coach scenarios + scorecards + progress, **E2** password/expiry/view-limit
+  read-only share pages with revoke and AI label, **E3** installable PWA studio with manifest,
+  icons and service worker, **F5** wellbeing/minor mode/quiet hours/crisis cards/guardian
+  consent, **F7** hash-chained audit log with verification/export, and **G5** hosted accounts,
+  sessions, rate limits and upload quotas.
+- `backend/tests/test_plan_progress.py` now guards 20 checked items and their evidence files.
+
 ### Changed ? Mark six more shipped backlog items as done in the plan
 
 - `docs/plan.md` now checks off **C2** memory candidates (Accept/Edit/Forget with provenance),
