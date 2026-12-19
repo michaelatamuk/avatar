@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Doctor report endpoint
+
+- `GET /api/system/doctor?probe=false` exposes the existing `avatar doctor` report (configuration,
+  storage and readiness checks) as JSON; pass `probe=true` to include network probes.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_system_doctor.py`.
+
 ### Added ? Audit event counts endpoint
 
 - `GET /api/audit/events` returns `{total, events: [{event, count}]}` sorted by count then name,

@@ -552,6 +552,15 @@ def health(settings: Settings = Depends(get_settings)) -> HealthRead:
     )
 
 
+@router.get("/system/doctor")
+def system_doctor(
+    probe: bool = Query(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Return the local doctor report (configuration, storage and optional network probes)."""
+    return run_doctor(settings, probe=probe)
+
+
 @router.get("/health/ready")
 def health_ready(
     session: Session = Depends(get_session),
