@@ -20,6 +20,7 @@ export interface ModelDestinationContentProps {
   egress?: EgressPolicy | null;
   loading?: boolean;
   error?: string | null;
+  titleId?: string;
 }
 
 export function ModelDestinationContent({
@@ -27,6 +28,7 @@ export function ModelDestinationContent({
   egress = null,
   loading = false,
   error = null,
+  titleId = 'model-destination-title',
 }: ModelDestinationContentProps) {
   const isMock = meta.provider.mock;
   const destinations = egress?.destinations ?? [];
@@ -40,7 +42,7 @@ export function ModelDestinationContent({
   return (
     <div className="model-destination">
       <p className="eyebrow">Settings · Models &amp; device</p>
-      <h2 id="model-destination-title">What leaves this machine?</h2>
+      <h2 id={titleId}>What leaves this machine?</h2>
       <p className="field-hint">
         {isMock
           ? 'Demo replies are generated on this machine. Nothing is sent to a model provider.'

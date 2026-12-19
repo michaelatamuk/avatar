@@ -143,12 +143,15 @@ inside the tap gesture, then reused for the first synthesized chunk.
 ## Routing, shell foundation and accessibility (Phase 1)
 
 - `main.tsx` wraps `App` in `BrowserRouter`. `App` uses a route table from `routes.ts`:
-  public routes (`/verify`, `/share/:token`, `/embed/:token`) render outside any shell; app routes
-  (`/`, `/welcome`, `/practice`, `/practice/s/:id`, `/practice/s/:id/review`, `/present`,
-  `/present/new`, `/present/:clipId`, `/ask`, `/ask/t/:threadId`, `/studios`, `/studios/:studioId?`,
-  `/library`, `/personas/:id/:tab?`, `/settings/:section?`, `/labs`, `/login`, `/register`) render
-  the Studio today and will be replaced view by view in later Phase 1 slices; `/studio` redirects
-  to `/`; unknown paths render `NotFound` with a Home link. Auth gate logic stays inside Studio.
+  public routes (`/verify`, `/share/:token`, `/embed/:token`) render outside any shell; migrated
+  routes (`/`, `/welcome`, `/login`, `/register`, `/personas/new`, `/personas/:id/:tab?`,
+  `/practice`, `/practice/s/:id`, `/practice/s/:id/review`) render the new views inside
+  `AppProviders` + `AppShell`; `/present`, `/present/new`, `/present/:clipId`, `/ask`,
+  `/ask/t/:threadId`, `/studios`, `/studios/:studioId?`, `/library`, `/settings/:section?`, `/labs`
+  and `/chat` still render the legacy Studio shell and will be replaced view by view in later
+  Phase 1 slices; `/settings/models` renders Models & device; `/studio` redirects to `/`; unknown
+  paths render `NotFound` with a Home link. The new routes use the `AuthGate` in `AppProviders`;
+  legacy Studio keeps its own auth gate.
 - FastAPI serves the built `web/dist/index.html` for app deep links via an SPA fallback (with tests
   for app routes, static assets, missing-asset 404s, `/api` 404s and server-rendered `/kiosk`,
   `/overlay`, `/puppet`, `/traces`, `/accessibility` priority). The service worker cache is bumped
@@ -175,6 +178,47 @@ inside the tap gesture, then reused for the first synthesized chunk.
   score, What worked with quotes, Try next, next drill and actions *Try drill now*, *Ask Vera about
   this*, *Turn into clip script*, *Score again*. The active coach scenario and session number appear
   in the header context; the old header/menu Coach feedback button is gone.
+
+## Outcome-first views: Home, personas and Practice v1
+
+Routes `/`, `/welcome`, `/login`, `/register`, `/personas/new`, `/personas/:id/:tab?`, `/practice`,
+`/practice/s/:id` and `/practice/s/:id/review` now render the new views inside `AppProviders`
+(Toast, Capabilities, Personas, Conversations, Voice, LiveCall plus accounts `AuthGate`) and
+`AppShell` with a per-view `ViewBoundary`. Legacy `/chat` (legacy Studio), `/present*`, `/ask*`,
+`/studios*`, `/library`, `/settings/:section?` and `/labs` still render the previous Studio shell
+until their view slices land; `/settings/models` renders the Models & device page and `/studio`
+redirects to `/`.
+
+- **Providers and helpers:** `state/` holds `CapabilitiesProvider`, `PersonasProvider`,
+  `ConversationsProvider`, `VoiceProvider`, `LiveCallProvider`, `useDraft` and `AppProviders`.
+  Views read data only through providers or `api/*` modules (a lint test forbids direct `fetch` in
+  `web/src/views`). `shell/personaRole.ts` provides `personaRoleLabel`, `personaDisplayName` and
+  job helpers; `shell/personaTemplates.ts` holds the starter templates (`roleLabel`, `purpose`,
+  `defaultMode`, `defaultJobs`, suggested voice/look) and the Nova/Vera/Atlas/Lyra examples;
+  `shell/PersonaPicker.tsx` is the shared "Who's helping?" one-click switcher; `shell/TruthPill`
+  opens the Models & device destination sheet; `shell/SetupChecklist` lists only missing setup
+  items and hides when complete.
+- **Home (`/`):** `views/home/HomeView.tsx` with `useResumeItem` (practice session, render job,
+  conversation/ask thread or reminder), three outcome cards (Practice, Present, Ask), *Just talk to
+  Nova*, enabled-Studios strip (empty until Studios ship), setup checklist and truth pill.
+- **Personas (`/personas/new`, `/personas/:id/:tab?`):** `views/persona/CreatePersonaView.tsx`
+  (purpose gallery + optional look/voice + card import as secondary action) and
+  `views/persona/PersonaView.tsx` with Overview, Look & voice (portrait CRUD, preset voice preview,
+  consent-gated custom voice), Memory (`MemoryPanel`, `MemoryDrawer` proposals/accept/edit/dismiss,
+  add, edit, forget, forget all), Knowledge (upload, status, delete, use-when-answering toggle) and
+  Settings (name, role/tagline, language, Advanced capability set and raw instructions, export,
+  confirmed delete). Persona photo removal uses `DELETE /api/personas/{id}/photo`. The legacy
+  create/edit persona modals and header import are removed.
+- **Practice v1 (`/practice`, `/practice/s/:id`, `/practice/s/:id/review`):**
+  `views/practice/PracticeHome.tsx` (goal cards, localStorage 7-session plan, recent sessions),
+  `PlanBuilder` (topic, hardest-part chips, `PersonaPicker`), `PracticeRoom.tsx` (280px presence
+  panel, transcript, draft-persisted composer, hold-to-speak when STT is available, Type instead,
+  captions and spoken-reply toggles, room menu Real talk/Pause/End, 3-turn feedback prompt) and
+  `ReviewView.tsx` (scorecard, criterion deltas, drill/ask/clip actions). `api/coach.ts` wraps
+  scenario/session/feedback endpoints with tests.
+- **Tests:** Vitest covers providers, `useDraft`, `ErrorBoundary`, `PersonaPicker`/role helpers,
+  Home, Persona workspace and Practice; Playwright covers Home, Persona tabs/consent and the
+  Practice goal → room → 3-turn feedback → review flow on desktop and mobile.
 
 ## Public pages
 

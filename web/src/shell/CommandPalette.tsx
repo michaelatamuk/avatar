@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '../routes';
 import type { Persona } from '../types';
 import { Modal } from '../ui/Modal';
+import { personaDisplayName } from './personaRole';
 
 export interface PaletteCommand {
   id: string;
@@ -123,7 +124,7 @@ export function CommandPalette({
         : []),
       ...personas.map((persona) => ({
         id: `persona-${persona.id}`,
-        label: `Open ${persona.name}`,
+        label: `Open ${personaDisplayName(persona)}`,
         hint: 'Persona',
         keywords: `${persona.tagline} ${persona.mode}`,
         run: () => {

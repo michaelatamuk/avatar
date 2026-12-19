@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { personaDisplayName, personaRoleLabel } from '../shell/personaRole';
 import type { CoachScenario, Persona } from '../types';
 
 interface EmptyConversationProps {
@@ -31,8 +32,8 @@ export function EmptyConversation({
   return (
     <div className="empty-state">
       {demoNotice}
-      <p className="eyebrow">{roleLabel ?? persona.mode}</p>
-      <h2>{description || `Start a conversation with ${persona.name}.`}</h2>
+      <p className="eyebrow">{roleLabel ? `${personaRoleLabel(persona)} · ${roleLabel}` : personaRoleLabel(persona)}</p>
+      <h2>{description || `Start a conversation with ${personaDisplayName(persona)}.`}</h2>
       <p className="empty-privacy">
         Private to this machine — nothing is shared unless you choose to share it.
       </p>

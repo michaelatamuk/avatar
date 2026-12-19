@@ -8163,6 +8163,26 @@ async def upload_persona_photo(
     return serialize_persona(persona, likeness_warning=warning)
 
 
+@router.delete("/personas/{persona_id}/photo", response_model=PersonaRead)
+def delete_persona_photo(
+    persona_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PersonaRead:
+    persona = _get_persona(session, persona_id)
+    if persona.photo_path:
+        try:
+            (settings.media_root / persona.photo_path).unlink(missing_ok=True)
+        except OSError:
+            pass
+    persona.photo_path = None
+    persona.photo_fingerprint = None
+    persona.updated_at = _now()
+    session.commit()
+    session.refresh(persona)
+    return serialize_persona(persona)
+
+
 @router.post("/personas/{persona_id}/voice", response_model=PersonaRead)
 async def upload_persona_voice(
     persona_id: str,

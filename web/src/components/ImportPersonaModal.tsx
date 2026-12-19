@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { api } from '../api';
+import { PERSONA_ROLE_LABELS } from '../shell/personaRole';
 import type { Persona } from '../types';
 import { Modal } from '../ui/Modal';
 import { Icon } from '../ui/Icon';
@@ -129,7 +130,8 @@ export function ImportPersonaModal({ onClose, onImported }: ImportPersonaModalPr
           Load an <strong>Avatar persona card</strong> (exported from another Avatar studio, including
           its memories) or a <strong>Character Card V2/V3 JSON</strong>. Cards are treated as untrusted:
           a new persona and id are always created, unknown fields are ignored, and media binaries are
-          never imported.
+          never imported. Your starter templates (Nova, Vera, Atlas and Lyra) stay as examples —
+          importing adds a separate persona.
         </p>
         <label className="field">
           <span className="field-label">Card file (.json)</span>
@@ -155,7 +157,9 @@ export function ImportPersonaModal({ onClose, onImported }: ImportPersonaModalPr
           <div className="import-preview">
             <div className="import-preview-head">
               <span className="field-label">{preview.kind}</span>
-              <span className="scenario-level">{preview.mode}</span>
+              <span className="scenario-level">
+                {PERSONA_ROLE_LABELS[preview.mode] ?? preview.mode}
+              </span>
             </div>
             <p className="import-preview-name">{preview.name}</p>
             {preview.memories > 0 && <p className="note-meta">{preview.memories} memories included</p>}

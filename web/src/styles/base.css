@@ -840,3 +840,554 @@ a {
   width: 24px;
   height: 24px;
 }
+
+/* Phase 1 new views: Home, Persona workspace, Practice */
+.home-view,
+.persona-view,
+.practice-home,
+.practice-room,
+.practice-review,
+.create-persona-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-5);
+  color: var(--ds-ink);
+}
+
+.home-header,
+.persona-view-header,
+.practice-header,
+.practice-room-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ds-space-4);
+  flex-wrap: wrap;
+}
+
+.home-header h1,
+.persona-view-header h1,
+.practice-header h1,
+.create-persona-view h1 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-text-h1);
+  font-weight: 600;
+}
+
+.home-subtitle {
+  margin: 6px 0 0;
+  max-width: 62ch;
+  color: var(--ds-ink-secondary);
+}
+
+.ui-truth-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--ds-radius-pill);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+  color: var(--ds-ink-secondary);
+  font-size: var(--ds-text-meta);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ui-trust,
+.ui-setup-checklist {
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-surface);
+  padding: var(--ds-space-3) var(--ds-space-4);
+}
+
+.ui-setup-checklist summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--ds-text-secondary);
+}
+
+.ui-setup-checklist ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ui-setup-checklist li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ui-setup-checklist li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ui-setup-checklist li span {
+  color: var(--ds-ink-secondary);
+  font-size: var(--ds-text-meta);
+}
+
+.home-resume {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: var(--ds-space-5);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-accent-soft);
+  border: 1px solid transparent;
+}
+
+.home-resume h2 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-text-h2);
+}
+
+.home-resume p {
+  margin: 0;
+  color: var(--ds-ink-secondary);
+  font-size: var(--ds-text-secondary);
+}
+
+.home-jobs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-4);
+}
+
+.home-job-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: var(--ds-space-5);
+  border-radius: var(--ds-radius-card);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.home-job-card h2 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: 20px;
+}
+
+.home-job-card p {
+  margin: 0;
+  color: var(--ds-ink-secondary);
+  font-size: var(--ds-text-secondary);
+}
+
+.home-job-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--ds-subtle);
+  color: var(--ds-accent-hover);
+}
+
+.home-job-card .ui-button {
+  margin-top: auto;
+}
+
+.home-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--ds-ink-secondary);
+  font-size: var(--ds-text-secondary);
+}
+
+.ui-persona-picker {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ui-persona-picker-label {
+  font-size: var(--ds-text-meta);
+  color: var(--ds-ink-secondary);
+  font-weight: 600;
+}
+
+.ui-persona-picker-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: var(--ds-radius-control);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
+}
+
+.ui-persona-picker-control select {
+  border: 0;
+  background: transparent;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-secondary);
+  font-weight: 600;
+  appearance: none;
+  padding-right: 6px;
+}
+
+.persona-view-header {
+  align-items: center;
+}
+
+.persona-view-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+}
+
+.persona-view-title h1 {
+  font-size: var(--ds-text-h1);
+}
+
+.persona-view-actions,
+.persona-action-row,
+.memory-actions,
+.confirm-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.persona-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+  padding-top: var(--ds-space-4);
+}
+
+.persona-overview-card,
+.practice-plan-card,
+.practice-builder,
+.practice-room-body,
+.practice-overview-card {
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-card);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.persona-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-4);
+}
+
+.persona-job-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.persona-overview-card h3 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-text-h3);
+}
+
+.persona-overview-card blockquote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--ds-trust);
+  color: var(--ds-ink);
+}
+
+.persona-photo-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+}
+
+.persona-voice-flow,
+.persona-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.persona-settings-form input,
+.persona-settings-form select,
+.persona-settings-form textarea,
+.memory-add-row input,
+.practice-builder input,
+.practice-composer textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: var(--ds-radius-control);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+}
+
+.persona-advanced summary {
+  cursor: pointer;
+  color: var(--ds-ink-secondary);
+  font-size: var(--ds-text-secondary);
+}
+
+.persona-danger-zone {
+  border-color: #e8c0bc;
+}
+
+.memory-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.memory-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--ds-radius-control);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-subtle);
+}
+
+.memory-card p {
+  margin: 0;
+}
+
+.memory-card blockquote {
+  margin: 0;
+  color: var(--ds-ink-secondary);
+  font-size: var(--ds-text-meta);
+}
+
+.memory-add {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.memory-add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.knowledge-list,
+.practice-recent ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.knowledge-item,
+.practice-recent-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--ds-radius-control);
+  border: 1px solid var(--ds-line);
+}
+
+.knowledge-item > div,
+.practice-recent-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.purpose-gallery,
+.practice-goal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--ds-space-3);
+}
+
+.purpose-card,
+.practice-goal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  border-radius: var(--ds-radius-card);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.purpose-card:hover,
+.practice-goal-card:hover {
+  border-color: var(--ds-accent);
+}
+
+.purpose-card span:last-child,
+.practice-goal-card span {
+  color: var(--ds-ink-secondary);
+  font-size: var(--ds-text-meta);
+}
+
+.practice-plan-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.practice-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.practice-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ds-line);
+  font-size: var(--ds-text-meta);
+}
+
+.practice-room-body {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--ds-space-4);
+  align-items: start;
+}
+
+.practice-presence {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-card);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+  text-align: center;
+}
+
+.practice-presence h2 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-text-h2);
+}
+
+.practice-focus {
+  width: 100%;
+  text-align: left;
+}
+
+.practice-focus ul {
+  margin: 5px 0 0;
+  padding-left: 18px;
+  color: var(--ds-ink-secondary);
+  font-size: var(--ds-text-secondary);
+}
+
+.practice-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.practice-room-picker {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.practice-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 200px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: var(--ds-radius-control);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-subtle);
+}
+
+.practice-transcript .message {
+  max-width: 88%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--ds-surface);
+}
+
+.practice-transcript .message-user {
+  align-self: flex-end;
+  background: var(--ds-accent-soft);
+}
+
+.practice-composer {
+  flex-wrap: wrap;
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+  border-radius: var(--ds-radius-card);
+  padding: 10px;
+}
+
+.practice-room-toggles {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: var(--ds-text-meta);
+}
+
+.practice-criterion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 900px) {
+  .home-jobs,
+  .persona-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-room-body {
+    grid-template-columns: 1fr;
+  }
+}

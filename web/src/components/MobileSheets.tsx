@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { formatTime, initials } from '../format';
 import type { Conversation, Persona } from '../types';
+import { personaDisplayName, personaRoleLabel } from '../shell/personaRole';
 import { Icon } from '../ui/Icon';
 
 function useSheetEscape(open: boolean, onClose: () => void) {
@@ -144,6 +145,7 @@ export function CastSheet({
                 className={`sheet-persona ${persona.id === activePersonaId ? 'is-active' : ''}`}
                 onClick={() => onSelect(persona.id)}
                 aria-current={persona.id === activePersonaId ? 'true' : undefined}
+                aria-label={personaDisplayName(persona)}
                 disabled={busy && persona.id !== activePersonaId}
               >
                 <span className={`persona-thumb mode-${persona.mode}`}>
@@ -151,7 +153,10 @@ export function CastSheet({
                 </span>
                 <span className="persona-copy">
                   <span className="persona-name">{persona.name}</span>
-                  <span className="persona-tagline">{persona.tagline || persona.mode}</span>
+                  <span className="persona-tagline">
+                    {personaRoleLabel(persona)}
+                    {persona.tagline ? ` · ${persona.tagline}` : ''}
+                  </span>
                 </span>
               </button>
             </li>

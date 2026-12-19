@@ -54,16 +54,16 @@ describe('Studio shell', () => {
       value: { getUserMedia },
       configurable: true,
     });
-    renderWithProviders(<App />);
+    renderWithProviders(<App />, { route: '/chat' });
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Nova' }),
+      await screen.findByRole('heading', { level: 1, name: 'Nova · Companion' }),
     ).toBeInTheDocument();
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 
   it('shows the goal-first welcome on a fresh install and remembers the skip', async () => {
     window.localStorage.removeItem('avatar.welcome.v1.done');
-    const { user } = renderWithProviders(<App />);
+    const { user } = renderWithProviders(<App />, { route: '/chat' });
     expect(
       await screen.findByRole('heading', {
         name: 'What should your persona help you do first?',
@@ -124,7 +124,7 @@ describe('Studio shell', () => {
         },
       },
     ]);
-    const { user } = renderWithProviders(<App />);
+    const { user } = renderWithProviders(<App />, { route: '/chat' });
     const textarea = await screen.findByLabelText('Message Nova');
     await user.click(textarea);
     await user.keyboard('{Shift>}{Enter}{/Shift}');

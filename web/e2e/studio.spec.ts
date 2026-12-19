@@ -7,8 +7,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('boots to the studio with a compact header and no admin toolbar', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Nova' })).toBeVisible();
+  await page.goto('/chat');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nova · Companion' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Studio menu' })).toBeVisible();
 
   for (const label of [
@@ -33,8 +33,8 @@ test('boots to the studio with a compact header and no admin toolbar', async ({ 
 });
 
 test('main studio and a modal have no automated WCAG A/AA violations', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Nova' })).toBeVisible();
+  await page.goto('/chat');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nova · Companion' })).toBeVisible();
   const studio = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(studio.violations).toEqual([]);
 
@@ -46,7 +46,7 @@ test('main studio and a modal have no automated WCAG A/AA violations', async ({ 
 });
 
 test('studio menu is grouped and opens existing tools', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/chat');
   await page.getByRole('button', { name: 'Studio menu' }).click();
   const menu = page.getByRole('menu', { name: 'Studio menu' });
   await expect(menu).toBeVisible();
@@ -62,7 +62,7 @@ test('studio menu is grouped and opens existing tools', async ({ page }) => {
 });
 
 test('room menu toggles Calm mode and Real talk with an explanation', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/chat');
   await page.getByRole('button', { name: 'Room options' }).click();
   await page.getByRole('menuitem', { name: 'Turn Calm mode on' }).click();
   await expect(page.getByText(/Calm mode is on — the avatar picture and motion are hidden/)).toBeVisible();
@@ -74,7 +74,7 @@ test('room menu toggles Calm mode and Real talk with an explanation', async ({ p
 });
 
 test('sends a text turn with one spoken-replies control', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/chat');
   const composer = page.getByLabel('Message Nova');
   await expect(composer).toBeVisible();
   const voiceToggle = page.getByRole('button', { name: 'Spoken replies' });
@@ -89,9 +89,9 @@ test('sends a text turn with one spoken-replies control', async ({ page }) => {
 });
 
 test('opens Presenter studio from the contextual header action', async ({ page }, testInfo) => {
-  await page.goto('/');
+  await page.goto('/chat');
   if (testInfo.project.name === 'mobile') {
-    await page.getByRole('button', { name: /Switch persona, current Nova/ }).click();
+    await page.getByRole('button', { name: /Switch persona, current Nova · Companion/ }).click();
     await page
       .getByRole('dialog', { name: "Who's helping?" })
       .getByRole('button', { name: /Lyra/ })
@@ -99,13 +99,13 @@ test('opens Presenter studio from the contextual header action', async ({ page }
   } else {
     await page.locator('.persona-item').filter({ hasText: 'Lyra' }).click();
   }
-  await expect(page.getByRole('heading', { level: 1, name: 'Lyra' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lyra · Presenter' })).toBeVisible();
   await page.getByRole('button', { name: /Presenter studio/ }).click();
   await expect(page.getByRole('heading', { name: 'Turn a script into a video' })).toBeVisible();
 });
 
 test('keeps the composer and menu in view without horizontal overflow', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/chat');
   await expect(page.getByLabel('Message Nova')).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Studio menu' })).toBeInViewport();
   const overflow = await page.evaluate(
@@ -118,7 +118,7 @@ test('model indicator opens Models & device and explains what leaves this machin
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Demo model' }).click();
+  await page.getByRole('button', { name: /On this device/ }).click();
   const dialog = page.getByRole('dialog', { name: 'What leaves this machine?' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Built-in demo model')).toBeVisible();
@@ -130,28 +130,42 @@ test('model indicator opens Models & device and explains what leaves this machin
 test('deep links load app routes, /studio redirects Home and unknown paths show NotFound', async ({
   page,
 }) => {
-  await page.goto('/practice/s/demo/review');
-  await expect(page.getByRole('heading', { level: 1, name: 'Nova' })).toBeVisible();
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'What do you want to make happen?' }),
+  ).toBeVisible();
+
+  await page.goto('/practice');
+  await expect(
+    page.getByRole('heading', { name: 'What are you getting ready for?' }),
+  ).toBeVisible();
+
+  await page.goto('/personas/persona-nova');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nova · Companion' })).toBeVisible();
 
   await page.goto('/studio');
-  await expect(page.getByRole('heading', { level: 1, name: 'Nova' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'What do you want to make happen?' }),
+  ).toBeVisible();
 
   await page.goto('/some-unknown-path');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   await page.getByRole('link', { name: 'Go to Home' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Nova' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'What do you want to make happen?' }),
+  ).toBeVisible();
 });
 
 test('fresh install starts with the goal-first welcome and Practice opens Vera', async ({
   page,
 }) => {
   await installStudioApiMock(page, { welcomeDone: false });
-  await page.goto('/');
+  await page.goto('/chat');
   await expect(
     page.getByRole('heading', { name: 'What should your persona help you do first?' }),
   ).toBeVisible();
   await page.getByRole('button', { name: /Get ready for a real conversation/i }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Vera' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Vera · Speaking coach' })).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'What should your persona help you do first?' }),
   ).toHaveCount(0);
@@ -166,10 +180,10 @@ test('mobile: cast sheet, recents, room menu and composer stay reachable', async
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'mobile-only flow');
-  await page.goto('/');
+  await page.goto('/chat');
 
   await expect(page.getByRole('button', { name: 'Recent conversations' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Switch persona, current Nova/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Switch persona, current Nova · Companion/ })).toBeVisible();
 
   await page.getByLabel('Message Nova').fill('Hello mobile');
   await page.getByLabel('Message Nova').press('Enter');
@@ -181,11 +195,11 @@ test('mobile: cast sheet, recents, room menu and composer stay reachable', async
   await expect(page.locator('aside.rail')).toBeInViewport();
   await expect(page.locator('.mobile-presence-strip')).toBeInViewport();
 
-  await page.getByRole('button', { name: /Switch persona, current Nova/ }).click();
+  await page.getByRole('button', { name: /Switch persona, current Nova · Companion/ }).click();
   const cast = page.getByRole('dialog', { name: "Who's helping?" });
   await expect(cast).toBeVisible();
   await cast.getByRole('button', { name: /Vera/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Vera' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Vera · Speaking coach' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Recent conversations' }).click();
   const recents = page.getByRole('dialog', { name: 'Recent conversations' });
@@ -200,11 +214,99 @@ test('mobile: cast sheet, recents, room menu and composer stay reachable', async
   await expect(page.getByRole('menu', { name: 'Studio menu' })).toBeVisible();
 });
 
+test('home launchpad offers outcome cards, setup checklist and local status', async ({ page }) => {
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'What do you want to make happen?' }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Start a practice' })).toHaveAttribute(
+    'href',
+    '/practice',
+  );
+  await expect(page.getByRole('link', { name: 'Create a clip' })).toHaveAttribute('href', '/present');
+  await expect(page.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/ask');
+  await expect(page.getByText(/Finish setting up your studio/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /On this device/ })).toBeVisible();
+  await expect(page.getByText(/Nova · Companion is active/)).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  await page.getByRole('link', { name: 'Start a practice' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'What are you getting ready for?' }),
+  ).toBeVisible();
+});
+
+test('persona workspace tabs, memory sheet and consent gate', async ({ page }) => {
+  await page.goto('/personas/persona-vera');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Vera · Speaking coach' }),
+  ).toBeVisible();
+  await page.getByRole('tab', { name: 'Memory' }).click();
+  await expect(page.getByText(/hasn’t saved anything yet/)).toBeVisible();
+  await page.getByRole('button', { name: 'Vera remembers' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Vera remembers' });
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+
+  await page.getByRole('tab', { name: 'Look & voice' }).click();
+  await expect(page.getByRole('button', { name: 'Use this voice' })).toBeDisabled();
+  await expect(
+    page.getByRole('checkbox', { name: /I confirm this is my own voice/ }),
+  ).not.toBeChecked();
+  await page.getByText('What happens to my sample?').click();
+  await expect(page.getByText(/never used to train models/)).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('practice flows from a goal through the room to scorecard feedback', async ({ page }) => {
+  await page.goto('/practice');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'What are you getting ready for?' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /Job interview/ }).click();
+  await expect(page.getByText(/Plan · Job interview/)).toBeVisible();
+  await expect(page.getByLabel("Who's helping?")).toHaveValue('persona-vera');
+  await page.getByLabel('Role, topic or situation (optional)').fill('Product trainer interview');
+  await page.getByLabel('Thinking on the spot').check();
+  await page.getByRole('button', { name: 'Start my first 5 minutes' }).click();
+
+  await expect(page).toHaveURL(/\/practice\/s\/conv-1$/);
+  await expect(page.getByText('Tell me about yourself.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vera' })).toBeVisible();
+  const composer = page.getByLabel('Message Vera');
+  for (const answer of ['I led a migration.', 'It cut costs by 20%.', 'We shipped it in a quarter.']) {
+    await composer.fill(answer);
+    await composer.press('Enter');
+    await expect(page.locator('.message-user .message-content').last()).toHaveText(answer);
+  }
+  await expect(
+    page.getByText(/You’ve had a few turns\. Ready to see what worked/),
+  ).toBeVisible();
+  await page.locator('.coach-inline-prompt').getByRole('button', { name: 'End & get feedback' }).click();
+
+  await expect(page).toHaveURL(/\/practice\/s\/conv-1\/review$/);
+  await expect(page.getByRole('heading', { name: /getting clearer/ })).toBeVisible();
+  await expect(page.getByText('3.8 / 5')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ask Vera about this' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn into clip script' })).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
 test.describe('narrow phone', () => {
   test.use({ viewport: { width: 360, height: 780 } });
 
   test('composer and text field stay usable at 360px', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/chat');
     const composer = page.getByLabel('Message Nova');
     await expect(composer).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Studio menu' })).toBeInViewport();

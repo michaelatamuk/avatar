@@ -194,47 +194,47 @@ stays reachable.
 
 - [x] **P1-16** Extract HTTP core from `api.ts` into `web/src/api/http.ts` (request, ensureOk, error normalization, JSON/FormData helpers, abort support).
 - [ ] **P1-17** Split `api.ts` into domain modules (`api/personas.ts`, `conversations.ts`, `voice.ts`, `presenter.ts`, `coach.ts`, `knowledge.ts`, `memory.ts`, `trust.ts`, `shares.ts`, `tasks.ts`, `mcp.ts`, `channels.ts`, `auth.ts`, `studios.ts` stub); keep `api.ts` as a re-export barrel until migration ends.
-- [ ] **P1-18** Build `CapabilitiesProvider`/`useCapabilities`: loads `/api/meta`, `/api/voice/status`, `/api/auth/status`, live transport; exposes `mock`, `providerLabel`, `voiceReady`, `lipsyncReady`, `rendererAvailable`, and `whyUnavailable` reasons.
-- [ ] **P1-19** Build `PersonasProvider`: list/create/update/delete, photo/voice CRUD, active persona selection persisted and reflected in URL where relevant.
-- [ ] **P1-20** Build `ConversationsProvider`: list/detail/send/approval/delete/rename, optimistic pending state, shared by Talk, Ask and Practice rooms.
-- [ ] **P1-21** Build `VoiceProvider`: single persisted voice on/off source, voices list, synth/transcribe helpers, error surfacing when voice helper is offline.
-- [ ] **P1-22** Build `LiveCallProvider`: socket open/close, preflight state, end-call cleanup, callable from any room; mock tests.
-- [ ] **P1-23** Build `useDraft` (localStorage-backed with size guard) for composer, scripts and present studio settings; unit tests.
-- [ ] **P1-24** Unit tests for provider selectors/actions with mocked fetch; lint rule/test asserting `web/src/views` does not import `fetch` directly.
-- [ ] **P1-25** Add route-level error boundary + suspense/loading fallback so a failing view never blanks the shell; test with a throwing view.
+- [x] **P1-18** Build `CapabilitiesProvider`/`useCapabilities`: loads `/api/meta`, `/api/voice/status`, `/api/auth/status`, live transport; exposes `mock`, `providerLabel`, `voiceReady`, `lipsyncReady`, `rendererAvailable`, and `whyUnavailable` reasons.
+- [x] **P1-19** Build `PersonasProvider`: list/create/update/delete, photo/voice CRUD, active persona selection persisted and reflected in URL where relevant.
+- [x] **P1-20** Build `ConversationsProvider`: list/detail/send/approval/delete/rename, optimistic pending state, shared by Talk, Ask and Practice rooms.
+- [x] **P1-21** Build `VoiceProvider`: single persisted voice on/off source, voices list, synth/transcribe helpers, error surfacing when voice helper is offline.
+- [x] **P1-22** Build `LiveCallProvider`: socket open/close, preflight state, end-call cleanup, callable from any room; mock tests.
+- [x] **P1-23** Build `useDraft` (localStorage-backed with size guard) for composer, scripts and present studio settings; unit tests.
+- [x] **P1-24** Unit tests for provider selectors/actions with mocked fetch; lint rule/test asserting `web/src/views` does not import `fetch` directly.
+- [x] **P1-25** Add route-level error boundary + suspense/loading fallback so a failing view never blanks the shell; test with a throwing view.
 
 ### 1D Home Launchpad
 
-- [ ] **P1-26** Build `HomeView` at `/`: welcome/resume card (latest practice session, clip, ask thread or conversation), three job cards (Practice, Present, Ask), "Just talk to Nova" secondary entry, Studios strip rendering only enabled studios.
-- [ ] **P1-27** Build `SetupChecklist` (connect a real model, add voice helper, add face photo, set up video renderer) with outcome-first descriptions, status from capabilities and action links; collapsible and hidden when all good.
-- [ ] **P1-28** Build `TruthPill` + `DataDestinationSheet` ("On this device" / "Local studio · cloud model: X" / "Private server") reading capabilities/egress policy; detail sheet lists what leaves the machine.
-- [ ] **P1-29** Add `useResumeItem` selector combining coach sessions, presenter jobs, conversations and reminders; show correct primary action and empty behavior.
-- [ ] **P1-30** Home tests: fresh install with demo model, returning user with each resume type, missing voice/renderer checklists, mobile layout.
-- [ ] **P1-31** Route auth gate so unauthenticated accounts-mode users see `AuthScreen`; after login land on Home; keep logout in Settings → Account.
+- [x] **P1-26** Build `HomeView` at `/`: welcome/resume card (latest practice session, clip, ask thread or conversation), three job cards (Practice, Present, Ask), "Just talk to Nova" secondary entry, Studios strip rendering only enabled studios.
+- [x] **P1-27** Build `SetupChecklist` (connect a real model, add voice helper, add face photo, set up video renderer) with outcome-first descriptions, status from capabilities and action links; collapsible and hidden when all good.
+- [x] **P1-28** Build `TruthPill` + `DataDestinationSheet` ("On this device" / "Local studio · cloud model: X" / "Private server") reading capabilities/egress policy; detail sheet lists what leaves the machine.
+- [x] **P1-29** Add `useResumeItem` selector combining coach sessions, presenter jobs, conversations and reminders; show correct primary action and empty behavior.
+- [x] **P1-30** Home tests: fresh install with demo model, returning user with each resume type, missing voice/renderer checklists, mobile layout.
+- [x] **P1-31** Route auth gate so unauthenticated accounts-mode users see `AuthScreen`; after login land on Home; keep logout in Settings → Account.
 
 ### 1E Persona workspace
 
-- [ ] **P1-32** Build `PersonaView` at `/personas/:id/:tab?`: header (name, role, purpose line, usage counts, Start action), tabs Overview / Look & voice / Memory / Knowledge / Settings; redirect unknown id to Home with toast.
-- [ ] **P1-33** Overview tab: purpose statement, current plan/next session, recent feedback quote, clips/scripts linked to persona, quick links to jobs.
-- [ ] **P1-34** Look & voice tab: portrait upload/crop/preview/remove using existing helpers; distinct built-in illustrated avatars/monograms for photo-less personas; voice picker with preview; custom voice entry.
-- [ ] **P1-35** Custom voice guided flow (record/upload 10–20s → hear sample → confirm permission) with inline consent sentence, expandable "What happens to my sample" and existing consent API call; test blocks upload without consent.
-- [ ] **P1-36** Memory tab: "Things X remembers" cards (content, source quote, date, Edit/Forget), "Waiting for your OK" proposals on top (Accept/Edit/Dismiss), add memory field, Forget all confirm; reuse `api/memory.ts`.
-- [ ] **P1-37** Shared `MemoryDrawer` showing saved memories + pending proposals; opened from conversation header chip ("X remembers · N" / "N proposed"), mobile sheet.
-- [ ] **P1-38** Knowledge tab: document list with plain-language status ("Ready · 42 passages"), upload dropzone, per-document delete, "Use these documents when X answers" toggle; no environment variable names.
-- [ ] **P1-39** Settings tab: name, role/tagline, language, purpose; Advanced disclosure with capability set (mode), raw instructions, export persona card; danger zone with delete confirmation.
-- [ ] **P1-40** Replace `PersonaEditorModal` usages with PersonaView; delete modal implementation and unused CSS after parity tests pass.
-- [ ] **P1-41** Build `CreatePersonaView` at `/personas/new`: purpose gallery (Speaking coach, Course presenter, Document guide, Companion, Family interviewer, Venue docent, Storybook narrator, From scratch) → basics + look/voice with inline consent → route into first value flow; map purpose to backend mode/prompt defaults.
-- [ ] **P1-42** Move persona card import to `/personas/new` secondary action (sheet using existing import API); delete `ImportPersonaModal` usage from header.
-- [ ] **P1-43** Persona workspace tests: tabs render, memory edit/forget, consent gate, delete confirm, create-from-purpose mapping, mobile tabs/sheets.
+- [x] **P1-32** Build `PersonaView` at `/personas/:id/:tab?`: header (name, role, purpose line, usage counts, Start action), tabs Overview / Look & voice / Memory / Knowledge / Settings; redirect unknown id to Home with toast.
+- [x] **P1-33** Overview tab: purpose statement, current plan/next session, recent feedback quote, clips/scripts linked to persona, quick links to jobs.
+- [x] **P1-34** Look & voice tab: portrait upload/crop/preview/remove using existing helpers; distinct built-in illustrated avatars/monograms for photo-less personas; voice picker with preview; custom voice entry.
+- [x] **P1-35** Custom voice guided flow (record/upload 10–20s → hear sample → confirm permission) with inline consent sentence, expandable "What happens to my sample" and existing consent API call; test blocks upload without consent.
+- [x] **P1-36** Memory tab: "Things X remembers" cards (content, source quote, date, Edit/Forget), "Waiting for your OK" proposals on top (Accept/Edit/Dismiss), add memory field, Forget all confirm; reuse `api/memory.ts`.
+- [x] **P1-37** Shared `MemoryDrawer` showing saved memories + pending proposals; opened from conversation header chip ("X remembers · N" / "N proposed"), mobile sheet.
+- [x] **P1-38** Knowledge tab: document list with plain-language status ("Ready · 42 passages"), upload dropzone, per-document delete, "Use these documents when X answers" toggle; no environment variable names.
+- [x] **P1-39** Settings tab: name, role/tagline, language, purpose; Advanced disclosure with capability set (mode), raw instructions, export persona card; danger zone with delete confirmation.
+- [x] **P1-40** Replace `PersonaEditorModal` usages with PersonaView; delete modal implementation and unused CSS after parity tests pass.
+- [x] **P1-41** Build `CreatePersonaView` at `/personas/new`: purpose gallery (Speaking coach, Course presenter, Document guide, Companion, Family interviewer, Venue docent, Storybook narrator, From scratch) → basics + look/voice with inline consent → route into first value flow; map purpose to backend mode/prompt defaults.
+- [x] **P1-42** Move persona card import to `/personas/new` secondary action (sheet using existing import API); delete `ImportPersonaModal` usage from header.
+- [x] **P1-43** Persona workspace tests: tabs render, memory edit/forget, consent gate, delete confirm, create-from-purpose mapping, mobile tabs/sheets.
 
 ### 1F Practice v1
 
-- [ ] **P1-44** Build `PracticeHome` at `/practice`: goal cards (Job interview, Presentation or pitch, Hard conversation, Language, Custom), plan card, recent sessions with feedback snippets, privacy line.
-- [ ] **P1-45** Build `PlanBuilder` (goal → topic/role question → hardest-part chips → persona pick) that creates a 7-session plan shell (client-side model + localStorage until P2-13 backend) and starts Session 1.
-- [ ] **P1-46** Build `PracticeRoom` at `/practice/s/:id`: 280px presence panel, transcript, composer; "Hold to speak" primary when mic available with clear listening state, "Type instead" always available; captions/audio toggles; room menu with Real talk, Pause, End.
-- [ ] **P1-47** Session lifecycle: start session via `startCoachSession`, show "scenario · session N of 7" context, strongly emphasize "End & get feedback" after ≥3 turns, score and navigate to `/practice/s/:id/review`.
-- [ ] **P1-48** Build `ReviewView` at `/practice/s/:id/review`: headline ("You're getting clearer"), overall score, What worked with quoted evidence, Try next with example, next drill, actions Try drill now / Ask Vera about this / Turn into clip script, loading and error states.
-- [ ] **P1-49** Extend `api/coach.ts` with scenario/session/feedback methods used by Practice v1 and typed response models; mock-fetch tests.
+- [x] **P1-44** Build `PracticeHome` at `/practice`: goal cards (Job interview, Presentation or pitch, Hard conversation, Language, Custom), plan card, recent sessions with feedback snippets, privacy line.
+- [x] **P1-45** Build `PlanBuilder` (goal → topic/role question → hardest-part chips → persona pick) that creates a 7-session plan shell (client-side model + localStorage until P2-13 backend) and starts Session 1.
+- [x] **P1-46** Build `PracticeRoom` at `/practice/s/:id`: 280px presence panel, transcript, composer; "Hold to speak" primary when mic available with clear listening state, "Type instead" always available; captions/audio toggles; room menu with Real talk, Pause, End.
+- [x] **P1-47** Session lifecycle: start session via `startCoachSession`, show "scenario · session N of 7" context, strongly emphasize "End & get feedback" after ≥3 turns, score and navigate to `/practice/s/:id/review`.
+- [x] **P1-48** Build `ReviewView` at `/practice/s/:id/review`: headline ("You're getting clearer"), overall score, What worked with quoted evidence, Try next with example, next drill, actions Try drill now / Ask Vera about this / Turn into clip script, loading and error states.
+- [x] **P1-49** Extend `api/coach.ts` with scenario/session/feedback methods used by Practice v1 and typed response models; mock-fetch tests.
 - [ ] **P1-50** Add simple progress visual (criteria trends across sessions) from scorecards or mastery endpoint if shape fits; no streaks/leaderboards/red badges.
 - [ ] **P1-51** Practice tests: scenario start, 3-turn feedback CTA, review rendering, turn-into-clip navigation, mobile audio-first layout.
 
@@ -298,9 +298,9 @@ These slices close the gap between the product rule "one persona, many jobs" and
 `persona.mode`. Run them alongside the Phase 1 views and re-run the P1-89 gate after this
 workstream; the backend capability resolver is in 2I.
 
-- [ ] **P1-91** Shared `PersonaPicker` ("Who's helping?") under `web/src/shell/`: shows avatar, name, mandatory role label (`Vera · Speaking coach`) and a one-click switch; switching persona stays in the current workspace/job and preserves the current draft. Used in Practice, Present, Ask and Talk room headers (replacing ad-hoc pickers from P1-45/P1-56); keyboard and mobile tests.
-- [ ] **P1-92** Add `personaRoleLabel(persona)` helper (backend `role_label`/purpose template, fallback mapping for legacy presets) and roll out `Name · Role` everywhere a persona is shown or selected: Sidebar, MobileTopBar, Home, Welcome/EmptyConversation, Practice/Present/Ask/Talk headers, CommandPalette and share labels; add copy/a11y test that persona controls never show a bare name without role.
-- [ ] **P1-93** Starter-template framing: extend presets/purpose catalog with template metadata (`role_label`, `purpose`, `default_jobs`, suggested voice/look); label Nova/Vera/Atlas/Lyra as starter templates in create/import surfaces; `CreatePersonaView` (P1-41) maps purpose → purpose + default job set instead of a visible "mode" radio; rename/personalise flow; mapping tests.
+- [x] **P1-91** Shared `PersonaPicker` ("Who's helping?") under `web/src/shell/`: shows avatar, name, mandatory role label (`Vera · Speaking coach`) and a one-click switch; switching persona stays in the current workspace/job and preserves the current draft. Used in Practice, Present, Ask and Talk room headers (replacing ad-hoc pickers from P1-45/P1-56); keyboard and mobile tests.
+- [x] **P1-92** Add `personaRoleLabel(persona)` helper (backend `role_label`/purpose template, fallback mapping for legacy presets) and roll out `Name · Role` everywhere a persona is shown or selected: Sidebar, MobileTopBar, Home, Welcome/EmptyConversation, Practice/Present/Ask/Talk headers, CommandPalette and share labels; add copy/a11y test that persona controls never show a bare name without role.
+- [x] **P1-93** Starter-template framing: extend presets/purpose catalog with template metadata (`role_label`, `purpose`, `default_jobs`, suggested voice/look); label Nova/Vera/Atlas/Lyra as starter templates in create/import surfaces; `CreatePersonaView` (P1-41) maps purpose → purpose + default job set instead of a visible "mode" radio; rename/personalise flow; mapping tests.
 - [ ] **P1-94** Persona jobs & capabilities settings UI: in `PersonaView` Settings (P1-39) replace the visible "mode" selector with **"What can this persona help with?"** toggles for Practice / Present / Ask / Talk / Tools (approval-gated assistant actions), with plain-language descriptions and defaults; Advanced disclosure shows legacy compatibility mode; save/load capabilities with graceful fallback when the API is absent; tests include one persona with all jobs enabled.
 
 ---
@@ -472,6 +472,8 @@ backstage, ecosystem and packaging — without bloating the primary navigation.
 Total slices: 255 (`P0` 60 · `P1` 94 · `P2` 78 · `P3` 23). The two persona-vs-job separation epics
 (#35–#36) were added after 76 slices were complete to make "one persona, many jobs" explicit in
 both UI and backend contracts.
+
+Progress: 111 / 255 slices checked (all Phase 0, P1-01?P1-49, P1-91?P1-93).
 
 | # | Design-doc epic (section 8) | Slices |
 | --- | --- | --- |

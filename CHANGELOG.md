@@ -5,6 +5,69 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - outcome-first shell, personas and Practice v1 (35 slices)
+
+- **Shared state providers (P1-18..P1-25):** `CapabilitiesProvider` (meta, voice/helper status,
+  auth, live transport, `mock`, provider label, voice/lipsync/renderer readiness and plain
+  `whyUnavailable` reasons), `PersonasProvider` (CRUD, photo/voice CRUD incl. photo delete, active
+  persona persisted in `localStorage`), `ConversationsProvider` (list/detail/send with optimistic
+  pending state, approvals, rename, delete), `VoiceProvider` (single persisted spoken-replies
+  preference, voices, synth/transcribe with surfaced helper errors), `LiveCallProvider` (preflight,
+  socket open/close and unmount cleanup), `useDraft` (localStorage draft with size guard and
+  functional updates, wired into the Practice composer), `AppProviders` with accounts-mode
+  `AuthGate`, per-view `ViewBoundary` error boundary with fallback and a view data-access lint test.
+  New `DELETE /api/personas/{id}/photo` clears the photo file and persona fields, with backend tests.
+- **Outcome-first Home (P1-26..P1-31):** new `HomeView` at `/` inside `AppShell`: welcome/resume card
+  from `useResumeItem` (latest practice session, clip, ask/chat thread or reminder with the right
+  primary action), three job cards (Practice, Present, Ask), *Just talk to Nova* secondary entry,
+  enabled-Studios strip (hidden until studios exist), collapsible `SetupChecklist` (real model,
+  voice helper, face photo, video renderer) that hides when everything is ready, and `TruthPill`
+  opening the Models & device sheet ("On this device" / cloud model / private server). Legacy
+  `/chat` (and the other not-yet-migrated app routes) still render the previous Studio shell, and
+  `/studio` redirects Home.
+- **Persona workspace and creation (P1-32..P1-43):** `/personas/:id/:tab?` (`Overview`, `Look &
+  voice`, `Memory`, `Knowledge`, `Settings`) with role-labelled header, usage counts, Start action,
+  unknown-id redirect + toast. Overview shows purpose, next session, recent feedback quote, clip and
+  script counts and quick job links. Look & voice supports portrait upload/crop/replace/remove,
+  preset voice picker + preview, and a guided custom-voice flow (record/upload → hear sample →
+  explicit permission checkbox → details disclosure) that stays disabled without consent. Memory
+  tab shows pending proposals (Accept/Edit/Dismiss), saved memories (Edit/Forget), add-note field
+  and confirmed *Forget all*; shared `MemoryDrawer` ("X remembers") opens as a right sheet from
+  persona and Practice headers. Knowledge tab has upload, plain-language "Ready · N passages" status,
+  delete and "Use these documents when X answers". Settings edits name, role/tagline, language and
+  Advanced capability set + raw instructions, exports a persona card and guards delete with a
+  confirmation. `/personas/new` replaces the old create/edit persona modals with a purpose/starter-
+  template gallery, optional photo and consented voice sample, routes into the template's first
+  value flow and keeps persona-card import as a secondary action. Old `CreatePersonaModal` /
+  `PersonaEditorModal` code and dead CSS are removed.
+- **Practice v1 (P1-44..P1-49):** `api/coach.ts` typed scenario/session/feedback methods with
+  mock-fetch tests. `/practice` (`PracticeHome`) offers five goal cards, a localStorage 7-session
+  plan card ("Start today's 5 minutes", "Change goal", no guilt copy), recent sessions with score
+  and feedback snippet, privacy line. `PlanBuilder` collects topic/role, hardest-part chips and a
+  persona (via `PersonaPicker`) and starts Session 1 with `startCoachSession`. `/practice/s/:id`
+  (`PracticeRoom`) has a 280px presence panel with today's focus, transcript, composer with
+  draft persistence, Hold to speak (MediaRecorder → transcribe) when mic is available, Type
+  instead, Captions and Audio replies toggles, room menu (Real talk, Pause, End & get feedback),
+  scenario + "Session N of 7" context, and a strong "End & get feedback" prompt after 3 user turns.
+  Scoring navigates to `/practice/s/:id/review` (`ReviewView`) with headline, overall score,
+  What worked quotes, Try next, next drill, criterion progress with previous-session delta, and
+  *Try drill now* / *Ask [coach] about this* / *Turn into clip script* (also stored as a draft for
+  Present) / *Score again*.
+- **Persona-vs-job UI contract (P1-91..P1-93):** shared `PersonaPicker` ("Who's helping?") shows
+  avatar, name and mandatory role label (`Vera · Speaking coach`) with one-click switching that
+  stays in the current workspace and preserves the draft; `personaRoleLabel`/
+  `personaDisplayName` roll `Name · Role` labels through Sidebar, MobileTopBar, CastSheet, Home,
+  EmptyConversation, CommandPalette, Persona workspace and Practice; tests assert persona controls
+  never expose a bare name. Starter-template metadata (`roleLabel`, `purpose`, `defaultJobs`,
+  suggested voice/look) and Nova/Vera/Atlas/Lyra as starter examples are surfaced in Create and
+  Import; Create sends role/purpose/default job set with the template defaults.
+- **Tests and plan progress:** Vitest 33 files / 98 tests passing (new provider, Home, Persona,
+  Practice, api/coach, PersonaPicker/role, ErrorBoundary, useDraft and views-lint tests); Playwright
+  29 passed / 1 skipped including Home, Persona workspace and full Practice→review flows on desktop
+  and mobile; backend persona/photo, plan-progress, SPA-fallback and egress tests pass; originality
+  guard passes. Plan: **111 of 255 slices checked** (all Phase 0, P1-01…P1-49, P1-91…P1-93);
+  P1-50/P1-51 and P1-94 remain open for the next batch.
+
 ### Studio redesign 2026 - Phase 0 complete + Phase 1 foundation (35 slices)
 
 - **Presenter studio (P0-34, P0-37..P0-40):** sticky safe-area action footer; Brand kit, import
@@ -54,8 +117,8 @@ project uses Semantic Versioning.
   what stays local. It is reachable from the footer pill, from the Studio menu → Status → Models &
   device, and as a standalone `/settings/models` page. Backend egress destinations now include the
   exact `endpoint` alongside the host; copy lint guards against raw provider ids in user copy.
-- **Plan progress:** all 60 Phase 0 slices are checked; Phase 1 slices P1-01…P1-16 checked
-  (76 of 255 total).
+- **Plan progress:** all 60 Phase 0 slices checked; Phase 1 foundation P1-01…P1-16 checked
+  (76 of 255 total at that point).
 - **Plan completion for persona-vs-job separation:** the execution plan now has 36 epics / 255
   slices after adding explicit UI (`P1-91…P1-94`) and backend (`P2-70…P2-78`) workstreams so "one
   persona, many jobs" is real: shared `PersonaPicker` with mandatory role labels, starter-template

@@ -37,7 +37,7 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     expect(screen.getByText('Speaking coach')).toBeInTheDocument();
     expect(screen.getByText('On this device')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Vera/ }));
+    await user.click(screen.getByRole('button', { name: 'Vera · Speaking coach' }));
     expect(onSelectPersona).toHaveBeenCalledWith('persona-vera');
 
     await user.click(screen.getByRole('button', { name: 'Create new' }));
@@ -58,13 +58,18 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
       </AppShell>,
       { route: '/ask' },
     );
-    await user.click(screen.getByRole('button', { name: 'Switch persona and chats' }));
+    const switcher = screen.getByRole('button', {
+      name: 'Switch persona and chats, current Nova · Companion',
+    });
+    await user.click(switcher);
     const sheet = await screen.findByRole('dialog', { name: 'Personas, chats and settings' });
     expect(sheet).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Morning check-in/ }));
     expect(onOpenConversation).toHaveBeenCalledWith('c1');
 
-    await user.click(screen.getByRole('button', { name: 'Switch persona and chats' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Switch persona and chats, current Nova · Companion' }),
+    );
     const settingsLink = screen.getByRole('link', { name: 'Settings' });
     expect(settingsLink).toHaveAttribute('href', '/settings');
   });

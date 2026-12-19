@@ -17,6 +17,11 @@ export interface Persona {
   photo_url: string | null;
   voice_ready?: boolean;
   knowledge_enabled?: boolean;
+  role_label?: string | null;
+  purpose?: string | null;
+  default_jobs?: string[];
+  enabled_jobs?: string[];
+  tools_enabled?: boolean;
   likeness_warning?: string | null;
   is_preset: boolean;
   created_at: string;
@@ -215,6 +220,9 @@ export interface PersonaCreateInput {
   system_prompt: string;
   voice_id?: string;
   knowledge_enabled?: boolean;
+  role_label?: string;
+  purpose?: string;
+  default_jobs?: string[];
 }
 
 export interface ComplianceStatus {

@@ -121,6 +121,8 @@ export const api = {
       body: form,
     });
   },
+  deletePersonaPhoto: (personaId: string) =>
+    request<Persona>(`/api/personas/${personaId}/photo`, { method: 'DELETE' }),
   deletePersona: (personaId: string) =>
     request<void>(`/api/personas/${personaId}`, { method: 'DELETE' }),
   exportPersona: async (
@@ -175,6 +177,11 @@ export const api = {
         ...jsonBody(args ? { approved, arguments: args } : { approved }),
       },
     ),
+  renameConversation: (conversationId: string, title: string) =>
+    request<Conversation>(`/api/conversations/${conversationId}`, {
+      method: 'PATCH',
+      ...jsonBody({ title }),
+    }),
   deleteConversation: (conversationId: string) =>
     request<void>(`/api/conversations/${conversationId}`, { method: 'DELETE' }),
   lookAtImage: (conversationId: string, image: File | Blob, prompt: string, consent: boolean) => {

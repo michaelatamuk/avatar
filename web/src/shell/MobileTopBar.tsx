@@ -5,7 +5,7 @@ import type { Conversation, Persona } from '../types';
 import { Icon } from '../ui/Icon';
 import { Avatar } from '../ui/primitives';
 import { Sheet } from '../ui/Sheet';
-import { PERSONA_ROLE_LABELS } from './Sidebar';
+import { personaDisplayName, personaRoleLabel } from './personaRole';
 
 export interface MobileTopBarProps {
   title: string;
@@ -38,7 +38,11 @@ export function MobileTopBar({
         <button
           type="button"
           className="ui-icon-button ui-mobile-persona-button"
-          aria-label="Switch persona and chats"
+          aria-label={
+            activePersona
+              ? `Switch persona and chats, current ${personaDisplayName(activePersona)}`
+              : 'Switch persona and chats'
+          }
           onClick={() => setSheetOpen(true)}
         >
           {activePersona ? (
@@ -78,13 +82,12 @@ export function MobileTopBar({
                   onSelectPersona?.(persona.id);
                   setSheetOpen(false);
                 }}
+                aria-label={personaDisplayName(persona)}
               >
                 <Avatar name={persona.name} src={persona.photo_url} size={32} />
                 <span className="ui-persona-cast-copy">
                   <span className="ui-persona-cast-name">{persona.name}</span>
-                  <span className="ui-persona-cast-role">
-                    {PERSONA_ROLE_LABELS[persona.mode] ?? persona.mode}
-                  </span>
+                  <span className="ui-persona-cast-role">{personaRoleLabel(persona)}</span>
                 </span>
               </button>
             </li>

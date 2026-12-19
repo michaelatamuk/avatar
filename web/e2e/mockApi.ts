@@ -11,6 +11,15 @@ interface MockMessage {
 export interface StudioMockState {
   messages: MockMessage[];
   reply: string;
+  coachSessions: {
+    id: string;
+    persona_id: string;
+    conversation_id: string;
+    scenario: (typeof coachScenarios)[number];
+    created_at: string;
+    completed_at: string | null;
+    scorecard: Record<string, unknown> | null;
+  }[];
 }
 
 const NOW = '2026-01-15T10:00:00Z';
@@ -170,6 +179,7 @@ export async function installStudioApiMock(
   const state: StudioMockState = {
     messages: [],
     reply: 'Hello from the demo studio.',
+    coachSessions: [],
   };
 
   await page.addInitScript((welcomeDone: boolean) => {
@@ -205,7 +215,77 @@ export async function installStudioApiMock(
       });
     }
     if (method === 'GET' && path === '/api/coach/scenarios') return json(route, coachScenarios);
+    if (method === 'GET' && path === '/api/coach/sessions') return json(route, state.coachSessions);
+    if (method === 'POST' && path === '/api/coach/sessions') {
+      const body = request.postDataJSON() as { persona_id: string; scenario_id: string };
+      const session = {
+        id: `session-${state.coachSessions.length + 1}`,
+        persona_id: body.persona_id,
+        conversation_id: 'conv-1',
+        scenario: { ...coachScenarios[0], id: body.scenario_id },
+        created_at: NOW,
+        completed_at: null,
+        scorecard: null,
+      };
+      state.coachSessions.unshift(session);
+      state.messages = [
+        {
+          id: 'm-assistant-0',
+          conversation_id: 'conv-1',
+          role: 'assistant',
+          content: 'Tell me about yourself.',
+          created_at: NOW,
+        },
+      ];
+      return json(route, {
+        session,
+        conversation: baseConversation,
+        assistant_message: state.messages[0],
+      });
+    }
+    if (
+      method === 'POST' &&
+      /^\/api\/coach\/conversations\/[^/]+\/feedback$/.test(path)
+    ) {
+      const scorecard = {
+        scenario_id: 'interview',
+        scenario_title: 'Job interview rehearsal',
+        overall: 3.8,
+        scores: [
+          { criterion: 'Structure', score: 4, evidence: 'I led the migration.' },
+          { criterion: 'Examples', score: 3, evidence: 'I described the rollout.' },
+        ],
+        strengths: ['Clear structure'],
+        improvements: ['Lead with the result'],
+        next_drill: 'Tell me about a time you failed.',
+      };
+      const session = state.coachSessions[0];
+      if (session) {
+        session.scorecard = scorecard;
+        session.completed_at = NOW;
+      }
+      return json(route, scorecard);
+    }
+    if (method === 'GET' && /^\/api\/personas\/[^/]+\/memories$/.test(path)) return json(route, []);
+    if (method === 'GET' && /^\/api\/personas\/[^/]+\/memory-candidates$/.test(path)) return json(route, []);
+    if (method === 'GET' && /^\/api\/personas\/[^/]+\/knowledge$/.test(path)) return json(route, []);
+    if (method === 'GET' && path === '/api/knowledge/status') {
+      return json(route, { configured: false, model: '', provider: '' });
+    }
+    if (method === 'GET' && path === '/api/tasks') return json(route, []);
     if (method === 'GET' && path === '/api/tasks/notifications') return json(route, []);
+    if (method === 'GET' && path === '/api/live/transport') {
+      return json(route, {
+        mode: 'websocket',
+        sample_rate: 16000,
+        format: 'pcm16',
+        channels: 1,
+        barge_in: true,
+        vad: 'local',
+        turn_server_configured: false,
+        notes: '',
+      });
+    }
     if (method === 'GET' && path === '/api/wellbeing') return json(route, wellbeing);
     if (method === 'GET' && path === '/api/notes') return json(route, []);
     if (method === 'GET' && path === '/api/egress/policy') {

@@ -77,6 +77,27 @@ def test_photo_upload_get_and_validation(client: TestClient) -> None:
     assert rejected.status_code == 400
 
 
+def test_photo_delete_clears_persona_photo_and_file(client: TestClient) -> None:
+    persona_id = client.get("/api/personas").json()[0]["id"]
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+    uploaded = client.post(
+        f"/api/personas/{persona_id}/photo",
+        files={"photo": ("face.png", png_bytes, "image/png")},
+    )
+    assert uploaded.status_code == 200
+    assert client.get(f"/api/personas/{persona_id}/photo").status_code == 200
+
+    removed = client.delete(f"/api/personas/{persona_id}/photo")
+    assert removed.status_code == 200
+    assert removed.json()["photo_url"] is None
+    assert client.get(f"/api/personas/{persona_id}/photo").status_code == 404
+    assert client.get(f"/api/personas/{persona_id}").json()["photo_url"] is None
+
+    # Deleting again is a harmless no-op; unknown personas still 404.
+    assert client.delete(f"/api/personas/{persona_id}/photo").status_code == 200
+    assert client.delete("/api/personas/missing-persona/photo").status_code == 404
+
+
 def test_photo_too_large_is_rejected(client: TestClient) -> None:
     client.app.state.settings.max_upload_bytes = 16  # type: ignore[attr-defined]
     persona_id = client.get("/api/personas").json()[0]["id"]

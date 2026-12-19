@@ -4,7 +4,6 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type FormEvent,
   type KeyboardEvent,
 } from 'react';
 import { ApiError, api } from './api';
@@ -18,7 +17,7 @@ import { EmptyConversation } from './components/EmptyConversation';
 import { CastSheet, RecentsSheet } from './components/MobileSheets';
 import { OverflowMenu, type OverflowMenuGroup } from './components/OverflowMenu';
 import { WelcomePanel, type WelcomePath } from './components/WelcomePanel';
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { NotFound } from './components/NotFound';
 import {
   PRESENTER_TEMPLATES,
@@ -26,10 +25,22 @@ import {
   findPresenterTemplate,
 } from './presenterTemplates';
 import { providerStatusLabel, providerStatusTitle } from './providerLabel';
-import { APP_ROUTE_PATTERNS, ROUTES } from './routes';
+import { ROUTES } from './routes';
+import { AppShell } from './shell/AppShell';
+import { personaDisplayName, personaRoleLabel } from './shell/personaRole';
+import { AppProviders } from './state/AppProviders';
+import { useConversations } from './state/ConversationsProvider';
+import { usePersonas } from './state/PersonasProvider';
+import { ViewBoundary } from './ui/ErrorBoundary';
 import { Modal } from './ui/Modal';
 import { ModelDestinationDialog } from './components/ModelDestinationDialog';
 import { ModelDestinationPage } from './components/ModelDestinationPage';
+import { CreatePersonaView } from './views/persona/CreatePersonaView';
+import { PersonaView } from './views/persona/PersonaView';
+import { HomeView } from './views/home/HomeView';
+import { PracticeHome } from './views/practice/PracticeHome';
+import { PracticeRoom } from './views/practice/PracticeRoom';
+import { ReviewView } from './views/practice/ReviewView';
 import { ChannelsModal } from './components/ChannelsModal';
 import { ConnectorsModal } from './components/ConnectorsModal';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
@@ -39,7 +50,6 @@ import {
   buildCoachFeedbackMessage,
 } from './coachFeedback';
 import { EmbedPage } from './components/EmbedPage';
-import { ImportPersonaModal } from './components/ImportPersonaModal';
 import { PrivacyModal } from './components/PrivacyModal';
 import { TasksModal } from './components/TasksModal';
 import { LiveCallModal } from './components/LiveCallModal';
@@ -47,12 +57,10 @@ import { ProvenanceModal } from './components/ProvenanceModal';
 import { ShareDialog } from './components/ShareDialog';
 import { SharePage } from './components/SharePage';
 import { VerifyPage } from './components/VerifyPage';
-import { VoiceRecorder } from './components/VoiceRecorder';
 import { ExportDialog } from './components/ExportDialog';
 import { WellbeingModal } from './components/WellbeingModal';
 import { downloadBlob } from './download';
 import { formatTime, initials, speechLanguage, splitSpeech } from './format';
-import { preparePhoto, type PreparedPhoto } from './media';
 import type {
   AuthStatus,
   BackgroundTask,
@@ -60,15 +68,11 @@ import type {
   CoachScorecard,
   CoachSession,
   Conversation,
-  KnowledgeDocument,
-  Memory,
-  MemoryCandidate,
   Message,
   Meta,
   ModeName,
   Persona,
   PendingAction,
-  PersonaCreateInput,
   PresenterScript,
   PresenterStyle,
   RenderJob,
@@ -157,385 +161,6 @@ const SUGGESTIONS_BY_MODE: Record<ModeName, string[]> = {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
-}
-
-interface CreatePersonaModalProps {
-  modes: Meta['modes'];
-  voices: VoiceOption[];
-  defaultVoiceId: string;
-  ttsReady: boolean;
-  onClose: () => void;
-  onCreated: (persona: Persona) => void;
-}
-
-function CreatePersonaModal({
-  modes,
-  voices,
-  defaultVoiceId,
-  ttsReady,
-  onClose,
-  onCreated,
-}: CreatePersonaModalProps) {
-  const [name, setName] = useState('');
-  const [tagline, setTagline] = useState('');
-  const [mode, setMode] = useState<ModeName>('companion');
-  const [language, setLanguage] = useState('auto');
-  const [voiceId, setVoiceId] = useState(
-    defaultVoiceId && defaultVoiceId !== 'default'
-      ? defaultVoiceId
-      : voices[0]?.id ?? 'default',
-  );
-  const [systemPrompt, setSystemPrompt] = useState('');
-  const [photoSource, setPhotoSource] = useState<File | null>(null);
-  const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [cropSquare, setCropSquare] = useState(true);
-  const [voiceFile, setVoiceFile] = useState<Blob | null>(null);
-  const [voiceName, setVoiceName] = useState('voice-sample.webm');
-  const [voicePreview, setVoicePreview] = useState<string | null>(null);
-  const [voiceConsent, setVoiceConsent] = useState(false);
-  const [previewing, setPreviewing] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const firstFieldRef = useRef<HTMLInputElement>(null);
-  const latestPhotoRef = useRef<string | null>(null);
-  const latestVoiceRef = useRef<string | null>(null);
-  latestPhotoRef.current = photo?.previewUrl ?? null;
-  latestVoiceRef.current = voicePreview;
-
-  useEffect(() => {
-    firstFieldRef.current?.focus();
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      if (latestPhotoRef.current) URL.revokeObjectURL(latestPhotoRef.current);
-      if (latestVoiceRef.current) URL.revokeObjectURL(latestVoiceRef.current);
-    };
-  }, [onClose]);
-
-  async function applyPhoto(file: File, crop: boolean) {
-    setPhotoBusy(true);
-    setFormError(null);
-    try {
-      const prepared = await preparePhoto(file, crop);
-      setPhoto((previous) => {
-        if (previous) URL.revokeObjectURL(previous.previewUrl);
-        return prepared;
-      });
-    } catch (photoError) {
-      setPhoto((previous) => {
-        if (previous) URL.revokeObjectURL(previous.previewUrl);
-        return null;
-      });
-      setPhotoSource(null);
-      setFormError(errorMessage(photoError));
-    } finally {
-      setPhotoBusy(false);
-    }
-  }
-
-  function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    setPhotoSource(file);
-    if (file) void applyPhoto(file, cropSquare);
-  }
-
-  function handleCropChange(checked: boolean) {
-    setCropSquare(checked);
-    if (photoSource) void applyPhoto(photoSource, checked);
-  }
-
-  function setVoice(blob: Blob | null, filename = 'voice-sample.webm') {
-    setVoiceFile(blob);
-    setVoiceName(filename);
-    setVoicePreview((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return blob ? URL.createObjectURL(blob) : null;
-    });
-    if (!blob) setVoiceConsent(false);
-  }
-
-  function handleVoiceFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    if (file) setVoice(file, file.name);
-    else setVoice(null);
-  }
-
-  async function previewVoice() {
-    if (!ttsReady || previewing) return;
-    setPreviewing(true);
-    setFormError(null);
-    try {
-      const previewText = 'Hello! This is how I sound.';
-      const previewLanguage =
-        language.trim() && language.trim() !== 'auto' ? speechLanguage(previewText, language) : 'en';
-      const blob = await api.synthesize(
-        previewText,
-        previewLanguage,
-        undefined,
-        voiceId === 'default' ? undefined : voiceId,
-      );
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => URL.revokeObjectURL(url);
-      audio.onerror = () => URL.revokeObjectURL(url);
-      await audio.play();
-    } catch (previewError) {
-      setFormError(errorMessage(previewError));
-    } finally {
-      setPreviewing(false);
-    }
-  }
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setFormError('Give your persona a name first.');
-      return;
-    }
-    if (voiceFile && !voiceConsent) {
-      setFormError('Confirm that you have permission to clone this voice sample.');
-      return;
-    }
-    setSubmitting(true);
-    setFormError(null);
-    const input: PersonaCreateInput = {
-      name: trimmedName,
-      tagline: tagline.trim(),
-      mode,
-      language: language.trim() || 'auto',
-      system_prompt: systemPrompt.trim(),
-      voice_id: voiceId === 'default' ? '' : voiceId,
-    };
-    let created: Persona | null = null;
-    try {
-      created = await api.createPersona(input);
-      if (photo) {
-        created = await api.uploadPersonaPhoto(created.id, photo.blob, photo.filename);
-      }
-      if (voiceFile) {
-        created = await api.uploadPersonaVoice(created.id, voiceFile, voiceConsent, voiceName);
-      }
-      onCreated(created);
-      onClose();
-    } catch (error) {
-      if (created) {
-        await api.deletePersona(created.id).catch(() => undefined);
-      }
-      setFormError(errorMessage(error));
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <Modal
-      titleId="create-persona-title"
-      onClose={onClose}
-      as="form"
-      onSubmit={handleSubmit}
-    >
-        <div className="modal-head">
-          <div>
-            <p className="eyebrow">Persona studio</p>
-            <h2 id="create-persona-title">Create a persona</h2>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-
-        <div className="modal-photo-row">
-          <div className="photo-preview">
-            {photo ? (
-              <img src={photo.previewUrl} alt="Selected persona portrait preview" />
-            ) : (
-              <span>{photoBusy ? '…' : initials(name)}</span>
-            )}
-          </div>
-          <div className="photo-copy">
-            <label className="field-label" htmlFor="persona-photo">
-              Photo <span className="optional">optional</span>
-            </label>
-            <input
-              id="persona-photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handlePhoto}
-            />
-            <label className="checkbox-inline">
-              <input
-                type="checkbox"
-                checked={cropSquare}
-                onChange={(event) => handleCropChange(event.target.checked)}
-              />
-              <span>Crop to a square in the browser (recommended)</span>
-            </label>
-            <p className="field-hint">
-              JPEG, PNG or WebP up to 8 MB and at least 200×200 px.{' '}
-              {photo
-                ? `${photo.width}×${photo.height}${photo.cropped ? ' · cropped square' : ' · original'}. `
-                : ''}
-              Stored locally on this machine. A photo enables lip-synced video replies.
-            </p>
-          </div>
-        </div>
-
-        <div className="modal-voice-row">
-          <div className="voice-copy">
-            <div className="voice-row-head">
-              <label className="field-label" htmlFor="persona-voice">
-                Voice sample <span className="optional">optional</span>
-              </label>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => void previewVoice()}
-                disabled={previewing || !ttsReady}
-                title={ttsReady ? 'Hear the selected preset voice' : 'Voice preview needs the GPU worker'}
-              >
-                {previewing ? 'Previewing…' : '▶ Preview voice'}
-              </button>
-            </div>
-            <div className="voice-input-row">
-              <input
-                id="persona-voice"
-                type="file"
-                accept="audio/wav,audio/webm,audio/mpeg,audio/ogg,audio/mp4,audio/aac,audio/flac"
-                onChange={handleVoiceFile}
-              />
-              <VoiceRecorder
-                onRecorded={(blob, filename) => setVoice(blob, filename)}
-                disabled={submitting}
-              />
-            </div>
-            {voicePreview && (
-              <audio className="voice-preview-audio" controls src={voicePreview} aria-label="Recorded voice sample preview" />
-            )}
-            <p className="field-hint">
-              10–20 seconds of clear speech — record here or upload a file. Cloned locally on the GPU
-              worker; the sample and consent record stay on this machine. Leave empty to use the
-              preset voice.
-            </p>
-            <label className="consent-label">
-              <input
-                type="checkbox"
-                checked={voiceConsent}
-                disabled={!voiceFile}
-                onChange={(event) => setVoiceConsent(event.target.checked)}
-              />
-              <span>
-                I confirm this is my own voice or I have explicit permission to clone it; the
-                sample is never used to train models.
-                <br />
-                我确认本人为声音所有者或已获得明确授权，同意将该声音用于克隆与语音合成，且不会用于模型训练。
-              </span>
-            </label>
-          </div>
-        </div>
-
-        <div className="field-grid">
-          <label className="field">
-            <span className="field-label">Name</span>
-            <input
-              ref={firstFieldRef}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={60}
-              placeholder="e.g. Iris"
-              required
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">Language</span>
-            <input
-              value={language}
-              onChange={(event) => setLanguage(event.target.value)}
-              maxLength={16}
-              placeholder="auto, en, ru, zh…"
-            />
-          </label>
-        </div>
-
-        <div className="field-grid">
-          <label className="field">
-            <span className="field-label">Tagline</span>
-            <input
-              value={tagline}
-              onChange={(event) => setTagline(event.target.value)}
-              maxLength={120}
-              placeholder="Short description"
-            />
-          </label>
-          {voices.length > 0 && (
-            <label className="field">
-              <span className="field-label">Default voice</span>
-              <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
-                {voices.map((voice) => (
-                  <option key={voice.id} value={voice.id}>
-                    {voice.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-
-        <div className="field">
-          <span className="field-label">What should this persona help with?</span>
-          <div className="mode-choices" role="radiogroup" aria-label="Persona type">
-            {modes.map((item) => (
-              <label
-                key={item.id}
-                className={`mode-choice ${mode === item.id ? 'is-selected' : ''}`}
-              >
-                <input
-                  type="radio"
-                  name="persona-mode"
-                  value={item.id}
-                  checked={mode === item.id}
-                  onChange={() => setMode(item.id)}
-                />
-                <span className="mode-choice-copy">
-                  <span className="mode-choice-title">{item.label}</span>
-                  <span className="mode-choice-desc">{item.description}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <label className="field">
-          <span className="field-label">Personality & instructions</span>
-          <textarea
-            value={systemPrompt}
-            onChange={(event) => setSystemPrompt(event.target.value)}
-            rows={4}
-            maxLength={4000}
-            placeholder="How does this persona speak, what do they care about, what should they avoid?"
-          />
-        </label>
-
-        {formError && (
-          <p className="form-error" role="alert">
-            {formError}
-          </p>
-        )}
-
-        <div className="modal-actions">
-          <button type="button" className="ghost-button" onClick={onClose} disabled={submitting}>
-            Cancel
-          </button>
-          <button type="submit" className="primary-button" disabled={submitting}>
-            {submitting ? 'Creating…' : 'Create persona'}
-          </button>
-        </div>
-    </Modal>
-  );
 }
 
 function NotesModal({ onClose }: { onClose: () => void }) {
@@ -632,1003 +257,6 @@ function NotesModal({ onClose }: { onClose: () => void }) {
         <div className="modal-actions">
           <button type="button" className="ghost-button" onClick={onClose}>
             Close
-          </button>
-        </div>
-    </Modal>
-  );
-}
-
-interface PersonaEditorModalProps {
-  persona: Persona;
-  modes: Meta['modes'];
-  voices: VoiceOption[];
-  defaultVoiceId: string;
-  ttsReady: boolean;
-  autoMemory: boolean;
-  memoryProposals: boolean;
-  focusSection?: 'knowledge' | null;
-  onClose: () => void;
-  onUpdated: (persona: Persona) => void;
-  onDeleted: (personaId: string) => void;
-}
-
-function PersonaEditorModal({
-  persona,
-  modes,
-  voices,
-  defaultVoiceId,
-  ttsReady,
-  autoMemory,
-  memoryProposals,
-  focusSection = null,
-  onClose,
-  onUpdated,
-  onDeleted,
-}: PersonaEditorModalProps) {
-  const knowledgeSectionRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (focusSection !== 'knowledge') return undefined;
-    const timer = window.setTimeout(() => {
-      const section = knowledgeSectionRef.current;
-      section?.scrollIntoView({ block: 'start' });
-      section?.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
-    }, 60);
-    return () => window.clearTimeout(timer);
-  }, [focusSection]);
-  const fallbackVoice =
-    defaultVoiceId && defaultVoiceId !== 'default' ? defaultVoiceId : voices[0]?.id ?? 'default';
-  const [name, setName] = useState(persona.name);
-  const [tagline, setTagline] = useState(persona.tagline);
-  const [mode, setMode] = useState<ModeName>(persona.mode);
-  const [language, setLanguage] = useState(persona.language);
-  const [systemPrompt, setSystemPrompt] = useState(persona.system_prompt);
-  const [voiceId, setVoiceId] = useState(
-    persona.voice_id && persona.voice_id !== 'custom' ? persona.voice_id : fallbackVoice,
-  );
-  const [photoSource, setPhotoSource] = useState<File | null>(null);
-  const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [cropSquare, setCropSquare] = useState(true);
-  const [voiceFile, setVoiceFile] = useState<Blob | null>(null);
-  const [voiceName, setVoiceName] = useState('voice-sample.webm');
-  const [voicePreview, setVoicePreview] = useState<string | null>(null);
-  const [voiceConsent, setVoiceConsent] = useState(false);
-  const [previewing, setPreviewing] = useState(false);
-  const [memories, setMemories] = useState<Memory[]>([]);
-  const [candidates, setCandidates] = useState<MemoryCandidate[]>([]);
-  const [candidateBusy, setCandidateBusy] = useState<string | null>(null);
-  const [editingCandidateId, setEditingCandidateId] = useState<string | null>(null);
-  const [editingCandidateContent, setEditingCandidateContent] = useState('');
-  const [newMemory, setNewMemory] = useState('');
-  const [memoryBusy, setMemoryBusy] = useState(false);
-  const [memoryError, setMemoryError] = useState<string | null>(null);
-  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
-  const [editingMemoryContent, setEditingMemoryContent] = useState('');
-  const [clearingMemories, setClearingMemories] = useState(false);
-  const [confirmClearMemories, setConfirmClearMemories] = useState(false);
-  const [knowledgeEnabled, setKnowledgeEnabled] = useState(Boolean(persona.knowledge_enabled));
-  const [knowledgeDocs, setKnowledgeDocs] = useState<KnowledgeDocument[]>([]);
-  const [knowledgeStatus, setKnowledgeStatus] = useState<{
-    configured: boolean;
-    model: string;
-    provider: string;
-  } | null>(null);
-  const [knowledgeFile, setKnowledgeFile] = useState<File | null>(null);
-  const [knowledgeInputKey, setKnowledgeInputKey] = useState(0);
-  const [knowledgeBusy, setKnowledgeBusy] = useState(false);
-  const [knowledgeError, setKnowledgeError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [removingVoice, setRemovingVoice] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const latestPhotoRef = useRef<string | null>(null);
-  const latestVoiceRef = useRef<string | null>(null);
-  latestPhotoRef.current = photo?.previewUrl ?? null;
-  latestVoiceRef.current = voicePreview;
-
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      if (latestPhotoRef.current) URL.revokeObjectURL(latestPhotoRef.current);
-      if (latestVoiceRef.current) URL.revokeObjectURL(latestVoiceRef.current);
-    };
-  }, [onClose]);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .memories(persona.id)
-      .then((items) => {
-        if (!cancelled) setMemories(items);
-      })
-      .catch((loadError: unknown) => {
-        if (!cancelled) setMemoryError(errorMessage(loadError));
-      });
-    if (memoryProposals) {
-      api
-        .memoryCandidates(persona.id)
-        .then((items) => {
-          if (!cancelled) setCandidates(items);
-        })
-        .catch((loadError: unknown) => {
-          if (!cancelled) setMemoryError(errorMessage(loadError));
-        });
-    }
-    api
-      .knowledgeDocuments(persona.id)
-      .then((items) => {
-        if (!cancelled) setKnowledgeDocs(items);
-      })
-      .catch((loadError: unknown) => {
-        if (!cancelled) setKnowledgeError(errorMessage(loadError));
-      });
-    api
-      .knowledgeStatus()
-      .then((status) => {
-        if (!cancelled) setKnowledgeStatus(status);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [persona.id, memoryProposals]);
-
-  async function applyPhoto(file: File, crop: boolean) {
-    setPhotoBusy(true);
-    setError(null);
-    try {
-      const prepared = await preparePhoto(file, crop);
-      setPhoto((previous) => {
-        if (previous) URL.revokeObjectURL(previous.previewUrl);
-        return prepared;
-      });
-    } catch (photoError) {
-      setPhoto((previous) => {
-        if (previous) URL.revokeObjectURL(previous.previewUrl);
-        return null;
-      });
-      setPhotoSource(null);
-      setError(errorMessage(photoError));
-    } finally {
-      setPhotoBusy(false);
-    }
-  }
-
-  function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    setPhotoSource(file);
-    if (file) void applyPhoto(file, cropSquare);
-  }
-
-  function handleCropChange(checked: boolean) {
-    setCropSquare(checked);
-    if (photoSource) void applyPhoto(photoSource, checked);
-  }
-
-  function setVoice(blob: Blob | null, filename = 'voice-sample.webm') {
-    setVoiceFile(blob);
-    setVoiceName(filename);
-    setVoicePreview((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return blob ? URL.createObjectURL(blob) : null;
-    });
-    if (!blob) setVoiceConsent(false);
-  }
-
-  function handleVoiceFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    if (file) setVoice(file, file.name);
-    else setVoice(null);
-  }
-
-  async function previewVoice() {
-    if (!ttsReady || previewing) return;
-    setPreviewing(true);
-    setError(null);
-    try {
-      const previewText = 'Hello! This is how I sound.';
-      const previewLanguage =
-        language.trim() && language.trim() !== 'auto' ? speechLanguage(previewText, language) : 'en';
-      const blob = await api.synthesize(
-        previewText,
-        previewLanguage,
-        persona.id,
-        persona.voice_ready ? undefined : voiceId === 'default' ? undefined : voiceId,
-      );
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => URL.revokeObjectURL(url);
-      audio.onerror = () => URL.revokeObjectURL(url);
-      await audio.play();
-    } catch (previewError) {
-      setError(errorMessage(previewError));
-    } finally {
-      setPreviewing(false);
-    }
-  }
-
-  async function handleSave(event: FormEvent) {
-    event.preventDefault();
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setError('Give your persona a name first.');
-      return;
-    }
-    if (voiceFile && !voiceConsent) {
-      setError('Confirm that you have permission to clone this voice sample.');
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      let updated = await api.updatePersona(persona.id, {
-        name: trimmedName,
-        tagline: tagline.trim(),
-        mode,
-        language: language.trim() || 'auto',
-        system_prompt: systemPrompt.trim(),
-        voice_id: voiceId === 'default' ? '' : voiceId,
-        knowledge_enabled: knowledgeEnabled,
-      });
-      if (photo) updated = await api.uploadPersonaPhoto(persona.id, photo.blob, photo.filename);
-      if (voiceFile) {
-        updated = await api.uploadPersonaVoice(persona.id, voiceFile, voiceConsent, voiceName);
-      }
-      onUpdated(updated);
-      onClose();
-    } catch (saveError) {
-      setError(errorMessage(saveError));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function removeVoice() {
-    setRemovingVoice(true);
-    setError(null);
-    try {
-      await api.deletePersonaVoice(persona.id);
-      const refreshed = await api.persona(persona.id);
-      setVoice(null);
-      setVoiceConsent(false);
-      setVoiceId(fallbackVoice);
-      onUpdated(refreshed);
-    } catch (removeError) {
-      setError(errorMessage(removeError));
-    } finally {
-      setRemovingVoice(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
-    setDeleting(true);
-    setError(null);
-    try {
-      await api.deletePersona(persona.id);
-      onDeleted(persona.id);
-      onClose();
-    } catch (deleteError) {
-      setError(errorMessage(deleteError));
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  async function addMemory() {
-    const content = newMemory.trim();
-    if (!content || memoryBusy) return;
-    setMemoryBusy(true);
-    setMemoryError(null);
-    try {
-      const created = await api.addMemory(persona.id, content);
-      setMemories((previous) => [...previous, created]);
-      setNewMemory('');
-    } catch (addError) {
-      setMemoryError(errorMessage(addError));
-    } finally {
-      setMemoryBusy(false);
-    }
-  }
-
-  async function removeMemory(memoryId: string) {
-    setMemoryError(null);
-    try {
-      await api.deleteMemory(persona.id, memoryId);
-      setMemories((previous) => previous.filter((memory) => memory.id !== memoryId));
-      if (editingMemoryId === memoryId) setEditingMemoryId(null);
-    } catch (removeError) {
-      setMemoryError(errorMessage(removeError));
-    }
-  }
-
-  function startEditMemory(memory: Memory) {
-    setMemoryError(null);
-    setEditingMemoryId(memory.id);
-    setEditingMemoryContent(memory.content);
-  }
-
-  async function saveMemoryEdit(memoryId: string) {
-    const content = editingMemoryContent.trim();
-    if (!content || memoryBusy) return;
-    setMemoryBusy(true);
-    setMemoryError(null);
-    try {
-      const updated = await api.updateMemory(persona.id, memoryId, content);
-      setMemories((previous) =>
-        previous.map((memory) =>
-          memory.id === memoryId
-            ? { ...memory, ...updated, source_type: memory.source_type, source_quote: memory.source_quote }
-            : memory,
-        ),
-      );
-      setEditingMemoryId(null);
-      setEditingMemoryContent('');
-    } catch (editError) {
-      setMemoryError(errorMessage(editError));
-    } finally {
-      setMemoryBusy(false);
-    }
-  }
-
-  async function forgetAllMemories() {
-    if (clearingMemories) return;
-    if (!confirmClearMemories) {
-      setConfirmClearMemories(true);
-      return;
-    }
-    setClearingMemories(true);
-    setMemoryError(null);
-    try {
-      await api.clearMemories(persona.id);
-      setMemories([]);
-      setCandidates([]);
-      setEditingMemoryId(null);
-      setEditingCandidateId(null);
-      setConfirmClearMemories(false);
-    } catch (clearError) {
-      setMemoryError(errorMessage(clearError));
-    } finally {
-      setClearingMemories(false);
-    }
-  }
-
-  async function acceptCandidate(candidate: MemoryCandidate, edited = false) {
-    if (candidateBusy || memoryBusy) return;
-    const content = edited ? editingCandidateContent.trim() : undefined;
-    if (edited && !content) {
-      setMemoryError('Memory cannot be empty.');
-      return;
-    }
-    setCandidateBusy(candidate.id);
-    setMemoryError(null);
-    try {
-      const created = await api.acceptMemoryCandidate(persona.id, candidate.id, content);
-      setMemories((previous) =>
-        previous.some((memory) => memory.id === created.id) ? previous : [...previous, created],
-      );
-      setCandidates((previous) => previous.filter((item) => item.id !== candidate.id));
-      if (editingCandidateId === candidate.id) {
-        setEditingCandidateId(null);
-        setEditingCandidateContent('');
-      }
-    } catch (acceptError) {
-      setMemoryError(errorMessage(acceptError));
-    } finally {
-      setCandidateBusy(null);
-    }
-  }
-
-  async function dismissCandidate(candidate: MemoryCandidate) {
-    if (candidateBusy || memoryBusy) return;
-    setCandidateBusy(candidate.id);
-    setMemoryError(null);
-    try {
-      await api.dismissMemoryCandidate(persona.id, candidate.id);
-      setCandidates((previous) => previous.filter((item) => item.id !== candidate.id));
-      if (editingCandidateId === candidate.id) {
-        setEditingCandidateId(null);
-        setEditingCandidateContent('');
-      }
-    } catch (dismissError) {
-      setMemoryError(errorMessage(dismissError));
-    } finally {
-      setCandidateBusy(null);
-    }
-  }
-
-  function startEditCandidate(candidate: MemoryCandidate) {
-    setMemoryError(null);
-    setEditingCandidateId(candidate.id);
-    setEditingCandidateContent(candidate.content);
-  }
-
-  async function uploadKnowledgeDocument() {
-    if (!knowledgeFile || knowledgeBusy) return;
-    setKnowledgeBusy(true);
-    setKnowledgeError(null);
-    try {
-      const document = await api.uploadKnowledgeDocument(persona.id, knowledgeFile);
-      setKnowledgeDocs((previous) => [document, ...previous]);
-      setKnowledgeFile(null);
-      setKnowledgeInputKey((previous) => previous + 1);
-    } catch (uploadError) {
-      setKnowledgeError(errorMessage(uploadError));
-    } finally {
-      setKnowledgeBusy(false);
-    }
-  }
-
-  async function removeKnowledgeDocument(documentId: string) {
-    if (knowledgeBusy) return;
-    setKnowledgeBusy(true);
-    setKnowledgeError(null);
-    try {
-      await api.deleteKnowledgeDocument(persona.id, documentId);
-      setKnowledgeDocs((previous) => previous.filter((item) => item.id !== documentId));
-    } catch (removeError) {
-      setKnowledgeError(errorMessage(removeError));
-    } finally {
-      setKnowledgeBusy(false);
-    }
-  }
-
-  async function exportCard() {
-    setError(null);
-    try {
-      const { blob, filename } = await api.exportPersona(persona.id);
-      downloadBlob(blob, filename);
-    } catch (exportError) {
-      setError(errorMessage(exportError));
-    }
-  }
-
-  return (
-    <Modal
-      titleId="edit-persona-title"
-      className="persona-editor"
-      onClose={onClose}
-      as="form"
-      onSubmit={handleSave}
-    >
-        <div className="modal-head">
-          <div>
-            <p className="eyebrow">Persona studio</p>
-            <h2 id="edit-persona-title">Edit {persona.name}</h2>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-
-        <div className="modal-photo-row">
-          <div className="photo-preview">
-            {photo ? (
-              <img src={photo.previewUrl} alt="New persona portrait preview" />
-            ) : persona.photo_url ? (
-              <img src={persona.photo_url} alt={`${persona.name} portrait`} />
-            ) : (
-              <span>{photoBusy ? '…' : initials(name)}</span>
-            )}
-          </div>
-          <div className="photo-copy">
-            <label className="field-label" htmlFor="edit-persona-photo">
-              {persona.photo_url ? 'Replace photo' : 'Photo'} <span className="optional">optional</span>
-            </label>
-            <input
-              id="edit-persona-photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handlePhoto}
-            />
-            <label className="checkbox-inline">
-              <input
-                type="checkbox"
-                checked={cropSquare}
-                onChange={(event) => handleCropChange(event.target.checked)}
-              />
-              <span>Crop to a square in the browser (recommended)</span>
-            </label>
-            <p className="field-hint">
-              JPEG, PNG or WebP up to 8 MB and at least 200×200 px.{' '}
-              {photo
-                ? `${photo.width}×${photo.height}${photo.cropped ? ' · cropped square' : ' · original'}. `
-                : ''}
-              A photo enables lip-synced video replies.
-            </p>
-          </div>
-        </div>
-
-        <div className="field-grid">
-          <label className="field">
-            <span className="field-label">Name</span>
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={60}
-              required
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">Language</span>
-            <input
-              value={language}
-              onChange={(event) => setLanguage(event.target.value)}
-              maxLength={16}
-            />
-          </label>
-        </div>
-
-        <div className="field-grid">
-          <label className="field">
-            <span className="field-label">Tagline</span>
-            <input
-              value={tagline}
-              onChange={(event) => setTagline(event.target.value)}
-              maxLength={120}
-            />
-          </label>
-          {voices.length > 0 && !persona.voice_ready && (
-            <label className="field">
-              <span className="field-label">Preset voice</span>
-              <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
-                {voices.map((voice) => (
-                  <option key={voice.id} value={voice.id}>
-                    {voice.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-
-        <div className="field">
-          <span className="field-label">What should this persona help with?</span>
-          <div className="mode-choices" role="radiogroup" aria-label="Persona type">
-            {modes.map((item) => (
-              <label
-                key={item.id}
-                className={`mode-choice ${mode === item.id ? 'is-selected' : ''}`}
-              >
-                <input
-                  type="radio"
-                  name="edit-persona-mode"
-                  value={item.id}
-                  checked={mode === item.id}
-                  onChange={() => setMode(item.id)}
-                />
-                <span className="mode-choice-copy">
-                  <span className="mode-choice-title">{item.label}</span>
-                  <span className="mode-choice-desc">{item.description}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <label className="field">
-          <span className="field-label">Personality & instructions</span>
-          <textarea
-            value={systemPrompt}
-            onChange={(event) => setSystemPrompt(event.target.value)}
-            rows={4}
-            maxLength={4000}
-          />
-        </label>
-
-        <div className="modal-voice-row">
-          <div className="voice-copy">
-            <div className="voice-row-head">
-              <label className="field-label" htmlFor="edit-persona-voice">
-                {persona.voice_ready ? 'Replace custom voice' : 'Custom voice sample'}{' '}
-                <span className="optional">optional</span>
-              </label>
-              <div className="voice-head-actions">
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => void previewVoice()}
-                  disabled={previewing || saving || !ttsReady}
-                  title={ttsReady ? 'Hear this persona’s current voice' : 'Voice preview needs the GPU worker'}
-                >
-                  {previewing ? 'Previewing…' : '▶ Preview voice'}
-                </button>
-                {persona.voice_ready && (
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => void removeVoice()}
-                    disabled={removingVoice || saving}
-                  >
-                    {removingVoice ? 'Removing…' : 'Remove custom voice'}
-                  </button>
-                )}
-              </div>
-            </div>
-            <div className="voice-input-row">
-              <input
-                id="edit-persona-voice"
-                type="file"
-                accept="audio/wav,audio/webm,audio/mpeg,audio/ogg,audio/mp4,audio/aac,audio/flac"
-                onChange={handleVoiceFile}
-              />
-              <VoiceRecorder
-                onRecorded={(blob, filename) => setVoice(blob, filename)}
-                disabled={saving}
-              />
-            </div>
-            {voicePreview && (
-              <audio className="voice-preview-audio" controls src={voicePreview} aria-label="Recorded voice sample preview" />
-            )}
-            <p className="field-hint">
-              10–20 seconds of clear speech — record here or upload a file. Cloned locally on the GPU
-              worker; the sample and consent record stay on this machine.
-            </p>
-            <label className="consent-label">
-              <input
-                type="checkbox"
-                checked={voiceConsent}
-                disabled={!voiceFile}
-                onChange={(event) => setVoiceConsent(event.target.checked)}
-              />
-              <span>
-                I confirm this is my own voice or I have explicit permission to clone it; the
-                sample is never used to train models.
-                <br />
-                我确认本人为声音所有者或已获得明确授权，同意将该声音用于克隆与语音合成，且不会用于模型训练。
-              </span>
-            </label>
-          </div>
-        </div>
-
-        <div className="field memory-section">
-          <span className="field-label">Memory notes</span>
-          <p className="field-hint">
-            Notes here are always included when {persona.name} replies. Each note shows where it
-            came from — you can edit or delete any note, or forget all memories below.{' '}
-            {autoMemory
-              ? memoryProposals
-                ? 'For companions and coaches, new facts from chats are proposed below for review — accept, edit or forget them before they are saved.'
-                : 'For companions and coaches, new facts can also be added automatically from chats.'
-              : 'Automatic memory extraction is turned off on this server.'}
-          </p>
-          {candidates.length > 0 && (
-            <div
-              className="memory-candidates"
-              role="group"
-              aria-label="Proposed memories awaiting review"
-            >
-              <div className="memory-candidates-head">
-                <span className="field-label">Proposed from chats</span>
-                <span className="note-meta">
-                  {candidates.length} awaiting review · not saved until you accept
-                </span>
-              </div>
-              <ul className="memory-list candidate-list">
-                {candidates.map((candidate) => (
-                  <li
-                    key={candidate.id}
-                    className="memory-item memory-item-rich memory-candidate"
-                  >
-                    {editingCandidateId === candidate.id ? (
-                      <div className="memory-edit">
-                        <textarea
-                          value={editingCandidateContent}
-                          onChange={(event) => setEditingCandidateContent(event.target.value)}
-                          rows={2}
-                          maxLength={1000}
-                          aria-label={`Edit proposed memory: ${candidate.content}`}
-                        />
-                        <div className="memory-edit-actions">
-                          <button
-                            type="button"
-                            className="ghost-button small-button"
-                            onClick={() => void acceptCandidate(candidate, true)}
-                            disabled={
-                              candidateBusy !== null ||
-                              memoryBusy ||
-                              !editingCandidateContent.trim()
-                            }
-                          >
-                            {candidateBusy === candidate.id ? 'Saving…' : 'Accept edited'}
-                          </button>
-                          <button
-                            type="button"
-                            className="text-button"
-                            onClick={() => {
-                              setEditingCandidateId(null);
-                              setEditingCandidateContent('');
-                            }}
-                            disabled={candidateBusy !== null || memoryBusy}
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="memory-copy">
-                          <span>{candidate.content}</span>
-                          <span className="memory-provenance">
-                            Proposed from chat · {formatTime(candidate.created_at)}
-                            {candidate.source_quote ? ` — “${candidate.source_quote}”` : ''}
-                          </span>
-                        </div>
-                        <div className="memory-actions candidate-actions">
-                          <button
-                            type="button"
-                            className="ghost-button small-button"
-                            onClick={() => void acceptCandidate(candidate)}
-                            disabled={candidateBusy !== null || memoryBusy}
-                            title="Save this proposed fact to memory"
-                          >
-                            {candidateBusy === candidate.id ? 'Saving…' : 'Accept'}
-                          </button>
-                          <button
-                            type="button"
-                            className="text-button"
-                            onClick={() => startEditCandidate(candidate)}
-                            disabled={candidateBusy !== null || memoryBusy}
-                            title="Edit before saving"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="text-button danger-text"
-                            onClick={() => void dismissCandidate(candidate)}
-                            disabled={candidateBusy !== null || memoryBusy}
-                            title="Forget this proposal without saving it"
-                          >
-                            Forget
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {memories.length > 0 ? (
-            <>
-              <ul className="memory-list">
-                {memories.map((memory) => (
-                  <li key={memory.id} className="memory-item memory-item-rich">
-                    {editingMemoryId === memory.id ? (
-                      <div className="memory-edit">
-                        <textarea
-                          value={editingMemoryContent}
-                          onChange={(event) => setEditingMemoryContent(event.target.value)}
-                          rows={2}
-                          maxLength={1000}
-                          aria-label={`Edit memory: ${memory.content}`}
-                        />
-                        <div className="memory-edit-actions">
-                          <button
-                            type="button"
-                            className="ghost-button small-button"
-                            onClick={() => void saveMemoryEdit(memory.id)}
-                            disabled={memoryBusy || !editingMemoryContent.trim()}
-                          >
-                            {memoryBusy ? 'Saving…' : 'Save'}
-                          </button>
-                          <button
-                            type="button"
-                            className="text-button"
-                            onClick={() => setEditingMemoryId(null)}
-                            disabled={memoryBusy}
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="memory-copy">
-                          <span>{memory.content}</span>
-                          <span className="memory-provenance">
-                            {memory.source_type === 'auto'
-                              ? `Learned from chat · ${formatTime(memory.created_at)}`
-                              : memory.source_type === 'chat'
-                                ? `Saved from chat · ${formatTime(memory.created_at)}`
-                                : `Added by you · ${formatTime(memory.created_at)}`}
-                            {memory.source_quote ? ` — “${memory.source_quote}”` : ''}
-                          </span>
-                        </div>
-                        <div className="memory-actions">
-                          <button
-                            type="button"
-                            className="icon-button memory-edit-button"
-                            onClick={() => startEditMemory(memory)}
-                            aria-label={`Edit memory: ${memory.content}`}
-                            title="Edit memory"
-                          >
-                            ✎
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-button memory-delete"
-                            onClick={() => void removeMemory(memory.id)}
-                            aria-label={`Delete memory: ${memory.content}`}
-                            title="Delete memory"
-                          >
-                            <Icon name="close" size={18} />
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <div className="memory-footer-actions">
-                <button
-                  type="button"
-                  className={`text-button danger-text ${confirmClearMemories ? 'is-confirming' : ''}`}
-                  onClick={() => void forgetAllMemories()}
-                  disabled={clearingMemories || saving}
-                >
-                  {clearingMemories
-                    ? 'Forgetting…'
-                    : confirmClearMemories
-                      ? 'Confirm: forget all memories'
-                      : 'Forget all memories'}
-                </button>
-                {confirmClearMemories && !clearingMemories && (
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => setConfirmClearMemories(false)}
-                  >
-                    Cancel
-                  </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <p className="field-hint">No memory notes yet.</p>
-          )}
-          <div className="memory-form">
-            <input
-              value={newMemory}
-              onChange={(event) => setNewMemory(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  void addMemory();
-                }
-              }}
-              maxLength={1000}
-              placeholder="e.g. Prefers short answers and morning reminders"
-            />
-            <button
-              type="button"
-              className="ghost-button"
-              onClick={() => void addMemory()}
-              disabled={memoryBusy || !newMemory.trim()}
-            >
-              {memoryBusy ? 'Adding…' : 'Add note'}
-            </button>
-          </div>
-          {memoryError && (
-            <p className="form-error" role="alert">
-              {memoryError}
-            </p>
-          )}
-        </div>
-
-        <div className="field knowledge-section" ref={knowledgeSectionRef}>
-          <span className="field-label">Knowledge documents</span>
-          <p className="field-hint">
-            Upload local reference files (TXT, Markdown, PDF or PPTX, up to 10 MB). They are
-            indexed on this machine and only used when you opt in; relevant excerpts are added
-            to replies with file-name citations and screened for prompt injection.
-          </p>
-          {knowledgeStatus && (
-            <span className="field-hint">
-              {knowledgeStatus.configured
-                ? 'Search: local semantic search is on.'
-                : 'Search: keyword search on this machine.'}
-            </span>
-          )}
-          <label className="checkbox-inline">
-            <input
-              type="checkbox"
-              checked={knowledgeEnabled}
-              onChange={(event) => setKnowledgeEnabled(event.target.checked)}
-              disabled={saving}
-            />
-            <span>Use these documents when {persona.name} replies (saved with Save changes)</span>
-          </label>
-          <div className="knowledge-upload-row">
-            <input
-              key={knowledgeInputKey}
-              type="file"
-              accept=".txt,.md,.markdown,.pdf,.pptx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-              onChange={(event) => setKnowledgeFile(event.target.files?.[0] ?? null)}
-              disabled={knowledgeBusy || saving}
-              aria-label="Knowledge document file"
-            />
-            <button
-              type="button"
-              className="ghost-button small-button"
-              onClick={() => void uploadKnowledgeDocument()}
-              disabled={!knowledgeFile || knowledgeBusy || saving}
-            >
-              {knowledgeBusy ? 'Indexing…' : 'Add document'}
-            </button>
-          </div>
-          {knowledgeError && (
-            <p className="form-error" role="alert">
-              {knowledgeError}
-            </p>
-          )}
-          {knowledgeDocs.length > 0 ? (
-            <ul className="knowledge-list">
-              {knowledgeDocs.map((document) => (
-                <li key={document.id} className="knowledge-item">
-                  <div className="memory-copy">
-                    <span>{document.title}</span>
-                    <span className="memory-provenance">
-                      {document.filename} · {document.kind} · {document.chunk_count} chunk
-                      {document.chunk_count === 1 ? '' : 's'} · {formatTime(document.created_at)}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="text-button danger-text"
-                    onClick={() => void removeKnowledgeDocument(document.id)}
-                    disabled={knowledgeBusy}
-                    aria-label={`Delete knowledge document: ${document.title}`}
-                  >
-                    Delete
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="field-hint">No knowledge documents yet.</p>
-          )}
-        </div>
-
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <div className="modal-actions editor-actions">
-          <button
-            type="button"
-            className={`danger-button ${confirmDelete ? 'is-confirming' : ''}`}
-            onClick={() => void handleDelete()}
-            disabled={saving || deleting}
-          >
-            {deleting ? 'Deleting…' : confirmDelete ? 'Confirm delete persona' : 'Delete persona'}
-          </button>
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => void exportCard()}
-            disabled={saving || deleting}
-            title="Download a portable persona card with instructions and memories (no photo or voice sample)"
-          >
-            Export card
-          </button>
-          <span className="actions-spacer" />
-          <button type="button" className="ghost-button" onClick={onClose} disabled={saving}>
-            Cancel
-          </button>
-          <button type="submit" className="primary-button" disabled={saving}>
-            {saving ? 'Saving…' : 'Save changes'}
           </button>
         </div>
     </Modal>
@@ -3080,18 +1708,76 @@ function EmbedRoute() {
   return <EmbedPage token={decodeURIComponent(token)} />;
 }
 
+function NewShellLayout() {
+  const navigate = useNavigate();
+  const { personas, activePersonaId, selectPersona } = usePersonas();
+  const { conversations, openConversation } = useConversations();
+  const [calm, setCalm] = useState(false);
+
+  return (
+    <div className={calm ? 'calm-mode' : undefined} data-calm={calm ? 'true' : undefined}>
+      <AppShell
+        personas={personas}
+        activePersonaId={activePersonaId}
+        onSelectPersona={(personaId) => {
+          selectPersona(personaId);
+          navigate(`/personas/${personaId}`);
+        }}
+        conversations={conversations}
+        onOpenConversation={(conversationId) => {
+          void openConversation(conversationId);
+          navigate('/chat');
+        }}
+        onCreate={(outcome) => {
+          if (outcome === 'clip') navigate('/present/new');
+          else if (outcome === 'practice') navigate('/practice');
+          else if (outcome === 'ask') navigate('/ask');
+          else navigate('/personas/new');
+        }}
+        onToggleCalm={() => setCalm((value) => !value)}
+      >
+        <ViewBoundary>
+          <Outlet />
+        </ViewBoundary>
+      </AppShell>
+    </div>
+  );
+}
+
+const LEGACY_STUDIO_ROUTES = [
+  '/chat',
+  '/present',
+  '/present/new',
+  '/present/:clipId',
+  '/ask',
+  '/ask/t/:threadId',
+  '/studios',
+  '/studios/:studioId?',
+  '/library',
+  '/settings/:section?',
+  '/labs',
+];
+
 export default function App() {
   return (
     <Routes>
       <Route path={ROUTES.verify} element={<VerifyPage />} />
       <Route path="/share/:token" element={<ShareRoute />} />
       <Route path="/embed/:token" element={<EmbedRoute />} />
-      <Route
-        path={ROUTES.legacyStudio}
-        element={<Navigate to={ROUTES.home} replace />}
-      />
+      <Route path={ROUTES.legacyStudio} element={<Navigate to={ROUTES.home} replace />} />
       <Route path="/settings/models" element={<ModelDestinationPage />} />
-      {APP_ROUTE_PATTERNS.filter((pattern) => pattern !== ROUTES.legacyStudio).map((pattern) => (
+      <Route element={<AppProviders><NewShellLayout /></AppProviders>}>
+        <Route path="/" element={<HomeView />} />
+        <Route path="/welcome" element={<HomeView />} />
+        <Route path="/login" element={<HomeView />} />
+        <Route path="/register" element={<HomeView />} />
+        <Route path="/personas/new" element={<CreatePersonaView />} />
+        <Route path="/personas/:id/:tab?" element={<PersonaView />} />
+        <Route path="/practice" element={<PracticeHome />} />
+        <Route path="/practice/s/:id" element={<PracticeRoom />} />
+        <Route path="/practice/s/:id/review" element={<ReviewView />} />
+      </Route>
+      {LEGACY_STUDIO_ROUTES.map((pattern) => (
         <Route key={pattern} path={pattern} element={<Studio />} />
       ))}
       <Route path="*" element={<NotFound />} />
@@ -3100,6 +1786,7 @@ export default function App() {
 }
 
 function Studio() {
+  const navigate = useNavigate();
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [authEpoch, setAuthEpoch] = useState(0);
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
@@ -3124,7 +1811,6 @@ function Studio() {
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
   const [presenterOpen, setPresenterOpen] = useState(false);
   const [presenterSeedOverride, setPresenterSeedOverride] = useState<string | null>(null);
   const [presenterTemplateId, setPresenterTemplateId] = useState<string | null>(null);
@@ -3134,7 +1820,6 @@ function Studio() {
   const [exportOpen, setExportOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [tasksOpen, setTasksOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
@@ -3176,8 +1861,6 @@ function Studio() {
   const [lookBusy, setLookBusy] = useState(false);
   const [lookError, setLookError] = useState<string | null>(null);
   const lookInputRef = useRef<HTMLInputElement>(null);
-  const [editingPersonaId, setEditingPersonaId] = useState<string | null>(null);
-  const [editingPersonaFocus, setEditingPersonaFocus] = useState<'knowledge' | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
   const [defaultVoiceId, setDefaultVoiceId] = useState('default');
@@ -3205,10 +1888,6 @@ function Studio() {
   const activePersona = useMemo(
     () => personas.find((persona) => persona.id === activePersonaId) ?? null,
     [personas, activePersonaId],
-  );
-  const editingPersona = useMemo(
-    () => personas.find((persona) => persona.id === editingPersonaId) ?? null,
-    [personas, editingPersonaId],
   );
   const voiceReady = Boolean(voiceStatus?.available && voiceStatus.tts);
   const canRecord = Boolean(voiceStatus?.available && voiceStatus.stt);
@@ -3872,50 +2551,12 @@ function Studio() {
     textareaRef.current?.focus();
   }
 
-  function handlePersonaCreated(persona: Persona) {
-    stopSpeech();
-    clearVideo();
-    setPendingAction(null);
-    setPersonas((previous) => [...previous, persona]);
-    setActivePersonaId(persona.id);
-    setActiveConversationId(null);
-    setMessages([]);
-    setError(null);
-    setDraft('');
-  }
-
   function handlePersonaUpdated(persona: Persona) {
     setPersonas((previous) =>
       previous.map((item) => (item.id === persona.id ? persona : item)),
     );
     if (persona.likeness_warning) {
       setLikenessNotice(persona.likeness_warning);
-    }
-  }
-
-  function handlePersonaDeleted(personaId: string) {
-    stopSpeech();
-    clearVideo();
-    setPendingAction(null);
-    setEditingPersonaId(null);
-    const remaining = personas.filter((persona) => persona.id !== personaId);
-    setPersonas(remaining);
-    if (activePersonaId === personaId) {
-      const next = remaining[0] ?? null;
-      setActivePersonaId(next?.id ?? null);
-      const latest = next
-        ? conversations
-            .filter((conversation) => conversation.persona_id === next.id)
-            .sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
-        : undefined;
-      setActiveConversationId(latest?.id ?? null);
-      setMessages([]);
-      if (latest) {
-        void api
-          .conversation(latest.id)
-          .then((detail) => setMessages(detail.messages))
-          .catch(() => undefined);
-      }
     }
   }
 
@@ -3954,8 +2595,7 @@ function Studio() {
       if (assistant) {
         if (assistant.id !== activePersonaId) await selectPersona(assistant.id);
         stopSpeech();
-        setEditingPersonaFocus('knowledge');
-        setEditingPersonaId(assistant.id);
+        navigate(`/personas/${assistant.id}/knowledge`);
       }
       return;
     }
@@ -4330,8 +2970,7 @@ function Studio() {
           title: 'Edit persona, photo, voice and memory notes',
           onSelect: () => {
             stopSpeech();
-            setEditingPersonaFocus(null);
-            setEditingPersonaId(activePersona.id);
+            navigate(`/personas/${activePersona.id}`);
           },
         },
         ...(meta?.capabilities.vision !== false
@@ -4349,7 +2988,7 @@ function Studio() {
           id: 'new-persona',
           label: 'New persona',
           disabled: busy,
-          onSelect: () => setModalOpen(true),
+          onSelect: () => navigate('/personas/new'),
         },
       ],
     });
@@ -4604,16 +3243,8 @@ function Studio() {
               <button
                 type="button"
                 className="text-button"
-                onClick={() => setImportOpen(true)}
-                title="Import an Avatar persona card or a Character Card JSON"
-              >
-                Import
-              </button>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => setModalOpen(true)}
-                title="Create a new persona"
+                onClick={() => navigate('/personas/new')}
+                title="Create a new persona from a purpose"
               >
                 + New persona
               </button>
@@ -4627,6 +3258,7 @@ function Studio() {
                   className={`persona-item ${persona.id === activePersonaId ? 'is-active' : ''}`}
                   onClick={() => void selectPersona(persona.id)}
                   aria-current={persona.id === activePersonaId ? 'true' : undefined}
+                  aria-label={personaDisplayName(persona)}
                   disabled={busy && persona.id !== activePersonaId}
                 >
                   <span className={`persona-thumb mode-${persona.mode}`}>
@@ -4639,7 +3271,8 @@ function Studio() {
                   <span className="persona-copy">
                     <span className="persona-name">{persona.name}</span>
                     <span className="persona-tagline">
-                      {persona.tagline || persona.mode}
+                      {personaRoleLabel(persona)}
+                      {persona.tagline ? ` ? ${persona.tagline}` : ''}
                     </span>
                   </span>
                   <span className={`mode-dot mode-${persona.mode}`} title={persona.mode} />
@@ -4706,7 +3339,7 @@ function Studio() {
                 type="button"
                 className="mobile-cast-button"
                 onClick={() => setCastOpen(true)}
-                aria-label={`Switch persona, current ${activePersona.name}`}
+                aria-label={`Switch persona, current ${personaDisplayName(activePersona)}`}
               >
                 <span className={`persona-thumb mode-${activePersona.mode}`} aria-hidden="true">
                   {activePersona.photo_url ? (
@@ -4729,13 +3362,12 @@ function Studio() {
                   className="persona-title-button"
                   onClick={() => {
                     stopSpeech();
-                    setEditingPersonaFocus(null);
-                    setEditingPersonaId(activePersona.id);
+                    navigate(`/personas/${activePersona.id}`);
                   }}
                   disabled={busy}
-                  title="Edit persona, photo, voice and memory notes"
+                  title="Open persona workspace"
                 >
-                  {activePersona.name}
+                  {personaDisplayName(activePersona)}
                 </button>
               </h1>
             ) : (
@@ -4864,7 +3496,11 @@ function Studio() {
         ) : !activePersona ? (
           <div className="loading-state">
             No personas yet.{' '}
-            <button type="button" className="text-button" onClick={() => setModalOpen(true)}>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => navigate('/personas/new')}
+            >
               Create one
             </button>
           </div>
@@ -5006,7 +3642,7 @@ function Studio() {
                   <EmptyConversation
                     persona={activePersona}
                     roleLabel={activeMode?.label}
-                    description={activeMode?.description}
+                    description={`${activeMode?.description ?? 'Start a conversation'} — with ${personaDisplayName(activePersona)}.`}
                     suggestions={
                       SUGGESTIONS_BY_MODE[activePersona.mode] ?? SUGGESTIONS_BY_MODE.companion
                     }
@@ -5021,8 +3657,7 @@ function Studio() {
                     }}
                     onAddDocuments={() => {
                       stopSpeech();
-                      setEditingPersonaFocus('knowledge');
-                      setEditingPersonaId(activePersona.id);
+                      navigate(`/personas/${activePersona.id}/knowledge`);
                     }}
                   />
                 ) : (
@@ -5438,16 +4073,6 @@ function Studio() {
         )}
       </main>
 
-      {modalOpen && (
-        <CreatePersonaModal
-          modes={modes}
-          voices={voices}
-          defaultVoiceId={defaultVoiceId}
-          ttsReady={voiceReady}
-          onClose={() => setModalOpen(false)}
-          onCreated={handlePersonaCreated}
-        />
-      )}
       {presenterOpen && activePersona && (
         <PresenterModal
           key={`${activePersona.id}:${presenterTemplateId ?? 'custom'}`}
@@ -5459,25 +4084,6 @@ function Studio() {
           setupHint={presenterSetupHint}
           initialTemplateId={presenterTemplateId}
           onClose={closePresenter}
-        />
-      )}
-      {editingPersona && (
-        <PersonaEditorModal
-          key={`${editingPersona.id}:${editingPersonaFocus ?? 'default'}`}
-          persona={editingPersona}
-          modes={modes}
-          voices={voices}
-          defaultVoiceId={defaultVoiceId}
-          ttsReady={voiceReady}
-          autoMemory={meta?.capabilities.auto_memory !== false}
-          memoryProposals={meta?.capabilities.memory_proposals !== false}
-          focusSection={editingPersonaFocus}
-          onClose={() => {
-            setEditingPersonaId(null);
-            setEditingPersonaFocus(null);
-          }}
-          onUpdated={handlePersonaUpdated}
-          onDeleted={handlePersonaDeleted}
         />
       )}
       {notesOpen && <NotesModal onClose={() => setNotesOpen(false)} />}
@@ -5496,7 +4102,7 @@ function Studio() {
         <ShareDialog
           resourceType="conversation"
           resourceId={activeConversationId}
-          label={`${activePersona.name} · ${activeConversationId}`}
+          label={`${personaDisplayName(activePersona)} · ${activeConversationId}`}
           onClose={() => setShareOpen(false)}
         />
       )}
@@ -5540,12 +4146,6 @@ function Studio() {
       )}
       {channelsOpen && activePersona && (
         <ChannelsModal persona={activePersona} onClose={() => setChannelsOpen(false)} />
-      )}
-      {importOpen && (
-        <ImportPersonaModal
-          onClose={() => setImportOpen(false)}
-          onImported={handlePersonaCreated}
-        />
       )}
       {privacyOpen && activePersona && (
         <PrivacyModal
@@ -5646,7 +4246,7 @@ function Studio() {
         }}
         onNewPersona={() => {
           setCastOpen(false);
-          setModalOpen(true);
+          navigate('/personas/new');
         }}
       />
     </div>

@@ -4,15 +4,9 @@ import { ROUTES } from '../routes';
 import type { Persona } from '../types';
 import { Icon, type IconName } from '../ui/Icon';
 import { Avatar } from '../ui/primitives';
+import { personaDisplayName, personaRoleLabel } from './personaRole';
 
 export type CreateOutcome = 'clip' | 'practice' | 'ask' | 'persona';
-
-export const PERSONA_ROLE_LABELS: Record<string, string> = {
-  companion: 'Companion',
-  coach: 'Speaking coach',
-  assistant: 'Document guide',
-  presenter: 'Presenter',
-};
 
 const PRIMARY_NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, label: 'Home', icon: 'home', end: true },
@@ -99,13 +93,12 @@ export function Sidebar({
                 }`.trim()}
                 onClick={() => onSelectPersona?.(persona.id)}
                 aria-current={persona.id === activePersonaId ? 'true' : undefined}
+                aria-label={personaDisplayName(persona)}
               >
                 <Avatar name={persona.name} src={persona.photo_url} size={30} />
                 <span className="ui-persona-cast-copy">
                   <span className="ui-persona-cast-name">{persona.name}</span>
-                  <span className="ui-persona-cast-role">
-                    {PERSONA_ROLE_LABELS[persona.mode] ?? persona.mode}
-                  </span>
+                  <span className="ui-persona-cast-role">{personaRoleLabel(persona)}</span>
                 </span>
               </button>
             </li>
