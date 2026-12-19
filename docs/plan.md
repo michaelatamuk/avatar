@@ -158,9 +158,9 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   frames + MP4 metadata/C2PA.
 - [x] **D4 · P1 · M/L — Input-to-video.** PDF/PPTX/URL → outline → scenes → slides/B-roll with
   presenter inset; browser recording with cursor highlight/avatar corner.
-- [ ] **D5 · P2 · L — Dubbing room.** Transcribe → glossary translation → voice + lip-sync,
+- [x] **D5 · P2 · L — Dubbing room.** Transcribe → glossary translation → voice + lip-sync,
   segment proofreading/re-render; 120–175 language feature bar from HeyGen/Synthesia/Akool.
-- [ ] **D6 · P1 · S — Persona share/import cards.** Export/import persona configs (photos/voices
+- [x] **D6 · P1 · S — Persona share/import cards.** Export/import persona configs (photos/voices
   excluded by default), memory backups, transcripts, captioned MP4/SRT with provenance/revocable
   licence.
 - [x] **D7 · P1 · M — Emotion/gesture side-channel.** LLM emits `{text, emotion, intensity, gesture,
@@ -210,7 +210,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   localized crisis phrases/helplines; break/quiet-hour reminders; no claims of feelings/sentience/
   professional expertise; no guilt/exclusivity/streaks; “forget me” deletes DB/vectors/summaries/
   backups/exports.
-- [ ] **F6 · P1 · M — China compliance pack.** Bilingual consent, visible + implicit AI labels
+- [x] **F6 · P1 · M — China compliance pack.** Bilingual consent, visible + implicit AI labels
   (content type, provider, content ID) that cannot be removed/forged, six-month logs, deletion
   report, separate consent for face/voice edits, anthropomorphic interactive service measures
   (age/guardian/emergency contact, crisis intervention, two-hour reminders, easy exit, data copy/
@@ -223,11 +223,11 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### G. Operations, self-hosting and packaging
 
-- [ ] **G1 · P1 · M — One-command self-hosting.** Docker Compose profiles mock/CPU/GPU/TURN; Windows,
+- [x] **G1 · P1 · M — One-command self-hosting.** Docker Compose profiles mock/CPU/GPU/TURN; Windows,
   WSL2 and Linux docs; model packs/VRAM preflight; `doctor` command; backup/restore/upgrade docs.
 - [x] **G2 · P1 · M — Packaging.** PyPI wheel, static web bundle, Windows installer script, Docker
   images, SBOM/licence audit; PWA first, Electron later.
-- [ ] **G3 · P1 · S — Mock avatar/voice mode** so WebRTC/permissions can be tested without GPU model
+- [x] **G3 · P1 · S — Mock avatar/voice mode** so WebRTC/permissions can be tested without GPU model
   weights (OpenTalking/other project example).
 - [x] **G4 · P1 · S — Latency and quality benchmarks.** Publish p50/p95 for first audio, first
   lip-synced frame, interrupt latency, video render time on H100; stage-timing schema + metrics.
@@ -246,7 +246,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   listening/thinking loops); same canvas/bbox between idle and speaking frames.
 - [x] **H3 · P2 · M — Live2D/VRM option?** Evaluate lighter 2D/3D companion mode (Open-LLM-VTuber/
   AIRI/Amica patterns; Live2D sample licences separate).
-- [ ] **H4 · P1 · S — Voice design/emotion and multilingual quality tests** (Mandarin + Cantonese,
+- [x] **H4 · P1 · S — Voice design/emotion and multilingual quality tests** (Mandarin + Cantonese,
   Sichuanese, Northeastern, zh-en code-switch, Russian, English; WER/quality/latency).
 - [ ] **H5 · P1 · S — Synthetic portrait/demo pack** for README/demo and consent-free tests in
   addition to user-provided demo face.
@@ -373,12 +373,12 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **B14 · P1 · M — local policy proxy with per-tool egress receipts** (domain allowlist, bytes out, redaction log) wired into the B1 audit chain; testable egress kill switch.
 - [ ] **B15 · P2 · M — sandbox untrusted MCP servers/code tools** with Docker MCP Gateway or microsandbox/e2b microVMs; per-session limits; plain-Windows stdio servers with allowlists otherwise.
 - [ ] **C8 · P1 · S/M — memory backend evaluation**: try openJiuwen `agent-memory`/JiuwenMemory MCP + Portal (host-API mediated, per-user/per-persona scope) before building more custom UI; default store `sqlite-vec` + FTS5 (single-file backup/verifiable deletion); Chroma optional local, Milvus only if already deployed.
-- [ ] **C9 · P1 · S/M — embedding tiering + local ingestion**: Qwen3-Embedding-0.6B default (Apache-2.0) via Ollama/llama.cpp; BGE-M3 via FlagEmbedding/infinity for sparse+ColBERT hybrid; Docling pipeline with page/bbox provenance, OCR and chunk hashes; MarkItDown cheap Office path.
+- [x] **C9 · P1 · S/M — embedding tiering + local ingestion**: Qwen3-Embedding-0.6B default (Apache-2.0) via Ollama/llama.cpp; BGE-M3 via FlagEmbedding/infinity for sparse+ColBERT hybrid; Docling pipeline with page/bbox provenance, OCR and chunk hashes; MarkItDown cheap Office path.
 - [ ] **C10 · P2 · L — temporal facts via Graphiti** (Apache-2.0, opt-in) for “what changed / when did I say” with supersession and citations; not default.
 - [x] **F9 · P0 · S/M — China GB 45438-2025 export profile**: AIGC metadata JSON (Annex E) embedded in MP4/PNG/WAV metadata; visible mark ≥5% of shortest side, opening frame ≥2 s for video; audio spoken notice or short-long/short-short rhythm; persistent interface label; six-month logs when explicit label is removed on request.
 - [x] **F10 · P0 · M — layered export provenance kit**: visible/burned-in mark → Perth or AudioSeal audio watermark → C2PA manifest (c2pa-python/c2patool) with consent ID and audit hash → public verification page/scan endpoint (c2pa-web); C2PA alone is strippable, so watermark + manifest together. EU AI Act Art. 50 applies since 2 Aug 2026 (machine-readable marking + detection).
 - [ ] **G7 · P1 · S — release SBOM + licence gate**: Syft CycloneDX/SPDX, Trivy, Anchore Grant in CI; attach signed SBOM and model licence manifest (weights separate from code; avoid Llama Guard/Prompt Guard Apache-only claims; NDI/OBS/TEN caveats).
-- [ ] **G8 · P1 · S/M — CPU/laptop fallback profile**: Speaches (OpenAI-compatible faster-whisper + Kokoro) or Kokoro-ONNX, Ollama/llama.cpp with `OLLAMA_NO_CLOUD=1`, FastRTC mock transport for WebRTC tests without GPU; watch GPL phonemizers/Piper.
+- [x] **G8 · P1 · S/M — CPU/laptop fallback profile**: Speaches (OpenAI-compatible faster-whisper + Kokoro) or Kokoro-ONNX, Ollama/llama.cpp with `OLLAMA_NO_CLOUD=1`, FastRTC mock transport for WebRTC tests without GPU; watch GPL phonemizers/Piper.
 - [ ] **G9 · P1 · S — Inspect AI regression suite + OpenTelemetry turn spans** (capture → VAD → ASR → LLM → TTS → first frame → audio out) exported to a local opt-in viewer; optional Langfuse/Phoenix sinks only.
 - [ ] **G10 · P2 · M — Tauri 2 desktop + Capacitor mobile shell** reusing PWA, tray/global hotkey/desktop pet, signed auto-update; test each OS webview; iOS background audio deferred to native audio session.
 
@@ -440,12 +440,12 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   keyboard-reachable; test NVDA/Chrome, VoiceOver/Safari+iOS, TalkBack.
 - [x] **J2 · P0 · S — Keyboard/switch-complete call and approval UI**: `<dialog>`/alertdialog with focus
   return, no mouse-only hold-to-talk, 24 px targets (44 px for call controls), WCAG 2.4.11/2.5.7/2.5.8 checks.
-- [ ] **J3 · P0 · M — Live call captions**: toggleable, resizable, high-contrast, speaker-labelled,
+- [x] **J3 · P0 · M — Live call captions**: toggleable, resizable, high-contrast, speaker-labelled,
   delta-free, key-term boosting from names/notes; “Repeat that”/“Slower” voice commands; measure WER,
   key-term accuracy and caption lag.
 - [x] **J4 · P0 · S — Low-stimulus mode**: “Voice + text, avatar off”; never autoplay lip-sync in
   gallery/empty states; honor `prefers-reduced-motion`; no flashing/parallax.
-- [ ] **J5 · P1 · S — Presenter accessibility pack**: SRT/VTT + transcript, text description of on-screen
+- [x] **J5 · P1 · S — Presenter accessibility pack**: SRT/VTT + transcript, text description of on-screen
   slides/visuals (WCAG 1.2.3/1.2.5), caption CPS/line rules (BBC/Netflix style), alt thumbnails.
 - [ ] **J6 · P1 · S — Plain-language mode**: short-sentence replies, “Explain simply”, stepwise approval
   summaries; consent copy at plain-language level (≤ grade 8 / plain Chinese).

@@ -5,6 +5,10 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed ? Mark ten more backlog items as done in the plan
+
+- Checked G1 (self-hosting/ops tooling incl. compose, doctor, backup/restore, readiness), G3 (mock/offline mode), G8 (CPU/laptop fallback profile), J3/J5 (live captions, Presenter subtitles/transcript/alt thumbnails), D6 (persona export/import cards), C9 (local embeddings/hybrid RAG), D5 (dubbing/transcription flow), F6 (China compliance pack) and H4 (multilingual scripts/languages), with `test_plan_progress.py` guarding 50 items.
+
 ### Added ? Notes keyword filter
 
 - `GET /api/notes?q=` filters saved notes by case-insensitive substring of their content.
