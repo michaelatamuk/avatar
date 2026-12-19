@@ -30,10 +30,10 @@ Standalone SVG figures live in `docs/assets/architecture/`. Every step has a lig
 The README Core Avatar section uses a compact overview figure that names the external services and
 models on the diagram: [avatar-architecture.svg](assets/architecture/avatar-architecture.svg), with
 a stacked portrait variant for phones: [avatar-architecture-mobile.svg](assets/architecture/avatar-architecture-mobile.svg)
-(used automatically below 700 px via `<picture>`). It summarizes the browser, the Avatar API control
-plane, `~/.avatar`, Core Avatar and Studios & utilities, the local speech models (voice worker),
-MuseTalk + ffmpeg, built-in and local LLM/embedding providers, cloud APIs, openJiuwen, JiuwenSwarm,
-MCP, webhooks and web fetch.
+(used automatically below 700 px via `<picture>`). It summarizes the Studio, the Avatar API control
+plane, `~/.avatar`, Core Avatar, Avatar Studios, Other tools, the local speech models (voice
+worker), MuseTalk + ffmpeg, built-in and local LLM/embedding providers, cloud APIs, openJiuwen,
+JiuwenSwarm, MCP, webhooks and web fetch.
 
 | Step | Heading | Light SVG | Dark SVG | In this document |
 | --- | --- | --- | --- | --- |

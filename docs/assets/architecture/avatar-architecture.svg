@@ -17,18 +17,18 @@
 <text x="106" y="256" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Personas &amp; Casting</text>
 <rect x="36" y="273" width="140" height="34" rx="8" fill="#F0FDF9" stroke="#A7F3D0" stroke-width="1"/>
 <text x="106" y="295" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Present</text>
-<text x="46" y="328" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="700" fill="#6D28D9" text-anchor="start" letter-spacing="0.7">STUDIOS</text>
+<text x="46" y="328" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="700" fill="#6D28D9" text-anchor="start" letter-spacing="0.7">AVATAR STUDIOS</text>
 <rect x="36" y="338" width="140" height="34" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
 <text x="106" y="360" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Practice</text>
 <rect x="36" y="377" width="140" height="34" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
 <text x="106" y="399" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Storybook Studio</text>
 <rect x="36" y="416" width="140" height="34" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
-<text x="106" y="438" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Curator Docent</text>
-<rect x="36" y="455" width="140" height="34" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
-<text x="106" y="477" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Care sessions</text>
-<rect x="36" y="494" width="140" height="34" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
-<text x="106" y="516" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Memoir Studio</text>
-<text x="46" y="549" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="700" fill="#64748B" text-anchor="start" letter-spacing="0.7">UTILITIES</text>
+<text x="106" y="438" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Memoir Studio</text>
+<text x="46" y="471" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="700" fill="#64748B" text-anchor="start" letter-spacing="0.7">OTHER TOOLS</text>
+<rect x="36" y="481" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="106" y="503" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Curator Docent</text>
+<rect x="36" y="520" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="106" y="542" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Care sessions</text>
 <rect x="36" y="559" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
 <text x="106" y="581" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Ask</text>
 <rect x="36" y="598" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>

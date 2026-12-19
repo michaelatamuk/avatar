@@ -8,8 +8,8 @@
 
 <p align="center">
   <a href="#core-avatar">Core Avatar</a> ·
-  <a href="#avatar-studios">Studios</a> ·
-  <a href="#utilities">Utilities</a> ·
+  <a href="#avatar-studios">Avatar Studios</a> ·
+  <a href="#other-tools">Other tools</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#optional-helpers">Helpers</a> ·
   <a href="#docs">Docs</a>
@@ -19,9 +19,9 @@ Open Avatar and you land on one simple thing: **upload a photo → type one line
 talking clip** in about a minute. No setup, no script editor, no sidebar.
 
 That is the core of the product: characters with a face, a voice, a memory and a personality —
-talking clips, spoken chat and video replies. Around that core sit **Avatar Studios**, separate
-workflows that reuse the same engine (voice, storage, AI labels, rendering) but are their own
-tools, plus a few **utilities** in the same sidebar.
+talking clips, spoken chat and video replies. Around that core sit **Avatar Studios** (workflows
+that reuse Avatar's persona, voice or chat engine) and **Other tools** (useful pieces that share
+the same local studio and privacy rules, but are not part of Avatar at all).
 
 <p align="center">
   <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Upload a photo, type one line, pick a voice — press Create my clip" width="49%" />
@@ -33,19 +33,19 @@ tools, plus a few **utilities** in the same sidebar.
 
 ## Core Avatar
 
-The character core — a face, a voice and a memory you can see and hear.
+One app with four modes — a character with a face, a voice and a memory you can see and hear.
 
-| # | Scenario | What you get |
+| # | Mode | Scenario |
 | --- | --- | --- |
-| 1 | **Photo Clip** | Upload a photo, type one line, pick a man / woman voice and frame — get a captioned, AI-labelled lip-sync clip to download or share |
-| 2 | **Talk & Play** | Chat in text with automatic voice replies, turn a reply into a talking head video, or press **Voice chat** for a live spoken call with memory |
-| 3 | **Personas & Casting Room** | Start from a template or build from scratch: photo, look, preset or consented cloned voice, memory and enabled jobs |
-| 4 | **Present** | Turn a script into a captioned talking head video with templates, translations, 16:9 and 9:16 variants, Shows, projects and exports with signed provenance |
+| 1 | **Photo Clip** | You want a talking clip from an ordinary photo → upload one photo, type one line and pick a voice; you get a captioned clip you can download or share by link. |
+| 2 | **Talk & Play** | You want to ask something or talk without typing → write or speak to your persona and hear replies in its voice; you can also get a short video reply or call the persona for a live voice conversation. |
+| 3 | **Present** | You want a video with a talking presenter without filming yourself → paste a script, choose a persona, voice and format; you get a captioned video you can download, share by link or export with signed provenance. |
+| 4 | **Personas & Casting Room** | You want a character that looks, sounds and remembers the way you need → set its photo, voice, memory and roles once; the same persona works across every Avatar mode. |
 
 <p align="center">
   <picture>
     <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg">
-    <img src="docs/assets/architecture/avatar-architecture.svg" alt="Avatar architecture: Studio → Avatar API control plane on this machine → ~/.avatar; Core Avatar (Photo Clip, Talk & Play, Personas, Present); Studios & utilities (Practice, Ask, Studios, Library); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
+    <img src="docs/assets/architecture/avatar-architecture.svg" alt="Avatar architecture: Studio → Avatar API control plane on this machine → ~/.avatar; Core Avatar (Photo Clip, Talk & Play, Personas & Casting, Present); Avatar Studios (Practice, Storybook Studio, Memoir Studio); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Present & render, Knowledge & search, Practice & feedback, Studio packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
   </picture>
 </p>
 
@@ -79,16 +79,14 @@ The character core — a face, a voice and a memory you can see and hear.
 
 ## Avatar Studios
 
-Separate tools that run on the same engine. They are not the character core, but they live on the
-**Studios** shelf and reuse Avatar's voice, storage and AI labelling.
+Workflows that sit close to Avatar and reuse its persona, chat, voice or media engine, but are
+separate from the core app.
 
-| # | Studio | What you get |
+| # | Studio | Scenario |
 | --- | --- | --- |
-| 5 | **Practice** | Rehearse for an interview, presentation, hard conversation or language goal and get scored feedback with a practice plan, next drill and reflection |
-| 6 | **Storybook Studio** | Reuse a saved voice or add a parent voice, create a themed bedtime story, listen with word highlighting and export it as HTML, PDF or ZIP; child faces and voices are never cloned |
-| 7 | **Curator Docent** | Approve venue notes, preview visitor answers, build a QR poster, table tent and NFC kit, open the visitor kiosk and review coverage and transparency |
-| 8 | **Care sessions** | Run a staff-facilitated reminiscence session with the camera always off, usage stats only by default, and a handoff card for the next carer |
-| 9 | **Memoir Studio** | Answer a weekly prompt by recording or typing, add photos and captions, order chapters, share a read-only family link, export the book and configure legacy settings |
+| 5 | **Practice** | You have an interview, presentation or hard conversation coming up → rehearse it with a coach and get scores by criterion, a practice plan and your next exercise. |
+| 6 | **Storybook Studio** | You want your child to hear bedtime stories in your voice even when you are not there → record about one minute of your speech once, and every story you create is narrated in that voice with highlighted words. |
+| 7 | **Memoir Studio** | You want to preserve family memories → record or type a story and add photos; you get a book chapter you can share with family by a read-only link or export as a book or audiobook pack. |
 
 <p align="center">
   <img src="docs/assets/readme/studio-practice-review.jpg" alt="Practice review: That was strong, 4.1 / 5, evidence quotes, confidence and reflection" width="49%" />
@@ -96,19 +94,26 @@ Separate tools that run on the same engine. They are not the character core, but
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/studio-docent-answer.jpg" alt="Curator Docent desk: an AI-labelled visitor answer with its curator-approved source" width="49%" />
   <img src="docs/assets/readme/studio-memoir-chapter.jpg" alt="Memoir chapter: real recording badge, audio player, transcript, photo caption and a read-only family link" width="49%" />
 </p>
 
-## Utilities
+## Other tools
 
-Supporting tools in the same studio — useful on their own, but not character features.
+These are not Avatar features: no persona, face or voice is involved. They are separate small tools
+that live in the same local studio, store their data in the same folder and follow the same privacy
+rules.
 
-| # | Utility | What it does |
+| # | Tool | Scenario |
 | --- | --- | --- |
-| 10 | **Ask** | Upload TXT, Markdown, PDF or PPTX files and get grounded answers with clickable citations, sources, suggested questions, notes and reminders |
-| 11 | **Library** | Browse everything you made — clips, chats, notes, reminders, shares and receipts — to replay, reuse, share, revoke or back up |
-| 12 | **Settings & Labs** | Tune models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses |
+| 8 | **Curator Docent** | You run a museum or a venue and want guests to get answers on their own → you review and approve the facts the guide is allowed to use and put a QR code at the entrance; a guest scans it or walks up to a tablet, asks a question, and gets an answer only from the material you approved, with its source and an AI label. |
+| 9 | **Care sessions** | You work in a care home or in care and want a calm activity with a resident → pick a topic such as childhood or family, and the app suggests questions; you can also bring a photo or a song, sit and talk together, and at the end get a short note for the next carer — the camera never records, and the conversation is not saved unless you choose to. |
+| 10 | **Ask** | You have documents you need answers from → upload TXT, Markdown, PDF or PPTX files and ask questions; get grounded answers with clickable citations, sources, notes and reminders. |
+| 11 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
+| 12 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
+
+<p align="center">
+  <img src="docs/assets/readme/studio-docent-answer.jpg" alt="Curator Docent desk: an AI-labelled visitor answer with its curator-approved source" width="49%" />
+</p>
 
 ### Shared interfaces
 
