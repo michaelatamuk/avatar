@@ -5191,3 +5191,66 @@ body {
     transform: scaleY(1.15);
   }
 }
+
+/* Wellbeing settings and minor mode (F5) */
+
+.wellbeing-modal {
+  width: min(680px, 100%);
+}
+
+.wellbeing-toggle {
+  align-items: flex-start;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.wellbeing-quiet-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: end;
+}
+
+.wellbeing-quiet-row .field {
+  gap: 5px;
+}
+
+.wellbeing-saved {
+  margin: 0;
+  font-size: 12px;
+  color: #8fe3c8;
+}
+
+.wellbeing-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(143, 227, 200, 0.4);
+  background: rgba(143, 227, 200, 0.09);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.quiet-hours-note {
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.wellbeing-break-modal {
+  width: min(460px, 100%);
+}
+
+@media (max-width: 560px) {
+  .wellbeing-quiet-row {
+    grid-template-columns: 1fr;
+  }
+}

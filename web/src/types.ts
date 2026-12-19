@@ -216,6 +216,14 @@ export interface PersonaCreateInput {
   knowledge_enabled?: boolean;
 }
 
+export interface WellbeingStatus {
+  minor_mode: boolean;
+  daily_minutes: number;
+  quiet_hours_start: string;
+  quiet_hours_end: string;
+  quiet_hours_active: boolean;
+}
+
 export interface AnalyticsTopQuestion {
   question: string;
   count: number;

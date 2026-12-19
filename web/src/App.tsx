@@ -27,6 +27,7 @@ import { ShareDialog } from './components/ShareDialog';
 import { SharePage } from './components/SharePage';
 import { VerifyPage } from './components/VerifyPage';
 import { VoiceRecorder } from './components/VoiceRecorder';
+import { WellbeingModal } from './components/WellbeingModal';
 import { downloadBlob } from './download';
 import { formatTime, initials, speechLanguage, splitSpeech } from './format';
 import { preparePhoto, type PreparedPhoto } from './media';
@@ -51,6 +52,7 @@ import type {
   SavedNote,
   VoiceOption,
   VoiceStatus,
+  WellbeingStatus,
 } from './types';
 
 function breakCopy(language: string): { message: string; breakLabel: string; continueLabel: string } {
@@ -2444,6 +2446,9 @@ function Studio() {
   const [mcpOpen, setMcpOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
+  const [wellbeingOpen, setWellbeingOpen] = useState(false);
+  const [sessionSeconds, setSessionSeconds] = useState(0);
   const [tourDone, setTourDone] = useState(() => {
     try {
       return window.localStorage.getItem('avatar.firstRun.v1.done') === '1';
@@ -2758,9 +2763,34 @@ function Studio() {
     setBreakReminder(false);
     setRealTalk(false);
     if (!activePersona || (mode !== 'companion' && mode !== 'coach')) return;
+    if (wellbeing?.quiet_hours_active) return;
     const timer = window.setTimeout(() => setBreakReminder(true), 2 * 60 * 60 * 1000);
     return () => window.clearTimeout(timer);
-  }, [activePersonaId, activePersona?.mode, breakTimerKey]);
+  }, [activePersonaId, activePersona?.mode, breakTimerKey, wellbeing?.quiet_hours_active]);
+
+  useEffect(() => {
+    if (auth === null) return;
+    if (auth.auth_mode === 'accounts' && !auth.authenticated) return;
+    api
+      .wellbeing()
+      .then(setWellbeing)
+      .catch(() => undefined);
+  }, [auth, authEpoch]);
+
+  useEffect(() => {
+    if (auth?.authenticated === false) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      setSessionSeconds((value) => value + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [auth]);
+
+  const wellbeingLimitReached = Boolean(
+    wellbeing &&
+      wellbeing.daily_minutes > 0 &&
+      sessionSeconds >= wellbeing.daily_minutes * 60,
+  );
 
   function clearVideo() {
     if (videoFadeTimerRef.current !== null) {
@@ -3669,6 +3699,17 @@ function Studio() {
             >
               Tour
             </button>
+            <button
+              type="button"
+              className="edit-persona-button"
+              onClick={() => {
+                stopSpeech();
+                setWellbeingOpen(true);
+              }}
+              title="Minor mode, gentle time limits and quiet hours"
+            >
+              Wellbeing
+            </button>
             {activePersona?.mode === 'coach' && activeConversationId && (
               <button
                 type="button"
@@ -3786,6 +3827,33 @@ function Studio() {
           <div className="offline-banner" role="status">
             You&apos;re offline — messages and calls will work again when the connection returns.
             Your draft is kept.
+          </div>
+        )}
+
+        {wellbeing?.minor_mode && (
+          <div className="wellbeing-banner" role="status">
+            <span>
+              <strong>Minor mode is on.</strong> Companion-mode chat and voice cloning are
+              disabled
+              {wellbeing.daily_minutes > 0
+                ? ` · gentle session limit ${wellbeing.daily_minutes} min`
+                : ''}
+              .
+            </span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setWellbeingOpen(true)}
+            >
+              Wellbeing settings
+            </button>
+          </div>
+        )}
+
+        {wellbeing?.quiet_hours_active && (
+          <div className="quiet-hours-note" role="note">
+            Quiet hours are active ({wellbeing.quiet_hours_start}–{wellbeing.quiet_hours_end}) —
+            reminder banners and the break prompt are paused.
           </div>
         )}
 
@@ -4441,6 +4509,54 @@ function Studio() {
       )}
       {mcpOpen && <ConnectorsModal onClose={() => setMcpOpen(false)} />}
       {analyticsOpen && <AnalyticsModal onClose={() => setAnalyticsOpen(false)} />}
+      {wellbeingOpen && (
+        <WellbeingModal
+          status={
+            wellbeing ?? {
+              minor_mode: false,
+              daily_minutes: 0,
+              quiet_hours_start: '',
+              quiet_hours_end: '',
+              quiet_hours_active: false,
+            }
+          }
+          onClose={() => setWellbeingOpen(false)}
+          onUpdated={(updated) => {
+            setWellbeing(updated);
+            setBreakReminder(false);
+          }}
+        />
+      )}
+      {wellbeingLimitReached && wellbeing && (
+        <div className="modal-backdrop" role="presentation">
+          <div
+            className="modal wellbeing-break-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wellbeing-break-title"
+          >
+            <p className="eyebrow">Wellbeing break</p>
+            <h2 id="wellbeing-break-title">Time for a break</h2>
+            <p className="field-hint">
+              You&apos;ve been in the studio for {Math.round(sessionSeconds / 60)} minutes — the
+              gentle limit is {wellbeing.daily_minutes} minutes. Stretch, drink some water, and
+              come back when you&apos;re ready. Nothing is lost.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  setSessionSeconds(0);
+                  setBreakReminder(false);
+                }}
+              >
+                Start a new session
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {tourOpen && (
         <FirstRunTour
           modes={modes}

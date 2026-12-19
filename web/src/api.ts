@@ -33,6 +33,7 @@ import type {
   RenderJob,
   VerifyResult,
   VoiceDelivery,
+  WellbeingStatus,
   SavedNote,
   ShareLink,
   SharedConversation,
@@ -431,6 +432,17 @@ export const api = {
   acknowledgeTask: (taskId: string) =>
     request<BackgroundTask>(`/api/tasks/${taskId}/acknowledge`, { method: 'POST' }),
   cancelTask: (taskId: string) => request<void>(`/api/tasks/${taskId}`, { method: 'DELETE' }),
+  wellbeing: () => request<WellbeingStatus>('/api/wellbeing'),
+  updateWellbeing: (input: {
+    minor_mode?: boolean;
+    daily_minutes?: number;
+    quiet_start?: string;
+    quiet_end?: string;
+  }) =>
+    request<WellbeingStatus>('/api/wellbeing/settings', {
+      method: 'PUT',
+      ...jsonBody(input),
+    }),
   analyticsSummary: (days = 30) =>
     request<AnalyticsSummary>(`/api/analytics/summary?days=${days}`),
   setAnalyticsEnabled: (enabled: boolean) =>

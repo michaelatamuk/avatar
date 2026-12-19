@@ -106,6 +106,11 @@ suggestions to the persona's type.
   metadata box (C2PA-shaped assertions included). Upload an Avatar MP4 or WAV to the public
   **`/verify`** page to check the manifest signature, media hash or registered watermark token;
   Presenter cards also offer a **Manifest** download.
+- **Wellbeing settings.** Use the **Wellbeing** panel for **minor mode** (disables companion-mode
+  chat, companion personas and voice cloning; adds age-appropriate guidance), a gentle session
+  time-limit reminder and **quiet hours** that hide reminder banners and pause break prompts.
+  Replies always respect AI identity and avoid guilt, exclusivity, streaks or claims of feelings
+  and professional expertise.
 - **Guardrails before a voice speaks.** Severe text categories and an optional custom phrase
   blocklist are checked before TTS, embed speech, live-call audio and Presenter/video renders;
   blocked live-call replies stay as text with a notice, and audit events store only category,

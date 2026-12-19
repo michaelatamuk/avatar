@@ -5,6 +5,30 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Wellbeing settings: minor mode, gentle session limits and quiet hours (plan F5, first slice)
+
+- `services/wellbeing.py` stores settings in `local_settings` (no telemetry): `minor_mode`,
+  `daily_minutes` (0–600, 0 = off), `quiet_start`/`quiet_end` (HH:MM, may cross midnight);
+  `GET /api/wellbeing` returns the snapshot with `quiet_hours_active`;
+  `PUT /api/wellbeing/settings` validates inputs, persists them and audits
+  `wellbeing_settings_updated` (flags/minutes only).
+- Minor mode safeguards: companion-mode chat, vision, embed chat and live calls for companion
+  personas return 403 (WS sends an error and closes), creating a companion persona or switching a
+  persona to companion returns 403, and voice-sample uploads return 403 before any worker work;
+  each block writes metadata-only `wellbeing_blocked` audit (`action`, `persona_id`).
+- Prompt addenda in all chat/agent/live paths: baseline AI identity/wellbeing guidance (no
+  claims of feelings, sentience or professional expertise; no guilt/exclusivity/streaks; encourage
+  breaks and real-world support) plus an age-appropriate minor-mode addendum while minor mode is on.
+- Quiet hours suppress `/api/tasks/notifications` reminder banners (they reappear when quiet hours
+  end) and pause the Studio 2-hour break prompt; Studio also supports a gentle session time-limit
+  “Time for a break” modal with a fresh-session button.
+- Studio: header **Wellbeing** button opens the settings modal (minor mode, session limit options
+  Off/30/60/90/120 min, quiet-hours start/end with clear button); minor-mode and quiet-hours
+  banners appear in the studio.
+- Docs/tests: CHANGELOG/README; tests in `backend/tests/test_wellbeing.py` (quiet-hours helper,
+  settings validation/audit, all minor-mode guards + coach prompt addendum + restore after
+  disabling, quiet-hours task notification suppression).
+
 ### Added — Lightweight illustrated companion face for personas without a photo (plan H3, first slice)
 
 - New original inline SVG `CompanionFace` component replaces the static monogram in the presence

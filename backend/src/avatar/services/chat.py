@@ -20,6 +20,7 @@ from avatar.services.openjiuwen_agent import (
     PendingAction,
 )
 from avatar.services.sidechannel import SIDE_CHANNEL_INSTRUCTION, parse_sidechannel
+from avatar.services.wellbeing import minor_mode_enabled, wellbeing_addendum
 
 
 class ChatError(RuntimeError):
@@ -37,7 +38,9 @@ def make_title(text: str) -> str:
     return cleaned[:45].rstrip() + "..."
 
 
-def build_system_prompt(persona: Persona, extra_addendum: str = "") -> str:
+def build_system_prompt(
+    persona: Persona, extra_addendum: str = "", minor_mode: bool = False
+) -> str:
     """Compose the system prompt from persona, mode, language preference and memories."""
 
     spec = require_mode(persona.mode)
@@ -50,6 +53,7 @@ def build_system_prompt(persona: Persona, extra_addendum: str = "") -> str:
     system_parts = [
         persona.system_prompt.strip(),
         spec.addendum,
+        wellbeing_addendum(minor_mode),
         extra_addendum.strip(),
         language_line,
         SIDE_CHANNEL_INSTRUCTION,
@@ -77,10 +81,11 @@ def build_messages(
     context_messages: int,
     extra_addendum: str = "",
     summary: str = "",
+    minor_mode: bool = False,
 ) -> list[ChatMessage]:
     """Compose the provider context from persona, mode, memories, summary and recent history."""
 
-    system_prompt = build_system_prompt(persona, extra_addendum)
+    system_prompt = build_system_prompt(persona, extra_addendum, minor_mode)
     if summary.strip():
         system_prompt += f"\n\nSummary of earlier conversation:\n{summary.strip()}"
     result: list[ChatMessage] = [ChatMessage(role="system", content=system_prompt)]
@@ -183,7 +188,9 @@ def send_agent_message(
     touch_conversation(conversation)
     session.commit()
 
-    system_prompt = build_system_prompt(persona) + "\n\n" + TOOLS_PROMPT
+    system_prompt = (
+        build_system_prompt(persona, minor_mode=minor_mode_enabled(session)) + "\n\n" + TOOLS_PROMPT
+    )
     knowledge_addendum = build_knowledge_addendum(session, settings, persona, text)
     if knowledge_addendum:
         system_prompt += "\n\n" + knowledge_addendum
@@ -278,6 +285,7 @@ def send_message(
         settings.context_messages,
         "\n\n".join(addenda),
         summary,
+        minor_mode_enabled(session),
     )
     reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
     delivery = parse_sidechannel(reply)

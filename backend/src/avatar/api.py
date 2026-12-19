@@ -167,6 +167,7 @@ from avatar.schemas import (
     WebhookEndpointRead,
     WebhookEndpointUpdate,
     WebhookSecretRead,
+    WellbeingSettingsUpdate,
 )
 from avatar.services.analytics import (
     clear_events as clear_analytics_events,
@@ -353,6 +354,13 @@ from avatar.services.webhooks import dump_events as dump_webhook_events
 from avatar.services.webhooks import endpoint_read as webhook_endpoint_read
 from avatar.services.webhooks import enqueue_event as enqueue_webhook_event
 from avatar.services.webhooks import load_events as load_webhook_events
+from avatar.services.wellbeing import (
+    get_wellbeing_settings,
+    in_quiet_hours,
+    minor_mode_enabled,
+    save_wellbeing_settings,
+    wellbeing_snapshot,
+)
 
 router = APIRouter()
 
@@ -634,6 +642,8 @@ def list_tasks(
 def task_notifications(request: Request, session: Session = Depends(get_session)) -> list[TaskRead]:
     scheduler: TaskScheduler = request.app.state.task_scheduler
     scheduler.process_due()
+    if in_quiet_hours(get_wellbeing_settings(session)):
+        return []
     stmt = (
         select(BackgroundTask)
         .where(
@@ -882,6 +892,68 @@ def test_webhook(
     endpoint = _webhook_endpoint_or_404(session, endpoint_id)
     delivery = deliver_webhook_test(session, settings, endpoint, _webhook_transport(request))
     return WebhookDeliveryRead.model_validate(delivery)
+
+
+# --- Wellbeing settings and minor-mode safeguards (F5) --------------------------
+
+MINOR_COMPANION_DETAIL = (
+    "Companion mode is turned off in minor mode. Try Practice & feedback or Presenter, "
+    "or ask a guardian to change this in Wellbeing settings."
+)
+MINOR_VOICE_DETAIL = "Voice cloning is disabled in minor mode."
+
+
+def _block_minor_mode(
+    session: Session,
+    settings: Settings,
+    action: str,
+    persona_id: str | None = None,
+) -> None:
+    AuditLog(settings.home).record("wellbeing_blocked", action=action, persona_id=persona_id)
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MINOR_COMPANION_DETAIL)
+
+
+def _reject_minor_companion(
+    session: Session, settings: Settings, persona: Persona, action: str
+) -> None:
+    if persona.mode == "companion" and minor_mode_enabled(session):
+        _block_minor_mode(session, settings, action, persona.id)
+
+
+@router.get("/wellbeing")
+def get_wellbeing(session: Session = Depends(get_session)) -> dict[str, Any]:
+    return wellbeing_snapshot(session)
+
+
+@router.put("/wellbeing/settings")
+def update_wellbeing_settings(
+    payload: WellbeingSettingsUpdate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    update_quiet = (
+        "quiet_start" in payload.model_fields_set or "quiet_end" in payload.model_fields_set
+    )
+    try:
+        saved = save_wellbeing_settings(
+            session,
+            minor_mode=payload.minor_mode,
+            daily_minutes=payload.daily_minutes,
+            quiet_start=payload.quiet_start,
+            quiet_end=payload.quiet_end,
+            update_quiet_hours=update_quiet,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "wellbeing_settings_updated",
+        minor_mode=saved.minor_mode,
+        daily_minutes=saved.daily_minutes,
+        quiet_hours=saved.quiet_hours_configured,
+    )
+    return wellbeing_snapshot(session)
 
 
 # --- Opt-in local analytics (E5) ------------------------------------------------
@@ -2375,6 +2447,7 @@ def embed_chat(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message cannot be empty"
         )
     persona = _get_persona(session, channel.persona_id)
+    _reject_minor_companion(session, settings, persona, "embed_chat")
     embed_row: EmbedSession | None = None
     if payload.session_id:
         embed_row = session.get(EmbedSession, payload.session_id)
@@ -3295,7 +3368,13 @@ def list_personas(session: Session = Depends(get_session)) -> list[PersonaRead]:
 
 
 @router.post("/personas", response_model=PersonaRead, status_code=status.HTTP_201_CREATED)
-def create_persona(payload: PersonaCreate, session: Session = Depends(get_session)) -> PersonaRead:
+def create_persona(
+    payload: PersonaCreate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PersonaRead:
+    if payload.mode == "companion" and minor_mode_enabled(session):
+        _block_minor_mode(session, settings, "persona_create")
     persona = Persona(
         name=payload.name.strip(),
         tagline=payload.tagline.strip(),
@@ -3320,9 +3399,16 @@ def update_persona(
     persona_id: str,
     payload: PersonaUpdate,
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> PersonaRead:
     persona = _get_persona(session, persona_id)
     updates = payload.model_dump(exclude_unset=True)
+    if (
+        updates.get("mode") == "companion"
+        and persona.mode != "companion"
+        and minor_mode_enabled(session)
+    ):
+        _block_minor_mode(session, settings, "persona_mode_update", persona.id)
     for key, value in updates.items():
         if isinstance(value, str):
             value = value.strip()
@@ -3451,12 +3537,17 @@ async def upload_persona_voice(
     settings: Settings = Depends(get_settings),
     voice: VoiceClient = Depends(get_voice),
 ) -> PersonaRead:
+    persona = _get_persona(session, persona_id)
+    if minor_mode_enabled(session):
+        AuditLog(settings.home).record(
+            "wellbeing_blocked", action="voice_clone", persona_id=persona.id
+        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MINOR_VOICE_DETAIL)
     if not consent:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Explicit consent is required to clone a voice sample",
         )
-    persona = _get_persona(session, persona_id)
     try:
         data, extension, content_type = await read_voice_upload(
             voice_sample, settings.max_audio_upload_bytes
@@ -4455,6 +4546,7 @@ def post_message(
             detail=f"Message is longer than {settings.max_message_chars} characters",
         )
     persona = _get_persona(session, conversation.persona_id)
+    _reject_minor_companion(session, settings, persona, "chat")
     pending: PendingAction | None = None
     crisis = detect_crisis(payload.content)
     addenda: list[str] = []
@@ -4594,6 +4686,7 @@ async def look_at_image(
             ),
         )
     persona = _get_persona(session, conversation.persona_id)
+    _reject_minor_companion(session, settings, persona, "look")
     vision: VisionClient = getattr(request.app.state, "vision", None) or VisionClient(settings)
     prompt_text = " ".join(prompt.split())[:500] or "What is in this image?"
     try:
@@ -4900,7 +4993,12 @@ def _live_generate(
         if knowledge_addendum:
             extra_addendum = (extra_addendum + "\n\n" + knowledge_addendum).strip()
         provider_messages = build_messages(
-            persona, conversation, history, settings.context_messages, extra_addendum
+            persona,
+            conversation,
+            history,
+            settings.context_messages,
+            extra_addendum,
+            minor_mode=minor_mode_enabled(session),
         )
         raw_reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
         delivery = parse_sidechannel(raw_reply)
@@ -5029,6 +5127,13 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
         persona = session.get(Persona, conversation.persona_id)
         if persona is None:
             await websocket.send_json({"type": "error", "detail": "Persona not found"})
+            await websocket.close(code=1008)
+            return
+        if persona.mode == "companion" and minor_mode_enabled(session):
+            AuditLog(settings.home).record(
+                "wellbeing_blocked", action="live_call", persona_id=persona.id
+            )
+            await websocket.send_json({"type": "error", "detail": MINOR_COMPANION_DETAIL})
             await websocket.close(code=1008)
             return
         persona_id_live = persona.id

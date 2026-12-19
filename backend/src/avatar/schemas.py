@@ -923,3 +923,16 @@ class WebhookDeliveryRead(BaseModel):
     error: str = ""
     duration_ms: int = 0
     created_at: datetime
+
+
+class WellbeingSettingsUpdate(BaseModel):
+    minor_mode: bool | None = None
+    daily_minutes: int | None = Field(default=None, ge=0, le=600)
+    quiet_start: str | None = Field(default=None, max_length=5)
+    quiet_end: str | None = Field(default=None, max_length=5)
+
+    @model_validator(mode="after")
+    def _quiet_pair(self) -> WellbeingSettingsUpdate:
+        if (self.quiet_start is None) != (self.quiet_end is None):
+            raise ValueError("Provide both quiet_start and quiet_end")
+        return self
