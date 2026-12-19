@@ -43,13 +43,6 @@ One app with four modes — a character with a face, a voice and a memory you ca
 | 4 | **Personas & Casting Room** | You want a character that looks, sounds and remembers the way you need → set its photo, voice, memory and roles once; the same persona works across every Avatar mode. |
 
 <p align="center">
-  <picture>
-    <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg">
-    <img src="docs/assets/architecture/avatar-architecture.svg" alt="Avatar architecture: Studio → Avatar API control plane on this machine → ~/.avatar; Core Avatar (Photo Clip, Talk & Play, Personas & Casting, Present); Avatar Studios (Practice, Storybook Studio, Memoir Studio); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Present & render, Knowledge & search, Practice & feedback, Studio packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
-  </picture>
-</p>
-
-<p align="center">
   <img src="docs/assets/readme/04-home.jpg" alt="Studio Home with the active persona and job cards" width="49%" />
   <img src="docs/assets/readme/07-present-studio.jpg" alt="Present studio: Turn a script into a talking head video" width="49%" />
 </p>
@@ -89,12 +82,9 @@ separate from the core app.
 | 7 | **Memoir Studio** | You want to preserve family memories → record or type a story and add photos; you get a book chapter you can share with family by a read-only link or export as a book or audiobook pack. |
 
 <p align="center">
-  <img src="docs/assets/readme/studio-practice-review.jpg" alt="Practice review: That was strong, 4.1 / 5, evidence quotes, confidence and reflection" width="49%" />
-  <img src="docs/assets/readme/studio-storybook-player.jpg" alt="Storybook player: illustrated child avatar, narrated bedtime story with highlighted words and Download story" width="49%" />
-</p>
-
-<p align="center">
-  <img src="docs/assets/readme/studio-memoir-chapter.jpg" alt="Memoir chapter: real recording badge, audio player, transcript, photo caption and a read-only family link" width="49%" />
+  <img src="docs/assets/readme/studio-practice-review.jpg" alt="Practice review: That was strong, 4.1 / 5, evidence quotes, confidence and reflection" width="32%" />
+  <img src="docs/assets/readme/studio-storybook-player.jpg" alt="Storybook player: illustrated child avatar, narrated bedtime story with highlighted words and Download story" width="32%" />
+  <img src="docs/assets/readme/studio-memoir-chapter.jpg" alt="Memoir chapter: real recording badge, audio player, transcript, photo caption and a read-only family link" width="32%" />
 </p>
 
 ## Other tools
@@ -111,14 +101,19 @@ rules.
 | 11 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
 | 12 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
 
-<p align="center">
-  <img src="docs/assets/readme/studio-docent-answer.jpg" alt="Curator Docent desk: an AI-labelled visitor answer with its curator-approved source" width="49%" />
-</p>
-
 ### Shared interfaces
 
 Desktop and mobile responsive studio, installable PWA, public share pages, embeddable stage widget,
 visitor kiosk and docent pages, stream overlay and export verification.
+
+## Architecture
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg">
+    <img src="docs/assets/architecture/avatar-architecture.svg" alt="Avatar architecture: Studio → Avatar API control plane on this machine → ~/.avatar; Core Avatar (Photo Clip, Talk & Play, Personas & Casting, Present); Avatar Studios (Practice, Storybook Studio, Memoir Studio); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Present & render, Knowledge & search, Practice & feedback, Studio packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
+  </picture>
+</p>
 
 ## Quick start
 

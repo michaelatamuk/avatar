@@ -325,16 +325,6 @@ test('capture README screenshots', async ({ page }) => {
   await scrollToY(page, 10_000);
   await shot(page, 'studio-storybook-player.jpg');
 
-  // --- Studio: Curator Docent (grounded answer + entry kit) ----------------
-  await page.goto('/studios/docent');
-  await expect(page.getByRole('heading', { name: 'Curator desk' })).toBeVisible();
-  const previewCard = page.locator('section[aria-label="Preview visitor answer"]');
-  await previewCard.getByLabel('Visitor question').fill('When was the tower built?');
-  await previewCard.getByRole('button', { name: 'Ask the docent' }).click();
-  await expect(previewCard.locator('.docent-answer')).toContainText('The tower was built in 1890.');
-  await scrollToY(page, 0);
-  await shot(page, 'studio-docent-answer.jpg');
-
   // --- Studio: Memoir chapter (real recording + photo + family link) --------
   const memoirPhoto = readFileSync(join(FIXTURES, 'memoir-photo.jpg'));
   const memoirChapter = {
