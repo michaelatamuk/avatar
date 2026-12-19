@@ -3,9 +3,10 @@
 > **Decision (2026-12-19): Concept 03 — A Room of Your Own was chosen** as the
 > README hero because its card-stack panel feels like a friendly mobile product
 > and leads with privacy, consent and staying in charge. The portrait is a
-> real lip-synced **speaking frame** extracted from
-> [`video-reply-demo.mp4`](../assets/video-reply-demo.mp4) (t = 2.0 s, open
-> mouth) and saved as
+> real lip-synced **speaking frame** from a warm greeting clip generated with
+> the same MuseTalk pipeline ("Hey! It's so good to see you. Come on in — I'm
+> all ears. What's on your mind today?", t = 2.4 s), chosen for a natural,
+> flattering smile while speaking, and saved as
 > [`host-speaking-frame.jpg`](../assets/hero-concepts/host-speaking-frame.jpg),
 > so the `SPEAKING` badge matches the face. The chosen draft is baked to
 > [`docs/assets/banner.jpg`](../assets/banner.jpg) (1200×600),
