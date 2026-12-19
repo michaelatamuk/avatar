@@ -160,6 +160,16 @@ export const api = {
     ),
   deleteConversation: (conversationId: string) =>
     request<void>(`/api/conversations/${conversationId}`, { method: 'DELETE' }),
+  lookAtImage: (conversationId: string, image: File | Blob, prompt: string, consent: boolean) => {
+    const form = new FormData();
+    form.append('image', image, image instanceof File ? image.name : 'image.jpg');
+    form.append('prompt', prompt);
+    form.append('consent', consent ? 'true' : 'false');
+    return request<ChatResponse>(`/api/conversations/${conversationId}/look`, {
+      method: 'POST',
+      body: form,
+    });
+  },
   audit: (limit = 100) => request<AuditEntry[]>(`/api/audit?limit=${limit}`),
   egressPolicy: () => request<EgressPolicy>('/api/egress/policy'),
   notes: () => request<SavedNote[]>('/api/notes'),

@@ -148,6 +148,7 @@ export interface Meta {
     voice: boolean;
     speech_to_text: boolean;
     lip_sync: boolean;
+    vision?: boolean;
     tools: boolean;
     presenter_export: boolean;
   };

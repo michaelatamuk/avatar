@@ -277,6 +277,11 @@ menu.
 - **Optional cloud redaction.** Set `AVATAR_REDACT_CLOUD=true` to strip obvious API keys/tokens and
   payment-card numbers from the copy sent to an external model provider; your local transcript is
   unchanged.
+- **"Look at this" never keeps your images.** Attach one image with **Look** and tick explicit
+  consent: the image is sent once to the configured vision model, never written to disk or the
+  database, and the panel auto-clears after the reply. Without a vision model configured the
+  button is hidden; the vision description is treated as untrusted text and prompt-injection
+  screened before it reaches the persona. The same egress allowlist and receipts apply.
 
 More in [docs/security.md](docs/security.md) and [SECURITY.md](SECURITY.md).
 

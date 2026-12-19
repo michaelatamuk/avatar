@@ -16,6 +16,7 @@ from avatar.presets import seed_presets
 from avatar.services.llm import build_llm
 from avatar.services.presenter import RenderQueue
 from avatar.services.swarm_bridge import SwarmBridge
+from avatar.services.vision import VisionClient
 from avatar.services.voice import VoiceClient
 
 
@@ -46,6 +47,7 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     app.state.voice = voice or VoiceClient(settings)
     app.state.render_queue = RenderQueue(session_factory, settings, app.state.voice)
     app.state.swarm = SwarmBridge(settings)
+    app.state.vision = VisionClient(settings)
 
     app.add_middleware(
         CORSMiddleware,

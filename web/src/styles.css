@@ -3503,3 +3503,129 @@ body {
 .egress-receipts time {
   color: var(--dim);
 }
+
+/* Look at this — one-shot image sharing */
+
+.look-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 13px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.look-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.look-panel {
+  display: flex;
+  gap: 12px;
+  margin: 0 14px 10px;
+  padding: 11px 12px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 139, 134, 0.45);
+  background: rgba(255, 139, 134, 0.06);
+}
+
+.look-preview {
+  width: 92px;
+  height: 92px;
+  flex: none;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0c0b10;
+  display: grid;
+  place-items: center;
+}
+
+.look-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.look-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.look-indicator {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #ffb3ae;
+}
+
+.look-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5a55;
+  box-shadow: 0 0 10px rgba(255, 90, 85, 0.75);
+  flex: none;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.look-copy input[type='text'] {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+.look-copy input[type='text']:focus {
+  border-color: var(--accent);
+}
+
+.look-copy .checkbox-inline {
+  margin: 0;
+  align-items: flex-start;
+  line-height: 1.4;
+}
+
+.look-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.look-actions .primary-button,
+.look-actions .ghost-button {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .look-panel {
+    flex-direction: column;
+  }
+
+  .look-preview {
+    width: 100%;
+    height: 140px;
+  }
+}

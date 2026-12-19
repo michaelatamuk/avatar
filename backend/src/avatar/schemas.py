@@ -375,6 +375,7 @@ class Capabilities(BaseModel):
     voice: bool = False
     speech_to_text: bool = False
     lip_sync: bool = False
+    vision: bool = False
     tools: bool = False
     presenter_export: bool = False
 

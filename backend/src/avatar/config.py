@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     swarm_model: str = "default"
     swarm_timeout_seconds: float = 120.0
 
+    # One-shot "Look at this" vision (OpenAI-compatible vision model). Empty model disables it
+    # except in offline mock mode. Base URL/key fall back to the LLM ones when empty.
+    vision_model: str = ""
+    vision_base_url: str = ""
+    vision_api_key: str = ""
+    vision_timeout_seconds: float = 60.0
+
     # Optional privacy guardrails
     redact_cloud: bool = False  # redact API keys/card numbers before external LLM calls
     # Host allowlist for cloud LLM / JiuwenSwarm egress (comma-separated, *.example.com ok).

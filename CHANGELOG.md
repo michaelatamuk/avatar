@@ -5,6 +5,28 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — "Look at this" one-shot vision with explicit consent (plan A5 / F4)
+
+- `services/vision.py` (`VisionClient`): OpenAI-compatible vision request to
+  `/chat/completions` with a `data:` image URL. Configured by `AVATAR_VISION_MODEL` (optional
+  `AVATAR_VISION_BASE_URL` / `AVATAR_VISION_API_KEY`, falling back to the LLM credentials;
+  `AVATAR_VISION_TIMEOUT_SECONDS`). Offline mock provider returns a clearly-labelled placeholder
+  description. Requests respect `AVATAR_EGRESS_ALLOWLIST` and write an `egress_sent` receipt with
+  `component="vision"`; `/api/meta` exposes `capabilities.vision`.
+- `POST /api/conversations/{id}/look` (multipart `image`, `prompt`, `consent`): accepts one
+  JPEG/PNG/WebP ≤ 8 MB for a single turn, requires explicit consent (`400` without it), validates
+  type/size (`415`/`413`), returns `ChatResponse`, and **never writes the image bytes to disk or
+  the database**. The vision description is always wrapped as untrusted data and screened by the
+  prompt-injection guard (`injection_detected` source `vision`, extra injection addendum); crisis
+  keywords in the prompt reuse the support card; audit logs a metadata-only `image_shared` event
+  (content type, byte count, vision model, flagged flag).
+- Studio: **Look** button in the composer opens a one-image panel with thumbnail preview, the
+  explicit consent checkbox, editable prompt and a persistent red **"Sharing one image — sent once
+  for this request, never stored"** indicator; **Look at this** sends once and auto-stops sharing
+  (panel clears), **Stop sharing** cancels; safe errors for missing vision model/unavailable
+  provider. Button is hidden when no vision model is configured (except offline mock mode).
+- `.env.example` vision settings; README privacy note; tests in `backend/tests/test_vision.py`.
+
 ### Added — `avatar doctor` diagnostics and VRAM preflight (plan G1)
 
 - New `avatar doctor [--json] [--no-probe]` CLI command and `GET /api/doctor?probe=true|false`

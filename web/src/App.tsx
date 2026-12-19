@@ -1780,6 +1780,13 @@ function Studio() {
   const [realTalk, setRealTalk] = useState(false);
   const [breakReminder, setBreakReminder] = useState(false);
   const [breakTimerKey, setBreakTimerKey] = useState(0);
+  const [lookFile, setLookFile] = useState<File | null>(null);
+  const [lookPreview, setLookPreview] = useState<string | null>(null);
+  const [lookPrompt, setLookPrompt] = useState('What is in this image?');
+  const [lookConsent, setLookConsent] = useState(false);
+  const [lookBusy, setLookBusy] = useState(false);
+  const [lookError, setLookError] = useState<string | null>(null);
+  const lookInputRef = useRef<HTMLInputElement>(null);
   const [editingPersonaId, setEditingPersonaId] = useState<string | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
@@ -1994,6 +2001,12 @@ function Studio() {
   useEffect(() => {
     setSafetyCard(null);
   }, [activeConversationId, activePersonaId]);
+
+  useEffect(() => {
+    return () => {
+      if (lookPreview) URL.revokeObjectURL(lookPreview);
+    };
+  }, [lookPreview]);
 
   useEffect(() => {
     const mode = activePersona?.mode;
@@ -2377,6 +2390,91 @@ function Studio() {
       setThinking(false);
     } finally {
       setBusy(false);
+    }
+  }
+
+  function handleLookFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setLookError('Choose a JPEG, PNG or WebP image.');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setLookError('Image is larger than 8 MB. Pick a smaller picture.');
+      return;
+    }
+    setLookError(null);
+    setLookConsent(false);
+    setLookPrompt('What is in this image?');
+    setLookPreview((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return URL.createObjectURL(file);
+    });
+    setLookFile(file);
+  }
+
+  function cancelLook() {
+    if (lookBusy) return;
+    setLookFile(null);
+    setLookPreview((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return null;
+    });
+    setLookConsent(false);
+    setLookError(null);
+    setLookPrompt('What is in this image?');
+  }
+
+  async function submitLook() {
+    if (!lookFile || !lookConsent || !activePersona || busy || lookBusy) return;
+    stopSpeech();
+    clearVideo();
+    setLookBusy(true);
+    setLookError(null);
+    setError(null);
+    setBusy(true);
+    setThinking(true);
+    try {
+      let conversationId = activeConversationId;
+      if (!conversationId) {
+        const created = await api.createConversation(activePersona.id);
+        conversationId = created.id;
+        setActiveConversationId(created.id);
+        setConversations((previous) => [created, ...previous]);
+      }
+      const response = await api.lookAtImage(
+        conversationId,
+        lookFile,
+        lookPrompt.trim() || 'What is in this image?',
+        lookConsent,
+      );
+      setMessages((previous) => [
+        ...previous,
+        response.user_message,
+        response.assistant_message,
+      ]);
+      setConversations((previous) => [
+        response.conversation,
+        ...previous.filter((item) => item.id !== response.conversation.id),
+      ]);
+      setPendingAction(response.pending_action ?? null);
+      setSafetyCard(response.safety ?? null);
+      setThinking(false);
+      setLookBusy(false);
+      setBusy(false);
+      cancelLook();
+      if (!response.pending_action) {
+        void speak(response.assistant_message.content, activePersona);
+      }
+      return;
+    } catch (lookFailure) {
+      setLookError(errorMessage(lookFailure));
+    } finally {
+      setLookBusy(false);
+      setBusy(false);
+      setThinking(false);
     }
   }
 
@@ -3136,6 +3234,67 @@ function Studio() {
                 </div>
               )}
 
+              {lookFile && (
+                <section className="look-panel" aria-label="Share one image">
+                  <div className="look-preview">
+                    {lookPreview && <img src={lookPreview} alt="Image selected for this request" />}
+                  </div>
+                  <div className="look-copy">
+                    <p className="look-indicator">
+                      <span className="look-dot" aria-hidden="true" /> Sharing one image — sent
+                      once for this request, never stored
+                    </p>
+                    <label className="sr-only" htmlFor="look-prompt">
+                      Question about the image
+                    </label>
+                    <input
+                      id="look-prompt"
+                      type="text"
+                      value={lookPrompt}
+                      onChange={(event) => setLookPrompt(event.target.value)}
+                      maxLength={500}
+                      placeholder="What should I look at?"
+                      disabled={lookBusy}
+                    />
+                    <label className="checkbox-inline">
+                      <input
+                        type="checkbox"
+                        checked={lookConsent}
+                        onChange={(event) => setLookConsent(event.target.checked)}
+                        disabled={lookBusy}
+                      />
+                      <span>
+                        Send this one image to the configured vision model for this request. It is
+                        not stored or reused.
+                      </span>
+                    </label>
+                    {lookError && (
+                      <p className="form-error" role="alert">
+                        {lookError}
+                      </p>
+                    )}
+                    <div className="look-actions">
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => void submitLook()}
+                        disabled={!lookConsent || lookBusy || busy}
+                      >
+                        {lookBusy ? 'Looking…' : 'Look at this'}
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost-button"
+                        onClick={cancelLook}
+                        disabled={lookBusy}
+                      >
+                        Stop sharing
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              )}
+
               <form
                 className="composer"
                 onSubmit={(event) => {
@@ -3143,6 +3302,28 @@ function Studio() {
                   void sendMessage();
                 }}
               >
+                {meta?.capabilities.vision !== false && (
+                  <>
+                    <input
+                      ref={lookInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={handleLookFile}
+                      aria-label="Choose one image to look at"
+                    />
+                    <button
+                      type="button"
+                      className="look-button"
+                      onClick={() => lookInputRef.current?.click()}
+                      disabled={busy || lookBusy || recording || transcribing}
+                      title="Share one image for this request only — not saved"
+                      aria-label="Look at an image"
+                    >
+                      <span aria-hidden="true">◫</span> Look
+                    </button>
+                  </>
+                )}
                 {canRecord && (
                   <button
                     type="button"
