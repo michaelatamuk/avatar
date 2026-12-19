@@ -75,5 +75,10 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
                 del token
                 return FileResponse(index_file)
 
+            @app.get("/verify", include_in_schema=False)
+            @app.get("/verify/", include_in_schema=False)
+            def verify_page() -> FileResponse:
+                return FileResponse(index_file)
+
         app.mount("/", StaticFiles(directory=str(settings.web_dist), html=True), name="web")
     return app
