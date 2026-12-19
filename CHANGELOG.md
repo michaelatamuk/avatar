@@ -15,6 +15,8 @@ project uses Semantic Versioning.
 - Seven original SVG diagrams in light and dark variants under `docs/assets/architecture/`:
   system overview, request lifecycle, media pipeline, live-call sequence, trust boundaries, data
   model and deployment topology.
+- New hero banner (v3): `docs/assets/banner-hero-v3.svg` source plus 1200x600, 2400x1200 and
+  1280x640 social JPEG renders; README now uses the new wordmark/presence-orb hero.
 - New [docs/reference.md](docs/reference.md), [docs/verification/README.md](docs/verification/README.md);
   refreshed [docs/roadmap.md](docs/roadmap.md), [docs/security.md](docs/security.md) and
   [docs/positioning.md](docs/positioning.md); README rebuilt around overview, architecture,

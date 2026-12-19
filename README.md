@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner-hero-v2.jpg" alt="Avatar - A face. A voice. A memory. Yours. On your machine." width="100%" />
+  <img src="docs/assets/banner-hero-v3.jpg" alt="Avatar - a presence that stays yours. A face. A voice. A memory. Yours — on your machine." width="100%" />
 </p>
 
 <h1 align="center">Avatar</h1>
