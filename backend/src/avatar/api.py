@@ -3070,6 +3070,15 @@ def create_channel(
     return _channel_read(channel)
 
 
+@router.get("/channels/{channel_id}", response_model=ChannelRead)
+def get_channel(channel_id: str, session: Session = Depends(get_session)) -> ChannelRead:
+    """Read one visitor channel's configuration."""
+    channel = session.get(Channel, channel_id)
+    if channel is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found")
+    return _channel_read(channel)
+
+
 @router.patch("/channels/{channel_id}", response_model=ChannelRead)
 def update_channel(
     channel_id: str,

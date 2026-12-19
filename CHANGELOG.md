@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Single visitor-channel read endpoint
+
+- `GET /api/channels/{channel_id}` returns one channel's configuration (`ChannelRead`), 404 when
+  missing.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_channel_read.py`.
+
 ### Added ? Rename task-centre items
 
 - `PATCH /api/tasks/{task_id}` (`{title}`, 1?300 chars) normalizes whitespace, keeps schedule and
