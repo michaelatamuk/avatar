@@ -155,7 +155,7 @@ suggestions to the persona's type.
 - **Tasks API.** `GET /api/tasks/{id}` reads one task-centre item, `PATCH /api/tasks/{id}` renames it; list, create, acknowledge
   and delete are available under `/api/tasks`.
 - **Memories API.** `GET /api/personas/{id}/memories/{memory_id}` reads one memory with
-  provenance.
+  provenance; `DELETE /api/personas/{id}/memories/{memory_id}` deletes a single memory.
 - **Notes API.** `POST /api/notes` creates a saved note, `GET /api/notes` lists them, `GET /api/notes/{id}` reads one, `PUT /api/notes/{id}` updates it and
   `DELETE /api/notes/{id}` removes it (strict `note-*.md` filenames only).
 - **Conversation search.** `GET /api/conversations/search?q=?` finds past messages across

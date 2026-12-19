@@ -5,6 +5,13 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Delete one memory note
+
+- `DELETE /api/personas/{persona_id}/memories/{memory_id}` deletes one memory and its provenance
+  row (404 when missing or owned by another persona) and audits `memory_deleted` (id + length
+  only); bulk clear remains available.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_memory_delete.py`.
+
 ### Added ? Single memory read endpoint
 
 - `GET /api/personas/{persona_id}/memories/{memory_id}` returns one memory note with provenance
