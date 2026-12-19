@@ -5,6 +5,15 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed ? Mark six more shipped backlog items as done in the plan
+
+- `docs/plan.md` now checks off **C2** memory candidates (Accept/Edit/Forget with provenance),
+  **C4** local document RAG (FTS5 + optional embeddings, guarded citations), **B7** MCP connector
+  manager with allowlists/approvals, **B12** signed webhooks + OpenAPI, **D4** PDF/PPTX presenter
+  drafts and **F4** moderation/guardrails (text gate, injection screening, egress allowlist,
+  duplicate-likeness warning).
+- `backend/tests/test_plan_progress.py` now guards 12 checked items and their evidence files.
+
 ### Changed ? Mark six completed backlog items as done in the plan
 
 - `docs/plan.md` now checks off six fully shipped slices: **D7** emotion/gesture side-channel,

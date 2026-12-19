@@ -119,7 +119,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   events carry monotonic `seq` for reconnect replay; completion injected as a new turn; durable
   task centre (reminders, briefings, renders, memory cleanup) with cancel/status and per-channel
   opt-in.
-- [ ] **B7 · P1 · M — MCP connector manager.** Allowlist, per-tool scopes, local-first defaults,
+- [x] **B7 · P1 · M — MCP connector manager.** Allowlist, per-tool scopes, local-first defaults,
   approval for untrusted servers, tool status/health.
 - [ ] **B8 · P2 · L — Isolated browser automation.** Playwright via openJiuwen with isolated
   profile, live view, pause/takeover, domain allowlist, commitment approvals, screenshot evidence.
@@ -132,12 +132,12 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   pin/edit/delete, auto-capture on/off; separate global user profile from per-persona memory;
   “what do you know about me?” always shows sources. Existing manual notes + auto-memory are the
   base.
-- [ ] **C2 · P1 · M — Candidate facts with Accept/Edit/Forget.** Auto-extraction proposes facts;
+- [x] **C2 · P1 · M — Candidate facts with Accept/Edit/Forget.** Auto-extraction proposes facts;
   user accepts/edits/forgets before they become durable (our current auto-save can evolve to
   proposal mode / optional auto-save toggle).
 - [ ] **C3 · P1 · M — Rolling summary on context overflow** (~one LLM call per ~30 turns, like
   ai-avatar-system) plus kept recent turns; avoid unbounded history.
-- [ ] **C4 · P1 · M — Local embedding RAG (opt-in).** SQLite transcripts/settings/audit; local
+- [x] **C4 · P1 · M — Local embedding RAG (opt-in).** SQLite transcripts/settings/audit; local
   embedder (e.g. Ollama BGE-M3) + openJiuwen LongTermMemory/Chroma; working context, pinned
   profile facts, episodic summaries, opt-in document RAG with citations and deletion.
 - [ ] **C5 · P1 · S — “Remember this” control in chat** and post-call memory proposals; preview
@@ -156,7 +156,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   captions, 3-second preview, saved scripts/history, retry, batch/queue renders over persistent
   MuseTalk server, sequential job queue, staging→atomic publish, AI label baked into pre-encode
   frames + MP4 metadata/C2PA.
-- [ ] **D4 · P1 · M/L — Input-to-video.** PDF/PPTX/URL → outline → scenes → slides/B-roll with
+- [x] **D4 · P1 · M/L — Input-to-video.** PDF/PPTX/URL → outline → scenes → slides/B-roll with
   presenter inset; browser recording with cursor highlight/avatar corner.
 - [ ] **D5 · P2 · L — Dubbing room.** Transcribe → glossary translation → voice + lip-sync,
   segment proofreading/re-render; 120–175 language feature bar from HeyGen/Synthesia/Akool.
@@ -202,7 +202,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   (provider, model, content ID, consent ID), optional C2PA/watermarking, enforced on all exports.
 - [ ] **F3 · P0 · S — In-call transparency and easy exit.** Stop by button/voice/keyword; no
   pressure to continue.
-- [ ] **F4 · P1 · M — Moderation and guardrails.** Moderate text before TTS; policy-check tool
+- [x] **F4 · P1 · M — Moderation and guardrails.** Moderate text before TTS; policy-check tool
   arguments; RAG/vision prompt-injection filtering; egress kill switch; NSFW/violence/public-figure
   blocks; upload duplicate-likeness warning.
 - [ ] **F5 · P1 · M — Wellbeing and minors.** Companion/voice cloning/open-ended chat 18+ default
@@ -368,7 +368,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **A15 · P2 · M — OpenAI-Realtime-shaped adapter** for cloud/self-hosted fallbacks (Qwen-Omni-Realtime via DashScope, Gemini Live, vLLM-Omni `/v1/realtime`) behind one event contract; local Qwen3-TTS remains default.
 - [ ] **B10 · P1 · M — AG-UI 1.0 event bridge** for Studio/task centre (run lifecycle, tool calls, interrupts/resume, token usage, subagent attribution) replacing bespoke event names; **A2UI 1.0 allow-listed catalog** for approval cards, scorecards and tool results (no arbitrary HTML).
 - [ ] **B11 · P1 · S — MCP 2026-07-28 readiness**: `server/discover`, stateless Streamable HTTP, `subscriptions/listen`, Tasks extension for long renders/background jobs, URL/form-mode elicitation host-mediated; do not build on sampling; pin revision compatible with openJiuwen SDK.
-- [ ] **B12 · P1 · S — OpenAPI 3.1 spec + generated TypeScript client + signed webhooks** (Standard Webhooks-style id/timestamp/signature, CloudEvents envelope) as foundation for `<avatar-stage>`, n8n, LMS and partners; **P2**: A2A agent card/endpoint for offloading Presenter renders/research to a local Avatar.
+- [x] **B12 · P1 · S — OpenAPI 3.1 spec + generated TypeScript client + signed webhooks** (Standard Webhooks-style id/timestamp/signature, CloudEvents envelope) as foundation for `<avatar-stage>`, n8n, LMS and partners; **P2**: A2A agent card/endpoint for offloading Presenter renders/research to a local Avatar.
 - [ ] **B13 · P1 · S/M — prompt-injection defence**: Prompt Guard 2 / LlamaFirewall-style AlignmentCheck on tool output, RAG chunks and vision OCR before entering ReActAgent; optional Llama Guard 4 on GPU (note licence).
 - [ ] **B14 · P1 · M — local policy proxy with per-tool egress receipts** (domain allowlist, bytes out, redaction log) wired into the B1 audit chain; testable egress kill switch.
 - [ ] **B15 · P2 · M — sandbox untrusted MCP servers/code tools** with Docker MCP Gateway or microsandbox/e2b microVMs; per-session limits; plain-Windows stdio servers with allowlists otherwise.
