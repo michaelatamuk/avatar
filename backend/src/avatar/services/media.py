@@ -46,6 +46,9 @@ VOICE_CONTENT_TYPES: dict[str, str] = {
 }
 
 VOICE_META_FILENAME = "voice_meta.json"
+VOICE_CONSENT_VERSION = "1.0"
+VOICE_ATTESTATION_TEXT = "I confirm this is my own voice or I have explicit permission to clone it."
+VOICE_CONSENT_SCOPES = ("tts", "lipsync", "presenter")
 
 
 class MediaError(ValueError):
@@ -106,8 +109,12 @@ def save_persona_voice(
     data: bytes,
     extension: str,
     transcript: str,
+    *,
+    expires_at: datetime | None = None,
 ) -> str:
     """Store a voice sample and its consent/transcript metadata. Returns the relative path."""
+
+    import hashlib
 
     persona_dir = media_root / "personas" / persona_id
     persona_dir.mkdir(parents=True, exist_ok=True)
@@ -116,8 +123,19 @@ def save_persona_voice(
             old.unlink(missing_ok=True)
     target = persona_dir / f"voice{extension}"
     target.write_bytes(data)
+    created_at = datetime.now(UTC)
+    sample_sha256 = hashlib.sha256(data).hexdigest()
+    evidence_hash = hashlib.sha256(
+        f"{persona_id}:{sample_sha256}:{VOICE_ATTESTATION_TEXT}:{created_at.isoformat()}".encode()
+    ).hexdigest()
     meta = {
-        "consent_at": datetime.now(UTC).isoformat(),
+        "consent_version": VOICE_CONSENT_VERSION,
+        "consent_at": created_at.isoformat(),
+        "subject_attestation": VOICE_ATTESTATION_TEXT,
+        "scopes": list(VOICE_CONSENT_SCOPES),
+        "expires_at": expires_at.isoformat() if expires_at else None,
+        "sample_sha256": sample_sha256,
+        "evidence_hash": evidence_hash,
         "transcript": transcript.strip(),
         "sample": target.name,
     }
@@ -125,6 +143,30 @@ def save_persona_voice(
         json.dumps(meta, ensure_ascii=False), encoding="utf-8"
     )
     return target.relative_to(media_root).as_posix()
+
+
+def read_voice_meta(media_root: Path, persona_id: str) -> dict[str, object] | None:
+    path = media_root / "personas" / persona_id / VOICE_META_FILENAME
+    try:
+        meta = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return meta if isinstance(meta, dict) else None
+
+
+def voice_consent_expired(meta: dict[str, object] | None) -> bool:
+    if not meta:
+        return False
+    raw = meta.get("expires_at")
+    if not isinstance(raw, str) or not raw:
+        return False
+    try:
+        expires_at = datetime.fromisoformat(raw)
+    except ValueError:
+        return True
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    return datetime.now(UTC) > expires_at
 
 
 def read_persona_voice(
@@ -149,6 +191,8 @@ def read_persona_voice(
         if isinstance(meta, dict) and not meta.get("consent_at"):
             return None
     except (OSError, ValueError):
+        return None
+    if voice_consent_expired(meta if isinstance(meta, dict) else None):
         return None
     content_type = VOICE_CONTENT_TYPES.get(candidate.suffix.lower(), "application/octet-stream")
     return (

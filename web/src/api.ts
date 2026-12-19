@@ -15,6 +15,7 @@ import type {
   Persona,
   PersonaCreateInput,
   PresenterStyle,
+  ProvenanceManifest,
   RenderJob,
   SavedNote,
   ShareLink,
@@ -275,6 +276,10 @@ export const api = {
   authLogin: (username: string, password: string) =>
     request<AuthUser>('/api/auth/login', { method: 'POST', ...jsonBody({ username, password }) }),
   authLogout: () => request<{ status: string }>('/api/auth/logout', { method: 'POST' }),
+  personaProvenance: (personaId: string) =>
+    request<ProvenanceManifest>(`/api/personas/${personaId}/provenance`),
+  jobProvenance: (jobId: string) =>
+    request<ProvenanceManifest>(`/api/presenter/jobs/${jobId}/provenance`),
   liveSocketUrl: (conversationId: string) => {
     const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
     return `${scheme}://${window.location.host}/api/conversations/${conversationId}/live`;

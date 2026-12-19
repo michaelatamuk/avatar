@@ -40,6 +40,7 @@ from avatar.config import Settings
 from avatar.models import (
     ApprovalRecord,
     CoachSession,
+    ConsentRecord,
     Conversation,
     Memory,
     MemoryProvenance,
@@ -134,8 +135,11 @@ from avatar.services.coach import (
 )
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.media import (
+    VOICE_ATTESTATION_TEXT,
+    VOICE_CONSENT_SCOPES,
     MediaError,
     read_persona_voice,
+    read_voice_meta,
     read_voice_upload,
     remove_persona_media,
     remove_persona_voice,
@@ -154,6 +158,7 @@ from avatar.services.presenter import (
     resolve_speech_language,
     style_instructions,
 )
+from avatar.services.provenance import build_persona_manifest
 from avatar.services.shares import hash_password, new_share_token, verify_password
 from avatar.services.swarm_bridge import SwarmBridge, SwarmError
 from avatar.services.voice import VoiceClient, VoiceUnavailable
@@ -570,6 +575,8 @@ def text_to_speech(
             reference_audio = (filename, sample_bytes, content_type)
         elif effective_voice in {"", "default"} and persona.voice_id.strip() not in {"", "custom"}:
             effective_voice = persona.voice_id.strip()
+    if reference_audio is None and effective_voice == "custom":
+        effective_voice = "default"
     try:
         audio = voice.synthesize(
             text,
@@ -1356,6 +1363,7 @@ def delete_persona(
     session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
     session.execute(delete(CoachSession).where(CoachSession.persona_id == persona_id))
     session.execute(delete(MemoryProvenance).where(MemoryProvenance.persona_id == persona_id))
+    session.execute(delete(ConsentRecord).where(ConsentRecord.persona_id == persona_id))
     session.delete(persona)
     session.commit()
     remove_persona_media(settings.media_root, persona_id)
@@ -1416,11 +1424,40 @@ async def upload_persona_voice(
             detail="Could not transcribe speech from the voice sample",
         )
     relative = save_persona_voice(settings.media_root, persona.id, data, extension, transcript)
+    voice_meta = read_voice_meta(settings.media_root, persona.id) or {}
+    now = _now()
+    previous = session.scalars(
+        select(ConsentRecord).where(
+            ConsentRecord.persona_id == persona.id,
+            ConsentRecord.kind == "voice",
+            ConsentRecord.revoked_at.is_(None),
+        )
+    ).all()
+    for record in previous:
+        record.revoked_at = now
+    consent_record = ConsentRecord(
+        persona_id=persona.id,
+        kind="voice",
+        subject_attestation=VOICE_ATTESTATION_TEXT,
+        scopes=json.dumps(list(VOICE_CONSENT_SCOPES)),
+        sample_sha256=str(voice_meta.get("sample_sha256", "")),
+        evidence_hash=str(voice_meta.get("evidence_hash", "")),
+        created_at=now,
+    )
+    session.add(consent_record)
     persona.voice_sample_path = relative
     persona.voice_id = "custom"
-    persona.updated_at = _now()
+    persona.updated_at = now
     session.commit()
     session.refresh(persona)
+    AuditLog(settings.home).record(
+        "consent_granted",
+        persona_id=persona.id,
+        kind="voice",
+        scopes=list(VOICE_CONSENT_SCOPES),
+        evidence_hash=consent_record.evidence_hash,
+        sample_sha256=consent_record.sample_sha256,
+    )
     return serialize_persona(persona)
 
 
@@ -1431,11 +1468,63 @@ def delete_persona_voice(
     settings: Settings = Depends(get_settings),
 ) -> None:
     persona = _get_persona(session, persona_id)
+    now = _now()
+    audit = AuditLog(settings.home)
+    records = session.scalars(
+        select(ConsentRecord).where(
+            ConsentRecord.persona_id == persona.id,
+            ConsentRecord.kind == "voice",
+            ConsentRecord.revoked_at.is_(None),
+        )
+    ).all()
+    for record in records:
+        record.revoked_at = now
+    jobs = list(session.scalars(select(RenderJob).where(RenderJob.persona_id == persona.id)))
+    for job in jobs:
+        render_job_path(settings, job.id).unlink(missing_ok=True)
+    if jobs:
+        session.execute(
+            delete(ShareLink).where(
+                ShareLink.resource_type == "render",
+                ShareLink.resource_id.in_([job.id for job in jobs]),
+            )
+        )
+        session.execute(delete(RenderJob).where(RenderJob.persona_id == persona.id))
     remove_persona_voice(settings.media_root, persona.id)
     persona.voice_sample_path = None
     persona.voice_id = ""
-    persona.updated_at = _now()
+    persona.updated_at = now
     session.commit()
+    audit.record(
+        "consent_revoked",
+        persona_id=persona.id,
+        kind="voice",
+        renders_deleted=len(jobs),
+    )
+
+
+@router.get("/personas/{persona_id}/provenance")
+def persona_provenance(
+    persona_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """ "How this was made" manifest: AI label, models, voice/consent, hashes and audit tip."""
+    persona = _get_persona(session, persona_id)
+    return build_persona_manifest(session, settings, persona)
+
+
+@router.get("/presenter/jobs/{job_id}/provenance")
+def presenter_job_provenance(
+    job_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    job = session.get(RenderJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
+    persona = _get_persona(session, job.persona_id)
+    return build_persona_manifest(session, settings, persona, job)
 
 
 @router.get("/personas/{persona_id}/photo")

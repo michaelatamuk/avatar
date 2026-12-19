@@ -5,6 +5,23 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Consent vault and "How this was made" provenance panel (plan F1 / F2 / J18)
+
+- `consent_records` table stores voice-cloning consent evidence: subject attestation text, scopes
+  (`tts`, `lipsync`, `presenter`), sample SHA-256, evidence hash, creation/expiry/revocation times;
+  a new voice upload revokes the previous active consent record, and revocation is auditable
+  (`consent_granted` / `consent_revoked` events, no sample bytes in the audit log).
+- Revoking a custom voice now also deletes the persona's rendered clips, their files and render
+  share links, removes the voice sample/metadata, and keeps the consent evidence marked revoked;
+  expired consent is automatically ignored (preset voice is used instead of an expired clone).
+- `GET /api/personas/{id}/provenance` and `GET /api/presenter/jobs/{id}/provenance` return a
+  downloadable manifest: AI label, app version, persona, photo SHA-256, voice type + consent
+  evidence, model/processing descriptions, memory/render/share counts, tool risk tiers, and audit
+  chain verification + tail hash. Render manifests add job id, title, script SHA-256 and length.
+- Studio: the **AI** badge is now a **“AI · How this was made”** button opening a provenance panel
+  (AI label, voice consent details or preset voice, face/media hashes, models, audit verification)
+  with a **Download manifest (.json)** action.
+
 ### Added — Memory provenance and control (plan C1 / C5)
 
 - `memory_provenance` table records where each memory came from: source type (`manual`, `auto`,

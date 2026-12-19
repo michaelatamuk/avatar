@@ -268,3 +268,51 @@ export interface AuthStatus {
   user?: AuthUser | null;
   registration_open: boolean;
 }
+
+export interface VoiceConsentInfo {
+  id: string;
+  subject_attestation: string;
+  scopes: string[];
+  sample_sha256: string;
+  evidence_hash: string;
+  created_at: string | null;
+  expires_at: string | null;
+  revoked_at: string | null;
+  active: boolean;
+}
+
+export interface ProvenanceManifest {
+  label: string;
+  app: { name: string; version: string };
+  generated_at: string;
+  persona: { id: string; name: string; mode: string; language: string };
+  photo: { present: boolean; sha256: string | null };
+  voice: {
+    type: 'cloned' | 'preset' | string;
+    voice_id: string;
+    consent: VoiceConsentInfo | null;
+    consent_at?: string | null;
+    expires_at?: string | null;
+    evidence_hash?: string | null;
+    sample_sha256?: string | null;
+    scopes?: string[];
+    consent_version?: string | null;
+    consent_expired?: boolean;
+  };
+  memory: { count: number };
+  renders: { total: number; ready: number };
+  shares: { active_render_links: number };
+  models: Record<string, string>;
+  tools: Record<string, { risk: string; approval_required: boolean }>;
+  audit: { tail_hash: string | null; verified: boolean };
+  render?: {
+    job_id: string;
+    title: string;
+    status: string;
+    style: string;
+    language: string;
+    script_sha256: string;
+    characters: number;
+    created_at: string | null;
+  };
+}

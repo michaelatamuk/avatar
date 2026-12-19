@@ -12,6 +12,7 @@ import { AuditModal } from './components/AuditModal';
 import { AuthScreen } from './components/AuthScreen';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
 import { LiveCallModal } from './components/LiveCallModal';
+import { ProvenanceModal } from './components/ProvenanceModal';
 import { ShareDialog } from './components/ShareDialog';
 import { SharePage } from './components/SharePage';
 import { VoiceRecorder } from './components/VoiceRecorder';
@@ -1710,6 +1711,7 @@ function Studio() {
   const [auditOpen, setAuditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
+  const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
   const [liveOpen, setLiveOpen] = useState(false);
   const [approvalDraft, setApprovalDraft] = useState('');
@@ -2758,12 +2760,14 @@ function Studio() {
                   {activePersona.voice_ready && (
                     <span className="presence-mode presence-voice-badge">Custom voice</span>
                   )}
-                  <span
-                    className="presence-mode presence-ai-badge"
-                    title="AI-generated presence and replies"
+                  <button
+                    type="button"
+                    className="presence-mode presence-ai-badge provenance-button"
+                    onClick={() => setProvenanceOpen(true)}
+                    title="How this was made — AI label, voice consent, models, hashes and audit"
                   >
-                    AI
-                  </span>
+                    AI · How this was made
+                  </button>
                 </div>
                 <div className="waveform" aria-hidden="true">
                   {Array.from({ length: 7 }).map((_, index) => (
@@ -3064,6 +3068,9 @@ function Studio() {
           conversationId={activeConversationId}
           onClose={closeLiveCall}
         />
+      )}
+      {provenanceOpen && activePersona && (
+        <ProvenanceModal persona={activePersona} onClose={() => setProvenanceOpen(false)} />
       )}
     </div>
   );

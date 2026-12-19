@@ -68,6 +68,23 @@ class Persona(Base):
     )
 
 
+class ConsentRecord(Base):
+    """Consent evidence for a cloned voice: scopes, attestation, expiry and revocation."""
+
+    __tablename__ = "consent_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    persona_id: Mapped[str] = mapped_column(String(36), index=True)
+    kind: Mapped[str] = mapped_column(String(16), default="voice")
+    subject_attestation: Mapped[str] = mapped_column(String(400), default="")
+    scopes: Mapped[str] = mapped_column(Text, default="[]")
+    sample_sha256: Mapped[str] = mapped_column(String(64), default="")
+    evidence_hash: Mapped[str] = mapped_column(String(64), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class Memory(Base):
     __tablename__ = "memories"
 

@@ -120,12 +120,11 @@ def render_persona_video(
         if custom is not None:
             sample_bytes, filename, content_type, reference_text = custom
             reference_audio = (filename, sample_bytes, content_type)
-    if (
-        reference_audio is None
-        and effective_voice in {"", "default"}
-        and persona.voice_id.strip() not in {"", "custom"}
-    ):
-        effective_voice = persona.voice_id.strip()
+    if reference_audio is None:
+        if effective_voice == "custom":
+            effective_voice = "default"
+        if effective_voice in {"", "default"} and persona.voice_id.strip() not in {"", "custom"}:
+            effective_voice = persona.voice_id.strip()
     try:
         audio = voice.synthesize(
             cleaned,
