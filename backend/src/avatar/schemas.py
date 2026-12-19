@@ -614,6 +614,9 @@ class ChannelCreate(BaseModel):
     title: str = Field(default="", max_length=120)
     welcome: str = Field(default="", max_length=400)
     allowed_origins: str = Field(default="", max_length=1000)
+    allowed_cidrs: str = Field(default="", max_length=1000)
+    rate_limit_per_minute: int = Field(default=0, ge=0, le=600)
+    max_concurrent: int = Field(default=0, ge=0, le=50)
     voice_enabled: bool = False
     abilities: list[ChannelAbility] = Field(default_factory=list)
 
@@ -628,6 +631,9 @@ class ChannelUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     welcome: str | None = Field(default=None, max_length=400)
     allowed_origins: str | None = Field(default=None, max_length=1000)
+    allowed_cidrs: str | None = Field(default=None, max_length=1000)
+    rate_limit_per_minute: int | None = Field(default=None, ge=0, le=600)
+    max_concurrent: int | None = Field(default=None, ge=0, le=50)
     active: bool | None = None
     voice_enabled: bool | None = None
     abilities: list[ChannelAbility] | None = None
@@ -646,6 +652,9 @@ class ChannelRead(BaseModel):
     title: str
     welcome: str
     allowed_origins: str
+    allowed_cidrs: str = ""
+    rate_limit_per_minute: int = 0
+    max_concurrent: int = 0
     voice_enabled: bool = False
     abilities: list[ChannelAbility] = Field(default_factory=list)
     token: str

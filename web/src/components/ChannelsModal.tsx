@@ -21,11 +21,15 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
   const [title, setTitle] = useState('');
   const [welcome, setWelcome] = useState('');
   const [origins, setOrigins] = useState('');
+  const [cidrs, setCidrs] = useState('');
+  const [rateLimit, setRateLimit] = useState('0');
+  const [maxConcurrent, setMaxConcurrent] = useState('0');
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [abilitiesJson, setAbilitiesJson] = useState('');
   const [creating, setCreating] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [rotateConfirmId, setRotateConfirmId] = useState<string | null>(null);
 
   async function load() {
     try {
@@ -73,6 +77,9 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
         title: title.trim(),
         welcome: welcome.trim(),
         allowed_origins: origins.trim(),
+        allowed_cidrs: cidrs.trim(),
+        rate_limit_per_minute: Number(rateLimit) || 0,
+        max_concurrent: Number(maxConcurrent) || 0,
         voice_enabled: voiceEnabled,
         abilities,
       });
@@ -80,6 +87,9 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
       setTitle('');
       setWelcome('');
       setOrigins('');
+      setCidrs('');
+      setRateLimit('0');
+      setMaxConcurrent('0');
       setAbilitiesJson('');
     } catch (createError) {
       setError(errorMessage(createError));
@@ -113,6 +123,23 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
       setDeletingId(null);
     } catch (deleteError) {
       setError(errorMessage(deleteError));
+    }
+  }
+
+  async function rotate(channel: Channel) {
+    if (rotateConfirmId !== channel.id) {
+      setRotateConfirmId(channel.id);
+      return;
+    }
+    setError(null);
+    try {
+      const updated = await api.rotateChannel(channel.id);
+      setChannels((previous) =>
+        previous.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setRotateConfirmId(null);
+    } catch (rotateError) {
+      setError(errorMessage(rotateError));
     }
   }
 
@@ -171,6 +198,41 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
               <input value={origins} onChange={(event) => setOrigins(event.target.value)} maxLength={1000} placeholder="https://example.com, *.docs.example.com" />
             </label>
           </div>
+          <div className="field-grid">
+            <label className="field">
+              <span className="field-label">Allowed IP addresses / CIDR (optional)</span>
+              <input
+                value={cidrs}
+                onChange={(event) => setCidrs(event.target.value)}
+                maxLength={1000}
+                placeholder="203.0.113.0/24, 198.51.100.7"
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Per-IP messages per minute (0 = off)</span>
+              <input
+                type="number"
+                min={0}
+                max={600}
+                value={rateLimit}
+                onChange={(event) => setRateLimit(event.target.value)}
+              />
+            </label>
+          </div>
+          <label className="field">
+            <span className="field-label">Concurrent visitors (0 = unlimited)</span>
+            <input
+              type="number"
+              min={0}
+              max={50}
+              value={maxConcurrent}
+              onChange={(event) => setMaxConcurrent(event.target.value)}
+            />
+            <span className="field-hint">
+              Optional IP allowlist, per-address rate limit and concurrency cap protect the
+              widget from abuse. Rotate a channel token to revoke a shared snippet instantly.
+            </span>
+          </label>
           <label className="field">
             <span className="field-label">Page abilities (optional JSON)</span>
             <textarea
@@ -245,6 +307,14 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
                     </button>
                     <button
                       type="button"
+                      className={`text-button ${rotateConfirmId === channel.id ? 'is-confirming' : ''}`}
+                      onClick={() => void rotate(channel)}
+                      title="Replace the embed token; the old snippet stops working immediately"
+                    >
+                      {rotateConfirmId === channel.id ? 'Confirm rotate' : 'Rotate token'}
+                    </button>
+                    <button
+                      type="button"
                       className={`text-button danger-text ${deletingId === channel.id ? 'is-confirming' : ''}`}
                       onClick={() => void remove(channel.id)}
                     >
@@ -256,6 +326,11 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
                 <div className="channel-foot">
                   <span className="note-meta">
                     {channel.allowed_origins ? `Allowed: ${channel.allowed_origins}` : 'Any website may embed'}
+                    {channel.allowed_cidrs ? ` · IPs: ${channel.allowed_cidrs}` : ''}
+                    {channel.rate_limit_per_minute
+                      ? ` · ${channel.rate_limit_per_minute}/min per IP`
+                      : ''}
+                    {channel.max_concurrent ? ` · ${channel.max_concurrent} concurrent` : ''}
                   </span>
                   <div className="channel-foot-actions">
                     <button type="button" className="ghost-button small-button" onClick={() => void copy(channel)}>

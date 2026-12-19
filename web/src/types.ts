@@ -460,6 +460,9 @@ export interface Channel {
   title: string;
   welcome: string;
   allowed_origins: string;
+  allowed_cidrs?: string;
+  rate_limit_per_minute?: number;
+  max_concurrent?: number;
   voice_enabled?: boolean;
   abilities?: ChannelAbility[];
   token: string;

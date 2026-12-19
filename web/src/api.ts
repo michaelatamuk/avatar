@@ -569,6 +569,9 @@ export const api = {
     title?: string;
     welcome?: string;
     allowed_origins?: string;
+    allowed_cidrs?: string;
+    rate_limit_per_minute?: number;
+    max_concurrent?: number;
     voice_enabled?: boolean;
     abilities?: ChannelAbility[];
   }) => request<Channel>('/api/channels', { method: 'POST', ...jsonBody(input) }),
@@ -579,11 +582,16 @@ export const api = {
       title: string;
       welcome: string;
       allowed_origins: string;
+      allowed_cidrs: string;
+      rate_limit_per_minute: number;
+      max_concurrent: number;
       active: boolean;
       voice_enabled: boolean;
       abilities: ChannelAbility[];
     }>,
   ) => request<Channel>(`/api/channels/${channelId}`, { method: 'PATCH', ...jsonBody(patch) }),
+  rotateChannel: (channelId: string) =>
+    request<Channel>(`/api/channels/${channelId}/rotate`, { method: 'POST' }),
   deleteChannel: (channelId: string) =>
     request<void>(`/api/channels/${channelId}`, { method: 'DELETE' }),
   jobProvenance: (jobId: string) =>

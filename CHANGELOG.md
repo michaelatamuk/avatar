@@ -5,6 +5,29 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Visitor channel hardening: IP allowlist, per-IP rate limit, concurrency cap and token rotation (plan E1)
+
+- New `services/channel_limits.py`: `normalize_cidrs` (validates/normalises up to 50 IPv4/IPv6
+  addresses or CIDR ranges), `client_ip_allowed` and an in-memory `ChannelLimiter` with a sliding
+  60-second per-IP window and per-channel concurrency counter (`app.state.channel_limiter`).
+- `channels` table gains additive columns `allowed_cidrs`, `rate_limit_per_minute` (0–600) and
+  `max_concurrent` (0–50) with light migrations; `ChannelCreate`/`ChannelUpdate`/`ChannelRead`
+  expose and validate them (422 on malformed CIDRs or out-of-range limits).
+- Public embed endpoints enforce the channel policy: `config`, `chat` and `speech` reject
+  non-allowlisted visitor IPs with 403 (`X-Forwarded-For` first hop when present); `chat` and
+  `speech` apply the per-IP rate limit (429 + `Retry-After: 60`); `chat` applies the concurrency
+  cap (429 busy) and always releases its slot. `embed_chat` is split into a thin guard wrapper
+  and `_embed_chat_turn`.
+- `POST /api/channels/{id}/rotate` replaces the channel token, immediately invalidates old embed
+  snippets / hosted pages (404) and audits `channel_token_rotated`.
+- Studio **Channels** modal: fields for allowed IPs/CIDR, per-IP messages per minute and
+  concurrent visitors; channel cards show the active limits and offer two-step **Rotate token**
+  confirmation.
+- Docs/tests: CHANGELOG/README/`docs/integrations/embed.md` hardening section; new
+  `backend/tests/test_channel_hardening.py` (CIDR/limiter units, validation/normalisation,
+  allowlist on config/chat/speech, per-IP window and reset, speech rate limit, concurrency
+  busy/release, token rotation and audit).
+
 ### Added — GB 45438-2025 Annex E AIGC metadata labels across MP4, PNG and WAV (plan F9, first slice)
 
 - New `services/aigc.py`: builds the seven-key Annex E metadata object (`Label` `"1"` for

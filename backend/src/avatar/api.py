@@ -212,6 +212,11 @@ from avatar.services.auth import (
     register_user,
     user_for_token,
 )
+from avatar.services.channel_limits import (
+    ChannelLimiter,
+    client_ip_allowed,
+    normalize_cidrs,
+)
 from avatar.services.channels import origin_allowed
 from avatar.services.chat import (
     ChatError,
@@ -2328,6 +2333,9 @@ def _channel_read(channel: Channel) -> ChannelRead:
         title=channel.title,
         welcome=channel.welcome,
         allowed_origins=channel.allowed_origins,
+        allowed_cidrs=channel.allowed_cidrs or "",
+        rate_limit_per_minute=channel.rate_limit_per_minute or 0,
+        max_concurrent=channel.max_concurrent or 0,
         voice_enabled=channel.voice_enabled,
         abilities=[ChannelAbility(**item) for item in _channel_abilities(channel)],
         token=channel.token,
@@ -2372,6 +2380,40 @@ def _extract_ability_call(
 
 def _origin_allowed(channel: Channel, origin: str | None) -> bool:
     return origin_allowed(channel.allowed_origins, origin)
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        first = forwarded.split(",", 1)[0].strip()
+        if first:
+            return first
+    return request.client.host if request.client else ""
+
+
+def _channel_ip_allowed(channel: Channel, request: Request) -> bool:
+    if not (channel.allowed_cidrs or "").strip():
+        return True
+    return client_ip_allowed(channel.allowed_cidrs, _client_ip(request))
+
+
+def _channel_limiter(request: Request) -> ChannelLimiter:
+    limiter: ChannelLimiter | None = getattr(request.app.state, "channel_limiter", None)
+    if limiter is None:
+        limiter = ChannelLimiter()
+        request.app.state.channel_limiter = limiter
+    return limiter
+
+
+def _channel_rate_limited(channel: Channel, request: Request) -> HTTPException | None:
+    limiter = _channel_limiter(request)
+    if limiter.allow_request(channel.id, _client_ip(request), channel.rate_limit_per_minute):
+        return None
+    return HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail="Too many messages from this address; please wait a moment and try again",
+        headers={"Retry-After": "60"},
+    )
 
 
 def _get_channel_by_token(session: Session, token: str) -> Channel:
@@ -2438,12 +2480,21 @@ def create_channel(
     name = payload.name.strip() or "Website chat"
     title = payload.title.strip() or f"Chat with {persona.name}"
     welcome = payload.welcome.strip() or f"Hi! I'm {persona.name}. Ask me anything."
+    try:
+        allowed_cidrs = normalize_cidrs(payload.allowed_cidrs)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
     channel = Channel(
         persona_id=persona.id,
         name=name[:80],
         title=title[:120],
         welcome=welcome[:400],
         allowed_origins=payload.allowed_origins.strip()[:1000],
+        allowed_cidrs=allowed_cidrs,
+        rate_limit_per_minute=payload.rate_limit_per_minute,
+        max_concurrent=payload.max_concurrent,
         voice_enabled=payload.voice_enabled,
         abilities=json.dumps(
             [ability.model_dump() for ability in payload.abilities], ensure_ascii=False
@@ -2467,7 +2518,18 @@ def update_channel(
     if channel is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found")
     updates = payload.model_dump(exclude_unset=True)
+    if "allowed_cidrs" in updates:
+        try:
+            updates["allowed_cidrs"] = normalize_cidrs(updates["allowed_cidrs"] or "")
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+            ) from exc
     for key, value in updates.items():
+        if key in {"rate_limit_per_minute", "max_concurrent"} and value is None:
+            continue
+        if key == "allowed_cidrs" and value is None:
+            value = ""
         if key == "abilities" and value is not None:
             value = json.dumps(value, ensure_ascii=False)
         elif isinstance(value, str):
@@ -2475,6 +2537,23 @@ def update_channel(
         setattr(channel, key, value)
     session.commit()
     session.refresh(channel)
+    return _channel_read(channel)
+
+
+@router.post("/channels/{channel_id}/rotate", response_model=ChannelRead)
+def rotate_channel_token(
+    channel_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> ChannelRead:
+    """Replace a channel's embed token; the previous snippet stops working immediately."""
+    channel = session.get(Channel, channel_id)
+    if channel is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found")
+    channel.token = new_channel_token()
+    session.commit()
+    session.refresh(channel)
+    AuditLog(settings.home).record("channel_token_rotated", channel_id=channel.id)
     return _channel_read(channel)
 
 
@@ -2509,8 +2588,17 @@ def delete_channel(
 
 
 @router.get("/embed/{token}/config", response_model=EmbedConfigRead)
-def embed_config(token: str, session: Session = Depends(get_session)) -> EmbedConfigRead:
+def embed_config(
+    token: str,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> EmbedConfigRead:
     channel = _get_channel_by_token(session, token)
+    if not _channel_ip_allowed(channel, request):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This network is not allowed to use this channel",
+        )
     persona = _get_persona(session, channel.persona_id)
     record_analytics_event(
         session,
@@ -2550,6 +2638,33 @@ def embed_chat(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This website is not allowed to use this channel",
         )
+    if not _channel_ip_allowed(channel, request):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This network is not allowed to use this channel",
+        )
+    limited = _channel_rate_limited(channel, request)
+    if limited is not None:
+        raise limited
+    limiter = _channel_limiter(request)
+    if not limiter.acquire(channel.id, channel.max_concurrent):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="This chat widget is busy right now; please try again in a moment",
+        )
+    try:
+        return _embed_chat_turn(channel, payload, session, settings, llm)
+    finally:
+        limiter.release(channel.id)
+
+
+def _embed_chat_turn(
+    channel: Channel,
+    payload: EmbedChatRequest,
+    session: Session,
+    settings: Settings,
+    llm: LLMProvider,
+) -> EmbedChatRead:
     text = payload.message.strip()
     if not text:
         raise HTTPException(
@@ -2654,6 +2769,14 @@ def embed_speech(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This website is not allowed to use this channel",
         )
+    if not _channel_ip_allowed(channel, request):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This network is not allowed to use this channel",
+        )
+    limited = _channel_rate_limited(channel, request)
+    if limited is not None:
+        raise limited
     if not channel.voice_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

@@ -9,17 +9,35 @@ prompts, API keys, memory notes or your studio. This is the first slice of plan 
 
 In the studio, select a persona and press **Channels** in the header. Give the channel a name, an
 optional widget title and welcome message, and optionally restrict which websites may embed it
-(`https://example.com, *.docs.example.com`). Each channel gets its own random token. You can pause
-or delete a channel at any time; deleting it also removes the visitor conversations it created.
+(`https://example.com, *.docs.example.com`). Each channel gets its own random token. You can pause,
+rotate or delete a channel at any time; deleting it also removes the visitor conversations it
+created.
 
 API (owner/authenticated surface):
 
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/channels?persona_id=…` | list channels |
-| `POST` | `/api/channels` | create `{persona_id, name, title?, welcome?, allowed_origins?, voice_enabled?}` |
-| `PATCH` | `/api/channels/{id}` | edit name/title/welcome/allowed_origins/active/voice_enabled |
+| `POST` | `/api/channels` | create `{persona_id, name, title?, welcome?, allowed_origins?, allowed_cidrs?, rate_limit_per_minute?, max_concurrent?, voice_enabled?}` |
+| `PATCH` | `/api/channels/{id}` | edit name/title/welcome/allowed_origins/allowed_cidrs/rate_limit_per_minute/max_concurrent/active/voice_enabled |
+| `POST` | `/api/channels/{id}/rotate` | replace the embed token (old snippets stop working immediately) |
 | `DELETE` | `/api/channels/{id}` | delete the channel, its visitor sessions and conversations |
+
+### Hardening a channel
+
+- **IP allowlist** — `allowed_cidrs` accepts comma/space separated IP addresses or CIDR ranges
+  (IPv4/IPv6, up to 50, normalised on save). `config`, `chat` and `speech` requests from other
+  addresses get `403`. The visitor IP is the first `X-Forwarded-For` entry when present (put Avatar
+  behind a proxy that sets it), otherwise the socket peer address.
+- **Per-IP rate limit** — `rate_limit_per_minute` (`0–600`, `0` = off) applies a sliding 60-second
+  window per channel and visitor IP to chat and speech. Exceeded requests get `429` with
+  `Retry-After: 60`.
+- **Concurrency cap** — `max_concurrent` (`0–50`, `0` = unlimited) limits in-flight chat turns per
+  channel; extra requests get `429` with a busy message and the slot is released when the turn
+  finishes.
+- **Token rotation** — `POST /api/channels/{id}/rotate` issues a new token, invalidates the old
+  embed snippet / hosted page immediately (`404`) and records `channel_token_rotated` in the audit
+  log.
 
 ## Embed on a website
 

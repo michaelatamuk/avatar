@@ -13,6 +13,7 @@ from avatar.config import Settings
 from avatar.db import Base, apply_light_migrations, create_db_engine, create_session_factory
 from avatar.middleware import AuthMiddleware, EmbedCorsMiddleware, RateLimitMiddleware
 from avatar.presets import seed_presets
+from avatar.services.channel_limits import ChannelLimiter
 from avatar.services.llm import build_llm
 from avatar.services.presenter import RenderQueue
 from avatar.services.swarm_bridge import SwarmBridge
@@ -49,6 +50,7 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     app.state.render_queue = RenderQueue(session_factory, settings, app.state.voice)
     app.state.swarm = SwarmBridge(settings)
     app.state.vision = VisionClient(settings)
+    app.state.channel_limiter = ChannelLimiter()
     app.state.task_scheduler = TaskScheduler(session_factory, settings)
     if app.state.task_scheduler.has_scheduled():
         app.state.task_scheduler.start()

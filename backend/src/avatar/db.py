@@ -45,6 +45,9 @@ def apply_light_migrations(engine: Engine) -> None:
         additions = {
             "voice_enabled": "BOOLEAN NOT NULL DEFAULT 0",
             "abilities": "TEXT NOT NULL DEFAULT '[]'",
+            "allowed_cidrs": "VARCHAR(1000) NOT NULL DEFAULT ''",
+            "rate_limit_per_minute": "INTEGER NOT NULL DEFAULT 0",
+            "max_concurrent": "INTEGER NOT NULL DEFAULT 0",
         }
         for column, ddl in additions.items():
             if column not in columns:

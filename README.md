@@ -141,7 +141,8 @@ suggestions to the persona's type.
   read-only share links for conversations or rendered clips with optional password, expiry, view
   limit and revoke — every page carries an **AI-generated content** label. Create **visitor
   channels** and drop `<avatar-stage token="…">` on any website: a text-only, origin-restricted
-  chat widget that never exposes prompts, keys or memory.
+  chat widget that never exposes prompts, keys or memory, with optional IP/CIDR allowlist,
+  per-IP rate limit, concurrency cap and one-click token rotation.
 - **An assistant with a human brake.** "Get a task done" personas run on the openJiuwen ReActAgent.
   They can check the current time, search your local notes (read-only, safe), propose saving a
   note, propose deleting a note, or propose a local reminder (**Tasks**). Nothing is saved,
