@@ -19,9 +19,8 @@ Open Avatar and you land on one simple thing: **upload a photo → type one line
 talking clip** in about a minute. No setup, no script editor, no sidebar.
 
 That is what Avatar is about: characters with a face, a voice, a memory and a personality —
-talking clips, spoken chat and video replies. Alongside **Avatar Apps** live **Avatar Studios**
-(workflows that reuse Avatar's persona, voice or chat engine) and **Other tools** (useful pieces
-that share the same local studio and privacy rules, but are not part of Avatar at all).
+talking clips, spoken chat and video replies. Alongside **Avatar Apps** live **Avatar Studios** —
+workflows that reuse Avatar's persona, voice or chat engine.
 
 <p align="center">
   <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Upload a photo, type one line, pick a voice — press Create my clip" width="49%" />
