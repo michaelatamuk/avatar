@@ -8,7 +8,7 @@ def test_builtin_presets_are_seeded(client: TestClient) -> None:
     assert response.status_code == 200
     personas = response.json()
     names = {p["name"] for p in personas}
-    assert names == {"Nova", "Vera", "Atlas", "Muse"}
+    assert names == {"Nova", "Vera", "Atlas", "Lyra"}
     assert all(p["is_preset"] for p in personas)
     assert all(p["photo_url"] is None for p in personas)
 

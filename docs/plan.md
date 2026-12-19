@@ -1,5 +1,11 @@
 # Avatar — consolidated product, research and engineering plan
 
+> **Clean-room note:** this is a research and planning document. References to other projects and
+> products are for transparent comparison and requirements inspiration only — no third-party code,
+> UI, assets, prompts or text were copied into Avatar. See
+> [`decisions/0002-clean-room-and-licensing.md`](decisions/0002-clean-room-and-licensing.md) and
+> [`positioning.md`](positioning.md).
+>
 > Status: living document · Last consolidated: 2026-12-19
 > Sources: internal product decisions and **seven research reports in three waves** — wave 1:
 > open-source avatar landscape survey; wave 2: deep architecture dive, companion/agent UX, commercial

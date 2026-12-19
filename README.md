@@ -46,7 +46,7 @@ four plain-language types when you create a persona — or start from a built-in
 | **Just talk** | **Nova**, warm daily companion | Everyday conversation, thinking out loud, a companion that remembers what matters. | Text chat, memory notes, spoken replies, microphone input, lip-synced video replies. |
 | **Practice & feedback** | **Vera**, practice and honest feedback | Rehearse a language, an interview or a hard conversation and get specific, kind feedback. | The same voice and video tools, with a coaching style and practice-focused starters. |
 | **Get a task done** | **Atlas**, focused help with tasks | Plan, explain or draft — and, with tools enabled, let the assistant act. | Chat and voice; with openJiuwen and a real model: safe time lookup, plus save-a-note gated by **Approve** / **Decline**. |
-| **Speak or present** | **Muse**, speeches and video scripts | Turn a rough idea into a short spoken script or a talking-head video to share. | Chat; **Presenter studio** to polish a script with AI, render a lip-synced MP4, preview and download it (needs a photo and a GPU worker). |
+| **Speak or present** | **Lyra**, speeches and video scripts | Turn a rough idea into a short spoken script or a talking-head video to share. | Chat; **Presenter studio** to polish a script with AI, render a lip-synced MP4, preview and download it (needs a photo and a GPU worker). |
 
 Or make someone new: choose a type, add a name, tagline and personality, upload a photo (JPEG, PNG
 or WebP up to 8 MB) and optionally a 10–20 second voice sample. The empty chat adapts its
@@ -64,15 +64,31 @@ suggestions to the persona's type.
 - **Talk instead of typing.** Record a message in the browser, get an automatic transcript in any
   of the supported languages, edit it if you like, and send.
 - **A face that speaks.** Give a persona a photo and press **▶ Video reply**: Avatar writes the
-  speech and renders a lip-synced MP4. On our GPU server with the persistent renderer, a short
-  reply takes about 13 seconds; when playback ends or fails, the view cross-fades back to the
-  persona's photo.
+  speech and renders a lip-synced MP4. With the persistent MuseTalk renderer a short reply takes
+  about 7 seconds on our H100 NVL (see [benchmarks](docs/benchmarks.md)); when playback ends or
+  fails, the view cross-fades back to the persona's photo.
+- **A live call you can interrupt.** Press **◉ Live call** to talk hands-free: your voice streams
+  to Avatar, its reply is spoken back with live captions, and starting to talk while it thinks or
+  speaks cancels the turn (barge-in). Each finished turn is saved to the conversation; interrupted
+  turns leave no trace.
 - **Presenter studio.** Start from the latest reply or a rough brief, rewrite it into a short
-  speakable script with **✦ Polish with AI**, choose a voice, render, preview and download the MP4.
+  speakable script with **✦ Polish with AI** in seven styles, download SRT/VTT subtitles, render,
+  preview and download the MP4 — or queue single clips and batches for background rendering.
+- **Practice & feedback.** Five coach scenarios (café order, directions, job interview, hard
+  conversation, pitch) stay in role, then give a rubric scorecard with quotes from what you said
+  and a progress history.
+- **Share and export.** Download any conversation as Markdown, TXT or JSON. Create read-only share
+  links for conversations or rendered clips with optional password, expiry, view limit and revoke —
+  every page carries an **AI-generated content** label.
 - **An assistant with a human brake.** "Get a task done" personas run on the openJiuwen ReActAgent.
   They can check the current time and propose saving a note; nothing is saved until you press
-  **Approve**, and **Decline** drops it. Saved notes live in `~/.avatar/notes` and can be reviewed
-  or deleted from the **Notes** panel in the studio.
+  **Approve**, and **Decline** drops it. You can edit the note text before approving, approvals
+  expire and survive API restarts, and every decision is recorded in a hash-chained **Audit** log.
+  Saved notes live in `~/.avatar/notes` and can be reviewed or deleted from **Notes**.
+- **Made for phones too.** Avatar is an installable PWA with a manifest, generated icons and an
+  offline app shell: install it from the browser, keep your draft while offline, and pick up where
+  you left off. Hosted instances can switch on optional accounts (`AVATAR_AUTH_MODE=accounts`) and
+  rate limiting; local mode stays account-free.
 - **Edit persona, shape the relationship.** Rename a persona, change its type, language, voice or
   instructions, swap its photo, update its voice sample, and curate memory notes — notes you add
   are always included when the persona replies. For companions and coaches, durable facts from
@@ -240,33 +256,46 @@ More in [docs/security.md](docs/security.md) and [SECURITY.md](SECURITY.md).
 
 ## What's next
 
-Avatar is in active development (`v0.1.0-dev`).
+Avatar **v0.1.0** is the first complete release: M0 Foundation, M1 Voice & Face, M2 Creator &
+Modes, M3 openJiuwen agent mode and M4 Public Release are done. See the
+[roadmap](docs/roadmap.md) and [CHANGELOG](CHANGELOG.md).
 
-**Working today:** local web studio; persona library with four types and custom personas with
-photo upload; memory notes; nine preset voices across ten languages; consented voice cloning;
-microphone recording with editable transcripts; spoken replies with streaming chunk playback;
-lip-synced video replies; Presenter studio with AI script polish and MP4 download; persona editor;
-openJiuwen assistant mode with a time tool and approval-gated notes; local-first storage with no
-telemetry; public demo behind Basic Auth.
+**Beyond v0.1.0**, the full research-backed backlog lives in [docs/plan.md](docs/plan.md). Highlights:
 
-**Next up:**
+- **Real WebRTC media gateway** with TURN/TLS, streaming lip-sync frames and idle motion — live
+  calls today use WebSocket PCM audio with server VAD and barge-in.
+- **Consent vault & provenance kit** — layered AI marks, audio watermark, C2PA metadata,
+  "How this was made" panel, and revocation that deletes clones and renders.
+- **Memory you can inspect** — provenance quotes, candidate facts with Accept/Edit/Forget, and
+  opt-in local RAG.
+- **More agent reach** — risk-tier policies, MCP tools, background task centre, embeddable
+  visitor channels and `<avatar-stage>` SDK.
+- **Presenter 2.0 & dubbing**, coach packs, vertical packs (anti-fraud rehearsal, elder
+  verification, pronunciation studio, museum docent) and China compliance / dialect support.
 
-- **Live WebRTC call** — a real-time face-to-face conversation with barge-in (interrupt by
-  speaking) and lower-latency streamed lip-sync. Today replies are turn-based: you send a message
-  or a recording, and Avatar answers in text, speech or a rendered video.
-- **Smarter memory** — automatic fact extraction with review and forget controls.
-- **Coach scenarios** — guided role-plays for languages, interviews and hard conversations.
-- **Presenter extras** — batch and queued renders, subtitle export, preset script styles.
-- **Mobile polish and packaging** — installable PWA flow, Docker Compose, installers, a PyPI wheel.
-- **JiuwenSwarm bridge** — observe or join JiuwenSwarm sessions with the same human approval gates.
+## Originality, licensing & clean-room
 
-The full milestone list lives in [docs/roadmap.md](docs/roadmap.md).
+Avatar is an independent implementation in a crowded category. We do not claim to have invented
+talking avatars, voice cloning, memory, presenter videos or tool approvals — those are shared
+category patterns. What is original here is Avatar's combination and expression: the four-mode
+local-first studio, openJiuwen approvals with a durable hash-chained audit trail, coach scorecards,
+Presenter queue/styles/subtitles, our copy, our built-in personas (Nova, Vera, Atlas, Lyra) and our
+night-studio design and hero artwork.
+
+We do not copy code, UI, assets, prompts or text from other projects or products. Third-party
+libraries and models keep their own licenses and are inventoried in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the policy is recorded in
+[decision 0002](docs/decisions/0002-clean-room-and-licensing.md), and CI runs a trademark/originality
+guard over every shipped surface. See [docs/positioning.md](docs/positioning.md) for an honest
+"shared practice vs. our own work" comparison.
 
 ## Documentation
 
-- [Roadmap](docs/roadmap.md) · [Full research-based plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Security, privacy and safety](docs/security.md)
-- [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen integration notes](docs/integrations/openjiuwen.md) · [Changelog](CHANGELOG.md)
+- [Roadmap](docs/roadmap.md) · [Full research-based plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Security, privacy and safety](docs/security.md) · [Security review & threat model](docs/security-review.md)
+- [Benchmarks](docs/benchmarks.md) · [Positioning & originality](docs/positioning.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Clean-room & licensing decision](docs/decisions/0002-clean-room-and-licensing.md)
+- [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen & JiuwenSwarm integration](docs/integrations/openjiuwen.md) · [Changelog](CHANGELOG.md) · [Release notes v0.1.0](docs/release-notes-v0.1.0.md)
 - [Contributing guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Configuration template](.env.example) · [Worker configuration](worker/.env.example)
+- Packaging: [Dockerfile](Dockerfile) · [docker-compose.yml](docker-compose.yml) · [Windows installer](install.ps1) · [benchmark script](scripts/benchmark.py)
 - GPU setup scripts: [MuseTalk setup](deploy/setup-musetalk.sh) · [persistent MuseTalk renderer](deploy/avatar-musetalk-start.sh) · [worker start](deploy/avatar-worker-start.sh) · [backend start](deploy/avatar-api-start.sh)
 - Repository: [github.com/michaelatamuk/avatar](https://github.com/michaelatamuk/avatar) · API reference: `/docs` on your running backend
 
@@ -275,6 +304,10 @@ The full milestone list lives in [docs/roadmap.md](docs/roadmap.md).
 Avatar is open source and contributions are welcome — bug reports, docs, persona presets, voice
 and video polish, or a new tool with a safe approval flow. Read [CONTRIBUTING.md](CONTRIBUTING.md)
 first, and never commit secrets, `.env` files, personal photos, voice samples or generated media.
+All contributions must follow the clean-room policy in
+[docs/decisions/0002-clean-room-and-licensing.md](docs/decisions/0002-clean-room-and-licensing.md):
+original code, assets and copy only, with third-party dependencies declared in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 

@@ -3,7 +3,7 @@
 All notable changes to Avatar are documented here. The format follows Keep a Changelog and the
 project uses Semantic Versioning.
 
-## [0.1.0-dev] — 2026-12-19
+## [0.1.0] - 2026-12-19
 
 ### Added
 
@@ -22,8 +22,8 @@ project uses Semantic Versioning.
   endpoints, lazy model loading and serialized GPU access.
 - Speech recognition with faster-whisper `large-v3` on GPU; direct PyAV decoding for browser
   WebM/Opus uploads; auto language detection.
-- Speech synthesis with Qwen3-TTS CustomVoice (`1.7B`, 10 languages, 9 preset voices);
-  Chatterbox was evaluated and dropped after poor Russian/Chinese output.
+- Speech synthesis with Qwen3-TTS CustomVoice (`1.7B`, 10 languages, 9 preset voices); other
+  local TTS engines were evaluated and set aside after weaker Russian/Chinese output.
 - API proxy endpoints `/api/voice/status`, `/api/tts`, `/api/stt`; `/api/meta` voice capabilities.
 - Studio: spoken replies with Voice on/off toggle, speaking status, mic recording and transcript
   editing; mock/real provider and mobile layout preserved.
@@ -82,10 +82,61 @@ project uses Semantic Versioning.
 - `Edit persona` modal, memory notes management, mode-aware starters and per-mode suggestion
   cards; `/api/voices` preset list for male/female voice selection.
 
-### Not yet implemented
+### Added in v0.1.0 release (M1–M4 completion)
 
-- Streaming/chunked TTS, preload/warmup, voice cloning with consent, GPU lip-sync and WebRTC
-  live calls (rest of M1).
-- Automatic memory extraction, coach scenarios and presenter export (M2).
-- openJiuwen agent adapter and JiuwenSwarm bridge (M3).
-- Packaging and final public release (M4).
+- **Live call mode:** WebSocket streaming of PCM16 16 kHz audio with server energy VAD, speech
+  recognition, LLM reply and synthesized audio; speaking or thinking turns are cancelled by
+  barge-in, interrupted turns leave no conversation trace, audio-first playback with live
+  captions, mute and "talk to interrupt". Configurable via `AVATAR_LIVE_*` settings. (A full
+  WebRTC media gateway with TURN/ICE remains on the roadmap in `docs/plan.md`.)
+- **Presenter studio:** seven script styles, SRT/WebVTT subtitle export, sequential background
+  render queue (`/api/presenter/jobs`, `/batch`), polling job list with download/share/remove and
+  batch scripts separated by `---`.
+- **Coach mode:** five built-in scenarios (café order, directions, interview, hard conversation,
+  pitch) with opening lines, starters and rubrics; `POST /api/coach/conversations/{id}/feedback`
+  returns evidence-quoted scorecards (with a deterministic fallback when a model returns non-JSON)
+  and `GET /api/coach/sessions` exposes progress history. Scenario prompts are injected into
+  coach chat turns.
+- **Conversation export:** Markdown, plain text and JSON downloads with AI-generated label.
+- **Share links:** read-only `/share/:token` pages for conversations and rendered clips with
+  optional password (PBKDF2), expiry, max views, revoke, and an AI-generated label; presenter
+  queue items can be shared from the studio.
+- **Persona studio polish:** client-side photo validation (type, 8 MB cap, minimum 200×200 px)
+  with in-browser square crop, in-browser voice sample recording (MediaRecorder) and voice
+  preview for both preset and custom voices.
+- **PWA / mobile:** web manifest, generated maskable icons and apple-touch-icon, service worker
+  offline app shell (API never cached), safe-area layout, install prompt in the rail,
+  offline/online banner, `prefers-reduced-motion` support.
+- **Durable approvals and tool policy:** `approval_records` table lets pending approvals survive
+  API restarts (policy-checked tool recovery for `save_note`); editable arguments before approval
+  via a custom confirmation rail; risk tiers (`safe` / `confirm`), tool allowlist
+  (`AVATAR_ALLOWED_TOOLS`), expiry (`AVATAR_APPROVAL_TTL_SECONDS`); audit UI modal showing the
+  hash-chained log (`GET /api/audit`).
+- **JiuwenSwarm bridge:** opt-in `/api/swarm/status` and `/api/swarm/chat` forwarding to a
+  separately operated JiuwenSwarm service's OpenAI-compatible endpoint, metadata-only
+  `swarm_forwarded` audit event, documented contract in `docs/integrations/openjiuwen.md`.
+- **Hosted mode:** optional accounts (`AVATAR_AUTH_MODE=accounts`) with PBKDF2-SHA256 password
+  hashing, HttpOnly/SameSite/Secure cookie sessions, owner bootstrap and registration switch;
+  local mode remains account-free. Per-IP sliding-window rate limiter (`AVATAR_RATE_LIMIT_*`),
+  `Retry-After` responses, health exempt.
+- **Packaging & operations:** multi-stage `Dockerfile` serving API + web studio, `Dockerfile.worker`
+  with optional extras, `docker-compose.yml` (`gpu` profile), Windows `install.ps1`, static web
+  bundle and `avatar-runtime` wheel build instructions, `scripts/benchmark.py` plus
+  `docs/benchmarks.md` (H100 NVL TTS/STT/video-reply numbers).
+- **Trust, licensing & originality:** `THIRD_PARTY_NOTICES.md`, clean-room decision
+  `docs/decisions/0002-clean-room-and-licensing.md`, `docs/positioning.md`,
+  `scripts/check_originality.py` CI guard, `docs/security-review.md` threat model and dependency
+  audit; presenter preset persona renamed to "Lyra" to avoid engine-name closeness.
+- **Hero & docs:** owner-approved "A Room of Your Own" README hero baked as
+  `docs/assets/banner-hero-v2.jpg` (plus 2× and 1280×640 social crops) with a real lip-synced
+  speaking frame; research-backed `docs/plan.md`, refreshed architecture/openJiuwen docs and
+  integration guide.
+
+### Known follow-ups (tracked in `docs/plan.md`)
+
+- WebRTC media gateway with TURN/ICE, streaming lip-sync frames and idle motion (A1, A2, A4).
+- Richer JiuwenSwarm session observation/task monitoring (B6).
+- Upgrade dev-only `pytest` to >=9.0.3 and track upstream fixes for transitive `filelock`/`orjson`
+  advisories in the optional agent stack; app-level encryption at rest (F8).
+- The long research backlog in `docs/plan.md` (consent vault, provenance/C2PA, memory screen, MCP,
+  embeds, vertical packs, China compliance, etc.).

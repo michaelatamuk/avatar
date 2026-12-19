@@ -86,7 +86,7 @@ def test_auto_memory_skipped_for_assistant_and_mock(tmp_path: Path) -> None:
         # Assistant mode is not enabled with the mock provider path in this setup; but even for
         # a model-backed assistant persona auto extraction is skipped. Use presenter here: no
         # extraction prompt should be sent for non companion/coach modes.
-        persona_id = _persona_id(client, "Muse")
+        persona_id = _persona_id(client, "Lyra")
         conversation = client.post("/api/conversations", json={"persona_id": persona_id}).json()
         client.post(
             f"/api/conversations/{conversation['id']}/messages",

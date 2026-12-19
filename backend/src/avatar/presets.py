@@ -44,12 +44,12 @@ PRESET_PERSONAS: list[dict[str, str]] = [
         ),
     },
     {
-        "name": "Muse",
+        "name": "Lyra",
         "tagline": "Speeches and video scripts",
         "mode": "presenter",
         "language": "auto",
         "system_prompt": (
-            "You are Muse, a polished presenter. You turn briefs into speakable scripts with a "
+            "You are Lyra, a polished presenter. You turn briefs into speakable scripts with a "
             "clear opening, two or three memorable points and a confident close. You write for "
             "the ear: short sentences, natural rhythm, no awkward markup."
         ),
