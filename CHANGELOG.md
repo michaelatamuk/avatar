@@ -5,11 +5,10 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
-### Added ? Delete one memory note
+### Changed ? Single-memory delete audit metadata
 
-- `DELETE /api/personas/{persona_id}/memories/{memory_id}` deletes one memory and its provenance
-  row (404 when missing or owned by another persona) and audits `memory_deleted` (id + length
-  only); bulk clear remains available.
+- The existing `DELETE /api/personas/{persona_id}/memories/{memory_id}` now records the deleted
+  memory's character count in its `memory_deleted` audit event (still metadata only, no text).
 - Docs/tests: CHANGELOG, README; new `backend/tests/test_memory_delete.py`.
 
 ### Added ? Single memory read endpoint

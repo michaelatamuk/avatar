@@ -5513,26 +5513,6 @@ def delete_memory(
     if memory is None or memory.persona_id != persona_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found")
     session.execute(delete(MemoryProvenance).where(MemoryProvenance.memory_id == memory.id))
-    session.delete(memory)
-    session.commit()
-    AuditLog(settings.home).record("memory_deleted", persona_id=persona_id, memory_id=memory_id)
-
-
-@router.delete(
-    "/personas/{persona_id}/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT
-)
-def delete_memory(
-    persona_id: str,
-    memory_id: str,
-    session: Session = Depends(get_session),
-    settings: Settings = Depends(get_settings),
-) -> None:
-    """Delete one memory note and its provenance row."""
-    _get_persona(session, persona_id)
-    memory = session.get(Memory, memory_id)
-    if memory is None or memory.persona_id != persona_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found")
-    session.execute(delete(MemoryProvenance).where(MemoryProvenance.memory_id == memory_id))
     characters = len(memory.content)
     session.delete(memory)
     session.commit()
