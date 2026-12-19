@@ -10,6 +10,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
 import shutil
 import sys
@@ -131,6 +132,7 @@ from avatar.schemas import (
     MetaRead,
     ModeInfo,
     NoteRead,
+    NoteUpdate,
     PendingActionRead,
     PersonaCreate,
     PersonaRead,
@@ -1846,6 +1848,35 @@ def export_audit_log(settings: Settings = Depends(get_settings)) -> Response:
         media_type="application/x-ndjson; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.put("/notes/{note_id}", response_model=NoteRead)
+def update_note(
+    note_id: str,
+    payload: NoteUpdate,
+    settings: Settings = Depends(get_settings),
+) -> NoteRead:
+    """Replace the content of one saved note atomically."""
+    if not NOTE_FILENAME.match(note_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    directory = (settings.home / "notes").resolve()
+    candidate = (settings.home / "notes" / note_id).resolve()
+    if not candidate.is_relative_to(directory) or not candidate.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    content = payload.content.strip()
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Note content cannot be empty"
+        )
+    temp = candidate.with_name(f".{candidate.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(content + "\n", encoding="utf-8")
+        os.replace(temp, candidate)
+    finally:
+        temp.unlink(missing_ok=True)
+    created = datetime.fromtimestamp(candidate.stat().st_mtime, UTC)
+    AuditLog(settings.home).record("note_updated", note_id=note_id, characters=len(content))
+    return NoteRead(id=note_id, content=content, created_at=created)
 
 
 @router.get("/notes/{note_id}", response_model=NoteRead)

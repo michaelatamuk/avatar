@@ -5,6 +5,13 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Note update endpoint
+
+- `PUT /api/notes/{note_id}` (`{content}`, 1?20000 chars) replaces a saved note atomically
+  (temp file + `os.replace`), normalizes whitespace edges, audits `note_updated` (id + length
+  only) and keeps strict `note-*.md` filename validation (404 otherwise, 422 empty/too long).
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_note_update.py`.
+
 ### Added ? Single-note read endpoint
 
 - `GET /api/notes/{note_id}` returns one saved `note-*.md` file as `{id, content, created_at}`
