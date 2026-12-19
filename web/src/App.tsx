@@ -3019,6 +3019,7 @@ function Studio() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechRunRef = useRef(0);
+  const unlockAudioRef = useRef<HTMLAudioElement | null>(null);
   const videoUrlRef = useRef<string | null>(null);
   const videoFadeTimerRef = useRef<number | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -3380,6 +3381,29 @@ function Studio() {
     }
   }
 
+  function unlockAudio(): HTMLAudioElement | null {
+    try {
+      let audio = unlockAudioRef.current;
+      if (!audio) {
+        audio = new Audio();
+        unlockAudioRef.current = audio;
+      }
+      audio.src =
+        'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
+      const started = audio.play();
+      if (started && typeof started.catch === 'function') started.catch(() => undefined);
+      return audio;
+    } catch {
+      return null;
+    }
+  }
+
+  function playMessage(message: Message) {
+    if (!activePersona) return;
+    const unlocked = unlockAudio();
+    void speak(message.content, activePersona, message, { force: true, audio: unlocked });
+  }
+
   function stopSpeech() {
     speechRunRef.current += 1;
     if (audioRef.current) {
@@ -3401,8 +3425,9 @@ function Studio() {
     text: string,
     persona: Persona,
     delivery?: { emotion?: string; intensity?: number; pause_ms?: number },
+    options?: { force?: boolean; audio?: HTMLAudioElement | null },
   ) {
-    if (!voiceStatus?.available || !voiceStatus.tts || !voiceEnabled) return;
+    if ((!voiceEnabled && !options?.force) || !voiceStatus?.available || !voiceStatus.tts) return;
     stopSpeech();
     const run = speechRunRef.current;
     const chunks = splitSpeech(text);
@@ -3442,7 +3467,10 @@ function Studio() {
         }
         const url = URL.createObjectURL(blob);
         audioUrlRef.current = url;
-        const audio = new Audio(url);
+        const shared = index === 0 ? options?.audio ?? unlockAudioRef.current : null;
+        const audio = shared ?? new Audio();
+        unlockAudioRef.current = audio;
+        audio.src = url;
         audioRef.current = audio;
         await new Promise<void>((resolve, reject) => {
           let settled = false;
@@ -3467,7 +3495,14 @@ function Studio() {
         if (index + 1 < chunks.length) setSynthesizing(true);
       }
     } catch (speechError) {
-      if (speechRunRef.current === run) setError(errorMessage(speechError));
+      if (speechRunRef.current === run) {
+        const message = speechError instanceof Error ? speechError.message : '';
+        setError(
+          /not allowed|interact|gesture|autoplay/i.test(message)
+            ? 'Tap ▶ Play reply to hear this answer aloud on your device.'
+            : errorMessage(speechError),
+        );
+      }
     } finally {
       if (speechRunRef.current === run) {
         setSynthesizing(false);
@@ -3691,6 +3726,7 @@ function Studio() {
   async function sendMessage(textOverride?: string) {
     const text = (textOverride ?? draft).trim();
     if (!text || busy || !activePersona) return;
+    unlockAudio();
     stopSpeech();
     clearVideo();
     setBusy(true);
@@ -3771,6 +3807,7 @@ function Studio() {
 
   async function submitLook() {
     if (!lookFile || !lookConsent || !activePersona || busy || lookBusy) return;
+    unlockAudio();
     stopSpeech();
     clearVideo();
     setLookBusy(true);
@@ -4295,6 +4332,7 @@ function Studio() {
                 aria-pressed={voiceEnabled}
                 onClick={() => {
                   if (voiceEnabled) stopSpeech();
+                  else unlockAudio();
                   setVoiceEnabled((value) => !value);
                 }}
                 title="Toggle spoken replies"
@@ -4598,9 +4636,18 @@ function Studio() {
                       <p className="message-content">{message.content}</p>
                       {(message.role === 'user' ||
                         (message.role === 'assistant' &&
-                          lipsyncReady &&
-                          activePersona.photo_url)) && (
+                          (voiceReady || (lipsyncReady && activePersona.photo_url)))) && (
                         <div className="message-actions">
+                          {message.role === 'assistant' && voiceReady && (
+                            <button
+                              type="button"
+                              className="video-button"
+                              onClick={() => playMessage(message)}
+                              title="Play this reply aloud on this device"
+                            >
+                              ▶ Play reply
+                            </button>
+                          )}
                           {message.role === 'assistant' &&
                             lipsyncReady &&
                             activePersona.photo_url && (

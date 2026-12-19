@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed - Mobile spoken replies and replay button
+
+- Sending a message now unlocks one reusable audio element inside the tap gesture, so synthesized replies can start playing after the network round-trip on mobile browsers that block late autoplay.
+- Each assistant message has a `Play reply` button that speaks it on demand (even when Voice is toggled off).
+- Autoplay rejections show a clear hint instead of a generic failure.
+
 ### Added ? Language-mix analysis, presenter chapters, A/V sync SLO, endpointing corpus and visual assist (I1, B9, J10, J11, N3)
 
 - `POST /api/language/mix` returns zh/en/ru token ratios, dominant language, mixed flag and zh-en code-switch score.
