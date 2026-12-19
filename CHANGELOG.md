@@ -5,6 +5,34 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - Phase 0 quick wins (24 slices done)
+
+- **Test harness:** Vitest now runs a jsdom + Testing Library environment (`vite.config.ts`,
+  `web/src/test/setup.ts`) with a recording fetch mock, typed fixtures, a shared render helper and
+  Playwright desktop (1440×900), mobile (390×844) and 360px smoke flows against a deterministic
+  in-page API mock (`web/e2e/`). New `npm run test:e2e`.
+- **Header declutter:** the stage header is now a compact row with the persona name (click to edit),
+  a contextual Presenter studio action, status, local badge and one accessible `⋯` Studio menu
+  grouping Persona, Voice, Share & export, Tools & records, Help and Account. Admin/developer pills
+  are gone from the daily header; unused toolbar CSS is removed.
+- **One voice control & room menu:** the duplicate header voice toggle is removed; the composer has
+  one speaker-icon **Spoken replies** toggle with `aria-pressed`. Calm mode and Real talk live in the
+  conversation `⋯` room menu, with a one-line Real talk note when enabled.
+- **Mobile:** stage header stays on one row (status pills collapse), the presence stage collapses to
+  a compact strip unless a video reply plays, the conversation moves above the fold, and the
+  composer keeps its full-width text row and safe-area padding (verified at 390px and 360px).
+- **Honest demo and product copy:** a `DemoBanner` explains simulated replies and how to connect a
+  real model; provider label is **Demo model**; presence captions, Notes copy, knowledge search
+  status, brand tagline, page title/manifest description and "Agent reach"/"preflight"/"next
+  slice/milestone" wording are cleaned; mood/gesture debug labels are removed from presence and
+  message chrome; starter suggestions are job-oriented.
+- **Copy guard:** `web/src/test/copyLint.test.ts` fails if retired developer phrases return to
+  `web/src`.
+- **Docs:** `docs/subsystems/web-studio.md` documents the new header/menu inventory, test harness
+  and e2e setup. Plan checkboxes marked in
+  [docs/design/studio-redesign-2026-execution.md](docs/design/studio-redesign-2026-execution.md)
+  (24 of 242 slices done; P0-12 persona switcher sheet still pending with P0-42).
+
 ### Docs - Studio redesign 2026 plan saved
 
 - Added [docs/design/studio-redesign-2026.md](docs/design/studio-redesign-2026.md): full critique

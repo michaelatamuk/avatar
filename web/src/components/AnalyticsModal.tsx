@@ -107,8 +107,8 @@ export function AnalyticsModal({ onClose }: AnalyticsModalProps) {
       >
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Local insights · zero telemetry</p>
-            <h2 id="analytics-title">Local analytics</h2>
+            <p className="eyebrow">Local insights · off by default</p>
+            <h2 id="analytics-title">Local insights</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
             ✕

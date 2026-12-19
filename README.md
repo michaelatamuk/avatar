@@ -95,8 +95,9 @@ npm install
 npm run dev                               # http://127.0.0.1:5173
 ```
 
-Open **http://127.0.0.1:5173**, pick Nova and say hello. Out of the box a deterministic offline
-mock model answers, so you can explore without a key or network connection.
+Open **http://127.0.0.1:5173**, pick Nova and say hello. Out of the box the built-in offline demo
+model answers, so you can explore without a key or network connection; the studio labels it
+clearly and explains how to connect a real model.
 
 Prefer one URL? Build the studio once with `npm run build` in `web/`, then start the backend with
 `avatar.exe serve --web-dist ..\web\dist` and open http://127.0.0.1:8787.
@@ -258,7 +259,7 @@ with honest unavailable states; the default local studio never depends on them. 
 Avatar works with faces and voices, so privacy and control are built into the product:
 
 - **Your data lives in `~/.avatar`.** Personas, conversations, memories, photos, voice samples,
-  renders and feature stores are local; the core works offline with the mock model and no account.
+  renders and feature stores are local; the core works offline with the demo model and no account.
   Cloud models and external services receive a request only when you configure them.
 - **Consent before cloning.** A voice sample requires explicit bilingual consent and can be
   replaced, revoked or deleted at any time. Child face/voice cloning is prohibited; under-14 use

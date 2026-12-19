@@ -240,15 +240,15 @@ export function CallPreflightModal({
       >
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Call check · preflight</p>
-            <h2 id="preflight-title">Can I connect?</h2>
+            <p className="eyebrow">Live call check</p>
+            <h2 id="preflight-title">Ready to go live?</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </div>
         <p className="field-hint">
-          Quick local checks before a live call: WebSocket round trip, microphone permission and
+          Quick local checks before going live: connection round trip, microphone permission and
           input, and audio output. Nothing is recorded or uploaded. On iPhone/iPad keep the tab in
           the foreground; if audio is interrupted by app switching, the call shows a reconnect
           banner.
@@ -338,9 +338,9 @@ export function CallPreflightModal({
               className="primary-button"
               onClick={onStartCall}
               disabled={!canStartCall}
-              title={!canStartCall ? startHint : 'Start a live call now'}
+              title={!canStartCall ? startHint : 'Go live now'}
             >
-              Start live call
+              Go live
             </button>
           )}
         </div>

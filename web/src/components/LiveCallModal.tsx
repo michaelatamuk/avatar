@@ -448,7 +448,7 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
       <div className="modal live-modal" role="dialog" aria-modal="true" aria-labelledby="live-title">
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Live call · audio-first</p>
+            <p className="eyebrow">Live conversation · audio-first</p>
             <h2 id="live-title">Talk with {persona.name}</h2>
           </div>
           <button type="button" className="icon-button" onClick={endCall} aria-label="End call">

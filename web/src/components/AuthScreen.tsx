@@ -47,7 +47,7 @@ export function AuthScreen({ status, onAuthed }: AuthScreenProps) {
           </div>
           <div>
             <div className="brand-name">AVATAR</div>
-            <div className="brand-tag">private embodied agents</div>
+            <div className="brand-tag">private persona studio</div>
           </div>
         </div>
         <p className="eyebrow">{mode === 'login' ? 'Welcome back' : 'Create your account'}</p>

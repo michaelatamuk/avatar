@@ -76,34 +76,34 @@ feedback — all without changing backend contracts.
 
 ### 0A Test harness and safety net (do first)
 
-- [ ] **P0-01** Add a jsdom test environment for component tests (Vitest config/project split) while keeping `format.test.ts` passing; add `@testing-library/react`, `@testing-library/user-event`, `jsdom` dev dependencies in `web/package.json`.
-- [ ] **P0-02** Add `web/src/test/fetchMock.ts` + `renderWithProviders` helper (mocked `fetch`, no network, cleanup between tests) and a smoke test rendering a component.
-- [ ] **P0-03** Add Playwright dev dependency, `web/playwright.config.ts` (desktop 1440×900 + mobile 390×844 projects, `vite preview` webServer) and `npm run test:e2e`.
-- [ ] **P0-04** Baseline Playwright smoke specs using `page.route` API mocks: app boots to studio, text turn sends, composer visible at 390px, Presenter opens; document how to run them.
-- [ ] **P0-05** Add typed fixtures in `web/src/test/fixtures.ts` for `Meta`, `Persona`, `Conversation`, `Message`, `RenderJob`, `SavedNote`, `CoachScenario`; reuse across component and e2e-style tests.
+- [x] **P0-01** Add a jsdom test environment for component tests (Vitest config/project split) while keeping `format.test.ts` passing; add `@testing-library/react`, `@testing-library/user-event`, `jsdom` dev dependencies in `web/package.json`.
+- [x] **P0-02** Add `web/src/test/fetchMock.ts` + `renderWithProviders` helper (mocked `fetch`, no network, cleanup between tests) and a smoke test rendering a component.
+- [x] **P0-03** Add Playwright dev dependency, `web/playwright.config.ts` (desktop 1440×900 + mobile 390×844 projects, `vite preview` webServer) and `npm run test:e2e`.
+- [x] **P0-04** Baseline Playwright smoke specs using `page.route` API mocks: app boots to studio, text turn sends, composer visible at 390px, Presenter opens; document how to run them.
+- [x] **P0-05** Add typed fixtures in `web/src/test/fixtures.ts` for `Meta`, `Persona`, `Conversation`, `Message`, `RenderJob`, `SavedNote`, `CoachScenario`; reuse across component and e2e-style tests.
 
 ### 0B Header declutter and navigation hygiene
 
-- [ ] **P0-06** Write the header button inventory (current `.stage-header` controls → destination) as a table in `docs/subsystems/web-studio.md`; no JSX changes in this slice.
-- [ ] **P0-07** Build `OverflowMenu` primitive (`aria-haspopup="menu"`, arrow/Home/End navigation, Escape, outside-click close, focus return) + unit tests.
-- [ ] **P0-08** Reduce `.stage-header` to: persona name + role, contextual status line, one contextual primary action when relevant, and the `⋯` overflow; move "Edit persona" to clicking the persona name/card.
-- [ ] **P0-09** Populate `⋯` groups: **Persona** (Edit, Look, Memory, Voice), **Share & export** (Share, Export, Share link), **Tools & records** (Notes, Tasks, Channels, Privacy, Wellbeing, Audit, MCP, Analytics, Coach feedback until P0-54), **Help** (Tour until removed, About); each opens the existing modal unchanged for now.
-- [ ] **P0-10** Remove the duplicate header voice toggle; keep one speaker control with consistent SVG icon and `aria-label`/`aria-pressed` ("Spoken replies") next to the composer; delete the header `.voice-toggle` for voice.
-- [ ] **P0-11** Move Calm and Real talk into the conversation `⋯` room menu; show a one-line explanation when Real talk turns on; preserve existing state logic and reset behavior.
+- [x] **P0-06** Write the header button inventory (current `.stage-header` controls → destination) as a table in `docs/subsystems/web-studio.md`; no JSX changes in this slice.
+- [x] **P0-07** Build `OverflowMenu` primitive (`aria-haspopup="menu"`, arrow/Home/End navigation, Escape, outside-click close, focus return) + unit tests.
+- [x] **P0-08** Reduce `.stage-header` to: persona name + role, contextual status line, one contextual primary action when relevant, and the `⋯` overflow; move "Edit persona" to clicking the persona name/card.
+- [x] **P0-09** Populate `⋯` groups: **Persona** (Edit, Look, Memory, Voice), **Share & export** (Share, Export, Share link), **Tools & records** (Notes, Tasks, Channels, Privacy, Wellbeing, Audit, MCP, Analytics, Coach feedback until P0-54), **Help** (Tour until removed, About); each opens the existing modal unchanged for now.
+- [x] **P0-10** Remove the duplicate header voice toggle; keep one speaker control with consistent SVG icon and `aria-label`/`aria-pressed` ("Spoken replies") next to the composer; delete the header `.voice-toggle` for voice.
+- [x] **P0-11** Move Calm and Real talk into the conversation `⋯` room menu; show a one-line explanation when Real talk turns on; preserve existing state logic and reset behavior.
 - [ ] **P0-12** Mobile header: one row with persona switcher, contextual title and `⋯`; no pill cloud; verify 360/390px with no horizontal scroll.
-- [ ] **P0-13** Add header/menu CSS; remove toolbar-only `.edit-persona-button` rules once unused; Playwright asserts header height ≤64px desktop and mobile first viewport shows a message/composer.
+- [x] **P0-13** Add header/menu CSS; remove toolbar-only `.edit-persona-button` rules once unused; Playwright asserts header height ≤64px desktop and mobile first viewport shows a message/composer.
 
 ### 0C Copy cleanup (retire developer language)
 
-- [ ] **P0-14** Replace `presenceCaption` slice/milestone text in `App.tsx` with honest state copy (ready / thinking / generating video / voice helper offline / demo model).
-- [ ] **P0-15** Build `DemoBanner` ("Demo model — replies are simulated. [Connect a real model]") and replace the `Mock model` provider label; show banner on fresh conversation and in provider menu.
-- [ ] **P0-16** Rewrite `NotesModal` user copy: remove `save_note` and `~/.avatar/notes`; explain notes are saved only after approval and where to manage them (temporary modal content).
-- [ ] **P0-17** Rewrite knowledge status copy in `PersonaEditorModal`: remove `hybrid SQLite FTS5`, `AVATAR_EMBEDDING_URL`; show "Keyword search · on this machine" / "Semantic search · on".
-- [ ] **P0-18** Replace rail tagline `private embodied agents` with `private persona studio`; align `web/index.html` title/meta and `web/public/manifest` wording.
-- [ ] **P0-19** Remove user-facing debug strings (mood tooltip "emotion side-channel", "delivery mood", "joy · wave") from message/presence chrome; keep data in state if needed for non-UI uses.
-- [ ] **P0-20** Sweep user-facing `preflight`, `agent reach`, `slice`, `milestone`, `zero telemetry` strings; rename "Check setup" to contextual "Go live"/"Set up"; keep technical terms only inside Details/Advanced.
-- [ ] **P0-21** Add a Vitest "copy lint" test scanning user-facing TSX literals in `web/src` for retired strings with an explicit allowlist (technical Details components and tests); fail on new occurrences.
-- [ ] **P0-22** Align `README.md` and `docs/subsystems/web-studio.md` wording with the new labels (demo model, persona studio) if any conflict appears.
+- [x] **P0-14** Replace `presenceCaption` slice/milestone text in `App.tsx` with honest state copy (ready / thinking / generating video / voice helper offline / demo model).
+- [x] **P0-15** Build `DemoBanner` ("Demo model — replies are simulated. [Connect a real model]") and replace the `Mock model` provider label; show banner on fresh conversation and in provider menu.
+- [x] **P0-16** Rewrite `NotesModal` user copy: remove `save_note` and `~/.avatar/notes`; explain notes are saved only after approval and where to manage them (temporary modal content).
+- [x] **P0-17** Rewrite knowledge status copy in `PersonaEditorModal`: remove `hybrid SQLite FTS5`, `AVATAR_EMBEDDING_URL`; show "Keyword search · on this machine" / "Semantic search · on".
+- [x] **P0-18** Replace rail tagline `private embodied agents` with `private persona studio`; align `web/index.html` title/meta and `web/public/manifest` wording.
+- [x] **P0-19** Remove user-facing debug strings (mood tooltip "emotion side-channel", "delivery mood", "joy · wave") from message/presence chrome; keep data in state if needed for non-UI uses.
+- [x] **P0-20** Sweep user-facing `preflight`, `agent reach`, `slice`, `milestone`, `zero telemetry` strings; rename "Check setup" to contextual "Go live"/"Set up"; keep technical terms only inside Details/Advanced.
+- [x] **P0-21** Add a Vitest "copy lint" test scanning user-facing TSX literals in `web/src` for retired strings with an explicit allowlist (technical Details components and tests); fail on new occurrences.
+- [x] **P0-22** Align `README.md` and `docs/subsystems/web-studio.md` wording with the new labels (demo model, persona studio) if any conflict appears.
 
 ### 0D Goal-first welcome and empty states
 
@@ -111,7 +111,7 @@ feedback — all without changing backend contracts.
 - [ ] **P0-24** Stop auto-opening `FirstRunTour`; render `WelcomePanel` inline when there is no conversation and the new flag `avatar.welcome.v1.done` is unset. No mic/camera checks in onboarding.
 - [ ] **P0-25** Wire each welcome path: Practice → Vera + coach scenario cards with focus on "Job interview"; Present → open Presenter with Course intro template (draft-only allowed); Ask → Atlas with knowledge panel focused; Talk/Explore → Nova text conversation with openers.
 - [ ] **P0-26** Audit `getUserMedia` calls and confirm every microphone/camera request happens only after explicit user action inside the relevant flow; add a test stubbing `getUserMedia` to assert no call on first load.
-- [ ] **P0-27** Replace `SUGGESTIONS_BY_MODE` capability demos ("What time is it?", "Save a note: Buy milk…") with job-oriented starters per persona.
+- [x] **P0-27** Replace `SUGGESTIONS_BY_MODE` capability demos ("What time is it?", "Save a note: Buy milk…") with job-oriented starters per persona.
 - [ ] **P0-28** Build `EmptyConversation` component (persona role line, three job openers, demo notice if mock, privacy line) and use it for all zero-message states.
 - [ ] **P0-29** Render the Presenter entry whenever a persona is active (remove the `lipsyncReady`-only condition); when unavailable, open the presenter with a setup notice instead of hiding it.
 - [ ] **P0-30** Presenter draft-only mode: with no photo/lip-sync worker, allow drafting, polishing, saving scripts and downloading subtitles; replace preview/render controls with an explanatory card and link to setup docs.
@@ -133,8 +133,8 @@ feedback — all without changing backend contracts.
 
 - [ ] **P0-41** Add a mobile top-bar `Recents` button opening `RecentsSheet` listing conversations (open, new, delete) so history is reachable on phones; reuse existing conversation state.
 - [ ] **P0-42** Add mobile persona switcher sheet (`CastSheet`) replacing the horizontal persona carousel in the top bar.
-- [ ] **P0-43** At ≤720px collapse the presence stage to a compact strip (avatar, name, state, voice/video toggle); expand only when a video/live reply is playing; move the conversation above the fold.
-- [ ] **P0-44** Fix the mobile composer above safe-area with full-width text row + compact icon buttons (mic, send, `⋯`); verify 360px and 390px with no overflow.
+- [x] **P0-43** At ≤720px collapse the presence stage to a compact strip (avatar, name, state, voice/video toggle); expand only when a video/live reply is playing; move the conversation above the fold.
+- [x] **P0-44** Fix the mobile composer above safe-area with full-width text row + compact icon buttons (mic, send, `⋯`); verify 360px and 390px with no overflow.
 - [ ] **P0-45** Move nonessential status pills on mobile into the `⋯` menu; verify the first mobile viewport contains top bar, persona strip, last message, composer.
 - [ ] **P0-46** Extend Playwright mobile smoke: open app, switch persona, open Recents, send a text turn, open overflow menu; assert composer in viewport without scrolling.
 

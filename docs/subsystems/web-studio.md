@@ -11,9 +11,13 @@ desktop and mobile, plus a few small public pages that share the same bundle.
 | `web/src/api.ts` | Typed HTTP client for the API. |
 | `web/src/types.ts` | Shared response and entity types. |
 | `web/src/media.ts`, `format.ts` | Audio helpers, speech chunking, formatting. |
-| `web/src/components/` | Self-contained modal panels and public pages. |
+| `web/src/components/` | Self-contained modal panels, public pages, `OverflowMenu` and `DemoBanner`. |
+| `web/src/test/` | Vitest + Testing Library setup, fetch mock, typed fixtures, copy lint. |
+| `web/e2e/` | Playwright smoke flows with a deterministic in-page API mock (`mockApi.ts`, `studio.spec.ts`). |
 | `web/src/styles.css` | Night-studio design system, responsive rules, reduced-motion and mobile polish. |
 | `web/public/` | Manifest, service worker, icons and embed script. |
+| `web/vite.config.ts` | Vite build/dev proxy and Vitest jsdom test environment. |
+| `web/playwright.config.ts` | Desktop 1440×900 and mobile 390×844 Playwright projects against `vite preview`. |
 
 ## Screens and state
 
@@ -22,17 +26,51 @@ The Studio has one primary workspace and a drawer of modal panels.
 - **Left rail** - brand, *New conversation*, persona list (Nova, Vera, Atlas, Lyra and custom
   personas), recent conversations, and the signed-in account/sign-out controls when accounts are
   enabled.
+- **Stage header** - compact row: persona name (click to edit) and role/tagline on the left, and on
+  the right the contextual **Presenter studio** action when lip-sync is available, a status badge, a
+  truthful context pill and one `⋯` **Studio menu**. On phones the header is a single row: persona
+  title and the menu (status/local pills collapse).
 - **Presence stage** - the persona's photo or an illustrated `CompanionFace`, the spoken video
-  reply (when rendered) or the idle presence, state pills (`Listening`, `Thinking`, `Speaking`),
-  voice picker and the Presenter shortcut.
-- **Conversation** - stage header, transcript of messages with emotion/gesture metadata, pending
-  approval cards, safety cards, coach cards, and the composer.
-- **Composer** - text field, send, mic record, optional **Look** one-shot image, **Check setup**,
-  **Live call**, voice mute/unmute and (on narrow screens) a compact tool row. The text field takes
-  its own full-width row on mobile so buttons never squeeze it.
+  reply (when rendered) or the idle presence, and state pills (`Thinking`, `Speaking`). Mood/gesture
+  debug labels are not shown in the UI.
+- **Conversation** - room `⋯` menu (Calm mode, Real talk), demo-model banner when the built-in demo
+  model is active, transcript of messages, pending approval cards, safety cards, coach cards, and
+  the composer.
+- **Composer** - text field, send, mic record, optional **Look** one-shot image, **Set up live**,
+  **Go live**, one **Spoken replies** toggle (speaker icon, `aria-pressed`) and (on narrow screens)
+  a compact tool row. The text field takes its own full-width row on mobile so buttons never
+  squeeze it.
 - **Modal panels** - Persona editor/create/import, Presenter studio, Wellbeing, Privacy, Audit,
-  Notes, Tasks, Channels, MCP connectors, Analytics, Coach feedback, Export, Share, Live call, Call
-  preflight, Provenance and the first-run tour.
+  Notes, Tasks, Channels, MCP connectors, Local insights, Coach feedback, Export, Share, Live call,
+  live call check, Provenance and the first-run tour.
+
+### Header and menu inventory
+
+The daily header no longer carries admin/developer pills. Every former header control keeps a
+single visible home:
+
+| Former header control | New location |
+| --- | --- |
+| Edit persona | Click the persona name/title, or `⋯` → Persona → Edit persona |
+| Voice selector | `⋯` → Voice (when a persona uses a preset voice) |
+| Notes | `⋯` → Tools & records → Notes |
+| Audit | `⋯` → Tools & records → Audit log |
+| Channels | `⋯` → Tools & records → Channels |
+| Privacy | `⋯` → Tools & records → Privacy & data |
+| Tasks | `⋯` → Tools & records → Tasks & reminders |
+| MCP | `⋯` → Tools & records → MCP connectors |
+| Analytics | `⋯` → Tools & records → Local insights |
+| Tour | `⋯` → Help → Replay tour |
+| Wellbeing | `⋯` → Tools & records → Wellbeing |
+| Coach feedback | `⋯` → Tools & records → Coach feedback (temporary until inline feedback lands) |
+| Export / Share | `⋯` → Share & export |
+| Sign out | `⋯` → Account → Sign out (accounts mode) |
+| Presenter studio | Contextual primary action in the header when lip-sync is available |
+| Voice on/off | Single **Spoken replies** control in the composer |
+| Calm / Real talk | Conversation `⋯` → Room options (with a one-line Real talk note) |
+| Look | Composer **Look** button and `⋯` → Persona → Look at an image |
+| Check setup / Live call | Composer **Set up live** / **Go live** |
+| New persona | `⋯` → Persona → New persona (rail also keeps *+ New persona*) |
 
 Key state lives in `App.tsx` with refs for speech runs, audio elements and timers. A speech run
 counter invalidates queued TTS chunks when the user changes persona, closes a call or starts a new
@@ -51,7 +89,8 @@ inside the tap gesture, then reused for the first synthesized chunk.
 
 ## Voice interactions
 
-- **Voice toggle** in the header and mobile composer; `Voice on/off`.
+- **Spoken replies toggle** - one composer control with speaker icon and `aria-pressed`; no duplicate
+  header toggle.
 - **Record voice message** uses `MediaRecorder`, uploads to `/api/stt`, and inserts the transcript
   into the draft (never auto-sends).
 - **Look** attaches one image with explicit consent; the image is sent once to
@@ -83,8 +122,13 @@ inside the tap gesture, then reused for the first synthesized chunk.
 - Safe-area padding, viewport-fit and mobile-friendly modals keep the composer usable on phones.
 - `prefers-reduced-motion` disables animations and transitions; **Calm mode** hides the avatar
   picture and motion; `CompanionFace` is the fallback when no photo is present.
-- Icon buttons carry `aria-label`/`aria-pressed`, status text uses live regions, and the composer
-  has a hidden label. The current conformance statement is at `/accessibility`.
+- The shared `OverflowMenu` supports arrow/Home/End navigation, Escape with focus return, outside
+  click close and disabled-item skipping. Icon buttons carry `aria-label`/`aria-pressed`, status
+  text uses live regions, and the composer has a hidden label. The current conformance statement is
+  at `/accessibility`.
+- Demo mode is stated plainly: the provider pill says **Demo model**, and an expandable
+  `DemoBanner` in the conversation explains that replies are simulated and how to connect a real
+  model.
 
 ## Build and tests
 
@@ -93,8 +137,16 @@ cd web
 npm install
 npm run dev      # Vite dev server on :5173, proxies to the API on :8787
 npm run build    # tsc --noEmit && vite build -> web/dist
-npm test         # Vitest
+npm test         # Vitest (jsdom + Testing Library; includes the retired-copy lint)
+npm run test:e2e # Playwright smoke flows against vite preview with mocked /api
 ```
+
+The test harness lives in `web/src/test/`: `fetchMock.ts` records calls and returns deterministic
+JSON, `fixtures.ts` provides typed entity factories, `render.tsx` is the shared render helper and
+`copyLint.test.ts` fails if retired developer phrasing returns to `web/src`. Playwright covers
+desktop and mobile (390×844) plus a 360px narrow-phone check; its mock in `web/e2e/mockApi.ts`
+serves auth, meta, personas, conversations, notes, presenter metadata and message turns entirely
+inside the browser page. Install the browser once with `npx playwright install chromium`.
 
 The built `web/dist` can be served by the API (`avatar serve --web-dist ..\web\dist`), by the
 Docker image, or by any static host/reverse proxy in front of the API.

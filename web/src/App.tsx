@@ -13,6 +13,8 @@ import { AuditModal } from './components/AuditModal';
 import { CallPreflightModal } from './components/CallPreflightModal';
 import { CompanionFace } from './components/CompanionFace';
 import { AuthScreen } from './components/AuthScreen';
+import { DemoBanner } from './components/DemoBanner';
+import { OverflowMenu, type OverflowMenuGroup } from './components/OverflowMenu';
 import { ChannelsModal } from './components/ChannelsModal';
 import { ConnectorsModal } from './components/ConnectorsModal';
 import { FirstRunTour } from './components/FirstRunTour';
@@ -110,25 +112,24 @@ const FALLBACK_MODES: Meta['modes'] = [
 
 const SUGGESTIONS_BY_MODE: Record<ModeName, string[]> = {
   companion: [
-    'Tell me something interesting about yourself.',
+    'Help me think something through.',
     'I want to talk about my day.',
-    'Help me think through an idea.',
+    "Let's check in — how am I doing?",
   ],
   coach: [
-    "Let's practise a language together.",
     'Rehearse a job interview with me.',
     'Help me prepare for a hard conversation.',
+    "Let's practise a language together.",
   ],
   assistant: [
-    'What time is it?',
-    'Save a note: Buy milk and call mom.',
-    'Search my notes for birthday.',
     'Help me plan my week.',
+    'Summarise my notes into next steps.',
+    'Draft a reply to a message for me.',
   ],
   presenter: [
-    'Write a short opening speech.',
-    'Turn my notes into a talk.',
-    'Draft a video script about my product.',
+    'Draft a course intro script.',
+    'Turn my notes into a short talk.',
+    'Write a weekly update script.',
   ],
 };
 
@@ -590,8 +591,8 @@ function NotesModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <p className="field-hint">
-          Notes that the assistant saved after you approved the <code>save_note</code> action. They
-          live in <code>~/.avatar/notes</code> on your Avatar server.
+          Notes the assistant saved after you approved the action. Each note stays on this machine
+          and can be deleted here at any time.
         </p>
         {error && (
           <p className="form-error" role="alert">
@@ -1528,10 +1529,9 @@ function PersonaEditorModal({
           </p>
           {knowledgeStatus && (
             <span className="field-hint">
-              Retrieval:{' '}
               {knowledgeStatus.configured
-                ? `hybrid SQLite FTS5 + local embeddings (${knowledgeStatus.model})`
-                : 'SQLite FTS5 keyword search; set AVATAR_EMBEDDING_URL for local semantic embeddings'}
+                ? 'Search: local semantic search is on.'
+                : 'Search: keyword search on this machine.'}
             </span>
           )}
           <label className="checkbox-inline">
@@ -3056,7 +3056,7 @@ function Studio() {
             : recording
               ? 'Recording…'
               : 'Ready';
-  const providerLabel = meta?.provider.mock ? 'Mock model' : meta?.provider.llm_provider ?? 'Provider';
+  const providerLabel = meta?.provider.mock ? 'Demo model' : meta?.provider.llm_provider ?? 'Provider';
   const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
   const studioBadgeLabel = isLocalHost ? 'Local studio' : 'Self-hosted demo';
   const studioBadgeTitle = isLocalHost
@@ -3068,11 +3068,11 @@ function Studio() {
       ? 'Playing the lip-synced reply — it returns to the photo when finished.'
       : voiceReady
         ? lipsyncReady
-          ? 'Text, spoken replies and lip-sync video replies are live.'
-          : 'Text and spoken replies are live. Lip-sync video arrives in the next slice.'
+          ? 'Text, spoken replies and lip-sync video replies are ready.'
+          : 'Text and spoken replies are ready. Lip-sync video is not set up yet.'
         : voiceStatus?.configured && !voiceStatus.available
-          ? 'Voice worker is configured but not reachable yet — text conversation is live.'
-          : 'Text conversation is live. Voice, lip-sync and openJiuwen tools arrive in the next milestones.';
+          ? 'Voice helper is configured but not reachable — text replies still work.'
+          : 'Text replies are ready. Add the voice helper when you want to hear your persona speak.';
   const activeMode = useMemo(
     () => modes.find((item) => item.id === activePersona?.mode),
     [modes, activePersona],
@@ -3089,12 +3089,6 @@ function Studio() {
     }),
     [lastAssistant],
   );
-  const moodLabel = useMemo(() => {
-    const parts: string[] = [];
-    if (presenceDelivery.emotion !== 'neutral') parts.push(presenceDelivery.emotion);
-    if (presenceDelivery.gesture !== 'none') parts.push(presenceDelivery.gesture.replace('_', ' '));
-    return parts.join(' · ');
-  }, [presenceDelivery]);
   const presenterSeed = useMemo(() => {
     if (lastAssistant) return lastAssistant.content;
     return `Hello! I'm ${activePersona?.name ?? 'Avatar'}. I'm here to help, listen and bring ideas to life.`;
@@ -3996,6 +3990,243 @@ function Studio() {
 
   const showingAuthGate = Boolean(auth && auth.auth_mode === 'accounts' && !auth.authenticated);
 
+  const stageMenuGroups: OverflowMenuGroup[] = [];
+  if (activePersona) {
+    stageMenuGroups.push({
+      id: 'persona',
+      label: 'Persona',
+      items: [
+        {
+          id: 'edit-persona',
+          label: 'Edit persona',
+          disabled: busy,
+          title: 'Edit persona, photo, voice and memory notes',
+          onSelect: () => {
+            stopSpeech();
+            setEditingPersonaId(activePersona.id);
+          },
+        },
+        ...(meta?.capabilities.vision !== false
+          ? [
+              {
+                id: 'look',
+                label: 'Look at an image',
+                disabled: busy || lookBusy || recording || transcribing,
+                title: 'Share one image for this request only — not saved',
+                onSelect: () => lookInputRef.current?.click(),
+              },
+            ]
+          : []),
+        {
+          id: 'new-persona',
+          label: 'New persona',
+          disabled: busy,
+          onSelect: () => setModalOpen(true),
+        },
+      ],
+    });
+    if (voices.length > 0 && !activePersona.voice_ready) {
+      stageMenuGroups.push({
+        id: 'voice',
+        label: 'Voice',
+        items: voices.map((voice) => ({
+          id: `voice-${voice.id}`,
+          label: `${voice.name}${voice.id === effectiveVoiceId ? ' (current)' : ''}`,
+          disabled: busy || videoBusy,
+          onSelect: () => void changeVoice(voice.id),
+        })),
+      });
+    }
+  }
+  const shareExportItems = [
+    ...(activeConversationId
+      ? [
+          {
+            id: 'share',
+            label: 'Share link',
+            title: 'Create a read-only share link for this conversation',
+            onSelect: () => setShareOpen(true),
+          },
+          {
+            id: 'export',
+            label: 'Export conversation',
+            title: 'Choose an export format for this conversation',
+            onSelect: () => setExportOpen(true),
+          },
+        ]
+      : []),
+  ];
+  if (shareExportItems.length > 0) {
+    stageMenuGroups.push({ id: 'share-export', label: 'Share & export', items: shareExportItems });
+  }
+  const toolsItems = [
+    ...(meta?.capabilities.tools
+      ? [
+          {
+            id: 'notes',
+            label: 'Notes',
+            title: 'Notes saved by the assistant after your approval',
+            onSelect: () => {
+              stopSpeech();
+              setNotesOpen(true);
+            },
+          },
+        ]
+      : []),
+    {
+      id: 'tasks',
+      label: 'Tasks & reminders',
+      title: 'Reminders and local task centre',
+      onSelect: () => {
+        stopSpeech();
+        setTasksOpen(true);
+      },
+    },
+    ...(activePersona
+      ? [
+          {
+            id: 'channels',
+            label: 'Channels',
+            title: 'Create visitor channels and embed this persona on a website',
+            onSelect: () => {
+              stopSpeech();
+              setChannelsOpen(true);
+            },
+          },
+          {
+            id: 'privacy',
+            label: 'Privacy & data',
+            title: 'Review and delete this persona’s data with receipts',
+            onSelect: () => {
+              stopSpeech();
+              setPrivacyOpen(true);
+            },
+          },
+        ]
+      : []),
+    {
+      id: 'wellbeing',
+      label: 'Wellbeing',
+      title: 'Minor mode, gentle time limits and quiet hours',
+      onSelect: () => {
+        stopSpeech();
+        setWellbeingOpen(true);
+      },
+    },
+    ...(meta?.capabilities.tools
+      ? [
+          {
+            id: 'audit',
+            label: 'Audit log',
+            title: 'Local audit log of approvals and tool actions',
+            onSelect: () => {
+              stopSpeech();
+              setAuditOpen(true);
+            },
+          },
+        ]
+      : []),
+    {
+      id: 'mcp',
+      label: 'MCP connectors',
+      title: 'Allowlist tools, health checks and approval-gated calls',
+      onSelect: () => {
+        stopSpeech();
+        setMcpOpen(true);
+      },
+    },
+    {
+      id: 'analytics',
+      label: 'Local insights',
+      title: 'Opt-in local analytics and CSV export',
+      onSelect: () => {
+        stopSpeech();
+        setAnalyticsOpen(true);
+      },
+    },
+    ...(activePersona?.mode === 'coach' && activeConversationId
+      ? [
+          {
+            id: 'coach-feedback',
+            label: 'Coach feedback',
+            title: 'Get a rubric scorecard with evidence and see progress history',
+            onSelect: () => {
+              stopSpeech();
+              setCoachOpen(true);
+            },
+          },
+        ]
+      : []),
+  ];
+  stageMenuGroups.push({ id: 'tools', label: 'Tools & records', items: toolsItems });
+  stageMenuGroups.push({
+    id: 'help',
+    label: 'Help',
+    items: [
+      {
+        id: 'tour',
+        label: 'Replay tour',
+        title: 'Replay the guided first-run tour',
+        onSelect: () => {
+          stopSpeech();
+          setTourOpen(true);
+        },
+      },
+      {
+        id: 'about',
+        label: `Avatar v${meta?.version ?? '0.1.0'}`,
+        disabled: true,
+        onSelect: () => undefined,
+      },
+    ],
+  });
+  if (auth?.auth_mode === 'accounts' && auth.user) {
+    stageMenuGroups.push({
+      id: 'account',
+      label: 'Account',
+      items: [
+        {
+          id: 'sign-out',
+          label: 'Sign out',
+          title: `Signed in as ${auth.user.username}`,
+          onSelect: () => void signOut(),
+        },
+      ],
+    });
+  }
+
+  const roomMenuGroups: OverflowMenuGroup[] = [
+    {
+      id: 'room-view',
+      label: 'View',
+      items: [
+        {
+          id: 'calm',
+          label: calmMode ? 'Turn Calm mode off' : 'Turn Calm mode on',
+          title: 'Hide the avatar picture and motion; text and voice still work',
+          onSelect: () => setCalmMode((value) => !value),
+        },
+      ],
+    },
+    ...(activePersona?.mode === 'companion' || activePersona?.mode === 'coach'
+      ? [
+          {
+            id: 'room-talk',
+            label: 'Conversation',
+            items: [
+              {
+                id: 'real-talk',
+                label: realTalk ? 'Turn Real talk off' : 'Turn Real talk on',
+                title:
+                  'Ask for a plain, out-of-character reply with no role-play, guilt or pressure',
+                onSelect: () => setRealTalk((value) => !value),
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
+
   if (showingAuthGate && auth) {
     return <AuthScreen status={auth} onAuthed={() => setAuthEpoch((value) => value + 1)} />;
   }
@@ -4010,7 +4241,7 @@ function Studio() {
           </div>
           <div>
             <div className="brand-name">AVATAR</div>
-            <div className="brand-tag">private embodied agents</div>
+            <div className="brand-tag">private persona studio</div>
           </div>
         </div>
 
@@ -4105,7 +4336,10 @@ function Studio() {
         </section>
 
         <footer className="rail-footer">
-          <span className="provider-pill">
+          <span
+            className="provider-pill"
+            title={meta?.provider.mock ? 'Demo model — replies are simulated.' : providerLabel}
+          >
             <span className={`status-dot ${meta?.provider.mock ? 'is-mock' : 'is-live'}`} />
             {providerLabel}
           </span>
@@ -4122,194 +4356,29 @@ function Studio() {
         <header className="stage-header">
           <div className="stage-title">
             <p className="eyebrow">{activeMode?.label ?? 'Just talk'}</p>
-            <h1>{activePersona?.name ?? 'Avatar'}</h1>
+            {activePersona ? (
+              <h1>
+                <button
+                  type="button"
+                  className="persona-title-button"
+                  onClick={() => {
+                    stopSpeech();
+                    setEditingPersonaId(activePersona.id);
+                  }}
+                  disabled={busy}
+                  title="Edit persona, photo, voice and memory notes"
+                >
+                  {activePersona.name}
+                </button>
+              </h1>
+            ) : (
+              <h1>Avatar</h1>
+            )}
             <p className="stage-subtitle">
-              {activePersona?.tagline || activeMode?.description || 'A private embodied agent.'}
+              {activePersona?.tagline || activeMode?.description || 'Your own AI persona, on your machine.'}
             </p>
           </div>
           <div className="stage-status">
-            {activePersona && (
-              <button
-                type="button"
-                className="edit-persona-button"
-                onClick={() => {
-                  stopSpeech();
-                  setEditingPersonaId(activePersona.id);
-                }}
-                disabled={busy}
-                title="Edit persona, photo, voice and memory notes"
-              >
-                Edit persona
-              </button>
-            )}
-            {voices.length > 0 && activePersona && !activePersona.voice_ready && (
-              <label className="voice-select-wrap">
-                <span className="sr-only">Voice</span>
-                <select
-                  className="voice-select"
-                  value={effectiveVoiceId}
-                  onChange={(event) => void changeVoice(event.target.value)}
-                  disabled={busy || videoBusy}
-                  title="Voice used for spoken and video replies"
-                >
-                  {voices.map((voice) => (
-                    <option key={voice.id} value={voice.id}>
-                      {voice.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {meta?.capabilities.tools && (
-              <button
-                type="button"
-                className="edit-persona-button"
-                onClick={() => {
-                  stopSpeech();
-                  setNotesOpen(true);
-                }}
-                title="Notes saved by the assistant after your approval"
-              >
-                Notes
-              </button>
-            )}
-            {meta?.capabilities.tools && (
-              <button
-                type="button"
-                className="edit-persona-button"
-                onClick={() => {
-                  stopSpeech();
-                  setAuditOpen(true);
-                }}
-                title="Hash-chained local audit log of approvals and tool actions"
-              >
-                Audit
-              </button>
-            )}
-            {activePersona && (
-              <button
-                type="button"
-                className="edit-persona-button"
-                onClick={() => {
-                  stopSpeech();
-                  setChannelsOpen(true);
-                }}
-                title="Create visitor channels and embed this persona on a website"
-              >
-                Channels
-              </button>
-            )}
-            {activePersona && (
-              <button
-                type="button"
-                className="edit-persona-button"
-                onClick={() => {
-                  stopSpeech();
-                  setPrivacyOpen(true);
-                }}
-                title="Review and delete this persona’s data with receipts"
-              >
-                Privacy
-              </button>
-            )}
-            <button
-              type="button"
-              className="edit-persona-button"
-              onClick={() => {
-                stopSpeech();
-                setTasksOpen(true);
-              }}
-              title="Reminders and local task centre"
-            >
-              Tasks
-            </button>
-            <button
-              type="button"
-              className="edit-persona-button"
-              onClick={() => {
-                stopSpeech();
-                setMcpOpen(true);
-              }}
-              title="MCP connectors: allowlist tools, health checks and approval-gated calls"
-            >
-              MCP
-            </button>
-            <button
-              type="button"
-              className="edit-persona-button"
-              onClick={() => {
-                stopSpeech();
-                setAnalyticsOpen(true);
-              }}
-              title="Opt-in local analytics: share views, visitor questions, call minutes and CSV export"
-            >
-              Analytics
-            </button>
-            <button
-              type="button"
-              className="edit-persona-button"
-              onClick={() => {
-                stopSpeech();
-                setTourOpen(true);
-              }}
-              title="Replay the guided first-run tour"
-            >
-              Tour
-            </button>
-            <button
-              type="button"
-              className="edit-persona-button"
-              onClick={() => {
-                stopSpeech();
-                setWellbeingOpen(true);
-              }}
-              title="Minor mode, gentle time limits and quiet hours"
-            >
-              Wellbeing
-            </button>
-            {activePersona?.mode === 'coach' && activeConversationId && (
-              <button
-                type="button"
-                className="edit-persona-button"
-                onClick={() => {
-                  stopSpeech();
-                  setCoachOpen(true);
-                }}
-                title="Get a rubric scorecard with evidence and see progress history"
-              >
-                Coach feedback
-              </button>
-            )}
-            {activeConversationId && (
-              <button
-                type="button"
-                className="edit-persona-button"
-                onClick={() => setExportOpen(true)}
-                title="Choose an export format for this conversation"
-              >
-                Export
-              </button>
-            )}
-            {activeConversationId && (
-              <button
-                type="button"
-                className="edit-persona-button"
-                onClick={() => setShareOpen(true)}
-                title="Create a read-only share link for this conversation"
-              >
-                Share
-              </button>
-            )}
-            {auth?.auth_mode === 'accounts' && auth.user && (
-              <button
-                type="button"
-                className="edit-persona-button"
-                onClick={() => void signOut()}
-                title={`Signed in as ${auth.user.username}`}
-              >
-                Sign out
-              </button>
-            )}
             {lipsyncReady && activePersona && (
               <button
                 type="button"
@@ -4328,44 +4397,6 @@ function Studio() {
                 <span aria-hidden="true">▶</span> Presenter studio
               </button>
             )}
-            {voiceReady && (
-              <button
-                type="button"
-                className={`voice-toggle ${voiceEnabled ? 'is-on' : ''}`}
-                aria-pressed={voiceEnabled}
-                onClick={() => {
-                  if (voiceEnabled) stopSpeech();
-                  else unlockAudio();
-                  setVoiceEnabled((value) => !value);
-                }}
-                title="Toggle spoken replies"
-              >
-                <span aria-hidden="true">{voiceEnabled ? '◉' : '○'}</span>
-                Voice {voiceEnabled ? 'on' : 'off'}
-              </button>
-            )}
-            <button
-              type="button"
-              className={`voice-toggle calm-toggle ${calmMode ? 'is-on' : ''}`}
-              aria-pressed={calmMode}
-              onClick={() => setCalmMode((value) => !value)}
-              title="Calm mode: hide the avatar picture and motion; text and voice still work"
-            >
-              <span aria-hidden="true">{calmMode ? '◐' : '○'}</span>
-              Calm {calmMode ? 'on' : 'off'}
-            </button>
-            {(activePersona?.mode === 'companion' || activePersona?.mode === 'coach') && (
-              <button
-                type="button"
-                className={`voice-toggle real-talk-toggle ${realTalk ? 'is-on' : ''}`}
-                aria-pressed={realTalk}
-                onClick={() => setRealTalk((value) => !value)}
-                title="Real talk: ask for a plain, out-of-character reply with no role-play, guilt or pressure"
-              >
-                <span aria-hidden="true">◍</span>
-                Real talk {realTalk ? 'on' : 'off'}
-              </button>
-            )}
             <span
               role="status"
               aria-live="polite"
@@ -4373,11 +4404,17 @@ function Studio() {
               className={`status-badge ${thinking ? 'is-thinking' : speaking ? 'is-speaking' : ''}`}
             >
               <span className="status-dot" />
-              {statusLabel}
+              <span className="status-label">{statusLabel}</span>
             </span>
             <span className="local-badge" title={studioBadgeTitle}>
               {studioBadgeLabel}
             </span>
+            <OverflowMenu
+              label="Studio menu"
+              groups={stageMenuGroups}
+              triggerClassName="header-menu-trigger"
+              menuClassName="header-menu-list"
+            />
           </div>
         </header>
 
@@ -4469,7 +4506,33 @@ function Studio() {
           </div>
         ) : (
           <div className="room">
-            <section className="presence" aria-label={`${activePersona.name} presence`}>
+            <div className="mobile-presence-strip" aria-label={`${activePersona.name} presence`}>
+              <span className="mobile-presence-thumb" aria-hidden="true">
+                {activePersona.photo_url ? (
+                  <img src={activePersona.photo_url} alt="" />
+                ) : (
+                  initials(activePersona.name)
+                )}
+              </span>
+              <span className="mobile-presence-copy">
+                <strong>{activePersona.name}</strong>
+                <span>
+                  {thinking
+                    ? 'Thinking…'
+                    : speaking
+                      ? 'Speaking…'
+                      : activeMode?.label ?? activePersona.mode}
+                </span>
+              </span>
+              <span
+                className={`status-dot ${thinking || speaking ? 'is-live' : ''}`}
+                aria-hidden="true"
+              />
+            </div>
+            <section
+              className={`presence ${videoUrl ? 'has-video' : ''}`}
+              aria-label={`${activePersona.name} presence`}
+            >
               <div
                 className={`presence-card ${thinking ? 'is-thinking' : ''} ${
                   speaking ? 'is-speaking' : ''
@@ -4521,14 +4584,6 @@ function Studio() {
                   {activePersona.voice_ready && (
                     <span className="presence-mode presence-voice-badge">Custom voice</span>
                   )}
-                  {moodLabel && (
-                    <span
-                      className="presence-mode presence-mood"
-                      title="Delivery mood from the last reply (emotion side-channel)"
-                    >
-                      {moodLabel}
-                    </span>
-                  )}
                   <button
                     type="button"
                     className="presence-mode presence-ai-badge provenance-button"
@@ -4548,10 +4603,25 @@ function Studio() {
             </section>
 
             <section className="conversation" aria-label="Conversation">
+              <div className="conversation-topline">
+                <OverflowMenu
+                  label="Room options"
+                  groups={roomMenuGroups}
+                  triggerClassName="room-menu-trigger"
+                  menuClassName="room-menu-list"
+                />
+              </div>
+              {meta?.provider.mock && <DemoBanner />}
               {calmMode && (
                 <p className="calm-note" role="note">
                   Calm mode is on — the avatar picture and motion are hidden. Text and voice still
                   work.
+                </p>
+              )}
+              {realTalk && (activePersona.mode === 'companion' || activePersona.mode === 'coach') && (
+                <p className="real-talk-note" role="note">
+                  Real talk is on — {activePersona.name} will answer plainly, out of character, with
+                  no role-play or pressure. Turn it off from the room menu.
                 </p>
               )}
               <div
@@ -4618,22 +4688,6 @@ function Studio() {
                         <span>
                           {message.role === 'assistant' ? activePersona.name : 'You'}
                         </span>
-                        {message.role === 'assistant' &&
-                          ((message.emotion && message.emotion !== 'neutral') ||
-                            (message.gesture && message.gesture !== 'none')) && (
-                            <span className="message-mood">
-                              {[
-                                message.emotion && message.emotion !== 'neutral'
-                                  ? message.emotion
-                                  : '',
-                                message.gesture && message.gesture !== 'none'
-                                  ? message.gesture.replace('_', ' ')
-                                  : '',
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
-                          )}
                         <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
                       </div>
                       <p className="message-content">{message.content}</p>
@@ -4920,22 +4974,22 @@ function Studio() {
                       type="button"
                       className="call-check-button"
                       onClick={() => setPreflightOpen(true)}
-                      title="Test WebSocket, microphone and audio output before a live call"
-                      aria-label="Check call setup"
+                      title="Test the connection, microphone and audio output before going live"
+                      aria-label="Set up live call"
                     >
                       <span aria-hidden="true">✓</span>
-                      <span className="button-label">Check setup</span>
+                      <span className="button-label">Set up live</span>
                     </button>
                     <button
                       type="button"
                       className="live-call-button"
                       onClick={() => void startLiveCall()}
                       disabled={busy || transcribing || recording || !online}
-                      title="Live call: talk hands-free and interrupt by speaking"
-                      aria-label="Start live call"
+                      title="Go live: talk hands-free and interrupt by speaking"
+                      aria-label="Go live"
                     >
                       <span aria-hidden="true">◉</span>
-                      <span className="button-label">Live call</span>
+                      <span className="button-label">Go live</span>
                     </button>
                   </>
                 )}
@@ -4958,7 +5012,7 @@ function Studio() {
                     type="button"
                     className={`composer-voice-button ${voiceEnabled ? 'is-on' : ''}`}
                     aria-pressed={voiceEnabled}
-                    aria-label={voiceEnabled ? 'Turn spoken replies off' : 'Turn spoken replies on'}
+                    aria-label="Spoken replies"
                     title={voiceEnabled ? 'Spoken replies are on — tap to mute' : 'Spoken replies are off — tap to unmute'}
                     onClick={() => {
                       if (voiceEnabled) stopSpeech();
@@ -4966,7 +5020,26 @@ function Studio() {
                       setVoiceEnabled((value) => !value);
                     }}
                   >
-                    <span aria-hidden="true">{voiceEnabled ? '🔊' : '🔇'}</span>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                      <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+                      {voiceEnabled ? (
+                        <path
+                          d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        />
+                      ) : (
+                        <path
+                          d="M16 9l5 6M21 9l-5 6"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        />
+                      )}
+                    </svg>
                   </button>
                 )}
                 <button

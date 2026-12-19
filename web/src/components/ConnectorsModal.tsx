@@ -211,7 +211,7 @@ export function ConnectorsModal({ onClose }: ConnectorsModalProps) {
       >
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Agent reach · local-first</p>
+            <p className="eyebrow">Connected tools · on this machine</p>
             <h2 id="connectors-title">MCP connectors</h2>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
