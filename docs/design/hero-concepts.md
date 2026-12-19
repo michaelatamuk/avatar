@@ -2,8 +2,13 @@
 
 > **Decision (2026-12-19): Concept 03 — A Room of Your Own was chosen** as the
 > README hero because its card-stack panel feels like a friendly mobile product
-> and leads with privacy, consent and staying in charge. The chosen draft is
-> baked to [`docs/assets/banner.jpg`](../assets/banner.jpg) (1200×600),
+> and leads with privacy, consent and staying in charge. The portrait is a
+> real lip-synced **speaking frame** extracted from
+> [`video-reply-demo.mp4`](../assets/video-reply-demo.mp4) (t = 2.0 s, open
+> mouth) and saved as
+> [`host-speaking-frame.jpg`](../assets/hero-concepts/host-speaking-frame.jpg),
+> so the `SPEAKING` badge matches the face. The chosen draft is baked to
+> [`docs/assets/banner.jpg`](../assets/banner.jpg) (1200×600),
 > [`banner@2x.jpg`](../assets/banner@2x.jpg) (2400×1200) and
 > [`banner-social.jpg`](../assets/banner-social.jpg) (1280×640 social preview);
 > `README.md` now uses `banner.jpg`. The earlier `banner.svg` remains in the
