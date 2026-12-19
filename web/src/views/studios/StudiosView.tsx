@@ -5,7 +5,7 @@ const AVATAR_STUDIOS = [
   {
     id: 'practice',
     to: '/practice',
-    eyebrow: 'Practice',
+    eyebrow: 'Practice Studio',
     title: 'Rehearse real conversations',
     description:
       'Practise an interview, presentation or hard conversation with a coach and get scored feedback and a practice plan.',

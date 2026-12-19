@@ -251,7 +251,7 @@ describe('Studios shelf', () => {
       'href',
       '/studios/storybook',
     );
-    expect(screen.getByRole('link', { name: 'Open Practice' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open Practice Studio' })).toHaveAttribute(
       'href',
       '/practice',
     );

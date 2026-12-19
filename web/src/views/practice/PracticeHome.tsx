@@ -239,7 +239,7 @@ export function PracticeHome() {
         <div className="practice-hero-copy">
           <p className="stage-kicker">
             <span className="stage-kicker-dot" aria-hidden="true" />
-            Practice
+            Practice Studio
             <span className="stage-kicker-muted">the rehearsal room</span>
           </p>
           <h1>What are you getting ready for?</h1>
