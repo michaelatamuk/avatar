@@ -1,7 +1,25 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 
-const BUILT_STUDIOS = [
+const AVATAR_STUDIOS = [
+  {
+    id: 'practice',
+    to: '/practice',
+    eyebrow: 'Practice',
+    title: 'Rehearse real conversations',
+    description:
+      'Practise an interview, presentation or hard conversation with a coach and get scored feedback and a practice plan.',
+    actionKey: 'studios.openPractice',
+  },
+  {
+    id: 'storybook',
+    to: '/studios/storybook',
+    eyebrow: 'Storybook Studio',
+    title: 'Bedtime stories in a parent voice',
+    description:
+      'Record about one minute of a parent voice, pick a theme and a value, and listen with word highlighting. The child avatar is always an illustration, never a clone.',
+    actionKey: 'studios.openStorybook',
+  },
   {
     id: 'memoir',
     to: '/studios/memoir',
@@ -10,15 +28,6 @@ const BUILT_STUDIOS = [
     description:
       'A weekly prompt, real recordings with photos, a printable book and an audiobook pack. Family links open one chapter read-only.',
     actionKey: 'studios.openMemoir',
-  },
-  {
-    id: 'storybook',
-    to: '/studios/storybook',
-    eyebrow: 'Storybook Studio',
-    title: 'Bedtime stories in a parent voice',
-    description:
-      'Record a consented parent voice sample, pick a theme and a value, and listen with word highlighting. The child avatar is always an illustration, never a clone.',
-    actionKey: 'studios.openStorybook',
   },
   {
     id: 'dub',
@@ -47,6 +56,9 @@ const BUILT_STUDIOS = [
       'The host asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas.',
     actionKey: 'studios.openPodcast',
   },
+];
+
+const OTHER_TOOLS = [
   {
     id: 'docent',
     to: '/studios/docent',
@@ -76,18 +88,46 @@ export function StudiosView() {
         <h1>{t('studios.title')}</h1>
         <p className="studios-shelf-sub">{t('studios.subtitle')}</p>
       </header>
-      <div className="studios-card-grid">
-        {BUILT_STUDIOS.map((studio) => (
-          <article key={studio.id} className="studios-card" data-studio={studio.id}>
-            <span className="eyebrow">{studio.eyebrow}</span>
-            <h2>{studio.title}</h2>
-            <p>{studio.description}</p>
-            <Link className="ui-button ui-button-primary" to={studio.to}>
-              {t(studio.actionKey)}
-            </Link>
-          </article>
-        ))}
-      </div>
+
+      <section className="studios-section" aria-label={t('studios.avatarStudios')}>
+        <div className="studios-section-head">
+          <h2>{t('studios.avatarStudios')}</h2>
+          <p>{t('studios.avatarStudiosSub')}</p>
+        </div>
+        <div className="studios-card-grid">
+          {AVATAR_STUDIOS.map((studio) => (
+            <article key={studio.id} className="studios-card" data-studio={studio.id}>
+              <span className="eyebrow">{studio.eyebrow}</span>
+              <h3>{studio.title}</h3>
+              <p>{studio.description}</p>
+              <Link className="ui-button ui-button-primary" to={studio.to}>
+                {t(studio.actionKey)}
+              </Link>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="studios-section" aria-label={t('studios.otherTools')}>
+        <div className="studios-section-head">
+          <h2>{t('studios.otherTools')}</h2>
+          <p>{t('studios.otherToolsSub')}</p>
+        </div>
+        <div className="studios-card-grid">
+          {OTHER_TOOLS.map((studio) => (
+            <article key={studio.id} className="studios-card" data-studio={studio.id}>
+              <span className="eyebrow">{studio.eyebrow}</span>
+              <h3>{studio.title}</h3>
+              <p>{studio.description}</p>
+              <Link className="ui-button ui-button-primary" to={studio.to}>
+                {t(studio.actionKey)}
+              </Link>
+            </article>
+          ))}
+        </div>
+        <p className="field-hint">{t('studios.otherToolsHint')}</p>
+      </section>
+
       <aside className="studios-labs-strip" aria-label="More tools in Labs">
         <div>
           <strong>{t('studios.labsTitle')}</strong>
