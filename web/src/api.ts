@@ -3,6 +3,7 @@ import type {
   AuditEntry,
   AuthStatus,
   AuthUser,
+  BackgroundTask,
   Channel,
   ChannelAbility,
   ChatResponse,
@@ -332,6 +333,19 @@ export const api = {
   authLogin: (username: string, password: string) =>
     request<AuthUser>('/api/auth/login', { method: 'POST', ...jsonBody({ username, password }) }),
   authLogout: () => request<{ status: string }>('/api/auth/logout', { method: 'POST' }),
+  tasks: (params?: { status?: string; personaId?: string }) => {
+    const query = new URLSearchParams();
+    if (params?.status) query.set('status', params.status);
+    if (params?.personaId) query.set('persona_id', params.personaId);
+    const suffix = query.toString();
+    return request<BackgroundTask[]>(`/api/tasks${suffix ? `?${suffix}` : ''}`);
+  },
+  taskNotifications: () => request<BackgroundTask[]>('/api/tasks/notifications'),
+  createTask: (input: { title: string; due_at: string; persona_id?: string; conversation_id?: string }) =>
+    request<BackgroundTask>('/api/tasks', { method: 'POST', ...jsonBody(input) }),
+  acknowledgeTask: (taskId: string) =>
+    request<BackgroundTask>(`/api/tasks/${taskId}/acknowledge`, { method: 'POST' }),
+  cancelTask: (taskId: string) => request<void>(`/api/tasks/${taskId}`, { method: 'DELETE' }),
   personaProvenance: (personaId: string) =>
     request<ProvenanceManifest>(`/api/personas/${personaId}/provenance`),
   channels: (personaId?: string) =>

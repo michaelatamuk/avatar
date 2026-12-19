@@ -324,6 +324,19 @@ export interface VoiceConsentInfo {
   active: boolean;
 }
 
+export interface BackgroundTask {
+  id: string;
+  persona_id?: string | null;
+  conversation_id?: string | null;
+  kind: string;
+  title: string;
+  status: 'scheduled' | 'done' | 'cancelled' | 'failed' | string;
+  due_at: string;
+  acknowledged: boolean;
+  created_at: string;
+  completed_at?: string | null;
+}
+
 export interface PersonaDataSummary {
   persona_id: string;
   counts: {

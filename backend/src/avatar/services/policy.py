@@ -47,6 +47,12 @@ TOOL_POLICIES: dict[str, ToolPolicy] = {
         approval_required=True,
         summary="Permanently delete a note from the local Avatar notes folder",
     ),
+    "set_reminder": ToolPolicy(
+        name="set_reminder",
+        risk="confirm",
+        approval_required=True,
+        summary="Schedule a local reminder that appears in the Avatar studio",
+    ),
 }
 
 
@@ -89,6 +95,23 @@ def validate_tool_arguments(name: str, arguments: dict[str, object]) -> dict[str
         except ValueError:
             limit = 5
         return {"query": cleaned, "limit": max(1, min(10, limit))}
+    if name == "set_reminder":
+        text = arguments.get("text", "")
+        if not isinstance(text, str):
+            raise PolicyError("Reminder text must be text")
+        cleaned_text = " ".join(text.split())
+        if not cleaned_text:
+            raise PolicyError("Reminder text cannot be empty")
+        if len(cleaned_text) > 300:
+            raise PolicyError("Reminder text is longer than 300 characters")
+        raw_minutes = arguments.get("minutes", 30)
+        try:
+            minutes = float(raw_minutes) if isinstance(raw_minutes, (int, float, str)) else 30.0
+        except ValueError as exc:
+            raise PolicyError("Reminder minutes must be a number") from exc
+        if not 0 < minutes <= 7 * 24 * 60:
+            raise PolicyError("Reminder minutes must be greater than 0 and at most 10080")
+        return {"text": cleaned_text, "minutes": round(minutes, 2)}
     if name == "delete_note":
         file_name = arguments.get("file", "")
         if not isinstance(file_name, str) or not NOTE_FILE_PATTERN.match(file_name.strip()):

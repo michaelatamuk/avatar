@@ -5,6 +5,27 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Local task centre with reminders and approval-gated `set_reminder` tool (plan B6, first slice)
+
+- `background_tasks` table and `services/tasks.py` (`TaskScheduler` daemon polling SQLite, plus
+  synchronous `process_due`): due reminders are marked `done`, recorded as metadata-only
+  `reminder_due` audit events and surfaced until acknowledged; scheduler starts on boot when
+  scheduled tasks exist and on new task creation.
+- Task API: `GET /api/tasks` (filter by status/persona), `GET /api/tasks/notifications` (due,
+  unacknowledged reminders), `POST /api/tasks` (`{title, due_at, persona_id?, conversation_id?}`;
+  validates persona/conversation ownership), `POST /api/tasks/{id}/acknowledge`,
+  `DELETE /api/tasks/{id}` (cancel scheduled only). Audit: `task_created`, `task_cancelled`,
+  `task_acknowledged`, `reminder_due`.
+- openJiuwen tool **`set_reminder(text, minutes)`** (`risk=confirm`, approval required via the
+  existing confirmation rail; 1–10080 minutes; defaults 30): approving creates a scheduled
+  reminder linked to the conversation/persona; declining creates nothing; durable post-restart
+  recovery supported; TOOLS_PROMPT/policy/docs updated.
+- Studio: **Tasks** header button opens the task centre (create reminder with title + local
+  datetime, list scheduled/due/cancelled, cancel or dismiss); due reminders appear as a banner
+  above the chat (auto-refreshed after approvals and every 15 s) with **Dismiss** (acknowledge).
+- Tests in `backend/tests/test_tasks.py` and new agent-tool tests in
+  `tests/test_openjiuwen_agent.py`.
+
 ### Added — Visitor-channel page abilities with approval (plan E1 / B5, first slice)
 
 - `channels.abilities` (JSON list, additive SQLite column migration): up to 10 host-page actions

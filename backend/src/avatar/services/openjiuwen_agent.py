@@ -19,7 +19,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy.orm import Session, sessionmaker
+
 from avatar.config import Settings
+from avatar.models import Conversation
 from avatar.services.audit import AuditLog
 from avatar.services.injection_guard import guard_tool_payload
 from avatar.services.policy import (
@@ -30,14 +33,17 @@ from avatar.services.policy import (
     tool_policy,
     validate_tool_arguments,
 )
+from avatar.services.tasks import create_reminder_task, reminder_due_at
 
 TOOLS_PROMPT = (
-    "You have four tools. get_current_time returns the current local date and time and is safe. "
+    "You have five tools. get_current_time returns the current local date and time and is safe. "
     "search_notes searches the user's local Avatar notes folder (read-only, safe) and returns "
     "matching snippets. save_note saves a short note to the local notes folder; it requires the "
     "user's explicit approval in their Avatar console. delete_note permanently deletes a local "
-    "note and always requires the user's explicit approval. When a tool call is interrupted for "
-    "approval, stop and wait; never claim a note was saved or deleted unless the tool result "
+    "note and always requires the user's explicit approval. set_reminder schedules a local "
+    "reminder that appears in the user's Avatar studio after the given number of minutes; it "
+    "requires the user's explicit approval. When a tool call is interrupted for approval, stop "
+    "and wait; never claim a note was saved, deleted or a reminder set unless the tool result "
     "confirms it. Use tools only when they help; otherwise answer normally."
 )
 
@@ -140,8 +146,13 @@ def _parse_tool_args(raw: Any) -> dict[str, Any]:
 
 
 class OpenJiuwenManager:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        session_factory: sessionmaker[Session] | None = None,
+    ) -> None:
         self._settings = settings
+        self._session_factory = session_factory
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(
             target=self._loop.run_forever, name="avatar-openjiuwen", daemon=True
@@ -231,6 +242,39 @@ class OpenJiuwenManager:
         self.audit.record("tool_executed", tool="delete_note", file=file_name)
         return {"success": True, "file": file_name}
 
+    def _create_reminder(
+        self, conversation_id: str | None, text: str, minutes: float
+    ) -> dict[str, Any]:
+        if self._session_factory is None:
+            return {"success": False, "error": "Task centre is not available"}
+        session = self._session_factory()
+        try:
+            persona_id: str | None = None
+            if conversation_id:
+                conversation = session.get(Conversation, conversation_id)
+                if conversation is not None:
+                    persona_id = conversation.persona_id
+            task = create_reminder_task(
+                session,
+                title=text,
+                due_at=reminder_due_at(minutes),
+                persona_id=persona_id,
+                conversation_id=conversation_id or None,
+            )
+            session.commit()
+            session.refresh(task)
+            due_iso = task.due_at.isoformat(timespec="seconds")
+            self.audit.record(
+                "task_created",
+                task_id=task.id,
+                kind="reminder",
+                persona_id=persona_id,
+                due_at=due_iso,
+            )
+            return {"success": True, "task_id": task.id, "title": task.title, "due_at": due_iso}
+        finally:
+            session.close()
+
     def guard_tool_output(self, tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Scan tool output for prompt-injection patterns and wrap flagged text as untrusted."""
         return guard_tool_payload(tool_name, payload, self.audit)
@@ -243,7 +287,9 @@ class OpenJiuwenManager:
         await Runner.start()
         self._runner_started = True
 
-    async def _build_agent(self, persona_name: str, system_prompt: str, run_suffix: str) -> Any:
+    async def _build_agent(
+        self, persona_name: str, system_prompt: str, run_suffix: str, conversation_id: str
+    ) -> Any:
         from openjiuwen.core.foundation.tool import Tool, ToolCard
         from openjiuwen.core.runner import Runner
         from openjiuwen.core.single_agent.agents.react_agent import ReActAgent, ReActAgentConfig
@@ -414,6 +460,53 @@ class OpenJiuwenManager:
             async def stream(self, inputs: Any, **kwargs: Any) -> Any:
                 yield await self.invoke(inputs, **kwargs)
 
+        class SetReminderTool(Tool):
+            def __init__(self) -> None:
+                super().__init__(
+                    ToolCard(
+                        id=f"set_reminder_{run_suffix}"[:80],
+                        name="set_reminder",
+                        description=(
+                            "Schedule a local reminder that will appear in the user's Avatar "
+                            "studio. Requires explicit user approval before it runs."
+                        ),
+                        input_params={
+                            "type": "object",
+                            "properties": {
+                                "text": {
+                                    "type": "string",
+                                    "description": "What to remind the user about (max 300 chars).",
+                                },
+                                "minutes": {
+                                    "type": "number",
+                                    "description": "Minutes from now (0–10080, default 30).",
+                                },
+                            },
+                            "required": ["text"],
+                        },
+                    )
+                )
+
+            async def invoke(
+                self, inputs: Any, session: Any = None, **kwargs: Any
+            ) -> dict[str, Any]:
+                raw = inputs if isinstance(inputs, dict) else {}
+                text = str(raw.get("text", ""))
+                raw_minutes = raw.get("minutes", 30)
+                try:
+                    minutes = (
+                        float(raw_minutes) if isinstance(raw_minutes, (int, float, str)) else 30.0
+                    )
+                except ValueError:
+                    minutes = 30.0
+                return manager.guard_tool_output(
+                    "set_reminder",
+                    manager._create_reminder(conversation_id, text, minutes),
+                )
+
+            async def stream(self, inputs: Any, **kwargs: Any) -> Any:
+                yield await self.invoke(inputs, **kwargs)
+
         agent = ReActAgent(
             card=AgentCard(
                 id=f"avatar-{run_suffix}"[:64],
@@ -444,6 +537,7 @@ class OpenJiuwenManager:
             "search_notes": SearchNotesTool,
             "save_note": SaveNoteTool,
             "delete_note": DeleteNoteTool,
+            "set_reminder": SetReminderTool,
         }
         for name, factory in factories.items():
             if name not in allowed:
@@ -528,7 +622,7 @@ class OpenJiuwenManager:
         from openjiuwen.core.runner import Runner
 
         run_suffix = uuid.uuid4().hex[:16]
-        agent = await self._build_agent(persona_name, system_prompt, run_suffix)
+        agent = await self._build_agent(persona_name, system_prompt, run_suffix, conversation_id)
         result = await Runner.run_agent(
             agent=agent,
             inputs={"query": prompt, "conversation_id": conversation_id},
@@ -582,7 +676,12 @@ class OpenJiuwenManager:
         with self._pending_lock:
             return conversation_id in self._pending
 
-    def execute_recovered_tool(self, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    def execute_recovered_tool(
+        self,
+        tool_name: str,
+        arguments: dict[str, Any],
+        conversation_id: str | None = None,
+    ) -> dict[str, Any]:
         """Run an approved tool after an API restart when the in-memory agent is gone."""
         try:
             policy = tool_policy(tool_name, allowed_tool_names(self._settings.allowed_tools))
@@ -595,6 +694,10 @@ class OpenJiuwenManager:
             return self._write_note(str(clean["note"]))
         if tool_name == "delete_note":
             return self._delete_note(str(clean["file"]))
+        if tool_name == "set_reminder":
+            raw_minutes = clean.get("minutes", 30)
+            minutes = float(raw_minutes) if isinstance(raw_minutes, (int, float)) else 30.0
+            return self._create_reminder(conversation_id, str(clean["text"]), minutes)
         raise AgentError(f"Tool {tool_name!r} cannot be recovered after a restart")
 
     def resolve(

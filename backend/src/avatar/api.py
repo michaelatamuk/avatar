@@ -41,6 +41,7 @@ from avatar import APP_NAME, __version__
 from avatar.config import Settings
 from avatar.models import (
     ApprovalRecord,
+    BackgroundTask,
     Channel,
     CoachSession,
     ConsentRecord,
@@ -121,6 +122,8 @@ from avatar.schemas import (
     SwarmChatRead,
     SwarmChatRequest,
     SwarmStatusRead,
+    TaskCreate,
+    TaskRead,
     TranscriptionRead,
     TTSRequest,
     VideoRequest,
@@ -214,6 +217,7 @@ from avatar.services.shares import (
     verify_password,
 )
 from avatar.services.swarm_bridge import SwarmBridge, SwarmError
+from avatar.services.tasks import TaskScheduler, as_utc, create_reminder_task
 from avatar.services.vision import (
     ALLOWED_IMAGE_TYPES,
     VisionClient,
@@ -266,7 +270,9 @@ def get_voice(request: Request) -> VoiceClient:
 def get_agent_manager(request: Request) -> OpenJiuwenManager:
     manager: OpenJiuwenManager | None = getattr(request.app.state, "agent_manager", None)
     if manager is None:
-        manager = OpenJiuwenManager(request.app.state.settings)
+        manager = OpenJiuwenManager(
+            request.app.state.settings, getattr(request.app.state, "session_factory", None)
+        )
         request.app.state.agent_manager = manager
     return manager
 
@@ -471,6 +477,122 @@ def doctor(
 ) -> dict[str, Any]:
     """Diagnostics: configuration, storage, worker/swarm connectivity and GPU preflight."""
     return run_doctor(settings, probe=probe)
+
+
+def _task_read(task: BackgroundTask) -> TaskRead:
+    return TaskRead.model_validate(task)
+
+
+@router.get("/tasks", response_model=list[TaskRead])
+def list_tasks(
+    request: Request,
+    status_filter: str | None = Query(default=None, alias="status", max_length=16),
+    persona_id: str | None = Query(default=None, max_length=36),
+    session: Session = Depends(get_session),
+) -> list[TaskRead]:
+    scheduler: TaskScheduler = request.app.state.task_scheduler
+    scheduler.process_due()
+    stmt = select(BackgroundTask).order_by(BackgroundTask.due_at.desc()).limit(200)
+    if status_filter:
+        stmt = stmt.where(BackgroundTask.status == status_filter)
+    if persona_id:
+        stmt = stmt.where(BackgroundTask.persona_id == persona_id)
+    return [_task_read(task) for task in session.scalars(stmt)]
+
+
+@router.get("/tasks/notifications", response_model=list[TaskRead])
+def task_notifications(request: Request, session: Session = Depends(get_session)) -> list[TaskRead]:
+    scheduler: TaskScheduler = request.app.state.task_scheduler
+    scheduler.process_due()
+    stmt = (
+        select(BackgroundTask)
+        .where(
+            BackgroundTask.kind == "reminder",
+            BackgroundTask.status == "done",
+            BackgroundTask.acknowledged.is_(False),
+        )
+        .order_by(BackgroundTask.completed_at.desc())
+        .limit(20)
+    )
+    return [_task_read(task) for task in session.scalars(stmt)]
+
+
+@router.post("/tasks", response_model=TaskRead, status_code=status.HTTP_201_CREATED)
+def create_task(
+    payload: TaskCreate,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> TaskRead:
+    title = " ".join(payload.title.split())
+    if not title:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Reminder text cannot be empty"
+        )
+    if payload.persona_id:
+        _get_persona(session, payload.persona_id)
+    if payload.conversation_id:
+        conversation = _get_conversation(session, payload.conversation_id)
+        if payload.persona_id and conversation.persona_id != payload.persona_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Conversation belongs to another persona",
+            )
+    task = create_reminder_task(
+        session,
+        title=title,
+        due_at=as_utc(payload.due_at),
+        persona_id=payload.persona_id,
+        conversation_id=payload.conversation_id,
+    )
+    session.commit()
+    session.refresh(task)
+    AuditLog(settings.home).record(
+        "task_created",
+        task_id=task.id,
+        kind="reminder",
+        persona_id=task.persona_id,
+        due_at=task.due_at.isoformat(timespec="seconds"),
+    )
+    scheduler: TaskScheduler = request.app.state.task_scheduler
+    scheduler.notify()
+    return _task_read(task)
+
+
+@router.post("/tasks/{task_id}/acknowledge", response_model=TaskRead)
+def acknowledge_task(
+    task_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> TaskRead:
+    task = session.get(BackgroundTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    task.acknowledged = True
+    session.commit()
+    session.refresh(task)
+    AuditLog(settings.home).record("task_acknowledged", task_id=task.id)
+    return _task_read(task)
+
+
+@router.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_task(
+    task_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    task = session.get(BackgroundTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    if task.status != "scheduled":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only scheduled tasks can be cancelled",
+        )
+    task.status = "cancelled"
+    task.completed_at = _now()
+    session.commit()
+    AuditLog(settings.home).record("task_cancelled", task_id=task.id)
 
 
 @router.get("/egress/policy")
@@ -2979,7 +3101,9 @@ def approve_action(
             if payload.arguments:
                 merged.update(payload.arguments)
             try:
-                tool_result = manager.execute_recovered_tool(record.tool_name, merged)
+                tool_result = manager.execute_recovered_tool(
+                    record.tool_name, merged, conversation_id=conversation.id
+                )
             except AgentError as exc:
                 raise HTTPException(
                     status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -423,6 +424,102 @@ def test_delete_note_rejects_path_traversal(tmp_path: Path) -> None:
         assert victim.exists()
     finally:
         client.__exit__(None, None, None)
+
+
+def test_set_reminder_requires_approval_and_creates_task(tmp_path: Path) -> None:
+    responses = [
+        _tool_call_message("set_reminder", "call_remind", {"text": "Call mom", "minutes": 30}),
+        _text_message("I have set that reminder."),
+    ]
+    client, _model = _scripted_client(tmp_path, responses)
+    try:
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
+        first = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Remind me to call mom in 30 minutes"},
+        )
+        assert first.status_code == 200
+        pending = first.json()["pending_action"]
+        assert pending["tool_name"] == "set_reminder"
+        assert pending["risk"] == "confirm"
+        assert pending["arguments"] == {"text": "Call mom", "minutes": 30.0}
+        assert pending["editable_fields"] == []
+        assert client.get("/api/tasks").json() == []
+
+        approved = client.post(
+            f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
+        )
+        assert approved.status_code == 200
+        assert approved.json()["pending_action"] is None
+        assert approved.json()["assistant_message"]["content"] == "I have set that reminder."
+        tasks = client.get("/api/tasks?status=scheduled").json()
+        assert len(tasks) == 1
+        task = tasks[0]
+        assert task["title"] == "Call mom"
+        assert task["kind"] == "reminder"
+        assert task["conversation_id"] == conversation_id
+        assert task["persona_id"] == persona_id
+        due = datetime.fromisoformat(task["due_at"])
+        if due.tzinfo is None:
+            due = due.replace(tzinfo=UTC)
+        delta = (due - datetime.now(UTC)).total_seconds()
+        assert 25 * 60 < delta < 31 * 60
+        audit = client.get("/api/audit").json()
+        assert any(
+            entry["event"] == "task_created" and entry.get("kind") == "reminder" for entry in audit
+        )
+        assert not any(entry["event"] == "tool_executed" for entry in audit)
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_declined_reminder_is_not_created_and_invalid_args_rejected(tmp_path: Path) -> None:
+    responses = [
+        _tool_call_message("set_reminder", "call_remind_no", {"text": "Later", "minutes": 10}),
+        _text_message("Okay, no reminder."),
+    ]
+    client, _model = _scripted_client(tmp_path, responses)
+    try:
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
+        first = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Remind me later"},
+        )
+        assert first.status_code == 200
+        declined = client.post(
+            f"/api/conversations/{conversation_id}/approvals", json={"approved": False}
+        )
+        assert declined.status_code == 200
+        assert client.get("/api/tasks").json() == []
+    finally:
+        client.__exit__(None, None, None)
+
+    bad_dir = tmp_path / "bad"
+    bad_responses = [
+        _tool_call_message("set_reminder", "call_remind_bad", {"text": "Oops", "minutes": 0}),
+        _text_message("Should not happen."),
+    ]
+    bad_client, _bad_model = _scripted_client(bad_dir, bad_responses)
+    try:
+        persona_id = _assistant_persona_id(bad_client)
+        conversation_id = bad_client.post(
+            "/api/conversations", json={"persona_id": persona_id}
+        ).json()["id"]
+        rejected = bad_client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Remind me in zero minutes"},
+        )
+        assert rejected.status_code == 502
+        assert "minutes" in rejected.json()["detail"].lower()
+        assert bad_client.get("/api/tasks").json() == []
+    finally:
+        bad_client.__exit__(None, None, None)
 
 
 def test_safe_time_tool_runs_without_approval(tmp_path: Path) -> None:

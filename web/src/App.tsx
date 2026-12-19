@@ -15,6 +15,7 @@ import { CoachFeedbackModal } from './components/CoachFeedbackModal';
 import { EmbedPage } from './components/EmbedPage';
 import { ImportPersonaModal } from './components/ImportPersonaModal';
 import { PrivacyModal } from './components/PrivacyModal';
+import { TasksModal } from './components/TasksModal';
 import { LiveCallModal } from './components/LiveCallModal';
 import { ProvenanceModal } from './components/ProvenanceModal';
 import { ShareDialog } from './components/ShareDialog';
@@ -25,6 +26,7 @@ import { formatTime, initials, speechLanguage, splitSpeech } from './format';
 import { preparePhoto, type PreparedPhoto } from './media';
 import type {
   AuthStatus,
+  BackgroundTask,
   CoachScenario,
   Conversation,
   Memory,
@@ -1907,6 +1909,8 @@ function Studio() {
   const [channelsOpen, setChannelsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [tasksOpen, setTasksOpen] = useState(false);
+  const [notifications, setNotifications] = useState<BackgroundTask[]>([]);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
   const [liveOpen, setLiveOpen] = useState(false);
@@ -2137,6 +2141,44 @@ function Studio() {
   useEffect(() => {
     setSafetyCard(null);
   }, [activeConversationId, activePersonaId]);
+
+  useEffect(() => {
+    if (auth && auth.authenticated === false) {
+      setNotifications([]);
+      return;
+    }
+    let cancelled = false;
+    const poll = () => {
+      api
+        .taskNotifications()
+        .then((items) => {
+          if (!cancelled) setNotifications(items);
+        })
+        .catch(() => undefined);
+    };
+    void poll();
+    const timer = window.setInterval(poll, 15000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [auth, authEpoch]);
+
+  function refreshNotifications() {
+    api
+      .taskNotifications()
+      .then(setNotifications)
+      .catch(() => undefined);
+  }
+
+  async function dismissNotification(taskId: string) {
+    try {
+      await api.acknowledgeTask(taskId);
+      setNotifications((previous) => previous.filter((task) => task.id !== taskId));
+    } catch (dismissError) {
+      setError(errorMessage(dismissError));
+    }
+  }
 
   useEffect(() => {
     return () => {
@@ -2374,6 +2416,7 @@ function Studio() {
       ]);
       setPendingAction(result.pending_action ?? null);
       setApproving(false);
+      refreshNotifications();
       if (result.assistant_message.content) {
         void speak(result.assistant_message.content, activePersona);
       }
@@ -2976,6 +3019,17 @@ function Studio() {
                 Privacy
               </button>
             )}
+            <button
+              type="button"
+              className="edit-persona-button"
+              onClick={() => {
+                stopSpeech();
+                setTasksOpen(true);
+              }}
+              title="Reminders and local task centre"
+            >
+              Tasks
+            </button>
             {activePersona?.mode === 'coach' && activeConversationId && (
               <button
                 type="button"
@@ -3093,6 +3147,27 @@ function Studio() {
           <div className="offline-banner" role="status">
             You&apos;re offline — messages and calls will work again when the connection returns.
             Your draft is kept.
+          </div>
+        )}
+
+        {notifications.length > 0 && (
+          <div className="task-notifications" role="status" aria-live="polite">
+            {notifications.map((task) => (
+              <div key={task.id} className="task-notification">
+                <span className="task-notification-dot" aria-hidden="true" />
+                <span className="task-notification-copy">
+                  <strong>Reminder:</strong> {task.title}
+                </span>
+                <span className="note-meta">due {formatTime(task.due_at)}</span>
+                <button
+                  type="button"
+                  className="ghost-button small-button"
+                  onClick={() => void dismissNotification(task.id)}
+                >
+                  Dismiss
+                </button>
+              </div>
+            ))}
           </div>
         )}
 
@@ -3641,6 +3716,13 @@ function Studio() {
           persona={activePersona}
           onClose={() => setPrivacyOpen(false)}
           onChanged={handlePrivacyChanged}
+        />
+      )}
+      {tasksOpen && (
+        <TasksModal
+          persona={activePersona}
+          onClose={() => setTasksOpen(false)}
+          onChanged={refreshNotifications}
         />
       )}
     </div>

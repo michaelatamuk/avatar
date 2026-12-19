@@ -86,11 +86,12 @@ suggestions to the persona's type.
   chat widget that never exposes prompts, keys or memory.
 - **An assistant with a human brake.** "Get a task done" personas run on the openJiuwen ReActAgent.
   They can check the current time, search your local notes (read-only, safe), propose saving a
-  note, or propose deleting a note. Nothing is saved or deleted until you press **Approve**, and
-  **Decline** drops it; deletions are marked **high risk** and always need approval. You can edit
-  the note text before approving, approvals expire and survive API restarts, and every decision is
-  recorded in a hash-chained **Audit** log. Saved notes live in `~/.avatar/notes` and can be
-  reviewed or deleted from **Notes**.
+  note, propose deleting a note, or propose a local reminder (**Tasks**). Nothing is saved,
+  deleted or scheduled until you press **Approve**, and **Decline** drops it; deletions are marked
+  **high risk** and always need approval. You can edit the note text before approving, approvals
+  expire and survive API restarts, and every decision is recorded in a hash-chained **Audit** log.
+  Saved notes live in `~/.avatar/notes` and can be reviewed or deleted from **Notes**; due
+  reminders appear as a dismissible banner in the studio.
 - **Made for phones too.** Avatar is an installable PWA with a manifest, generated icons and an
   offline app shell: install it from the browser, keep your draft while offline, and pick up where
   you left off. Hosted instances can switch on optional accounts (`AVATAR_AUTH_MODE=accounts`) and

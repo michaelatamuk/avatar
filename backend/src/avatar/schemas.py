@@ -447,6 +447,28 @@ class AuthCredentials(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class TaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    due_at: datetime
+    persona_id: str | None = Field(default=None, max_length=36)
+    conversation_id: str | None = Field(default=None, max_length=36)
+
+
+class TaskRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    persona_id: str | None = None
+    conversation_id: str | None = None
+    kind: str = "reminder"
+    title: str
+    status: str
+    due_at: datetime
+    acknowledged: bool = False
+    created_at: datetime
+    completed_at: datetime | None = None
+
+
 class ForgetRequest(BaseModel):
     scopes: list[Literal["memories", "conversations", "renders", "voice", "shares"]] = Field(
         min_length=1
