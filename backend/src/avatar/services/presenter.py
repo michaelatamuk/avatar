@@ -449,7 +449,9 @@ class RenderQueue:
                     aspect=job.aspect,
                     captions=job.captions,
                 )
-                packaged = embed_manifest_in_mp4(video, manifest)
+                packaged = embed_manifest_in_mp4(
+                    video, manifest, producer=self._settings.aigc_producer
+                )
                 directory = self._settings.home / "renders"
                 directory.mkdir(parents=True, exist_ok=True)
                 final_path = directory / f"{job.id}.mp4"

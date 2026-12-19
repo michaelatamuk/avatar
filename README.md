@@ -107,9 +107,12 @@ suggestions to the persona's type.
   Privacy **Knowledge documents** forget scope.
 - **Marked, signed exports.** Every rendered clip carries a burned-in **AI-generated content**
   badge, a spread-spectrum audio watermark and a signed provenance manifest embedded in an MP4
-  metadata box (C2PA-shaped assertions included). Upload an Avatar MP4 or WAV to the public
-  **`/verify`** page to check the manifest signature, media hash or registered watermark token;
-  Presenter cards also offer a **Manifest** download.
+  metadata box (C2PA-shaped assertions included). MP4, PNG and WAV exports also carry the
+  **GB 45438-2025 Annex E `AIGC` metadata label** (`Label`, producer, content ID, integrity
+  code; producer configurable via `AVATAR_AIGC_PRODUCER`), and Presenter thumbnails are
+  available as PNG with that label (`?format=png`). Upload an Avatar MP4, PNG or WAV to the
+  public **`/verify`** page to check the manifest signature, media hash, AIGC metadata or
+  registered watermark token; Presenter cards also offer a **Manifest** download.
 - **Wellbeing settings.** Use the **Wellbeing** panel for **minor mode** (disables companion-mode
   chat, companion personas and voice cloning; adds age-appropriate guidance), a gentle session
   time-limit reminder and **quiet hours** that hide reminder banners and pause break prompts.

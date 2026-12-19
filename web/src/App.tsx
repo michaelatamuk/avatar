@@ -4134,7 +4134,7 @@ function Studio() {
                     onClick={() => setProvenanceOpen(true)}
                     title="How this was made — AI label, voice consent, models, hashes and audit"
                   >
-                    AI · How this was made
+                    AI-generated · How this was made
                   </button>
                 </div>
                 <div className="waveform" aria-hidden="true">

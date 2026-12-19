@@ -24,6 +24,13 @@ from avatar.models import (
     ShareLink,
     WatermarkRecord,
 )
+from avatar.services.aigc import (
+    AIGC_LABEL_GENERATED,
+    AIGC_MP4_USER_TYPE,
+    build_aigc_metadata,
+    encode_aigc_metadata,
+    parse_aigc_metadata,
+)
 from avatar.services.audit import AuditLog
 from avatar.services.media import VOICE_CONSENT_SCOPES, read_voice_meta, voice_consent_expired
 from avatar.services.policy import TOOL_POLICIES
@@ -158,20 +165,11 @@ def verify_manifest_signature(manifest: dict[str, Any], settings: Settings) -> t
     return True, "Manifest signature is valid."
 
 
-def _mp4_box(payload: bytes) -> bytes:
-    return (len(payload) + 8 + 16).to_bytes(4, "big") + b"uuid" + MP4_USER_TYPE + payload
+def _mp4_box(payload: bytes, user_type: bytes = MP4_USER_TYPE) -> bytes:
+    return (len(payload) + 8 + 16).to_bytes(4, "big") + b"uuid" + user_type + payload
 
 
-def embed_manifest_in_mp4(video: bytes, manifest: dict[str, Any]) -> bytes:
-    """Append a top-level ISO BMFF ``uuid`` box carrying the signed manifest."""
-    payload = json.dumps(
-        manifest, separators=(",", ":"), sort_keys=True, ensure_ascii=False
-    ).encode("utf-8")
-    return video + _mp4_box(payload)
-
-
-def extract_manifest_from_mp4(video: bytes) -> tuple[dict[str, Any], int, int] | None:
-    """Find the Avatar provenance box in an MP4; returns (manifest, box_start, box_end)."""
+def _find_uuid_box(video: bytes, user_type: bytes) -> tuple[bytes, int, int] | None:
     offset = 0
     size = len(video)
     while offset + 8 <= size:
@@ -188,19 +186,16 @@ def extract_manifest_from_mp4(video: bytes) -> tuple[dict[str, Any], int, int] |
             break
         if (
             video[offset + 4 : offset + 8] == b"uuid"
-            and video[offset + header : offset + header + 16] == MP4_USER_TYPE
+            and video[offset + header : offset + header + 16] == user_type
         ):
-            payload = video[offset + header + 16 : offset + box_size]
-            try:
-                manifest = json.loads(payload.decode("utf-8"))
-            except (UnicodeDecodeError, ValueError):
-                return None
-            if isinstance(manifest, dict):
-                return manifest, offset, offset + box_size
-            return None
+            return (
+                video[offset + header + 16 : offset + box_size],
+                offset,
+                offset + box_size,
+            )
         offset += box_size
     # Fallback for players/tools that rearranged or padded the file.
-    marker = b"uuid" + MP4_USER_TYPE
+    marker = b"uuid" + user_type
     index = video.rfind(marker)
     if index < 4:
         return None
@@ -209,26 +204,67 @@ def extract_manifest_from_mp4(video: bytes) -> tuple[dict[str, Any], int, int] |
     box_end = box_start + box_size
     if box_size < 24 or box_end > size:
         return None
-    payload = video[index + 20 : box_end]
+    return video[index + 20 : box_end], box_start, box_end
+
+
+def embed_manifest_in_mp4(video: bytes, manifest: dict[str, Any], *, producer: str = "") -> bytes:
+    """Append the signed manifest box and the GB 45438-2025 Annex E AIGC metadata box."""
+    payload = json.dumps(
+        manifest, separators=(",", ":"), sort_keys=True, ensure_ascii=False
+    ).encode("utf-8")
+    metadata = build_aigc_metadata(manifest, producer=producer)
+    aigc_payload = encode_aigc_metadata(metadata)
+    return video + _mp4_box(payload, MP4_USER_TYPE) + _mp4_box(aigc_payload, AIGC_MP4_USER_TYPE)
+
+
+def extract_manifest_from_mp4(video: bytes) -> tuple[dict[str, Any], int, int] | None:
+    """Find the Avatar provenance box in an MP4; returns (manifest, box_start, box_end)."""
+    found = _find_uuid_box(video, MP4_USER_TYPE)
+    if found is None:
+        return None
+    payload, start, end = found
     try:
         manifest = json.loads(payload.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         return None
     if not isinstance(manifest, dict):
         return None
-    return manifest, box_start, box_end
+    return manifest, start, end
+
+
+def extract_aigc_from_mp4(video: bytes) -> dict[str, Any] | None:
+    """Read the GB 45438-2025 Annex E AIGC metadata box from an Avatar MP4."""
+    found = _find_uuid_box(video, AIGC_MP4_USER_TYPE)
+    if found is None:
+        return None
+    payload, _start, _end = found
+    return parse_aigc_metadata(payload)
+
+
+def _strip_mp4_boxes(video: bytes, boxes: list[tuple[int, int]]) -> bytes:
+    cleaned = video
+    for start, end in sorted(boxes, key=lambda item: item[0], reverse=True):
+        cleaned = cleaned[:start] + cleaned[end:]
+    return cleaned
 
 
 def video_bytes_without_manifest(video: bytes) -> tuple[bytes, dict[str, Any] | None]:
     extracted = extract_manifest_from_mp4(video)
-    if extracted is None:
-        return video, None
-    manifest, start, end = extracted
-    return video[:start] + video[end:], manifest
+    boxes: list[tuple[int, int]] = []
+    manifest: dict[str, Any] | None = None
+    if extracted is not None:
+        manifest, start, end = extracted
+        boxes.append((start, end))
+    aigc_box = _find_uuid_box(video, AIGC_MP4_USER_TYPE)
+    if aigc_box is not None:
+        boxes.append((aigc_box[1], aigc_box[2]))
+    if not boxes:
+        return video, manifest
+    return _strip_mp4_boxes(video, boxes), manifest
 
 
 def verify_mp4_provenance(video: bytes, settings: Settings) -> dict[str, Any]:
-    """Verify embedded manifest signature and the content hash of an Avatar-rendered MP4."""
+    """Verify embedded manifest signature, content hash and AIGC metadata in an MP4."""
     extracted = extract_manifest_from_mp4(video)
     if extracted is None:
         return {
@@ -236,10 +272,16 @@ def verify_mp4_provenance(video: bytes, settings: Settings) -> dict[str, Any]:
             "kind": "video",
             "reasons": ["No embedded Avatar provenance manifest was found in this file."],
             "manifest": None,
+            "aigc": None,
         }
     manifest, start, end = extracted
     signature_valid, signature_reason = verify_manifest_signature(manifest, settings)
-    stripped = video[:start] + video[end:]
+    boxes = [(start, end)]
+    aigc = extract_aigc_from_mp4(video)
+    aigc_box = _find_uuid_box(video, AIGC_MP4_USER_TYPE)
+    if aigc_box is not None:
+        boxes.append((aigc_box[1], aigc_box[2]))
+    stripped = _strip_mp4_boxes(video, boxes)
     expected = ""
     content = manifest.get("content")
     if isinstance(content, dict):
@@ -252,6 +294,7 @@ def verify_mp4_provenance(video: bytes, settings: Settings) -> dict[str, Any]:
     if not hash_valid:
         reasons.append("The media bytes do not match the hash recorded in the manifest.")
     verified = signature_valid and hash_valid
+    content_id = str(content.get("id") or "") if isinstance(content, dict) else ""
     result: dict[str, Any] = {
         "verified": verified,
         "kind": "video",
@@ -260,6 +303,12 @@ def verify_mp4_provenance(video: bytes, settings: Settings) -> dict[str, Any]:
         "hash_valid": hash_valid,
         "reasons": [] if verified else reasons,
         "manifest": manifest if signature_valid else None,
+        "aigc": aigc,
+        "aigc_valid": bool(
+            aigc is not None
+            and str(aigc.get("Label", "")) == AIGC_LABEL_GENERATED
+            and str(aigc.get("ProduceID", "")) == content_id
+        ),
     }
     if isinstance(content, dict):
         result["content_type"] = content.get("type")

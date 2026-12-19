@@ -613,4 +613,15 @@ export interface VerifyResult {
   hash_valid?: boolean;
   reasons?: string[];
   manifest?: ProvenanceManifest | null;
+  aigc?: {
+    Label?: string;
+    ContentProducer?: string;
+    ProduceID?: string;
+    ReservedCode1?: string;
+    ContentPropagator?: string;
+    PropagateID?: string;
+    ReservedCode2?: string;
+  } | null;
+  aigc_valid?: boolean;
+  aigc_scheme?: string;
 }

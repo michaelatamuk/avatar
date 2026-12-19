@@ -20,6 +20,12 @@ from sqlalchemy.orm import Session
 from avatar import APP_NAME, __version__
 from avatar.config import Settings
 from avatar.models import Persona, RenderJob
+from avatar.services.aigc import (
+    build_aigc_metadata,
+    embed_aigc_in_png,
+    extract_aigc_from_png,
+    png_bytes_without_aigc,
+)
 from avatar.services.presenter import PresenterError, generate_subtitles, render_job_path
 from avatar.services.provenance import AI_LABEL, build_persona_manifest
 
@@ -34,8 +40,9 @@ def safe_export_name(value: str, fallback: str = "clip") -> str:
     return cleaned or fallback
 
 
-def thumbnail_path(settings: Settings, job_id: str) -> Path:
-    return settings.home / "renders" / f"{job_id}.jpg"
+def thumbnail_path(settings: Settings, job_id: str, format: str = "jpeg") -> Path:
+    suffix = ".png" if format == "png" else ".jpg"
+    return settings.home / "renders" / f"{job_id}{suffix}"
 
 
 def find_ffmpeg(settings: Settings) -> str | None:
@@ -68,8 +75,8 @@ def _poster_size(aspect: str, source: tuple[int, int]) -> tuple[int, int]:
     return (width, height)
 
 
-def _poster_thumbnail(photo_path: Path, aspect: str) -> bytes:
-    """Build a labeled poster JPEG from the persona photo (Pillow fallback)."""
+def _poster_thumbnail(photo_path: Path, aspect: str, format: str = "jpeg") -> bytes:
+    """Build a labeled poster image (JPEG, or PNG with AIGC metadata) from the persona photo."""
     Image = importlib.import_module("PIL.Image")
     ImageDraw = importlib.import_module("PIL.ImageDraw")
     ImageFont = importlib.import_module("PIL.ImageFont")
@@ -101,27 +108,23 @@ def _poster_thumbnail(photo_path: Path, aspect: str) -> bytes:
     )
     draw.text((x, y), THUMBNAIL_LABEL, fill=(255, 255, 255, 235), font=font)
     out = io.BytesIO()
-    thumb.save(out, format="JPEG", quality=THUMBNAIL_QUALITY, optimize=True)
+    if format == "png":
+        thumb.save(out, format="PNG", optimize=True)
+    else:
+        thumb.save(out, format="JPEG", quality=THUMBNAIL_QUALITY, optimize=True)
     return out.getvalue()
 
 
-def _frame_thumbnail(video_path: Path, ffmpeg: str, target: Path) -> bool:
-    temp = target.with_name(f".{target.stem}.{uuid.uuid4().hex}.tmp.jpg")
+def _frame_thumbnail(video_path: Path, ffmpeg: str, target: Path, format: str = "jpeg") -> bool:
+    suffix = ".png" if format == "png" else ".jpg"
+    temp = target.with_name(f".{target.stem}.{uuid.uuid4().hex}.tmp{suffix}")
+    args = [ffmpeg, "-y", "-v", "error", "-i", str(video_path), "-frames:v", "1"]
+    if format != "png":
+        args += ["-q:v", "4"]
+    args.append(str(temp))
     try:
         proc = subprocess.run(
-            [
-                ffmpeg,
-                "-y",
-                "-v",
-                "error",
-                "-i",
-                str(video_path),
-                "-frames:v",
-                "1",
-                "-q:v",
-                "4",
-                str(temp),
-            ],
+            args,
             capture_output=True,
             text=True,
             timeout=25,
@@ -133,6 +136,25 @@ def _frame_thumbnail(video_path: Path, ffmpeg: str, target: Path) -> bool:
         return False
     except (OSError, subprocess.SubprocessError):
         return False
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _embed_png_aigc(settings: Settings, job: RenderJob, target: Path) -> None:
+    """Add the GB 45438-2025 Annex E AIGC chunk to a PNG thumbnail (hash in ReservedCode1)."""
+    data = target.read_bytes()
+    if extract_aigc_from_png(data) is not None:
+        return
+    base = png_bytes_without_aigc(data)
+    metadata = build_aigc_metadata(
+        producer=getattr(settings, "aigc_producer", ""),
+        produce_id=job.id,
+        reserved_code=hashlib.sha256(base).hexdigest(),
+    )
+    temp = target.with_name(f".{target.stem}.{uuid.uuid4().hex}.tmp.png")
+    try:
+        temp.write_bytes(embed_aigc_in_png(data, metadata))
+        os.replace(temp, target)
     finally:
         temp.unlink(missing_ok=True)
 
@@ -153,9 +175,10 @@ def ensure_thumbnail(
     job: RenderJob,
     *,
     refresh: bool = False,
+    format: str = "jpeg",
 ) -> Path:
-    """Return a cached JPEG thumbnail for a ready render, creating it if needed."""
-    target = thumbnail_path(settings, job.id)
+    """Return a cached thumbnail (JPEG, or PNG with AIGC metadata) for a ready render."""
+    target = thumbnail_path(settings, job.id, format)
     video = render_job_path(settings, job.id)
     if (
         not refresh
@@ -166,16 +189,28 @@ def ensure_thumbnail(
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg = find_ffmpeg(settings)
-    if video.is_file() and ffmpeg is not None and _frame_thumbnail(video, ffmpeg, target):
+    if video.is_file() and ffmpeg is not None and _frame_thumbnail(video, ffmpeg, target, format):
+        if format == "png":
+            _embed_png_aigc(settings, job, target)
         return target
     photo = _persona_photo_path(settings, persona)
     if photo is None:
         raise PresenterError("Persona photo not found")
     try:
-        data = _poster_thumbnail(photo, job.aspect)
+        data = _poster_thumbnail(photo, job.aspect, format)
+        if format == "png":
+            data = embed_aigc_in_png(
+                data,
+                build_aigc_metadata(
+                    producer=getattr(settings, "aigc_producer", ""),
+                    produce_id=job.id,
+                    reserved_code=hashlib.sha256(data).hexdigest(),
+                ),
+            )
     except Exception as exc:  # noqa: BLE001 - Pillow/image decode errors
         raise PresenterError("Could not create a thumbnail for this clip") from exc
-    temp = target.with_name(f".{target.stem}.{uuid.uuid4().hex}.tmp.jpg")
+    suffix = ".png" if format == "png" else ".jpg"
+    temp = target.with_name(f".{target.stem}.{uuid.uuid4().hex}.tmp{suffix}")
     try:
         temp.write_bytes(data)
         os.replace(temp, target)

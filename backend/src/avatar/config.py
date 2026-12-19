@@ -100,6 +100,8 @@ class Settings(BaseSettings):
 
     # Optional ffmpeg binary (e.g. for Presenter thumbnails); auto-detected when empty.
     ffmpeg_path: str = ""
+    # Producer name or code written into GB 45438-2025 Annex E AIGC metadata labels.
+    aigc_producer: str = "Avatar self-hosted"
 
     # Optional built web studio directory
     web_dist: Path | None = None

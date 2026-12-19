@@ -172,6 +172,18 @@ from avatar.schemas import (
     WebhookSecretRead,
     WellbeingSettingsUpdate,
 )
+from avatar.services.aigc import (
+    AIGC_LABEL_GENERATED,
+    AIGC_SCHEME,
+    PNG_SIGNATURE,
+    build_aigc_metadata,
+    embed_aigc_in_wav,
+    extract_aigc_from_png,
+    extract_aigc_from_wav,
+    png_bytes_without_aigc,
+    verify_aigc_metadata,
+    wav_bytes_without_aigc,
+)
 from avatar.services.analytics import (
     clear_events as clear_analytics_events,
 )
@@ -327,6 +339,7 @@ from avatar.services.presenter_export import (
     thumbnail_path,
 )
 from avatar.services.provenance import (
+    AI_LABEL,
     build_persona_manifest,
     embed_manifest_in_mp4,
     verify_mp4_provenance,
@@ -1738,15 +1751,27 @@ def text_to_speech(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
         ) from exc
+    speech_id = str(uuid.uuid4())
     audio = watermark_wav_audio(
         session,
         audio,
         content_type="speech",
-        content_id=str(uuid.uuid4()),
+        content_id=speech_id,
         persona_id=payload.persona_id,
     )
+    if len(audio) >= 12 and audio[:4] == b"RIFF" and audio[8:12] == b"WAVE":
+        metadata = build_aigc_metadata(
+            producer=settings.aigc_producer,
+            produce_id=speech_id,
+            reserved_code=hashlib.sha256(audio).hexdigest(),
+        )
+        audio = embed_aigc_in_wav(audio, metadata)
     session.commit()
-    return Response(content=audio, media_type="audio/wav")
+    return Response(
+        content=audio,
+        media_type="audio/wav",
+        headers={"X-Avatar-AIGC-Label": AIGC_LABEL_GENERATED},
+    )
 
 
 @router.get("/presenter/styles", response_model=PresenterStylesRead)
@@ -2111,7 +2136,7 @@ def presenter_preview(
         aspect=payload.aspect,
         captions=payload.captions,
     )
-    packaged = embed_manifest_in_mp4(video, manifest)
+    packaged = embed_manifest_in_mp4(video, manifest, producer=settings.aigc_producer)
     return Response(
         content=packaged,
         media_type="video/mp4",
@@ -2226,7 +2251,7 @@ def persona_video(
         aspect=payload.aspect,
         captions=payload.captions,
     )
-    packaged = embed_manifest_in_mp4(video, manifest)
+    packaged = embed_manifest_in_mp4(video, manifest, producer=settings.aigc_producer)
     session.commit()
     return Response(content=packaged, media_type="video/mp4")
 
@@ -2918,6 +2943,7 @@ def delete_presenter_job(
         )
     render_job_path(settings, job.id).unlink(missing_ok=True)
     thumbnail_path(settings, job.id).unlink(missing_ok=True)
+    thumbnail_path(settings, job.id, "png").unlink(missing_ok=True)
     session.execute(
         delete(ShareLink).where(
             ShareLink.resource_type == "render", ShareLink.resource_id == job.id
@@ -2965,10 +2991,11 @@ def presenter_job_video(
 def presenter_job_thumbnail(
     job_id: str,
     refresh: bool = Query(default=False),
+    format: Literal["jpeg", "png"] = Query(default="jpeg"),
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> FileResponse:
-    """JPEG thumbnail for a ready clip (first video frame, or a labeled photo poster)."""
+    """Thumbnail for a ready clip (first frame or labeled poster); PNG carries AIGC metadata."""
     job = session.get(RenderJob, job_id)
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
@@ -2979,10 +3006,12 @@ def presenter_job_thumbnail(
         )
     persona = _get_persona(session, job.persona_id)
     try:
-        path = ensure_thumbnail(settings, persona, job, refresh=refresh)
+        path = ensure_thumbnail(settings, persona, job, refresh=refresh, format=format)
     except PresenterError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    return FileResponse(path, media_type="image/jpeg", filename=f"{job.id}.jpg")
+    media_type = "image/png" if format == "png" else "image/jpeg"
+    suffix = "png" if format == "png" else "jpg"
+    return FileResponse(path, media_type=media_type, filename=f"{job.id}.{suffix}")
 
 
 @router.get("/presenter/jobs/{job_id}/subtitles")
@@ -4270,7 +4299,8 @@ async def verify_artifact(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
-    """Public verification of Avatar exports: MP4 manifest signature + hash, WAV watermark."""
+    """Public verification of Avatar exports: MP4 manifest + AIGC metadata, WAV watermark
+    and AIGC metadata, and PNG AIGC metadata."""
     content_type = (file.content_type or "").split(";")[0].strip().lower()
     data = await file.read(MAX_VERIFY_BYTES + 1)
     if len(data) > MAX_VERIFY_BYTES:
@@ -4280,12 +4310,26 @@ async def verify_artifact(
         )
     if not data:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty")
+    if data.startswith(PNG_SIGNATURE) or content_type == "image/png":
+        metadata = extract_aigc_from_png(data)
+        expected = hashlib.sha256(png_bytes_without_aigc(data)).hexdigest()
+        ok, reason = verify_aigc_metadata(metadata, expected)
+        return {
+            "verified": ok,
+            "kind": "image",
+            "label": AI_LABEL if metadata else None,
+            "scheme": AIGC_SCHEME if metadata else None,
+            "content_id": metadata.get("ProduceID") if metadata else None,
+            "aigc": metadata,
+            "reasons": [] if ok else [reason],
+        }
     if (data[:4] == b"RIFF" and data[8:12] == b"WAVE") or content_type in WAV_CONTENT_TYPES:
         token = extract_wav_watermark(data)
         record = session.get(WatermarkRecord, token) if token else None
+        aigc = extract_aigc_from_wav(data)
         if record is not None:
             info = watermark_record_read(record)
-            return {
+            result: dict[str, Any] = {
                 "verified": True,
                 "kind": "audio",
                 "label": info["label"],
@@ -4296,6 +4340,10 @@ async def verify_artifact(
                 "created_at": info["created_at"],
                 "reasons": [],
             }
+            if aigc is not None:
+                result["aigc"] = aigc
+                result["aigc_scheme"] = AIGC_SCHEME
+            return result
         if token:
             return {
                 "verified": False,
@@ -4303,6 +4351,19 @@ async def verify_artifact(
                 "reasons": [
                     "An audio watermark was found but it is not registered in this Avatar instance."
                 ],
+                "aigc": aigc,
+            }
+        if aigc is not None:
+            expected = hashlib.sha256(wav_bytes_without_aigc(data)).hexdigest()
+            ok, reason = verify_aigc_metadata(aigc, expected)
+            return {
+                "verified": ok,
+                "kind": "audio",
+                "label": AI_LABEL,
+                "scheme": AIGC_SCHEME,
+                "content_id": aigc.get("ProduceID"),
+                "aigc": aigc,
+                "reasons": [] if ok else [reason],
             }
         return {
             "verified": False,
@@ -4319,7 +4380,8 @@ async def verify_artifact(
         "verified": False,
         "kind": "unknown",
         "reasons": [
-            "Unsupported file type. Upload an MP4 rendered by Avatar or a WAV from Avatar."
+            "Unsupported file type. Upload an MP4 rendered by Avatar, a WAV from Avatar "
+            "or an Avatar PNG."
         ],
     }
 

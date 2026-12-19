@@ -5,6 +5,33 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — GB 45438-2025 Annex E AIGC metadata labels across MP4, PNG and WAV (plan F9, first slice)
+
+- New `services/aigc.py`: builds the seven-key Annex E metadata object (`Label` `"1"` for
+  generated content, `ContentProducer`/`ContentPropagator`, `ProduceID`/`PropagateID`,
+  `ReservedCode1` holding the manifest signature or stripped-media SHA-256, `ReservedCode2`),
+  accepts the flat object or an `{"AIGC": {...}}` wrapper when reading, and embeds/reads the
+  label in three container formats:
+  - MP4 `uuid` box `avatar-aigc-v1` appended next to the signed provenance box;
+  - PNG `iTXt` chunk keyword `AIGC` inserted after IHDR;
+  - WAV `aigc` RIFF chunk inserted before `data` (PCM frames stay readable by `wave`).
+- Every Avatar-signed MP4 (Presenter jobs, previews, video replies) now carries the AIGC box via
+  `embed_manifest_in_mp4`; `video_bytes_without_manifest` and provenance verification strip both
+  boxes so existing manifest hash/signature checks keep working. `AVATAR_AIGC_PRODUCER`
+  (default `Avatar self-hosted`) sets the producer name/code.
+- `/api/tts` WAV responses embed the AIGC metadata chunk (with the speech content ID and hash of
+  the watermarked audio) and return `X-Avatar-AIGC-Label: 1`.
+- Presenter thumbnails accept `?format=png`: a PNG poster/frame with the AIGC chunk carrying the
+  job ID and poster hash, cached beside the JPEG and removed with the job.
+- Public `POST /api/verify` now reports `aigc` metadata for MP4/WAV, verifies WAV watermark plus
+  AIGC info, verifies AIGC-only WAV/PNG files by `Label` + SHA-256 integrity, and accepts PNG
+  uploads (`kind: "image"`, scheme `GB 45438-2025 Annex E`). The `/verify` page accepts PNG and
+  shows the AIGC metadata; the studio presence badge now reads **AI-generated · How this was
+  made** as a persistent interface label.
+- Docs/tests: CHANGELOG/README/`.env.example`; new `backend/tests/test_aigc_metadata.py`
+  (builder/parser/hash validation, PNG/WAV roundtrips and chunk replacement, MP4 box roundtrip
+  and tamper checks, API video/TTS/PNG-thumbnail verification, forged-label failure, cleanup).
+
 ### Added — Presenter 3-second preview (plan D3)
 
 - `services/presenter.py` `preview_excerpt`: strips URLs and Markdown markers, takes at most 8

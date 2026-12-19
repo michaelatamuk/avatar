@@ -74,23 +74,24 @@ export function VerifyPage() {
               <p className="eyebrow">Trust &amp; provenance</p>
               <h1 id="verify-title">Check an Avatar export</h1>
               <p className="stage-subtitle">
-                Upload an MP4 rendered by Avatar or a WAV spoken by Avatar. Nothing is stored.
+                Upload an MP4, PNG or WAV exported by Avatar. Nothing is stored.
               </p>
             </div>
             <span className="share-ai-label">AI-generated content</span>
           </div>
           <p className="field-hint">
             Avatar marks exports in layers: a visible <strong>AI-generated content</strong> label,
-            a spread-spectrum audio watermark, and a signed provenance manifest embedded in MP4
-            files. Verification checks the manifest signature and media hash (MP4) or the
-            registered watermark token (WAV).
+            a spread-spectrum audio watermark, a signed provenance manifest embedded in MP4
+            files, and a <strong>GB 45438-2025 AIGC</strong> metadata label in MP4, PNG and WAV
+            files. Verification checks the manifest signature and media hash (MP4), the
+            registered watermark token (WAV) or the embedded AIGC metadata and hash (PNG/WAV).
           </p>
           <form className="verify-form" onSubmit={(event) => void verify(event)}>
             <label className="field">
               <span className="field-label">Export file</span>
               <input
                 type="file"
-                accept=".mp4,.wav,video/mp4,audio/wav,audio/x-wav,audio/wave"
+                accept=".mp4,.png,.wav,video/mp4,image/png,audio/wav,audio/x-wav,audio/wave"
                 onChange={chooseFile}
                 disabled={busy}
               />
@@ -120,10 +121,12 @@ export function VerifyPage() {
                 </span>
                 <span className="note-meta">
                   {result.kind === 'video'
-                    ? 'MP4 manifest + hash'
+                    ? 'MP4 manifest + AIGC metadata'
                     : result.kind === 'audio'
-                      ? 'WAV audio watermark'
-                      : 'Unsupported file'}
+                      ? 'WAV watermark + AIGC metadata'
+                      : result.kind === 'image'
+                        ? 'PNG AIGC metadata'
+                        : 'Unsupported file'}
                 </span>
               </div>
               {result.verified ? (
@@ -141,6 +144,16 @@ export function VerifyPage() {
                         <dt>Content ID</dt>
                         <dd>
                           <code>{result.content_id}</code>
+                        </dd>
+                      </>
+                    )}
+                    {result.aigc && (
+                      <>
+                        <dt>AIGC metadata</dt>
+                        <dd>
+                          Label {result.aigc.Label} · {result.aigc.ContentProducer} ·{' '}
+                          <code>{result.aigc.ProduceID}</code>
+                          {result.aigc.ReservedCode1 ? ' · integrity code recorded' : ''}
                         </dd>
                       </>
                     )}
