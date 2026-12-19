@@ -96,7 +96,11 @@ export function Sidebar({
             key={item.to}
             to={item.to}
             end={item.end}
-            className={({ isActive }) => `ui-sidebar-link ${isActive ? 'is-active' : ''}`.trim()}
+            className={({ isActive }) => {
+              const active =
+                isActive && !(item.to === ROUTES.studios && location.hash === '#other-tools');
+              return `ui-sidebar-link ${active ? 'is-active' : ''}`.trim();
+            }}
           >
             <Icon name={item.icon} size={18} />
             {t(item.key)}
