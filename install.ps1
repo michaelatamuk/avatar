@@ -81,3 +81,4 @@ if (Test-Path (Join-Path $root 'web\dist')) {
   Write-Host '  .\backend\.venv\Scripts\avatar.exe serve'
 }
 Write-Host 'Then open http://127.0.0.1:8787 (or run `npm run dev` in web/ for hot reload on :5173).'
+Write-Host "Health check: .\backend\.venv\Scripts\avatar.exe doctor"

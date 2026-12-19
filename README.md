@@ -233,6 +233,22 @@ Configure the model as in step 2, restart the backend, and open a conversation w
 the current time, or say "Save a note: buy milk and call mom" — Avatar pauses at an approval card
 until you choose **Approve** or **Decline**.
 
+## Check your setup
+
+After configuring `.env` (or whenever something looks off), run the built-in doctor:
+
+```powershell
+.\backend\.venv\Scripts\avatar.exe doctor          # human-readable checks
+.\backend\.venv\Scripts\avatar.exe doctor --json   # machine-readable report
+.\backend\.venv\Scripts\avatar.exe doctor --no-probe  # skip network probes
+```
+
+It checks writable storage, free disk space and SQLite, LLM configuration and the egress
+allowlist, hosted-mode auth/rate-limit settings, GPU worker health and model readiness (with the
+worker token), optional JiuwenSwarm reachability, and runs an `nvidia-smi` VRAM preflight
+(~10 GB recommended for voice, ~17 GB for voice + lip-sync). The same report is available from
+`GET /api/doctor?probe=true|false`.
+
 ## Privacy & consent
 
 Avatar works with faces and voices, so privacy is a product feature, not a setting buried in a

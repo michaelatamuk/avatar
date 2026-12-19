@@ -5,6 +5,19 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — `avatar doctor` diagnostics and VRAM preflight (plan G1)
+
+- New `avatar doctor [--json] [--no-probe]` CLI command and `GET /api/doctor?probe=true|false`
+  diagnostics endpoint. Checks: runtime/Python, writable home, free disk space, SQLite
+  readability, LLM provider configuration and egress allowlist, accounts mode/owner/rate-limit
+  settings, GPU worker `/health` (token auth, capabilities, model states; fails if configured but
+  unreachable), optional JiuwenSwarm reachability, and an `nvidia-smi` GPU preflight with a VRAM
+  guide (~10 GB voice-only, ~17 GB voice + lip-sync). Human-readable output with
+  `[ok]/[warn]/[fail]/[skip]` or JSON; exit code 1 only when a check fails.
+- README "Check your setup" section and `install.ps1` hint; tests in
+  `backend/tests/test_doctor.py` (mock local report, worker+LLM ok via mock transport,
+  unreachable worker/lipsync missing/egress blocked, accounts warnings, API + CLI JSON).
+
 ### Added — Opt-in voice replies in visitor channels (plan E1 extension)
 
 - `channels.voice_enabled` (default `false`; additive SQLite column migration for existing

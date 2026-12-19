@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import uvicorn
@@ -10,6 +11,7 @@ import uvicorn
 from avatar import __version__
 from avatar.app import create_app
 from avatar.config import Settings
+from avatar.services.doctor import format_report, run_doctor
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -23,6 +25,15 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--web-dist", type=Path, default=None, help="Built web studio directory")
     serve.add_argument("--log-level", default="info")
 
+    doctor = sub.add_parser(
+        "doctor",
+        help="Check configuration, storage, worker connectivity and GPU/VRAM readiness",
+    )
+    doctor.add_argument("--json", action="store_true", help="Print the report as JSON")
+    doctor.add_argument(
+        "--no-probe", action="store_true", help="Skip network probes for worker/JiuwenSwarm"
+    )
+
     sub.add_parser("version", help="Print the Avatar version")
     return parser
 
@@ -32,6 +43,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "version":
         print(f"avatar {__version__}")
         return 0
+    if args.command == "doctor":
+        report = run_doctor(Settings(), probe=not args.no_probe)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(format_report(report))
+        return 0 if report.get("status") != "fail" else 1
     if args.command != "serve":
         build_parser().print_help()
         return 2

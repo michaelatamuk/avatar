@@ -150,6 +150,7 @@ from avatar.services.coach import (
     scenario_prompt,
     scenario_to_dict,
 )
+from avatar.services.doctor import run_doctor
 from avatar.services.egress import policy_snapshot
 from avatar.services.guardrails import (
     crisis_addendum,
@@ -443,6 +444,15 @@ def auth_me(
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not signed in")
     return _auth_user_read(user)
+
+
+@router.get("/doctor")
+def doctor(
+    probe: bool = Query(default=True),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Diagnostics: configuration, storage, worker/swarm connectivity and GPU preflight."""
+    return run_doctor(settings, probe=probe)
 
 
 @router.get("/egress/policy")
