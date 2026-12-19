@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { OverflowMenu, type OverflowMenuGroup } from '../components/OverflowMenu';
 import { useI18n } from '../i18n';
 import type { Locale } from '../i18n/messages';
@@ -16,7 +16,6 @@ const PRIMARY_NAV: { to: string; key: string; icon: IconName; end?: boolean }[] 
   { to: ROUTES.home, key: 'nav.home', icon: 'home', end: true },
   { to: ROUTES.presentQuick, key: 'nav.photoClip', icon: 'image' },
   { to: ROUTES.talk, key: 'nav.talk', icon: 'sparkles' },
-  { to: ROUTES.practice, key: 'nav.practice', icon: 'mic' },
   { to: ROUTES.present, key: 'nav.present', icon: 'play' },
   { to: ROUTES.ask, key: 'nav.ask', icon: 'search' },
   { to: ROUTES.studios, key: 'nav.studios', icon: 'studios' },
@@ -53,6 +52,8 @@ export function Sidebar({
   ];
 
   const { locale, setLocale, t, options } = useI18n();
+  const location = useLocation();
+  const otherToolsActive = location.pathname === '/studios' && location.hash === '#other-tools';
   const [theme, setTheme] = useState<StudioTheme>(() => readStudioTheme());
   useEffect(() => {
     applyStudioTheme(theme);
@@ -101,6 +102,13 @@ export function Sidebar({
             {t(item.key)}
           </NavLink>
         ))}
+        <Link
+          to="/studios#other-tools"
+          className={`ui-sidebar-link ${otherToolsActive ? 'is-active' : ''}`.trim()}
+        >
+          <Icon name="book" size={18} />
+          {t('nav.otherTools')}
+        </Link>
       </nav>
 
       <div className="ui-sidebar-divider" role="separator" />

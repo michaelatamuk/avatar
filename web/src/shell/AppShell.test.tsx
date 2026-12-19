@@ -29,11 +29,11 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
       >
         <LocationProbe />
       </AppShell>,
-      { route: '/practice' },
+      { route: '/studios' },
     );
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(nav.querySelector('a[href="/practice"]')).toHaveClass('is-active');
-    expect(nav.querySelector('a[href="/"]')).not.toHaveClass('is-active');
+    expect(nav.querySelector('a[href="/studios"]')).toHaveClass('is-active');
+    expect(nav.querySelector('a[href="/home"]')).not.toHaveClass('is-active');
     expect(screen.getByText('Speaking coach')).toBeInTheDocument();
     expect(screen.getByText('On this device')).toBeInTheDocument();
 

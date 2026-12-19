@@ -9,7 +9,7 @@ import { Sidebar, type CreateOutcome } from './Sidebar';
 
 const MOBILE_NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, label: 'Home', icon: 'home', end: true },
-  { to: ROUTES.practice, label: 'Practice', icon: 'mic' },
+  { to: ROUTES.studios, label: 'Studios', icon: 'studios' },
   { to: ROUTES.present, label: 'Present', icon: 'play' },
   { to: ROUTES.ask, label: 'Ask', icon: 'search' },
   { to: ROUTES.library, label: 'Library', icon: 'folder' },

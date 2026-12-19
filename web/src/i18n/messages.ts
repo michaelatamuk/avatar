@@ -19,6 +19,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'nav.settings': 'Settings',
     'nav.labs': 'Labs & API',
     'nav.studioNav': 'Studio navigation',
+    'nav.otherTools': 'Other tools',
     'nav.primary': 'Primary',
     'nav.backstage': 'Backstage',
     'nav.language': 'Language',
@@ -29,7 +30,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Pick an Avatar Studio or a separate tool — each keeps its own shelf.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      "Storybook, Memoir, Dub, Lesson and Podcast reuse Avatar's persona, voice or chat engine; Practice has its own link in the main navigation.",
+      "Six workflows that reuse Avatar's persona, voice or chat engine: Practice, Storybook, Memoir, Dub, Lesson and Podcast.",
     'studios.otherTools': 'Other tools',
     'studios.otherToolsSub': 'Not Avatar features: separate tools in the same local studio.',
     'studios.otherToolsHint':
@@ -65,6 +66,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'nav.settings': 'Настройки',
     'nav.labs': 'Лаборатория и API',
     'nav.studioNav': 'Навигация по студии',
+    'nav.otherTools': 'Другие инструменты',
     'nav.primary': 'Основное',
     'nav.backstage': 'За кулисами',
     'nav.language': 'Язык',
@@ -75,7 +77,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Выберите Avatar Studio или отдельный инструмент — у каждого своя полка.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      'Storybook, Memoir, Dub, Lesson и Podcast используют персонажа, голос или чат Avatar; у Practice своя ссылка в основном меню.',
+      'Шесть сценариев на персонаже, голосе или чате Avatar: Practice, Storybook, Memoir, Dub, Lesson и Podcast.',
     'studios.otherTools': 'Другие инструменты',
     'studios.otherToolsSub': 'Не функции Avatar: отдельные инструменты в той же локальной студии.',
     'studios.otherToolsHint':
@@ -111,6 +113,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'nav.settings': '设置',
     'nav.labs': '实验室与 API',
     'nav.studioNav': '工作室导航',
+    'nav.otherTools': '其他工具',
     'nav.primary': '主要导航',
     'nav.backstage': '后台',
     'nav.language': '语言',
@@ -121,7 +124,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': '选择 Avatar Studio 或独立工具——每个都有自己的书架。',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      'Storybook、Memoir、Dub、Lesson 和 Podcast 复用 Avatar 的角色、声音或聊天引擎；Practice 在主菜单中有独立入口。',
+      '六个复用 Avatar 角色、声音或聊天引擎的工作流：Practice、Storybook、Memoir、Dub、Lesson 和 Podcast。',
     'studios.otherTools': '其他工具',
     'studios.otherToolsSub': '不是 Avatar 功能：同一本地工作室中的独立工具。',
     'studios.otherToolsHint': 'Ask、Library 和 Settings & Labs 位于侧边栏，属于同一本地工作室。',

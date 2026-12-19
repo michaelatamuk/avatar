@@ -174,7 +174,9 @@ test('mobile: composer, bottom navigation and practice stay reachable', async ({
     'Hello from the demo studio.',
   );
   await expect(page.locator('.message-assistant .message-content').last()).toBeInViewport();
-  await page.locator('.ui-bottom-nav').getByRole('link', { name: 'Practice' }).click();
+  await page.locator('.ui-bottom-nav').getByRole('link', { name: 'Studios' }).click();
+  await expect(page.getByRole('heading', { name: 'Longer projects, one shelf' })).toBeVisible();
+  await page.getByRole('link', { name: 'Open Practice' }).click();
   await expect(
     page.getByRole('heading', { name: 'What are you getting ready for?' }),
   ).toBeVisible();

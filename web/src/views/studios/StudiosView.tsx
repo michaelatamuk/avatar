@@ -1,7 +1,17 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 
 const AVATAR_STUDIOS = [
+  {
+    id: 'practice',
+    to: '/practice',
+    eyebrow: 'Practice',
+    title: 'Rehearse real conversations',
+    description:
+      'Practise an interview, presentation or hard conversation with a coach and get scored feedback and a practice plan.',
+    actionKey: 'studios.openPractice',
+  },
   {
     id: 'storybook',
     to: '/studios/storybook',
@@ -72,6 +82,16 @@ const OTHER_TOOLS = [
 
 export function StudiosView() {
   const { t } = useI18n();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash !== '#other-tools') return undefined;
+    const timer = window.setTimeout(() => {
+      document.getElementById('other-tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [location.hash]);
+
   return (
     <div className="studios-shelf">
       <header className="studios-shelf-head">
@@ -99,7 +119,7 @@ export function StudiosView() {
         </div>
       </section>
 
-      <section className="studios-section" aria-label={t('studios.otherTools')}>
+      <section id="other-tools" className="studios-section" aria-label={t('studios.otherTools')}>
         <div className="studios-section-head">
           <h2>{t('studios.otherTools')}</h2>
           <p>{t('studios.otherToolsSub')}</p>
