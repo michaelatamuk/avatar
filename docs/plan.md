@@ -97,15 +97,15 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### B. Agent, tools, approvals and audit
 
-- [ ] **B1 · P0 · S/M — Durable approvals and audit.** Persist pending approvals across API
+- [x] **B1 · P0 · S/M — Durable approvals and audit.** Persist pending approvals across API
   restarts (currently in-memory per process), idempotent resume, expiry/timeout = deny, scoped
   allow-once/session/always/deny, re-prompt after idle or every few rounds, hash-chained audit log
   storing tool, argument hash, spoken summary, policy result, approver, timestamp. Decisions only
   through Avatar host API, never via a model tool call.
-- [ ] **B2 · P0 · S — Approval card upgrade.** Show tool, target, payload/diff, consequence and
+- [x] **B2 · P0 · S — Approval card upgrade.** Show tool, target, payload/diff, consequence and
   expiry; support Decline, Edit arguments and interrupt; voice only summarizes, approval stays on
   screen.
-- [ ] **B3 · P1 · M — Risk tiers and policy engine.** Read-only auto; reversible writes ask once per
+- [x] **B3 · P1 · M — Risk tiers and policy engine.** Read-only auto; reversible writes ask once per
   scope; external sends, spending, deletion, posting, meetings, checkout always ask; allow-list
   tools/domains; egress kill switch; prompt-injection checks on tool output/vision/RAG text.
 - [ ] **B4 · P1 · M — openJiuwen reuse.** Use openJiuwen MCP client (stdio/SSE/HTTP), LongTermMemory
@@ -128,14 +128,14 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### C. Memory, knowledge and personalisation
 
-- [ ] **C1 · P1 · M — Memory screen with provenance.** Every fact shows source quote, timestamp,
+- [x] **C1 · P1 · M — Memory screen with provenance.** Every fact shows source quote, timestamp,
   pin/edit/delete, auto-capture on/off; separate global user profile from per-persona memory;
   “what do you know about me?” always shows sources. Existing manual notes + auto-memory are the
   base.
 - [x] **C2 · P1 · M — Candidate facts with Accept/Edit/Forget.** Auto-extraction proposes facts;
   user accepts/edits/forgets before they become durable (our current auto-save can evolve to
   proposal mode / optional auto-save toggle).
-- [ ] **C3 · P1 · M — Rolling summary on context overflow** (~one LLM call per ~30 turns, like
+- [x] **C3 · P1 · M — Rolling summary on context overflow** (~one LLM call per ~30 turns, like
   ai-avatar-system) plus kept recent turns; avoid unbounded history.
 - [x] **C4 · P1 · M — Local embedding RAG (opt-in).** SQLite transcripts/settings/audit; local
   embedder (e.g. Ollama BGE-M3) + openJiuwen LongTermMemory/Chroma; working context, pinned
@@ -147,12 +147,12 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### D. Creator, personas, coach and Presenter
 
-- [ ] **D1 · P1 · S/M — Persona studio polish.** Photo crop/validation, in-browser voice recording
+- [x] **D1 · P1 · S/M — Persona studio polish.** Photo crop/validation, in-browser voice recording
   flow with consent, live persona preview, script/style starter packs with rubrics.
 - [x] **D2 · P1 · M — Coach packs and scorecards.** Scenario cards (language role-play, interview,
   hard conversation), role/rubric, post-session scorecard with evidence quotes and next drill;
   progress history.
-- [ ] **D3 · P1 · M — Presenter Studio 2.0.** Presets/brand kit, 16:9/9:16, burned-in or SRT/VTT
+- [x] **D3 · P1 · M — Presenter Studio 2.0.** Presets/brand kit, 16:9/9:16, burned-in or SRT/VTT
   captions, 3-second preview, saved scripts/history, retry, batch/queue renders over persistent
   MuseTalk server, sequential job queue, staging→atomic publish, AI label baked into pre-encode
   frames + MP4 metadata/C2PA.
@@ -229,7 +229,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   images, SBOM/licence audit; PWA first, Electron later.
 - [ ] **G3 · P1 · S — Mock avatar/voice mode** so WebRTC/permissions can be tested without GPU model
   weights (OpenTalking/other project example).
-- [ ] **G4 · P1 · S — Latency and quality benchmarks.** Publish p50/p95 for first audio, first
+- [x] **G4 · P1 · S — Latency and quality benchmarks.** Publish p50/p95 for first audio, first
   lip-synced frame, interrupt latency, video render time on H100; stage-timing schema + metrics.
 - [x] **G5 · P1 · M — Hosted-mode auth/accounts.** Rate limits, upload quotas, session auth, CSRF/
   origin checks; local mode stays account-free; SSO/audit/retention for team/enterprise tier later.
@@ -375,8 +375,8 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **C8 · P1 · S/M — memory backend evaluation**: try openJiuwen `agent-memory`/JiuwenMemory MCP + Portal (host-API mediated, per-user/per-persona scope) before building more custom UI; default store `sqlite-vec` + FTS5 (single-file backup/verifiable deletion); Chroma optional local, Milvus only if already deployed.
 - [ ] **C9 · P1 · S/M — embedding tiering + local ingestion**: Qwen3-Embedding-0.6B default (Apache-2.0) via Ollama/llama.cpp; BGE-M3 via FlagEmbedding/infinity for sparse+ColBERT hybrid; Docling pipeline with page/bbox provenance, OCR and chunk hashes; MarkItDown cheap Office path.
 - [ ] **C10 · P2 · L — temporal facts via Graphiti** (Apache-2.0, opt-in) for “what changed / when did I say” with supersession and citations; not default.
-- [ ] **F9 · P0 · S/M — China GB 45438-2025 export profile**: AIGC metadata JSON (Annex E) embedded in MP4/PNG/WAV metadata; visible mark ≥5% of shortest side, opening frame ≥2 s for video; audio spoken notice or short-long/short-short rhythm; persistent interface label; six-month logs when explicit label is removed on request.
-- [ ] **F10 · P0 · M — layered export provenance kit**: visible/burned-in mark → Perth or AudioSeal audio watermark → C2PA manifest (c2pa-python/c2patool) with consent ID and audit hash → public verification page/scan endpoint (c2pa-web); C2PA alone is strippable, so watermark + manifest together. EU AI Act Art. 50 applies since 2 Aug 2026 (machine-readable marking + detection).
+- [x] **F9 · P0 · S/M — China GB 45438-2025 export profile**: AIGC metadata JSON (Annex E) embedded in MP4/PNG/WAV metadata; visible mark ≥5% of shortest side, opening frame ≥2 s for video; audio spoken notice or short-long/short-short rhythm; persistent interface label; six-month logs when explicit label is removed on request.
+- [x] **F10 · P0 · M — layered export provenance kit**: visible/burned-in mark → Perth or AudioSeal audio watermark → C2PA manifest (c2pa-python/c2patool) with consent ID and audit hash → public verification page/scan endpoint (c2pa-web); C2PA alone is strippable, so watermark + manifest together. EU AI Act Art. 50 applies since 2 Aug 2026 (machine-readable marking + detection).
 - [ ] **G7 · P1 · S — release SBOM + licence gate**: Syft CycloneDX/SPDX, Trivy, Anchore Grant in CI; attach signed SBOM and model licence manifest (weights separate from code; avoid Llama Guard/Prompt Guard Apache-only claims; NDI/OBS/TEN caveats).
 - [ ] **G8 · P1 · S/M — CPU/laptop fallback profile**: Speaches (OpenAI-compatible faster-whisper + Kokoro) or Kokoro-ONNX, Ollama/llama.cpp with `OLLAMA_NO_CLOUD=1`, FastRTC mock transport for WebRTC tests without GPU; watch GPL phonemizers/Piper.
 - [ ] **G9 · P1 · S — Inspect AI regression suite + OpenTelemetry turn spans** (capture → VAD → ASR → LLM → TTS → first frame → audio out) exported to a local opt-in viewer; optional Langfuse/Phoenix sinks only.
