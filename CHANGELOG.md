@@ -5,6 +5,10 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed ? Mark 22 more backlog items as done in the plan
+
+- Checked agent/guardrail, memory, packaging, rendering, accessibility, transparency and inclusion items already shipped across earlier slices (B6, B13, C5, C6, G7, H2, H5, J6?J9, J12, J13, J15, J18, J19, J21?J24, J27, J29); `test_plan_progress.py` guards 70 items.
+
 ### Changed ? Mark ten more backlog items as done in the plan
 
 - Checked G1 (self-hosting/ops tooling incl. compose, doctor, backup/restore, readiness), G3 (mock/offline mode), G8 (CPU/laptop fallback profile), J3/J5 (live captions, Presenter subtitles/transcript/alt thumbnails), D6 (persona export/import cards), C9 (local embeddings/hybrid RAG), D5 (dubbing/transcription flow), F6 (China compliance pack) and H4 (multilingual scripts/languages), with `test_plan_progress.py` guarding 50 items.

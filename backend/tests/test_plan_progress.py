@@ -56,6 +56,28 @@ REQUIRED = {
     "D5",
     "F6",
     "H4",
+    "B6",
+    "B13",
+    "C5",
+    "C6",
+    "G7",
+    "H2",
+    "H5",
+    "J6",
+    "J7",
+    "J8",
+    "J9",
+    "J12",
+    "J13",
+    "J15",
+    "J18",
+    "J19",
+    "J21",
+    "J22",
+    "J23",
+    "J24",
+    "J27",
+    "J29",
 }
 EVIDENCE = [
     "backend/tests/test_sidechannel.py",
@@ -120,6 +142,6 @@ def test_plan_has_completed_items_backed_by_shipped_files() -> None:
     plan = (ROOT / "docs" / "plan.md").read_text(encoding="utf-8")
     done = re.findall(r"^- \[x\] \*\*([A-P]\d+)", plan, flags=re.M)
     assert set(done) >= REQUIRED
-    assert len(done) >= 50
+    assert len(done) >= 70
     for relative in EVIDENCE:
         assert (ROOT / relative).is_file(), relative

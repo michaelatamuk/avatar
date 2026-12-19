@@ -114,7 +114,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **B5 · P1 · M/L — Tool bridge and more tools.** Expose Avatar actions `avatar.say`,
   `avatar.show_asset`, `avatar.render_video`, `avatar.remember_candidate`, `avatar.start_call`;
   add calendar, email, tasks, notes, browser and meetings tools with risk tiers and receipts.
-- [ ] **B6 · P1 · M — Foreground/background agent split.** ReActAgent stays the brain, decoupled
+- [x] **B6 · P1 · M — Foreground/background agent split.** ReActAgent stays the brain, decoupled
   from media; long tools run in durable background service; short spoken acknowledgement; task
   events carry monotonic `seq` for reconnect replay; completion injected as a new turn; durable
   task centre (reminders, briefings, renders, memory cleanup) with cancel/status and per-channel
@@ -140,9 +140,9 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **C4 · P1 · M — Local embedding RAG (opt-in).** SQLite transcripts/settings/audit; local
   embedder (e.g. Ollama BGE-M3) + openJiuwen LongTermMemory/Chroma; working context, pinned
   profile facts, episodic summaries, opt-in document RAG with citations and deletion.
-- [ ] **C5 · P1 · S — “Remember this” control in chat** and post-call memory proposals; preview
+- [x] **C5 · P1 · S — “Remember this” control in chat** and post-call memory proposals; preview
   before save; delete clears DB, vectors, summaries, backups and exports.
-- [ ] **C6 · P1 · S — Redact before cloud calls** (secrets/PII) for user-controlled privacy.
+- [x] **C6 · P1 · S — Redact before cloud calls** (secrets/PII) for user-controlled privacy.
 - [ ] **C7 · P2 · M — Knowledge packs/templates** for Presenter/assistant, not v1 companion memory.
 
 ### D. Creator, personas, coach and Presenter
@@ -242,13 +242,13 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   evaluate EchoMimicV3/Ditto/OmniAvatar (offline/Presenter), optional LiveAvatar adapter for
   offline high-fidelity Presenter only; keep MuseTalk default and honest fallbacks. Verify weight
   licences (FlashHead Lite pack, HDTF, InsightFace, LTX, face parsing/S3FD).
-- [ ] **H2 · P1 · M — Full-head / half-body compositor; idle motion** (blink, breathing, gaze drift,
+- [x] **H2 · P1 · M — Full-head / half-body compositor; idle motion** (blink, breathing, gaze drift,
   listening/thinking loops); same canvas/bbox between idle and speaking frames.
 - [x] **H3 · P2 · M — Live2D/VRM option?** Evaluate lighter 2D/3D companion mode (Open-LLM-VTuber/
   AIRI/Amica patterns; Live2D sample licences separate).
 - [x] **H4 · P1 · S — Voice design/emotion and multilingual quality tests** (Mandarin + Cantonese,
   Sichuanese, Northeastern, zh-en code-switch, Russian, English; WER/quality/latency).
-- [ ] **H5 · P1 · S — Synthetic portrait/demo pack** for README/demo and consent-free tests in
+- [x] **H5 · P1 · S — Synthetic portrait/demo pack** for README/demo and consent-free tests in
   addition to user-provided demo face.
 
 ### I. China market opportunities (beyond compliance)
@@ -369,7 +369,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **B10 · P1 · M — AG-UI 1.0 event bridge** for Studio/task centre (run lifecycle, tool calls, interrupts/resume, token usage, subagent attribution) replacing bespoke event names; **A2UI 1.0 allow-listed catalog** for approval cards, scorecards and tool results (no arbitrary HTML).
 - [ ] **B11 · P1 · S — MCP 2026-07-28 readiness**: `server/discover`, stateless Streamable HTTP, `subscriptions/listen`, Tasks extension for long renders/background jobs, URL/form-mode elicitation host-mediated; do not build on sampling; pin revision compatible with openJiuwen SDK.
 - [x] **B12 · P1 · S — OpenAPI 3.1 spec + generated TypeScript client + signed webhooks** (Standard Webhooks-style id/timestamp/signature, CloudEvents envelope) as foundation for `<avatar-stage>`, n8n, LMS and partners; **P2**: A2A agent card/endpoint for offloading Presenter renders/research to a local Avatar.
-- [ ] **B13 · P1 · S/M — prompt-injection defence**: Prompt Guard 2 / LlamaFirewall-style AlignmentCheck on tool output, RAG chunks and vision OCR before entering ReActAgent; optional Llama Guard 4 on GPU (note licence).
+- [x] **B13 · P1 · S/M — prompt-injection defence**: Prompt Guard 2 / LlamaFirewall-style AlignmentCheck on tool output, RAG chunks and vision OCR before entering ReActAgent; optional Llama Guard 4 on GPU (note licence).
 - [x] **B14 · P1 · M — local policy proxy with per-tool egress receipts** (domain allowlist, bytes out, redaction log) wired into the B1 audit chain; testable egress kill switch.
 - [ ] **B15 · P2 · M — sandbox untrusted MCP servers/code tools** with Docker MCP Gateway or microsandbox/e2b microVMs; per-session limits; plain-Windows stdio servers with allowlists otherwise.
 - [ ] **C8 · P1 · S/M — memory backend evaluation**: try openJiuwen `agent-memory`/JiuwenMemory MCP + Portal (host-API mediated, per-user/per-persona scope) before building more custom UI; default store `sqlite-vec` + FTS5 (single-file backup/verifiable deletion); Chroma optional local, Milvus only if already deployed.
@@ -377,7 +377,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **C10 · P2 · L — temporal facts via Graphiti** (Apache-2.0, opt-in) for “what changed / when did I say” with supersession and citations; not default.
 - [x] **F9 · P0 · S/M — China GB 45438-2025 export profile**: AIGC metadata JSON (Annex E) embedded in MP4/PNG/WAV metadata; visible mark ≥5% of shortest side, opening frame ≥2 s for video; audio spoken notice or short-long/short-short rhythm; persistent interface label; six-month logs when explicit label is removed on request.
 - [x] **F10 · P0 · M — layered export provenance kit**: visible/burned-in mark → Perth or AudioSeal audio watermark → C2PA manifest (c2pa-python/c2patool) with consent ID and audit hash → public verification page/scan endpoint (c2pa-web); C2PA alone is strippable, so watermark + manifest together. EU AI Act Art. 50 applies since 2 Aug 2026 (machine-readable marking + detection).
-- [ ] **G7 · P1 · S — release SBOM + licence gate**: Syft CycloneDX/SPDX, Trivy, Anchore Grant in CI; attach signed SBOM and model licence manifest (weights separate from code; avoid Llama Guard/Prompt Guard Apache-only claims; NDI/OBS/TEN caveats).
+- [x] **G7 · P1 · S — release SBOM + licence gate**: Syft CycloneDX/SPDX, Trivy, Anchore Grant in CI; attach signed SBOM and model licence manifest (weights separate from code; avoid Llama Guard/Prompt Guard Apache-only claims; NDI/OBS/TEN caveats).
 - [x] **G8 · P1 · S/M — CPU/laptop fallback profile**: Speaches (OpenAI-compatible faster-whisper + Kokoro) or Kokoro-ONNX, Ollama/llama.cpp with `OLLAMA_NO_CLOUD=1`, FastRTC mock transport for WebRTC tests without GPU; watch GPL phonemizers/Piper.
 - [ ] **G9 · P1 · S — Inspect AI regression suite + OpenTelemetry turn spans** (capture → VAD → ASR → LLM → TTS → first frame → audio out) exported to a local opt-in viewer; optional Langfuse/Phoenix sinks only.
 - [ ] **G10 · P2 · M — Tauri 2 desktop + Capacitor mobile shell** reusing PWA, tray/global hotkey/desktop pet, signed auto-update; test each OS webview; iOS background audio deferred to native audio session.
@@ -447,31 +447,31 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   gallery/empty states; honor `prefers-reduced-motion`; no flashing/parallax.
 - [x] **J5 · P1 · S — Presenter accessibility pack**: SRT/VTT + transcript, text description of on-screen
   slides/visuals (WCAG 1.2.3/1.2.5), caption CPS/line rules (BBC/Netflix style), alt thumbnails.
-- [ ] **J6 · P1 · S — Plain-language mode**: short-sentence replies, “Explain simply”, stepwise approval
+- [x] **J6 · P1 · S — Plain-language mode**: short-sentence replies, “Explain simply”, stepwise approval
   summaries; consent copy at plain-language level (≤ grade 8 / plain Chinese).
-- [ ] **J7 · P1 · M — Inclusive voice capture**: no-timeout hold-to-record, replay passphrase, upload
+- [x] **J7 · P1 · M — Inclusive voice capture**: no-timeout hold-to-record, replay passphrase, upload
   samples, noise/dysarthria-tolerant fallback to type; “voice banking” framing.
 
 **Conversation feel**
 
-- [ ] **J8 · P0 · M — Latency budget + honest masking ladder**: fast-path acknowledgement for greetings;
+- [x] **J8 · P0 · M — Latency budget + honest masking ladder**: fast-path acknowledgement for greetings;
   staged progress (“Searching your notes…”) for tools; no fake “hmm” during long waits; publish TTFA p50/p95.
-- [ ] **J9 · P0 · S — Three-channel state machine**: text label + icon + `role=status` for
+- [x] **J9 · P0 · S — Three-channel state machine**: text label + icon + `role=status` for
   listening/thinking/speaking/interrupted/queued; optional distinct earcons; never animation-only.
 - [ ] **J10 · P0 · M — Endpointing corpus test**: lists, numbers, self-corrections, mid-sentence pauses,
   “um”, en/zh/ru; plot false cut-off vs latency; ignore backchannels.
 - [ ] **J11 · P1 · M — A/V sync SLO**: |offset| within ±80 ms; reject beyond +45/−125 ms; audio streams
   while video renders; lip-sync regression via LSE-C/LSE-D + human ratings.
-- [ ] **J12 · P1 · S — Floor control**: “Let me finish” / interruption sensitivity setting; optional
+- [x] **J12 · P1 · S — Floor control**: “Let me finish” / interruption sensitivity setting; optional
   backchannels with off switch; captions pause cleanly on barge-in.
 
 **Voice/avatar design**
 
-- [ ] **J13 · P1 · M — Realism ladder per persona**: photo lip-sync / still portrait + voice / text-only;
+- [x] **J13 · P1 · M — Realism ladder per persona**: photo lip-sync / still portrait + voice / text-only;
   calm neutral expression on sensitive topics; no auto-enhanced smiles on crisis/sad turns.
 - [ ] **J14 · P1 · S — Voice QA and anti-manipulation prosody**: MOS (ITU-T P.800), P.835, UTMOS/NISQA,
   loudness normalization; ban pleading/crying/guilt-coded styles; measure RTF and first-audio.
-- [ ] **J15 · P1 · S — “Gentle honesty” style**: persona instruction to disagree kindly, avoid sycophancy
+- [x] **J15 · P1 · S — “Gentle honesty” style**: persona instruction to disagree kindly, avoid sycophancy
   and “I need you” language; evaluated on a conflict/advice test set.
 
 **Consent, provenance, transparency**
@@ -481,24 +481,24 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   versioned evidence hash.
 - [ ] **J17 · P0 · S — Disclosure placement test**: persistent badge + first-turn spoken line + persona
   role; no footer-only; verify unaided recall at 30 s and 5 min.
-- [ ] **J18 · P0 · M — “How this was made” panel** from badge/end-card: AI-generated, model, voice type
+- [x] **J18 · P0 · M — “How this was made” panel** from badge/end-card: AI-generated, model, voice type
   (cloned/preset), edits, consent ID, C2PA manifest download; mark survives export/copy/share.
-- [ ] **J19 · P0 · S — Deletion mental-model UI**: separate “chat”, “memory”, “voice clone”, “renders”,
+- [x] **J19 · P0 · S — Deletion mental-model UI**: separate “chat”, “memory”, “voice clone”, “renders”,
   “backups” scopes with counts, what stops working, and a post-delete receipt with dates.
 - [ ] **J20 · P1 · S — Bystander notice kit**: visitor-channel/meeting join banner, recording indicator,
   per-session consent receipt, 2-hour reminder for continuous companion use.
 
 **Safety and wellbeing**
 
-- [ ] **J21 · P0 · M — Crisis flow**: warm acknowledgement, no diagnosis, localized helpline card
+- [x] **J21 · P0 · M — Crisis flow**: warm acknowledgement, no diagnosis, localized helpline card
   (988, 12356, Samaritans), “stay with me” without blocking exit, no role-played self-harm;
   clinician-reviewed scripts; local referral counter.
-- [ ] **J22 · P0 · S — “Real talk” out-of-character switch** + farewell script that accepts goodbye in
+- [x] **J22 · P0 · S — “Real talk” out-of-character switch** + farewell script that accepts goodbye in
   one step; no “I'll miss you”, streak or loss-framed continuity.
-- [ ] **J23 · P1 · S — Overdependence-safe time UX**: no streaks/guilt pushes; after 2 h continuous
+- [x] **J23 · P1 · S — Overdependence-safe time UX**: no streaks/guilt pushes; after 2 h continuous
   companion chat, a non-blocking reminder (“We've talked for 2 hours. I'm an AI — stretch, and come
   back whenever. Nothing is lost. [Take a break] [Keep going]”); optional local one-tap mood check.
-- [ ] **J24 · P1 · M — Risk-based age assurance and minor mode**: companion/voice-clone 18+; guardian
+- [x] **J24 · P1 · M — Risk-based age assurance and minor mode**: companion/voice-clone 18+; guardian
   consent under 14; no virtual partner/relative personas for minors; “may not suit some minors” notice.
 - [ ] **J25 · P1 · S — Moderation transparency**: per-message Report, “Why did you say that?” (rule +
   policy), appeal path, published crisis protocol, block persona.
@@ -507,7 +507,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 - [ ] **J26 · P1 · S — First-run “access needs” step** (captions, motion, text size, keyboard, language)
   and 3 starter prompts per mode; no mic required for first win.
-- [ ] **J27 · P1 · S — Mobile/PWA accessibility**: `viewport-fit=cover` + `env(safe-area-inset-*)`,
+- [x] **J27 · P1 · S — Mobile/PWA accessibility**: `viewport-fit=cover` + `env(safe-area-inset-*)`,
   visualViewport-aware composer, iOS user-gesture audio unlock, reconnect state announced; test with
   VoiceOver/TalkBack.
 - [ ] **J28 · P1 · S — en/zh/ru QA gates**: CJK segmentation/line-break, Russian plural categories
@@ -516,7 +516,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 **Creator and community**
 
-- [ ] **J29 · P1 · S — Import Character Card V2/V3** (PNG `chara`/`ccv3`, JSON, CHARX) as untrusted:
+- [x] **J29 · P1 · S — Import Character Card V2/V3** (PNG `chara`/`ccv3`, JSON, CHARX) as untrusted:
   strip `system_prompt`, tool grants, lorebook regex, embedded assets; show field-level diff.
 - [ ] **J30 · P2 · M — Streamer kit**: OBS browser source (transparent, separate audio), VTube Studio
   bridge, pre-export checklist for YouTube “altered or synthetic” disclosure, C2PA-carrying export,
