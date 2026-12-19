@@ -36,6 +36,16 @@ REQUIRED = {
     "F9",
     "F10",
     "G4",
+    "B14",
+    "E1",
+    "F1",
+    "F2",
+    "F3",
+    "G2",
+    "G6",
+    "J1",
+    "J2",
+    "J4",
 }
 EVIDENCE = [
     "backend/tests/test_sidechannel.py",
@@ -85,6 +95,14 @@ EVIDENCE = [
     "web/src/components/VerifyPage.tsx",
     "docs/benchmarks.md",
     "docs/benchmarks-latest.md",
+    "install.ps1",
+    "Dockerfile",
+    "docker-compose.yml",
+    "docs/positioning.md",
+    "web/src/App.tsx",
+    "web/src/components/LiveCallModal.tsx",
+    "web/src/components/SharePage.tsx",
+    "backend/src/avatar/api.py",
 ]
 
 
@@ -92,6 +110,6 @@ def test_plan_has_completed_items_backed_by_shipped_files() -> None:
     plan = (ROOT / "docs" / "plan.md").read_text(encoding="utf-8")
     done = re.findall(r"^- \[x\] \*\*([A-P]\d+)", plan, flags=re.M)
     assert REQUIRED <= set(done)
-    assert len(done) >= 30
+    assert len(done) >= 40
     for relative in EVIDENCE:
         assert (ROOT / relative).is_file(), relative

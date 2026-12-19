@@ -173,7 +173,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### E. Distribution, embed, share, mobile and packaging
 
-- [ ] **E1 · P1 · M/L — Visitor channels and embed.** Immutable channel snapshot with editable
+- [x] **E1 · P1 · M/L — Visitor channels and embed.** Immutable channel snapshot with editable
   branding; token rotation, domain/CIDR allowlist, concurrency cap, per-IP rate limit; public
   config without prompts/keys. `<avatar-stage>` web component + JS/React SDK: `mount/connect/ask/
   say/interrupt/mic`, events `state`, `subtitle`, `tool`; page abilities via DataChannel
@@ -193,14 +193,14 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 - [x] Voice consent checkbox, consent timestamp metadata, local transcription, delete/reset voice;
   auto-memory toggle `AVATAR_AUTO_MEMORY=false`; approval-gated `save_note`; local-first storage.
-- [ ] **F1 · P0 · S/M — Consent vault and revocation.** Subject, scope, expiry, evidence hash;
+- [x] **F1 · P0 · S/M — Consent vault and revocation.** Subject, scope, expiry, evidence hash;
   versioned/recorded live consent studio (camera challenge/QR handoff); enforce at clone/render;
   revocation deletes samples, cloned voices, prepared-face cache, idle/gesture bakes and
   policy-selected renders; age gate and “this is me” attestation; block public figures/minors.
-- [ ] **F2 · P0 · S/M — Provenance kit.** Visible “AI-generated” badge, persistent in-call AI badge,
+- [x] **F2 · P0 · S/M — Provenance kit.** Visible “AI-generated” badge, persistent in-call AI badge,
   first-turn spoken disclosure, end-card, burned-in pre-encode mark, MP4 metadata manifest
   (provider, model, content ID, consent ID), optional C2PA/watermarking, enforced on all exports.
-- [ ] **F3 · P0 · S — In-call transparency and easy exit.** Stop by button/voice/keyword; no
+- [x] **F3 · P0 · S — In-call transparency and easy exit.** Stop by button/voice/keyword; no
   pressure to continue.
 - [x] **F4 · P1 · M — Moderation and guardrails.** Moderate text before TTS; policy-check tool
   arguments; RAG/vision prompt-injection filtering; egress kill switch; NSFW/violence/public-figure
@@ -225,7 +225,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 - [ ] **G1 · P1 · M — One-command self-hosting.** Docker Compose profiles mock/CPU/GPU/TURN; Windows,
   WSL2 and Linux docs; model packs/VRAM preflight; `doctor` command; backup/restore/upgrade docs.
-- [ ] **G2 · P1 · M — Packaging.** PyPI wheel, static web bundle, Windows installer script, Docker
+- [x] **G2 · P1 · M — Packaging.** PyPI wheel, static web bundle, Windows installer script, Docker
   images, SBOM/licence audit; PWA first, Electron later.
 - [ ] **G3 · P1 · S — Mock avatar/voice mode** so WebRTC/permissions can be tested without GPU model
   weights (OpenTalking/other project example).
@@ -233,7 +233,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   lip-synced frame, interrupt latency, video render time on H100; stage-timing schema + metrics.
 - [x] **G5 · P1 · M — Hosted-mode auth/accounts.** Rate limits, upload quotas, session auth, CSRF/
   origin checks; local mode stays account-free; SSO/audit/retention for team/enterprise tier later.
-- [ ] **G6 · P2 · M — Billing/credits optional layer?** Avatar positioning: unlimited local
+- [x] **G6 · P2 · M — Billing/credits optional layer?** Avatar positioning: unlimited local
   renders, no per-minute meter; paid support/onboarding/templates/enterprise features instead.
 
 ### H. Avatar rendering engines and quality R&D
@@ -370,7 +370,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **B11 · P1 · S — MCP 2026-07-28 readiness**: `server/discover`, stateless Streamable HTTP, `subscriptions/listen`, Tasks extension for long renders/background jobs, URL/form-mode elicitation host-mediated; do not build on sampling; pin revision compatible with openJiuwen SDK.
 - [x] **B12 · P1 · S — OpenAPI 3.1 spec + generated TypeScript client + signed webhooks** (Standard Webhooks-style id/timestamp/signature, CloudEvents envelope) as foundation for `<avatar-stage>`, n8n, LMS and partners; **P2**: A2A agent card/endpoint for offloading Presenter renders/research to a local Avatar.
 - [ ] **B13 · P1 · S/M — prompt-injection defence**: Prompt Guard 2 / LlamaFirewall-style AlignmentCheck on tool output, RAG chunks and vision OCR before entering ReActAgent; optional Llama Guard 4 on GPU (note licence).
-- [ ] **B14 · P1 · M — local policy proxy with per-tool egress receipts** (domain allowlist, bytes out, redaction log) wired into the B1 audit chain; testable egress kill switch.
+- [x] **B14 · P1 · M — local policy proxy with per-tool egress receipts** (domain allowlist, bytes out, redaction log) wired into the B1 audit chain; testable egress kill switch.
 - [ ] **B15 · P2 · M — sandbox untrusted MCP servers/code tools** with Docker MCP Gateway or microsandbox/e2b microVMs; per-session limits; plain-Windows stdio servers with allowlists otherwise.
 - [ ] **C8 · P1 · S/M — memory backend evaluation**: try openJiuwen `agent-memory`/JiuwenMemory MCP + Portal (host-API mediated, per-user/per-persona scope) before building more custom UI; default store `sqlite-vec` + FTS5 (single-file backup/verifiable deletion); Chroma optional local, Milvus only if already deployed.
 - [ ] **C9 · P1 · S/M — embedding tiering + local ingestion**: Qwen3-Embedding-0.6B default (Apache-2.0) via Ollama/llama.cpp; BGE-M3 via FlagEmbedding/infinity for sparse+ColBERT hybrid; Docling pipeline with page/bbox provenance, OCR and chunk hashes; MarkItDown cheap Office path.
@@ -435,15 +435,15 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 **Accessibility**
 
-- [ ] **J1 · P0 · S — Streaming announcement protocol**: silent visible stream + pre-existing `role=status`
+- [x] **J1 · P0 · S — Streaming announcement protocol**: silent visible stream + pre-existing `role=status`
   (start/end or sentence chunks) + completed messages appended to `role=log`; focus never moves; Stop
   keyboard-reachable; test NVDA/Chrome, VoiceOver/Safari+iOS, TalkBack.
-- [ ] **J2 · P0 · S — Keyboard/switch-complete call and approval UI**: `<dialog>`/alertdialog with focus
+- [x] **J2 · P0 · S — Keyboard/switch-complete call and approval UI**: `<dialog>`/alertdialog with focus
   return, no mouse-only hold-to-talk, 24 px targets (44 px for call controls), WCAG 2.4.11/2.5.7/2.5.8 checks.
 - [ ] **J3 · P0 · M — Live call captions**: toggleable, resizable, high-contrast, speaker-labelled,
   delta-free, key-term boosting from names/notes; “Repeat that”/“Slower” voice commands; measure WER,
   key-term accuracy and caption lag.
-- [ ] **J4 · P0 · S — Low-stimulus mode**: “Voice + text, avatar off”; never autoplay lip-sync in
+- [x] **J4 · P0 · S — Low-stimulus mode**: “Voice + text, avatar off”; never autoplay lip-sync in
   gallery/empty states; honor `prefers-reduced-motion`; no flashing/parallax.
 - [ ] **J5 · P1 · S — Presenter accessibility pack**: SRT/VTT + transcript, text description of on-screen
   slides/visuals (WCAG 1.2.3/1.2.5), caption CPS/line rules (BBC/Netflix style), alt thumbnails.
