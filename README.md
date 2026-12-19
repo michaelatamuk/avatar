@@ -102,10 +102,6 @@ Supporting tools in the same studio — useful on their own, but not character f
 | 11 | **Library** | **Library** in the sidebar | Browse everything you made — clips, chats, notes, reminders, shares and receipts — to replay, reuse, share, revoke or back up |
 | 12 | **Settings & Labs** | **Settings** or **Labs & API** in the sidebar | Tune models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses |
 
-<p align="center">
-  <img src="docs/assets/readme/08-ask.jpg" alt="Ask reading room with documents and grounded answers" width="98%" />
-</p>
-
 ### Shared interfaces
 
 Desktop and mobile responsive studio, installable PWA, public share pages, embeddable stage widget,
