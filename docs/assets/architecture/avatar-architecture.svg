@@ -5,7 +5,7 @@
 <rect x="0" y="0" width="1200" height="884" rx="0" fill="#F8FAFC"/>
 <text x="600" y="34" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#64748B" text-anchor="middle">Avatar architecture</text>
 <rect x="16" y="52" width="180" height="720" rx="16" fill="#E6ECFB"/>
-<text x="106" y="86" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#0F172A" text-anchor="middle">Studio (browser)</text>
+<text x="106" y="86" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#0F172A" text-anchor="middle">Studio</text>
 <text x="106" y="104" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="500" fill="#64748B" text-anchor="middle">what you see in the browser</text>
 <rect x="28" y="118" width="156" height="632" rx="9" fill="#FFFFFF"/>
 <text x="46" y="146" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="700" fill="#0F766E" text-anchor="start" letter-spacing="0.7">CORE AVATAR</text>
