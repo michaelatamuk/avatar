@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from avatar.config import Settings
-from avatar.models import Memory, MemoryProvenance, Persona
+from avatar.models import Memory, MemoryCandidate, MemoryProvenance, Persona
 from avatar.services.llm import ChatMessage, LLMProvider
 
 EXTRACTION_SYSTEM_PROMPT = (
@@ -22,6 +23,7 @@ EXTRACTION_SYSTEM_PROMPT = (
 )
 
 MAX_AUTO_MEMORIES_PER_PERSONA = 40
+MAX_PENDING_CANDIDATES = 20
 MAX_LINE_LENGTH = 240
 SUMMARY_PREFIXES = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
 
@@ -87,6 +89,30 @@ def record_provenance(
     return row
 
 
+def _request_fact_lines(
+    llm: LLMProvider,
+    user_text: str,
+    assistant_text: str,
+) -> list[str]:
+    exchange = f"User: {user_text.strip()[:1500]}\n\nCompanion: {assistant_text.strip()[:1500]}"
+    try:
+        reply = llm.complete(
+            [
+                ChatMessage(role="system", content=EXTRACTION_SYSTEM_PROMPT),
+                ChatMessage(role="user", content=exchange),
+            ]
+        )
+    except Exception:
+        return []
+    return parse_fact_lines(reply)
+
+
+def _is_known_fact(folded: str, known_folded: set[str]) -> bool:
+    if folded in known_folded:
+        return True
+    return any(folded in known or known in folded for known in known_folded if len(known) > 8)
+
+
 def extract_memories(
     session: Session,
     settings: Settings,
@@ -112,23 +138,10 @@ def extract_memories(
         return []
     existing_folded = {memory.content.strip().casefold() for memory in existing}
 
-    exchange = f"User: {user_text.strip()[:1500]}\n\nCompanion: {assistant_text.strip()[:1500]}"
-    try:
-        reply = llm.complete(
-            [
-                ChatMessage(role="system", content=EXTRACTION_SYSTEM_PROMPT),
-                ChatMessage(role="user", content=exchange),
-            ]
-        )
-    except Exception:
-        return []
-
     created: list[Memory] = []
-    for fact in parse_fact_lines(reply):
+    for fact in _request_fact_lines(llm, user_text, assistant_text):
         folded = fact.casefold()
-        if folded in existing_folded:
-            continue
-        if any(folded in known or known in folded for known in existing_folded if len(known) > 8):
+        if _is_known_fact(folded, existing_folded):
             continue
         memory = Memory(persona_id=persona_id, content=fact)
         session.add(memory)
@@ -154,3 +167,112 @@ def extract_memories(
         for memory in created:
             session.refresh(memory)
     return created
+
+
+def propose_memories(
+    session: Session,
+    settings: Settings,
+    llm: LLMProvider,
+    persona_id: str,
+    user_text: str,
+    assistant_text: str,
+    conversation_id: str | None = None,
+    message_id: str | None = None,
+) -> list[MemoryCandidate]:
+    """Ask the provider for durable facts and store them as pending candidates.
+
+    Candidates are not part of the persona's prompt until the user accepts (optionally edited)
+    them. Deduplicated against existing memories and other pending proposals. Never raises.
+    """
+
+    del settings
+    persona = session.get(Persona, persona_id)
+    if persona is None:
+        return []
+    existing = list(session.scalars(select(Memory).where(Memory.persona_id == persona_id)).all())
+    if len(existing) >= MAX_AUTO_MEMORIES_PER_PERSONA:
+        return []
+    pending = list(
+        session.scalars(
+            select(MemoryCandidate).where(
+                MemoryCandidate.persona_id == persona_id,
+                MemoryCandidate.status == "pending",
+            )
+        ).all()
+    )
+    if len(pending) >= MAX_PENDING_CANDIDATES:
+        return []
+    known_folded = {memory.content.strip().casefold() for memory in existing}
+    known_folded.update(candidate.content.strip().casefold() for candidate in pending)
+
+    created: list[MemoryCandidate] = []
+    for fact in _request_fact_lines(llm, user_text, assistant_text):
+        folded = fact.casefold()
+        if _is_known_fact(folded, known_folded):
+            continue
+        candidate = MemoryCandidate(
+            persona_id=persona_id,
+            content=fact,
+            source_quote=source_excerpt(user_text),
+            conversation_id=conversation_id,
+            message_id=message_id,
+            status="pending",
+        )
+        session.add(candidate)
+        known_folded.add(folded)
+        created.append(candidate)
+        if len(pending) + len(created) >= MAX_PENDING_CANDIDATES:
+            break
+    if created:
+        try:
+            session.commit()
+        except Exception:
+            session.rollback()
+            return []
+        for candidate in created:
+            session.refresh(candidate)
+    return created
+
+
+def accept_candidate(
+    session: Session,
+    candidate: MemoryCandidate,
+    content: str | None = None,
+) -> tuple[Memory, bool]:
+    """Turn a pending candidate into a durable memory (optionally edited) with provenance."""
+    chosen = candidate.content if content is None else content
+    cleaned = " ".join(chosen.split())
+    if not cleaned:
+        raise ValueError("Memory cannot be empty")
+    if len(cleaned) > 1000:
+        raise ValueError("Memory is longer than 1000 characters")
+    edited = cleaned != candidate.content
+    existing = list(
+        session.scalars(select(Memory).where(Memory.persona_id == candidate.persona_id)).all()
+    )
+    match = next(
+        (memory for memory in existing if memory.content.strip().casefold() == cleaned.casefold()),
+        None,
+    )
+    if match is None:
+        memory = Memory(persona_id=candidate.persona_id, content=cleaned)
+        session.add(memory)
+        session.flush()
+        session.add(
+            MemoryProvenance(
+                memory_id=memory.id,
+                persona_id=candidate.persona_id,
+                source_type="auto",
+                source_quote=source_excerpt(candidate.source_quote or ""),
+                conversation_id=candidate.conversation_id,
+                message_id=candidate.message_id,
+            )
+        )
+    else:
+        memory = match
+    candidate.status = "accepted"
+    candidate.resolved_memory_id = memory.id
+    candidate.resolved_at = datetime.now(UTC)
+    session.commit()
+    session.refresh(memory)
+    return memory, edited

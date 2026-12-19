@@ -72,6 +72,23 @@ class MemoryRead(BaseModel):
     message_id: str | None = None
 
 
+class MemoryCandidateRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    persona_id: str
+    content: str
+    source_quote: str = ""
+    conversation_id: str | None = None
+    message_id: str | None = None
+    status: str = "pending"
+    created_at: datetime
+
+
+class MemoryCandidateAccept(BaseModel):
+    content: str | None = Field(default=None, max_length=1000)
+
+
 class ConversationCreate(BaseModel):
     persona_id: str
     title: str | None = Field(default=None, max_length=120)
@@ -413,6 +430,7 @@ class Capabilities(BaseModel):
     text_chat: bool = True
     memory_notes: bool = True
     auto_memory: bool = True
+    memory_proposals: bool = True
     voice: bool = False
     speech_to_text: bool = False
     lip_sync: bool = False

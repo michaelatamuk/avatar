@@ -114,6 +114,25 @@ class MemoryProvenance(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
+class MemoryCandidate(Base):
+    """A proposed memory extracted from chat, awaiting the user's Accept / Edit / Forget."""
+
+    __tablename__ = "memory_candidates"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    persona_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
+    )
+    content: Mapped[str] = mapped_column(String(1000))
+    source_quote: Mapped[str] = mapped_column(String(600), default="")
+    conversation_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    message_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    resolved_memory_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
 

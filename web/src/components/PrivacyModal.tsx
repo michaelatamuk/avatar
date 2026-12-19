@@ -15,7 +15,8 @@ type ScopeId = 'memories' | 'conversations' | 'renders' | 'voice' | 'shares';
 const SCOPE_COPY: Record<ScopeId, { label: string; consequence: string }> = {
   memories: {
     label: 'Memories',
-    consequence: 'Forgets every saved memory note for this persona. Chats and files stay.',
+    consequence:
+      'Forgets every saved memory note and pending memory proposal for this persona. Chats and files stay.',
   },
   conversations: {
     label: 'Conversations',
@@ -100,8 +101,12 @@ export function PrivacyModal({ persona, onClose, onChanged }: PrivacyModalProps)
 
   function scopeDetail(scope: ScopeId, data: PersonaDataSummary): string {
     switch (scope) {
-      case 'memories':
-        return `${data.scopes.memories} memory note${data.scopes.memories === 1 ? '' : 's'}`;
+      case 'memories': {
+        const pending = data.counts.memory_candidates ?? 0;
+        return `${data.scopes.memories} memory note${data.scopes.memories === 1 ? '' : 's'}${
+          pending > 0 ? ` · ${pending} proposed` : ''
+        }`;
+      }
       case 'conversations':
         return `${data.scopes.conversations} conversation${data.scopes.conversations === 1 ? '' : 's'} · ${data.counts.messages} messages`;
       case 'renders':

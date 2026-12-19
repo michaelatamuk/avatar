@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # Comma-separated tool allowlist; empty means the built-in policies.
     allowed_tools: str = ""
     auto_memory: bool = True
+    # When true, facts extracted from chat become memory candidates that the user accepts,
+    # edits or forgets; set false for the older direct auto-save behaviour.
+    memory_proposals: bool = True
 
     # GPU worker for speech recognition, speech synthesis and lip-sync (optional)
     worker_url: str = ""

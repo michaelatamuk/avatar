@@ -103,7 +103,9 @@ suggestions to the persona's type.
 - **Edit persona, shape the relationship.** Rename a persona, change its type, language, voice or
   instructions, swap its photo, update its voice sample, and curate memory notes — notes you add
   are always included when the persona replies. For companions and coaches, durable facts from
-  chats are also proposed automatically into memory, where you can edit or delete them.
+  chats appear as **proposed memories** in the persona studio: nothing is saved until you press
+  **Accept**, **Edit** then accept, or **Forget**; accepted facts keep their source quote and are
+  part of the same editable, deletable memory list.
 - **Text-only? Still useful.** Without a GPU worker, Avatar is a clean private chat studio with
   four personas, memory notes and your choice of model. Voice, video and Presenter features stay
   off instead of pretending.

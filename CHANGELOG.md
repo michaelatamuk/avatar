@@ -5,6 +5,31 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Candidate facts with Accept / Edit / Forget (plan C2)
+
+- New `memory_candidates` table and `services.memory.propose_memories` / `accept_candidate`:
+  automatic extraction from companion/coach chats now proposes facts as pending candidates
+  instead of saving them directly. Candidates are deduplicated against existing memories and
+  other pending proposals, capped at 20 pending per persona, and store the source quote,
+  conversation ID and message ID. Setting `AVATAR_MEMORY_PROPOSALS=false` restores legacy direct
+  auto-save; `AVATAR_AUTO_MEMORY=false` still disables extraction entirely.
+- API: `GET /api/personas/{id}/memory-candidates` (pending only), `POST .../memory-candidates/{cid}
+  /accept` (optional `{content}` edit; creates a memory with `source_type="auto"` provenance,
+  links to an existing identical memory instead of duplicating, 409 if already resolved, 422 on
+  blank edit), `DELETE .../memory-candidates/{cid}` (forget without saving). Audit events
+  `memory_candidates_proposed` (count only), `memory_candidate_accepted` (characters/edited flag)
+  and `memory_candidate_dismissed` never include fact text. `/api/meta` exposes
+  `capabilities.memory_proposals`; data summary includes pending candidate count.
+- Privacy: "Forget all memories", scoped forget `memories`, conversation deletion/forget, visitor
+  channel cleanup and persona deletion all remove pending/resolved candidates; forget receipts
+  report `memory_candidates` when present.
+- Studio: Persona studio shows a **Proposed from chats** review block above the memory list with
+  each proposal's text, timestamp and source quote, plus **Accept**, **Edit** → **Accept edited**
+  and **Forget** buttons; accepted facts appear in the memory list immediately. Privacy modal
+  mentions pending proposals in the memories scope.
+- Tests in `backend/tests/test_memory_candidates.py`; existing auto-save provenance test pins
+  `memory_proposals=False`.
+
 ### Added — Emotion/gesture side-channel for replies, speech and avatar presence (plan D7, first slice)
 
 - `services/sidechannel.py`: the model may append at most one hidden directive

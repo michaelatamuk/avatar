@@ -21,6 +21,17 @@ export interface Persona {
   updated_at: string;
 }
 
+export interface MemoryCandidate {
+  id: string;
+  persona_id: string;
+  content: string;
+  source_quote: string;
+  conversation_id?: string | null;
+  message_id?: string | null;
+  status: string;
+  created_at: string;
+}
+
 export interface Memory {
   id: string;
   persona_id: string;
@@ -154,6 +165,7 @@ export interface Meta {
     text_chat: boolean;
     memory_notes: boolean;
     auto_memory?: boolean;
+    memory_proposals?: boolean;
     voice: boolean;
     speech_to_text: boolean;
     lip_sync: boolean;
@@ -352,6 +364,7 @@ export interface PersonaDataSummary {
     conversations: number;
     messages: number;
     memories: number;
+    memory_candidates?: number;
     renders: number;
     share_links: number;
     channels: number;

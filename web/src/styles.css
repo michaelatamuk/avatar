@@ -4141,3 +4141,39 @@ body {
     transform: scale(1.025);
   }
 }
+
+/* Memory candidate proposals (C2) */
+
+.memory-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 13px;
+  border: 1px solid rgba(245, 194, 107, 0.35);
+  background: rgba(245, 194, 107, 0.06);
+}
+
+.memory-candidates-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.memory-candidate {
+  border-color: rgba(245, 194, 107, 0.28);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.candidate-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.candidate-actions .small-button {
+  padding: 4px 9px;
+  font-size: 11px;
+}

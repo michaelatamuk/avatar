@@ -30,6 +30,7 @@ import type {
   CoachScenario,
   Conversation,
   Memory,
+  MemoryCandidate,
   Message,
   Meta,
   ModeName,
@@ -627,6 +628,7 @@ interface PersonaEditorModalProps {
   defaultVoiceId: string;
   ttsReady: boolean;
   autoMemory: boolean;
+  memoryProposals: boolean;
   onClose: () => void;
   onUpdated: (persona: Persona) => void;
   onDeleted: (personaId: string) => void;
@@ -639,6 +641,7 @@ function PersonaEditorModal({
   defaultVoiceId,
   ttsReady,
   autoMemory,
+  memoryProposals,
   onClose,
   onUpdated,
   onDeleted,
@@ -663,6 +666,10 @@ function PersonaEditorModal({
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [memories, setMemories] = useState<Memory[]>([]);
+  const [candidates, setCandidates] = useState<MemoryCandidate[]>([]);
+  const [candidateBusy, setCandidateBusy] = useState<string | null>(null);
+  const [editingCandidateId, setEditingCandidateId] = useState<string | null>(null);
+  const [editingCandidateContent, setEditingCandidateContent] = useState('');
   const [newMemory, setNewMemory] = useState('');
   const [memoryBusy, setMemoryBusy] = useState(false);
   const [memoryError, setMemoryError] = useState<string | null>(null);
@@ -702,10 +709,20 @@ function PersonaEditorModal({
       .catch((loadError: unknown) => {
         if (!cancelled) setMemoryError(errorMessage(loadError));
       });
+    if (memoryProposals) {
+      api
+        .memoryCandidates(persona.id)
+        .then((items) => {
+          if (!cancelled) setCandidates(items);
+        })
+        .catch((loadError: unknown) => {
+          if (!cancelled) setMemoryError(errorMessage(loadError));
+        });
+    }
     return () => {
       cancelled = true;
     };
-  }, [persona.id]);
+  }, [persona.id, memoryProposals]);
 
   async function applyPhoto(file: File, crop: boolean) {
     setPhotoBusy(true);
@@ -918,13 +935,65 @@ function PersonaEditorModal({
     try {
       await api.clearMemories(persona.id);
       setMemories([]);
+      setCandidates([]);
       setEditingMemoryId(null);
+      setEditingCandidateId(null);
       setConfirmClearMemories(false);
     } catch (clearError) {
       setMemoryError(errorMessage(clearError));
     } finally {
       setClearingMemories(false);
     }
+  }
+
+  async function acceptCandidate(candidate: MemoryCandidate, edited = false) {
+    if (candidateBusy || memoryBusy) return;
+    const content = edited ? editingCandidateContent.trim() : undefined;
+    if (edited && !content) {
+      setMemoryError('Memory cannot be empty.');
+      return;
+    }
+    setCandidateBusy(candidate.id);
+    setMemoryError(null);
+    try {
+      const created = await api.acceptMemoryCandidate(persona.id, candidate.id, content);
+      setMemories((previous) =>
+        previous.some((memory) => memory.id === created.id) ? previous : [...previous, created],
+      );
+      setCandidates((previous) => previous.filter((item) => item.id !== candidate.id));
+      if (editingCandidateId === candidate.id) {
+        setEditingCandidateId(null);
+        setEditingCandidateContent('');
+      }
+    } catch (acceptError) {
+      setMemoryError(errorMessage(acceptError));
+    } finally {
+      setCandidateBusy(null);
+    }
+  }
+
+  async function dismissCandidate(candidate: MemoryCandidate) {
+    if (candidateBusy || memoryBusy) return;
+    setCandidateBusy(candidate.id);
+    setMemoryError(null);
+    try {
+      await api.dismissMemoryCandidate(persona.id, candidate.id);
+      setCandidates((previous) => previous.filter((item) => item.id !== candidate.id));
+      if (editingCandidateId === candidate.id) {
+        setEditingCandidateId(null);
+        setEditingCandidateContent('');
+      }
+    } catch (dismissError) {
+      setMemoryError(errorMessage(dismissError));
+    } finally {
+      setCandidateBusy(null);
+    }
+  }
+
+  function startEditCandidate(candidate: MemoryCandidate) {
+    setMemoryError(null);
+    setEditingCandidateId(candidate.id);
+    setEditingCandidateContent(candidate.content);
   }
 
   async function exportCard() {
@@ -1143,9 +1212,109 @@ function PersonaEditorModal({
             Notes here are always included when {persona.name} replies. Each note shows where it
             came from — you can edit or delete any note, or forget all memories below.{' '}
             {autoMemory
-              ? 'For companions and coaches, new facts can also be added automatically from chats.'
+              ? memoryProposals
+                ? 'For companions and coaches, new facts from chats are proposed below for review — accept, edit or forget them before they are saved.'
+                : 'For companions and coaches, new facts can also be added automatically from chats.'
               : 'Automatic memory extraction is turned off on this server.'}
           </p>
+          {candidates.length > 0 && (
+            <div
+              className="memory-candidates"
+              role="group"
+              aria-label="Proposed memories awaiting review"
+            >
+              <div className="memory-candidates-head">
+                <span className="field-label">Proposed from chats</span>
+                <span className="note-meta">
+                  {candidates.length} awaiting review · not saved until you accept
+                </span>
+              </div>
+              <ul className="memory-list candidate-list">
+                {candidates.map((candidate) => (
+                  <li
+                    key={candidate.id}
+                    className="memory-item memory-item-rich memory-candidate"
+                  >
+                    {editingCandidateId === candidate.id ? (
+                      <div className="memory-edit">
+                        <textarea
+                          value={editingCandidateContent}
+                          onChange={(event) => setEditingCandidateContent(event.target.value)}
+                          rows={2}
+                          maxLength={1000}
+                          aria-label={`Edit proposed memory: ${candidate.content}`}
+                        />
+                        <div className="memory-edit-actions">
+                          <button
+                            type="button"
+                            className="ghost-button small-button"
+                            onClick={() => void acceptCandidate(candidate, true)}
+                            disabled={
+                              candidateBusy !== null ||
+                              memoryBusy ||
+                              !editingCandidateContent.trim()
+                            }
+                          >
+                            {candidateBusy === candidate.id ? 'Saving…' : 'Accept edited'}
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => {
+                              setEditingCandidateId(null);
+                              setEditingCandidateContent('');
+                            }}
+                            disabled={candidateBusy !== null || memoryBusy}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="memory-copy">
+                          <span>{candidate.content}</span>
+                          <span className="memory-provenance">
+                            Proposed from chat · {formatTime(candidate.created_at)}
+                            {candidate.source_quote ? ` — “${candidate.source_quote}”` : ''}
+                          </span>
+                        </div>
+                        <div className="memory-actions candidate-actions">
+                          <button
+                            type="button"
+                            className="ghost-button small-button"
+                            onClick={() => void acceptCandidate(candidate)}
+                            disabled={candidateBusy !== null || memoryBusy}
+                            title="Save this proposed fact to memory"
+                          >
+                            {candidateBusy === candidate.id ? 'Saving…' : 'Accept'}
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => startEditCandidate(candidate)}
+                            disabled={candidateBusy !== null || memoryBusy}
+                            title="Edit before saving"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button danger-text"
+                            onClick={() => void dismissCandidate(candidate)}
+                            disabled={candidateBusy !== null || memoryBusy}
+                            title="Forget this proposal without saving it"
+                          >
+                            Forget
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {memories.length > 0 ? (
             <>
               <ul className="memory-list">
@@ -3739,6 +3908,7 @@ function Studio() {
           defaultVoiceId={defaultVoiceId}
           ttsReady={voiceReady}
           autoMemory={meta?.capabilities.auto_memory !== false}
+          memoryProposals={meta?.capabilities.memory_proposals !== false}
           onClose={() => setEditingPersonaId(null)}
           onUpdated={handlePersonaUpdated}
           onDeleted={handlePersonaDeleted}

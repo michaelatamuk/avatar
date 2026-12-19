@@ -30,6 +30,7 @@ def _client(tmp_path: Path, llm: ProvenanceLLM | None = None) -> tuple[TestClien
         home=tmp_path / "home",
         llm_provider="mock",
         auto_memory=True,
+        memory_proposals=False,
         _env_file=None,  # type: ignore[call-arg]
     )
     app = create_app(settings)

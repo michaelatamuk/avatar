@@ -49,6 +49,7 @@ from avatar.models import (
     ConversationSummary,
     EmbedSession,
     Memory,
+    MemoryCandidate,
     MemoryProvenance,
     Message,
     Persona,
@@ -89,6 +90,8 @@ from avatar.schemas import (
     ForgetReceiptRead,
     ForgetRequest,
     HealthRead,
+    MemoryCandidateAccept,
+    MemoryCandidateRead,
     MemoryCreate,
     MemoryRead,
     MemoryUpdate,
@@ -190,7 +193,12 @@ from avatar.services.media import (
     save_persona_photo,
     save_persona_voice,
 )
-from avatar.services.memory import provenance_for, record_provenance, source_excerpt
+from avatar.services.memory import (
+    accept_candidate,
+    provenance_for,
+    record_provenance,
+    source_excerpt,
+)
 from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
 from avatar.services.persona_cards import (
     PersonaCardError,
@@ -662,6 +670,7 @@ def meta(
         ),
         capabilities=Capabilities(
             auto_memory=settings.auto_memory,
+            memory_proposals=settings.memory_proposals,
             voice=settings.worker_configured,
             speech_to_text=settings.worker_configured,
             vision=bool(vision is not None and vision.configured),
@@ -1176,6 +1185,9 @@ def _delete_conversations(session: Session, conversation_ids: list[str]) -> None
     )
     session.execute(delete(Message).where(Message.conversation_id.in_(conversation_ids)))
     session.execute(delete(EmbedSession).where(EmbedSession.conversation_id.in_(conversation_ids)))
+    session.execute(
+        delete(MemoryCandidate).where(MemoryCandidate.conversation_id.in_(conversation_ids))
+    )
     session.execute(delete(Conversation).where(Conversation.id.in_(conversation_ids)))
 
 
@@ -2151,6 +2163,7 @@ def delete_persona(
     session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
     session.execute(delete(CoachSession).where(CoachSession.persona_id == persona_id))
     session.execute(delete(MemoryProvenance).where(MemoryProvenance.persona_id == persona_id))
+    session.execute(delete(MemoryCandidate).where(MemoryCandidate.persona_id == persona_id))
     session.execute(delete(ConsentRecord).where(ConsentRecord.persona_id == persona_id))
     session.execute(
         delete(ConversationSummary).where(
@@ -2325,6 +2338,17 @@ def persona_data_summary(
         )
         or 0
     )
+    candidate_count = int(
+        session.scalar(
+            select(func.count())
+            .select_from(MemoryCandidate)
+            .where(
+                MemoryCandidate.persona_id == persona_id,
+                MemoryCandidate.status == "pending",
+            )
+        )
+        or 0
+    )
     render_bytes = 0
     for job_id in job_ids:
         path = render_job_path(settings, job_id)
@@ -2392,6 +2416,7 @@ def persona_data_summary(
             "conversations": len(conversation_ids),
             "messages": message_count,
             "memories": memory_count,
+            "memory_candidates": candidate_count,
             "renders": len(job_ids),
             "share_links": share_count,
             "channels": channel_count,
@@ -2474,11 +2499,19 @@ def forget_persona_data(
 
     if "memories" in scopes:
         memory_ids = list(session.scalars(select(Memory.id).where(Memory.persona_id == persona.id)))
+        candidate_ids = list(
+            session.scalars(
+                select(MemoryCandidate.id).where(MemoryCandidate.persona_id == persona.id)
+            )
+        )
         if memory_ids:
             session.execute(
                 delete(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids))
             )
             session.execute(delete(Memory).where(Memory.id.in_(memory_ids)))
+        if candidate_ids:
+            session.execute(delete(MemoryCandidate).where(MemoryCandidate.id.in_(candidate_ids)))
+            deleted["memory_candidates"] = len(candidate_ids)
         deleted["memories"] = len(memory_ids)
 
     if "conversations" in scopes:
@@ -2492,7 +2525,17 @@ def forget_persona_data(
                 )
                 or 0
             )
+            candidate_count = int(
+                session.scalar(
+                    select(func.count())
+                    .select_from(MemoryCandidate)
+                    .where(MemoryCandidate.conversation_id.in_(conversation_ids))
+                )
+                or 0
+            )
             _delete_conversations(session, conversation_ids)
+            if candidate_count:
+                deleted["memory_candidates"] = deleted.get("memory_candidates", 0) + candidate_count
         deleted["conversations"] = len(conversation_ids)
         deleted["messages"] = message_count
 
@@ -2576,6 +2619,90 @@ def list_memories(persona_id: str, session: Session = Depends(get_session)) -> l
     memories = list(session.scalars(stmt))
     provenance = provenance_for(session, [memory.id for memory in memories])
     return [_memory_read(memory, provenance.get(memory.id)) for memory in memories]
+
+
+@router.get("/personas/{persona_id}/memory-candidates", response_model=list[MemoryCandidateRead])
+def list_memory_candidates(
+    persona_id: str, session: Session = Depends(get_session)
+) -> list[MemoryCandidate]:
+    """Pending facts proposed by automatic extraction; nothing is saved until accepted."""
+    _get_persona(session, persona_id)
+    stmt = (
+        select(MemoryCandidate)
+        .where(
+            MemoryCandidate.persona_id == persona_id,
+            MemoryCandidate.status == "pending",
+        )
+        .order_by(MemoryCandidate.created_at, MemoryCandidate.id)
+    )
+    return list(session.scalars(stmt).all())
+
+
+@router.post(
+    "/personas/{persona_id}/memory-candidates/{candidate_id}/accept",
+    response_model=MemoryRead,
+)
+def accept_memory_candidate(
+    persona_id: str,
+    candidate_id: str,
+    payload: MemoryCandidateAccept | None = None,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> MemoryRead:
+    """Accept a candidate (optionally edited) and turn it into a durable memory with provenance."""
+    _get_persona(session, persona_id)
+    candidate = session.get(MemoryCandidate, candidate_id)
+    if candidate is None or candidate.persona_id != persona_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Candidate not found")
+    if candidate.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Candidate was already resolved"
+        )
+    try:
+        memory, edited = accept_candidate(session, candidate, payload.content if payload else None)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    provenance = provenance_for(session, [memory.id]).get(memory.id)
+    AuditLog(settings.home).record(
+        "memory_candidate_accepted",
+        persona_id=persona_id,
+        candidate_id=candidate.id,
+        memory_id=memory.id,
+        edited=edited,
+        characters=len(memory.content),
+    )
+    return _memory_read(memory, provenance)
+
+
+@router.delete(
+    "/personas/{persona_id}/memory-candidates/{candidate_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def dismiss_memory_candidate(
+    persona_id: str,
+    candidate_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    """Forget a proposed fact without saving it."""
+    _get_persona(session, persona_id)
+    candidate = session.get(MemoryCandidate, candidate_id)
+    if candidate is None or candidate.persona_id != persona_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Candidate not found")
+    if candidate.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Candidate was already resolved"
+        )
+    candidate.status = "dismissed"
+    candidate.resolved_at = _now()
+    session.commit()
+    AuditLog(settings.home).record(
+        "memory_candidate_dismissed",
+        persona_id=persona_id,
+        candidate_id=candidate.id,
+    )
 
 
 @router.post(
@@ -2666,14 +2793,30 @@ def clear_memories(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> None:
-    """Forget everything this persona remembers (provenance rows and memory notes)."""
+    """Forget everything this persona remembers (notes, provenance rows and candidates)."""
     _get_persona(session, persona_id)
     memory_ids = list(session.scalars(select(Memory.id).where(Memory.persona_id == persona_id)))
+    candidate_count = int(
+        session.scalar(
+            select(func.count())
+            .select_from(MemoryCandidate)
+            .where(MemoryCandidate.persona_id == persona_id)
+        )
+        or 0
+    )
     if memory_ids:
         session.execute(delete(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids)))
         session.execute(delete(Memory).where(Memory.persona_id == persona_id))
+    if candidate_count:
+        session.execute(delete(MemoryCandidate).where(MemoryCandidate.persona_id == persona_id))
+    if memory_ids or candidate_count:
         session.commit()
-    AuditLog(settings.home).record("memories_cleared", persona_id=persona_id, count=len(memory_ids))
+    AuditLog(settings.home).record(
+        "memories_cleared",
+        persona_id=persona_id,
+        count=len(memory_ids),
+        candidates_cleared=candidate_count,
+    )
 
 
 # --- Conversations -------------------------------------------------------------
@@ -2742,20 +2885,38 @@ def _extract_memories_task(
     conversation_id: str | None = None,
     message_id: str | None = None,
 ) -> None:
-    from avatar.services.memory import extract_memories
+    from avatar.services.memory import extract_memories, propose_memories
 
     session = session_factory()
     try:
-        extract_memories(
-            session,
-            settings,
-            llm,
-            persona_id,
-            user_text,
-            assistant_text,
-            conversation_id=conversation_id,
-            message_id=message_id,
-        )
+        if settings.memory_proposals:
+            created = propose_memories(
+                session,
+                settings,
+                llm,
+                persona_id,
+                user_text,
+                assistant_text,
+                conversation_id=conversation_id,
+                message_id=message_id,
+            )
+            if created:
+                AuditLog(settings.home).record(
+                    "memory_candidates_proposed",
+                    persona_id=persona_id,
+                    count=len(created),
+                )
+        else:
+            extract_memories(
+                session,
+                settings,
+                llm,
+                persona_id,
+                user_text,
+                assistant_text,
+                conversation_id=conversation_id,
+                message_id=message_id,
+            )
     except Exception:
         session.rollback()
     finally:

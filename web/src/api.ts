@@ -16,6 +16,7 @@ import type {
   EgressPolicy,
   ForgetReceipt,
   Memory,
+  MemoryCandidate,
   Meta,
   Persona,
   PersonaCreateInput,
@@ -89,6 +90,17 @@ export const api = {
       ...jsonBody({ persona_id: personaId, brief, style }),
     }),
   memories: (personaId: string) => request<Memory[]>(`/api/personas/${personaId}/memories`),
+  memoryCandidates: (personaId: string) =>
+    request<MemoryCandidate[]>(`/api/personas/${personaId}/memory-candidates`),
+  acceptMemoryCandidate: (personaId: string, candidateId: string, content?: string) =>
+    request<Memory>(`/api/personas/${personaId}/memory-candidates/${candidateId}/accept`, {
+      method: 'POST',
+      ...jsonBody(content === undefined ? {} : { content }),
+    }),
+  dismissMemoryCandidate: (personaId: string, candidateId: string) =>
+    request<void>(`/api/personas/${personaId}/memory-candidates/${candidateId}`, {
+      method: 'DELETE',
+    }),
   addMemory: (personaId: string, content: string, sourceQuote = '') =>
     request<Memory>(`/api/personas/${personaId}/memories`, {
       method: 'POST',

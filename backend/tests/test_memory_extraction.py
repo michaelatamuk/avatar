@@ -32,6 +32,7 @@ def _client_with_llm(tmp_path: Path, llm: MemoryFakeLLM) -> tuple[TestClient, Me
         home=tmp_path / "home",
         llm_provider="mock",
         auto_memory=True,
+        memory_proposals=False,
         _env_file=None,  # type: ignore[call-arg]
     )
     app = create_app(settings)
