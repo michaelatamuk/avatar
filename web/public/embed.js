@@ -83,11 +83,16 @@
       super();
       this.attachShadow({ mode: 'open' });
       this._state = { open: false, config: null, messages: [], sessionId: null, busy: false, error: '', loading: true };
+      this._base = (this.getAttribute('base-url') || DEFAULT_BASE || window.location.origin || '').replace(/\/$/, '');
+    }
+
+    _apiBase() {
+      return (this._base || this.getAttribute('base-url') || DEFAULT_BASE || window.location.origin || '').replace(/\/$/, '');
     }
 
     connectedCallback() {
       this._standalone = this.hasAttribute('standalone');
-      this._base = (this.getAttribute('base-url') || DEFAULT_BASE).replace(/\/$/, '');
+      this._base = (this.getAttribute('base-url') || DEFAULT_BASE || window.location.origin || '').replace(/\/$/, '');
       if (this._standalone) this._state.open = true;
       this._loadSession();
       this._render();
@@ -96,7 +101,7 @@
 
     attributeChangedCallback(name, oldValue, newValue) {
       if (oldValue === newValue || !this.isConnected) return;
-      if (name === 'base-url') this._base = (newValue || DEFAULT_BASE).replace(/\/$/, '');
+      if (name === 'base-url') this._base = (newValue || DEFAULT_BASE || window.location.origin || '').replace(/\/$/, '');
       if (name === 'token') {
         this._state.sessionId = null;
         this._state.messages = [];
@@ -141,7 +146,7 @@
         return;
       }
       try {
-        const response = await fetch(`${this._base}/api/embed/${encodeURIComponent(token)}/config`);
+        const response = await fetch(`${this._apiBase()}/api/embed/${encodeURIComponent(token)}/config`);
         if (!response.ok) throw new Error(response.status === 404 ? 'This chat is not available.' : `Request failed (${response.status})`);
         this._state.config = await response.json();
         this._state.loading = false;
@@ -265,7 +270,7 @@
       this._emit('avatar:state', { state: 'thinking' });
       this._render();
       try {
-        const response = await fetch(`${this._base}/api/embed/${encodeURIComponent(token)}/chat`, {
+        const response = await fetch(`${this._apiBase()}/api/embed/${encodeURIComponent(token)}/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message, session_id: this._state.sessionId || null }),

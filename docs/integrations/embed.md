@@ -69,6 +69,32 @@ CORS headers: `EmbedCorsMiddleware` echoes `Access-Control-Allow-Origin` and ans
   continue. Each channel conversation is stored locally in `~/.avatar/avatar.db` so the owner can
   review and delete it in the studio.
 
+## Reverse-proxy note
+
+If you put the studio behind HTTP Basic Auth, a login wall or an SSO proxy (as the public demo
+does with Caddy), make the public widget and share paths bypass that wall while keeping `/` and
+the rest of `/api` protected:
+
+```caddyfile
+@public path /embed.js /embed/* /api/embed/* /share/* /api/share/*
+handle @public {
+  reverse_proxy 127.0.0.1:8787 {
+    header_up Host {upstream_hostport}
+  }
+}
+handle {
+  basic_auth { ... }
+  reverse_proxy 127.0.0.1:8787 {
+    header_up Host {upstream_hostport}
+  }
+}
+```
+
+Do **not** overwrite the browser `Origin` header on `/api/embed/*`: the channel's
+`allowed_origins` check and CORS middleware need the real origin. Hosted-account mode
+(`AVATAR_AUTH_MODE=accounts`) also keeps `/api/embed/*` and `/api/share/*` public without proxy
+exceptions; rate limiting still applies.
+
 ## Privacy, safety and limits (v0.1)
 
 - **Text only:** no microphone, attachments, voice cloning or video in embeds; those remain in the
