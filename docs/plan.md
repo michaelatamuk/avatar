@@ -163,12 +163,12 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **D6 · P1 · S — Persona share/import cards.** Export/import persona configs (photos/voices
   excluded by default), memory backups, transcripts, captioned MP4/SRT with provenance/revocable
   licence.
-- [ ] **D7 · P1 · M — Emotion/gesture side-channel.** LLM emits `{text, emotion, intensity, gesture,
+- [x] **D7 · P1 · M — Emotion/gesture side-channel.** LLM emits `{text, emotion, intensity, gesture,
   pause}` stripped before TTS; map to voice style, expressions, small gestures, idle blink/gaze
   states; default neutral. Voice design/emotion controls later.
-- [ ] **D8 · P1 · S/M — Guided first run.** 3-minute path: mode → persona → photo/voice consent →
+- [x] **D8 · P1 · S/M — Guided first run.** 3-minute path: mode → persona → photo/voice consent →
   mic/camera test → first win; keepable 60-second demo; clone-free presets available.
-- [ ] **D9 · P1 · S — Conversation recordings/export.** Text, transcript, audio/video replies and
+- [x] **D9 · P1 · S — Conversation recordings/export.** Text, transcript, audio/video replies and
   summary export; Presenter SRT/VTT.
 
 ### E. Distribution, embed, share, mobile and packaging
@@ -183,8 +183,8 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **E3 · P1 · M — PWA / mobile polish.** Installable Studio (manifest/icons), safe-area layout,
   background reconnect, offline shell, queued renders, phone capture via QR; Electron desktop pet
   later.
-- [ ] **E4 · P1 · S — Exports pack.** Vertical video, SRT/VTT, thumbnails, batch export.
-- [ ] **E5 · P1 · S — Local analytics (opt-in).** Views, completion, CTA clicks, call minutes,
+- [x] **E4 · P1 · S — Exports pack.** Vertical video, SRT/VTT, thumbnails, batch export.
+- [x] **E5 · P1 · S — Local analytics (opt-in).** Views, completion, CTA clicks, call minutes,
   drop-off, top questions; CSV; zero telemetry by default.
 - [ ] **E6 · P2 · M/L — White-label kiosk / interactive training / SCORM/xAPI / webhooks / n8n.**
 - [ ] **E7 · P2 · M — OBS/virtual-camera guide and overlay scene.**
@@ -244,7 +244,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   licences (FlashHead Lite pack, HDTF, InsightFace, LTX, face parsing/S3FD).
 - [ ] **H2 · P1 · M — Full-head / half-body compositor; idle motion** (blink, breathing, gaze drift,
   listening/thinking loops); same canvas/bbox between idle and speaking frames.
-- [ ] **H3 · P2 · M — Live2D/VRM option?** Evaluate lighter 2D/3D companion mode (Open-LLM-VTuber/
+- [x] **H3 · P2 · M — Live2D/VRM option?** Evaluate lighter 2D/3D companion mode (Open-LLM-VTuber/
   AIRI/Amica patterns; Live2D sample licences separate).
 - [ ] **H4 · P1 · S — Voice design/emotion and multilingual quality tests** (Mandarin + Cantonese,
   Sichuanese, Northeastern, zh-en code-switch, Russian, English; WER/quality/latency).

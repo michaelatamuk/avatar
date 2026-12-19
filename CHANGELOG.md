@@ -5,6 +5,15 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed ? Mark six completed backlog items as done in the plan
+
+- `docs/plan.md` now checks off six fully shipped slices: **D7** emotion/gesture side-channel,
+  **D8** guided first run, **D9** conversation export pack, **E4** exports pack (vertical video,
+  SRT/VTT, thumbnails, batch export), **E5** local opt-in analytics and **H3** companion face
+  decision + implementation.
+- New `backend/tests/test_plan_progress.py` guards the checked items and their shipped evidence
+  files.
+
 ### Added ? Presenter jobs summary endpoint
 
 - `GET /api/presenter/jobs/summary` returns counts of render jobs by status (`total`, `queued`,
