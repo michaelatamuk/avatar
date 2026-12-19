@@ -5,6 +5,23 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Local backup and restore commands (plan G1)
+
+- New `services/backup.py`: `create_backup` snapshots the SQLite database consistently via the
+  SQLite backup API and writes a ZIP (`manifest.json` with `avatar-backup-v1`, app/version,
+  timestamps, per-file bytes/SHA-256 + `avatar.db`, audit log, notes, media, renders, consent
+  metadata, brand/compliance settings and keys; skips temp/lock files). `restore_backup`
+  validates the manifest, paths (no traversal/absolute paths) and per-file checksums, refuses
+  non-empty homes unless `force=True`, keeps an existing home aside as
+  `<home>.pre-restore-<time>`, and restores into the target home.
+- CLI: `avatar backup [--output PATH] [--home PATH]` (default
+  `./avatar-backup-YYYYMMDD-HHMMSS.zip`) and
+  `avatar restore --from PATH [--home PATH] [--force]` with clear summaries and exit code 1 on
+  backup errors.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_backup_restore.py` (roundtrip into a
+  fresh home with restored app seeing personas/memories/photos/notes, force-keeps previous
+  home, missing/corrupt/wrong-format/traversal/checksum failures, CLI backup/restore commands).
+
 ### Added — AG-UI 1.0 event bridge (plan B10, first slice)
 
 - New `services/agui.py`: AG-UI event helpers (`RUN_STARTED`, `TEXT_MESSAGE_START`,
