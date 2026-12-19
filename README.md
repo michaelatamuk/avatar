@@ -142,6 +142,8 @@ suggestions to the persona's type.
   `render.completed`, `reminder.due` and `share.viewed`; deliveries are CloudEvents 1.0 envelopes
   signed with Standard Webhooks-style HMAC headers, retried once on 5xx/network errors, logged
   locally and SSRF-guarded. The machine-readable API description lives at `/api/openapi.json`.
+- **Audit trail.** The local hash-chained audit log can be verified at `GET /api/audit/verify`
+  and downloaded in full as JSON Lines at `GET /api/audit/export`.
 - **Backup and restore.** `avatar backup [--output backup.zip]` snapshots the local database,
   audit log, notes, media and settings into one verified ZIP; `avatar restore --from backup.zip`
   validates every checksum and keeps an existing home aside (`--force`) instead of overwriting it.

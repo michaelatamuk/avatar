@@ -5,6 +5,14 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Audit log verification and JSON Lines export (plan F7)
+
+- `AuditLog.summary()` returns verified/entries/tail hash; `GET /api/audit/verify` exposes the
+  audit chain status (`format: avatar-audit-log-v1`) and `GET /api/audit/export` downloads the
+  complete local `audit.jsonl` as an `application/x-ndjson` attachment without appending a new
+  entry. Tampered logs report `verified: false`.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_audit_export.py`.
+
 ### Added — Local backup and restore commands (plan G1)
 
 - New `services/backup.py`: `create_backup` snapshots the SQLite database consistently via the
