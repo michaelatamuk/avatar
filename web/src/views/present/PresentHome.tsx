@@ -128,11 +128,14 @@ export function PresentHome() {
             labelled clip with captions and provenance.
           </p>
           <div className="present-hero-actions">
-            <Link className="home-hero-primary" to="/present/new?template=course-intro">
-              New clip
+            <Link className="home-hero-primary" to="/present/quick">
+              Make a clip from my photo
               <Icon name="arrowRight" size={18} />
             </Link>
-            <Link className="home-hero-talk" to="/library?tab=clips">
+            <Link className="home-hero-talk" to="/present/new?template=course-intro">
+              New clip
+            </Link>
+            <Link className="text-button" to="/library?tab=clips">
               Open clip library
             </Link>
           </div>

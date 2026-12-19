@@ -377,6 +377,15 @@ Docker image, or by any static host/reverse proxy in front of the API.
 - **Labs cleanup (P3-17):** no legacy modal/sheet settings remain in the shell; backstage,
   kiosk and device tools live in Labs & API with honest statuses, and deleted legacy dialogs
   were removed with `Studio()`. The settings sections remain on `/settings/*` inside the shell.
+- **Photo-first entry:** the fastest new-user path is **Home -> Make a clip from my photo**
+  (`/present/quick`) -> upload photo -> one line -> Create my clip. `QuickClipStudio` creates or
+  reuses a `My clip star` presenter persona, uploads the photo through the existing persona photo
+  endpoint and queues a normal presenter job, then opens the standard clip result page. `/welcome`
+  lists the photo clip first while keeping Practice, Present, Ask, Memoir and Explore; Present
+  Home leads with the quick action and keeps the full studio/templates as **New clip**. After the
+  first clip, `NextStepsShelf` ranks ten next things (voice, live call, chat/video replies,
+  Storybook, Practice, Ask, Memoir, Docent, Care, Settings/Labs), promoting the first incomplete
+  step as "Suggested next". No routes or existing controls were removed.
 - **Bundle record (P1-88):** baseline before this batch: JS 604.19 kB (gzip 171.80 kB), CSS
   236.47 kB (gzip 39.50 kB). After removing the legacy Studio, purging dead CSS, adding the
   Studios views/i18n and self-hosting fonts (13 woff2 files): JS 639 kB raw, CSS 228 kB raw.

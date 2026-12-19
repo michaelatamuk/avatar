@@ -12,6 +12,7 @@ import { useToast } from '../../ui/Toast';
 import type { ProvenanceManifest } from '../../types';
 import { usePresenterExport } from './hooks/usePresenterExport';
 import { usePresenterJob } from './hooks/usePresenterJobs';
+import { NextStepsShelf } from '../home/NextStepsShelf';
 import {
   addClipToProject,
   estimateSeconds,
@@ -288,6 +289,8 @@ export function ClipResult({ pollIntervalMs = 2000 }: ClipResultProps) {
           </p>
         </aside>
       </div>
+
+      <NextStepsShelf hasClip={ready} />
 
       {shareOpen && (
         <ShareDialog

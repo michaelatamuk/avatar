@@ -580,6 +580,68 @@ test('care session runner completes a camera-free session with a handoff card', 
   await expect(page.getByText('Off (always off in this runner)')).toBeVisible();
 });
 
+test('photo clip: upload a photo, type one line, get a clip and see the ranked next steps', async ({
+  page,
+}) => {
+  await page.goto('/present/quick');
+  await expect(
+    page.getByRole('heading', { name: 'Turn your photo into a talking clip.' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with this photo' })).toBeDisabled();
+  await page.getByLabel('Choose your photo').setInputFiles({
+    name: 'me.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('png-bytes'),
+  });
+  await expect(page.getByAltText('Your photo preview')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue with this photo' }).click();
+  await page.getByLabel('One line to say').fill('Hello from my photo');
+  await page.getByLabel('Frame').selectOption('16:9');
+  await page.getByRole('button', { name: 'Create my clip' }).click();
+  await expect(page).toHaveURL(/\/present\/job-1\?quick=1$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Hello from my photo' })).toBeVisible();
+  const shelf = page.getByRole('region', { name: 'Try next' });
+  await expect(shelf).toBeVisible();
+  await expect(shelf.getByRole('listitem')).toHaveCount(10);
+  await expect(shelf.getByRole('link', { name: /Add your voice/ })).toHaveAttribute(
+    'href',
+    '/personas/persona-new/look',
+  );
+  await expect(shelf.getByText('Suggested next')).toBeVisible();
+  await expect(shelf.getByRole('link', { name: /Start a live call/ })).toHaveAttribute('href', '/talk');
+  await expect(shelf.getByRole('link', { name: /Record a memory/ })).toHaveAttribute(
+    'href',
+    '/studios/memoir',
+  );
+});
+
+test('welcome puts the photo clip first and keeps the other goal paths', async ({ page }) => {
+  await page.goto('/welcome');
+  const cards = page.locator('.welcome-choice-card');
+  await expect(cards.first()).toHaveAttribute('href', '/present/quick');
+  await expect(cards.first()).toContainText('Make a talking clip from your photo');
+  await expect(page.getByRole('link', { name: /Rehearse a conversation/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Make a talking-head clip/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Ask your own documents/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Keep a family story/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Just talk to your persona/ })).toBeVisible();
+});
+
+test('home puts the photo clip first and keeps all other launchpad links', async ({ page }) => {
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Say hi to your persona.' }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Make a clip from my photo' })).toHaveAttribute(
+    'href',
+    '/present/quick',
+  );
+  await expect(page.getByRole('link', { name: 'Play with Nova' }).first()).toHaveAttribute('href', '/talk');
+  await expect(page.getByRole('link', { name: 'Start a practice' })).toHaveAttribute('href', '/practice');
+  await expect(page.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/ask');
+  await expect(page.getByRole('link', { name: 'Make a talking clip' })).toHaveAttribute('href', '/present/new');
+});
+
 test('visual snapshots: Home, Present studio, Practice room and Ask', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/');

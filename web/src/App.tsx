@@ -25,6 +25,7 @@ import { ReviewView } from './views/practice/ReviewView';
 import { ClipResult } from './views/present/ClipResult';
 import { PresentHome } from './views/present/PresentHome';
 import { PresentStudio } from './views/present/PresentStudio';
+import { QuickClipStudio } from './views/present/QuickClipStudio';
 import { SettingsLayout } from './views/settings/SettingsLayout';
 import { CareRunner } from './views/studios/CareRunner';
 import { DocentStudio } from './views/studios/DocentStudio';
@@ -77,7 +78,8 @@ function NewShellLayout() {
           navigate('/chat');
         }}
         onCreate={(outcome) => {
-          if (outcome === 'clip') navigate('/present/new');
+          if (outcome === 'photo-clip') navigate('/present/quick');
+          else if (outcome === 'clip') navigate('/present/new');
           else if (outcome === 'practice') navigate('/practice');
           else if (outcome === 'ask') navigate('/ask');
           else navigate('/personas/new');
@@ -119,6 +121,7 @@ export default function App() {
         <Route path="/practice/s/:id" element={<PracticeRoom />} />
         <Route path="/practice/s/:id/review" element={<ReviewView />} />
         <Route path="/present" element={<PresentHome />} />
+        <Route path="/present/quick" element={<QuickClipStudio />} />
         <Route path="/present/new" element={<PresentStudio />} />
         <Route path="/present/:clipId" element={<ClipResult />} />
         <Route path="/ask" element={<AskView />} />

@@ -10,7 +10,7 @@ import { Avatar } from '../ui/primitives';
 import { applyStudioTheme, readStudioTheme, writeStudioTheme, type StudioTheme } from '../state/theme';
 import { personaDisplayName, personaRoleLabel } from './personaRole';
 
-export type CreateOutcome = 'clip' | 'practice' | 'ask' | 'persona';
+export type CreateOutcome = 'photo-clip' | 'clip' | 'practice' | 'ask' | 'persona';
 
 const PRIMARY_NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, key: 'nav.home', icon: 'home', end: true },
@@ -42,6 +42,7 @@ export function Sidebar({
       id: 'create',
       label: 'Create',
       items: [
+        { id: 'photo-clip', label: 'Photo clip', onSelect: () => onCreate?.('photo-clip') },
         { id: 'clip', label: 'New clip', onSelect: () => onCreate?.('clip') },
         { id: 'practice', label: 'Start a practice', onSelect: () => onCreate?.('practice') },
         { id: 'ask', label: 'Ask a question', onSelect: () => onCreate?.('ask') },

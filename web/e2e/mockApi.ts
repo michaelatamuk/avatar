@@ -113,6 +113,22 @@ const personas = [
   },
 ];
 
+const starPersona = {
+  id: 'persona-new',
+  name: 'My clip star',
+  tagline: 'Made from my photo',
+  mode: 'presenter',
+  language: 'en',
+  system_prompt: '',
+  voice_id: 'default',
+  photo_url: null,
+  voice_ready: false,
+  knowledge_enabled: false,
+  is_preset: false,
+  created_at: NOW,
+  updated_at: NOW,
+};
+
 const coachScenarios = [
   {
     id: 'job-interview',
@@ -289,6 +305,15 @@ export async function installStudioApiMock(
         },
         201,
       );
+    }
+    if (method === 'POST' && /^\/api\/personas\/[^/]+\/photo$/.test(path)) {
+      const id = path.split('/')[3];
+      return json(route, {
+        ...starPersona,
+        id,
+        name: 'My clip star',
+        photo_url: `/api/personas/${id}/photo`,
+      });
     }
     if (method === 'GET' && path === '/api/voice/status') return json(route, voiceStatus);
     if (method === 'GET' && path === '/api/voices') {

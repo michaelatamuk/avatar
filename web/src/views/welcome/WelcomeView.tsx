@@ -14,6 +14,14 @@ const CHOICES: {
   to: string;
 }[] = [
   {
+    id: 'clip',
+    eyebrow: 'Photo clip',
+    title: 'Make a talking clip from your photo',
+    description: 'Upload one photo, type one line and get a lip-sync clip in about a minute.',
+    action: 'Pick a photo',
+    to: '/present/quick',
+  },
+  {
     id: 'practice',
     eyebrow: 'Practice',
     title: 'Rehearse a conversation',

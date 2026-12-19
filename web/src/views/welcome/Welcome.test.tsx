@@ -46,6 +46,14 @@ describe('Welcome onboarding', () => {
       'href',
       '/settings/data-privacy',
     );
+    expect(screen.getByRole('link', { name: /Make a talking clip from your photo/ })).toHaveAttribute(
+      'href',
+      '/present/quick',
+    );
+    expect(screen.getAllByRole('link').filter((link) => link.classList.contains('welcome-choice-card'))[0]).toHaveAttribute(
+      'href',
+      '/present/quick',
+    );
     expect(screen.getByRole('link', { name: /Start your first memory/ })).toHaveAttribute(
       'href',
       '/welcome/memoir',

@@ -46,6 +46,13 @@ export function CommandPalette({
         run: go(ROUTES.home),
       },
       {
+        id: 'action-photo-clip',
+        label: 'Make a clip from my photo',
+        hint: 'Action',
+        keywords: 'photo picture lip sync quick talking clip',
+        run: go(ROUTES.presentQuick),
+      },
+      {
         id: 'nav-practice',
         label: 'Go to Practice',
         hint: 'Navigate',

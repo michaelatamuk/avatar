@@ -5,6 +5,26 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - Photo-first entry and ranked next steps
+
+- **Photo -> lip-sync clip first:** Home hero now leads with **Make a clip from my photo**
+  (`/present/quick`), `/welcome` puts the photo clip card first, Present Home leads with the same
+  quick action, the Create menu adds **Photo clip**, the command palette adds **Make a clip from my
+  photo**, and every existing link/route stays in place.
+- **Quick clip flow (`QuickClipStudio`):** two steps (photo -> one line and frame/voice/captions).
+  Uploading a photo creates or reuses a **My clip star** presenter persona, attaches the photo via
+  the existing persona photo upload, and queues a presenter job with the existing renderer; the
+  user lands on the clip result page (Download MP4 / Share / provenance).
+- **Ranked `Try next` shelf:** appears on Home once a first clip exists and on the ready clip
+  result; ten ordered next steps (add your voice, live call, chat/video replies, Storybook,
+  Practice, Ask, Memoir, Docent, Care, Settings/Labs) with the first incomplete step marked
+  "Suggested next" and a "Done" state when a persona already has a voice. All studios, Library,
+  Settings, Labs and deep links remain one click away.
+- **Tests:** `QuickClip.test.tsx` covers the quick flow, persona reuse, file validation and the
+  ranked shelf; Welcome/Home/Present Playwright specs updated plus a photo-clip end-to-end flow.
+  Verification: Vitest **56 files / 199 tests**; Playwright **53 passed / 3 skipped** (desktop +
+  mobile, axe WCAG A/AA, mobile parity, updated Home visual snapshot).
+
 ### Studio redesign 2026 - Memoir, Storybook, Docent, care sessions and legacy retirement (plan 255 / 255)
 
 - **Memoir Studio (P2-41...P2-54):** backend audit + gap list in `docs/subsystems/studios.md`;

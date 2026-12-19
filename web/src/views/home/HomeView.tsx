@@ -8,8 +8,10 @@ import { personaDisplayName, personaRoleLabel } from '../../shell/personaRole';
 import { usePersonas } from '../../state/PersonasProvider';
 import { useEffect, useState } from 'react';
 import { listCoachPlans } from '../../api/coach';
+import { api } from '../../api';
 import type { CoachPlan } from '../../types';
 import { useResumeItem } from './useResumeItem';
+import { NextStepsShelf } from './NextStepsShelf';
 
 const PLAY_CARDS: {
   to: string;
@@ -137,7 +139,21 @@ function HomePlanCard() {
 export function HomeView() {
   const { activePersona } = usePersonas();
   const { loading, item, error } = useResumeItem();
+  const [hasClip, setHasClip] = useState(false);
   const activeName = activePersona?.name ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .presenterJobs()
+      .then((jobs) => {
+        if (!cancelled) setHasClip(jobs.length > 0);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="home-view home-stage">
@@ -146,22 +162,24 @@ export function HomeView() {
           <p className="stage-kicker">
             <span className="stage-kicker-dot" aria-hidden="true" />
             The Open Studio
-            <span className="stage-kicker-muted">a stage for one persona</span>
+            <span className="stage-kicker-muted">start with your photo</span>
           </p>
           <h1>
             Say hi to <em>your persona.</em>
           </h1>
           <p className="home-subtitle">
-            Give your character a face, a voice, a memory and a personality — then chat, call, play
-            and make videos together. When you want to get things done, your persona is ready for
-            that too.
+            Upload your photo, type one line and get a lip-sync talking clip in about a minute.
+            Then add your voice, call your persona, play, or get real work done together.
           </p>
           <div className="home-hero-actions">
-            <Link className="home-hero-primary" to="/talk">
-              {activeName ? `Play with ${activeName}` : 'Start playing'}
+            <Link className="home-hero-primary home-hero-photo-clip" to="/present/quick">
+              Make a clip from my photo
               <Icon name="arrowRight" size={18} />
             </Link>
-            <Link className="home-hero-talk" to="/personas/new">
+            <Link className="home-hero-talk" to="/talk">
+              {activeName ? `Play with ${activeName}` : 'Start playing'}
+            </Link>
+            <Link className="text-button home-hero-cast" to="/personas/new">
               Cast a new character <span aria-hidden="true">→</span>
             </Link>
           </div>
@@ -231,6 +249,8 @@ export function HomeView() {
       )}
 
       <HomePlanCard />
+
+      <NextStepsShelf hasClip={hasClip} />
 
       <section className="home-play" aria-labelledby="home-play-title">
         <div className="home-section-head">
