@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 932" width="1280" height="932" role="img" aria-labelledby="deck-title deck-desc">
+<title id="deck-title">Step 8 — Present, render, export and verify</title>
+<desc id="deck-desc">Presenter pipeline: inputs become a draft with a 3-second preview, the SQLite-backed RenderQueue serializes jobs, each job runs moderation, Qwen3-TTS, WAV watermarking, MuseTalk 1.5 lip-sync and ffmpeg post-processing, then a signed provenance manifest and AIGC metadata produce an MP4 with captions, export pack, share links and /verify.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B0912"/><stop offset="1" stop-color="#130E1E"/></linearGradient><radialGradient id="glowRose" cx="0.88" cy="0.0" r="0.75"><stop offset="0" stop-color="#FF5D8F" stop-opacity="0.2"/><stop offset="1" stop-color="#FF5D8F" stop-opacity="0"/></radialGradient><radialGradient id="glowViolet" cx="0.04" cy="1.0" r="0.7"><stop offset="0" stop-color="#A99BFF" stop-opacity="0.13"/><stop offset="1" stop-color="#A99BFF" stop-opacity="0"/></radialGradient><filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="2.5" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/></filter><marker id="ar-rose" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FF5D8F"/></marker><marker id="ar-gold" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FFC46B"/></marker><marker id="ar-mint" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#8FE3C8"/></marker><marker id="ar-violet" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#A99BFF"/></marker><marker id="ar-muted" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#BFB3D1"/></marker><marker id="ar-text" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FBF2E8"/></marker></defs>
+<rect x="0" y="0" width="1280" height="932" fill="url(#bg)"/>
+<rect x="0" y="0" width="1280" height="932" fill="url(#glowRose)"/>
+<rect x="0" y="0" width="1280" height="932" fill="url(#glowViolet)"/>
+<rect x="40" y="24" width="132" height="28" rx="14" fill="#FF5D8F" fill-opacity="0.14" stroke="#FF5D8F" stroke-opacity="0.6" stroke-width="1.2"/>
+<text x="106.0" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="700" fill="#FF5D8F" text-anchor="middle" letter-spacing="1.2" data-fit="44,26,124,24">STEP 8 OF 11</text>
+<text x="186" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="1.8" data-fit="182,26,640,24">PRESENT, RENDER AND VERIFY</text>
+<text x="1240" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="600" fill="#8E83A4" text-anchor="end" letter-spacing="1.4" data-fit="820,26,420,24">AVATAR  ·  ARCHITECTURE</text>
+<text x="40" y="88" font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="38" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="36,52,1208,46">Step 8 — Present, render, export and verify</text>
+<text x="40" y="114" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="40,96,1200,24">Presenter turns a brief, script, document, URL or recording into a video. RenderQueue stores jobs in SQLite; outputs carry AI labels, watermarks and signed provenance.</text>
+<line x1="40" y1="130" x2="1240" y2="130" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="40" y="146" width="520" height="150" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="160" width="4" height="122" rx="2" fill="#A99BFF" stroke="none"/>
+<text x="58" y="168" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#A99BFF" text-anchor="start" letter-spacing="0.9" data-fit="58,152,480,24">INPUTS</text>
+<text x="58" y="192" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.6" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="56,168,480,28">Script or source inputs</text>
+<rect x="58" y="204" width="238" height="26" rx="8" fill="#FF5D8F" fill-opacity="0.1" stroke="#FF5D8F" stroke-opacity="0.4" stroke-width="1.1"/>
+<text x="69" y="221.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="66,207,224,20">Brief or idea: LLM-drafted script</text>
+<rect x="306" y="204" width="236" height="26" rx="8" fill="#A99BFF" fill-opacity="0.1" stroke="#A99BFF" stroke-opacity="0.4" stroke-width="1.1"/>
+<text x="317" y="221.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="314,207,222,20">Editable script: translate, proofread</text>
+<rect x="58" y="234" width="238" height="26" rx="8" fill="#8FE3C8" fill-opacity="0.1" stroke="#8FE3C8" stroke-opacity="0.4" stroke-width="1.1"/>
+<text x="69" y="251.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="66,237,224,20">PDF or PPTX: stdlib local extractor</text>
+<rect x="306" y="234" width="236" height="26" rx="8" fill="#FFC46B" fill-opacity="0.1" stroke="#FFC46B" stroke-opacity="0.4" stroke-width="1.1"/>
+<text x="317" y="251.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="314,237,222,20">Public URL: httpx + SSRF guard</text>
+<rect x="58" y="264" width="238" height="26" rx="8" fill="#FFC46B" fill-opacity="0.1" stroke="#FFC46B" stroke-opacity="0.4" stroke-width="1.1"/>
+<text x="69" y="281.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="66,267,224,20">Audio or recording: STT via worker</text>
+<path d="M 560 221 L 590 221" fill="none" stroke="#A99BFF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="590" y="146" width="310" height="150" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="590" y="160" width="4" height="122" rx="2" fill="#FF5D8F" stroke="none"/>
+<text x="608" y="168" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#FF5D8F" text-anchor="start" letter-spacing="0.9" data-fit="605,152,287,26">PRESENT WORKSPACE</text>
+<text x="608" y="191" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.4" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="605,173.6,288,23.4">Draft and preview</text>
+<text x="608" y="214.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="608,199.8,282,20.2">Style, voice, 16:9 or 9:16 framing</text>
+<text x="608" y="232.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="608,217.8,282,20.2">captions and brand kit settings</text>
+<text x="608" y="250.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="608,235.8,282,20.2">3-second preview before rendering</text>
+<text x="608" y="268.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="608,253.8,282,20.2">then queue the render</text>
+<path d="M 900 221 L 930 221" fill="none" stroke="#A99BFF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="930" y="146" width="310" height="150" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="930" y="160" width="4" height="122" rx="2" fill="#FFC46B" stroke="none"/>
+<text x="948" y="168" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#FFC46B" text-anchor="start" letter-spacing="0.9" data-fit="945,152,287,26">POST /api/presenter/jobs</text>
+<text x="948" y="191" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="945,173.8,288,23.2">RenderQueue (SQLite)</text>
+<text x="948" y="214.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="948,199.8,282,20.2">One daemon thread prevents GPU</text>
+<text x="948" y="232.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="948,217.8,282,20.2">oversubscription. Jobs and status are</text>
+<text x="948" y="250.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="948,235.8,282,20.2">stored in SQLite table render_jobs;</text>
+<text x="948" y="268.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="948,253.8,282,20.2">errors are stored there too.</text>
+<rect x="40" y="322" width="180" height="174" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="336" width="4" height="146" rx="2" fill="#FFC46B" stroke="none"/>
+<circle cx="64" cy="346" r="12.5" fill="#FFC46B"/>
+<text x="64" y="350.176" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.6" font-weight="700" fill="#150F20" text-anchor="middle">1</text>
+<text x="56" y="377" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="54,358,156,24">Moderation check</text>
+<text x="56" y="399.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="54,385.0,154,20">Output moderation runs</text>
+<text x="56" y="416.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="54,402.6,154,20">before synthesis or</text>
+<text x="56" y="434.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="54,420.2,154,20">renders: severe categories</text>
+<text x="56" y="451.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="54,437.8,154,20">and operator blocklist.</text>
+<rect x="244" y="322" width="180" height="174" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="244" y="336" width="4" height="146" rx="2" fill="#FF5D8F" stroke="none"/>
+<circle cx="268" cy="346" r="12.5" fill="#FF5D8F"/>
+<text x="268" y="350.176" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.6" font-weight="700" fill="#150F20" text-anchor="middle">2</text>
+<text x="260" y="377" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="258,358,156,24">Speech (Qwen3-TTS)</text>
+<text x="260" y="399.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="258,385.0,154,20">Worker /v1/tts synthesizes</text>
+<text x="260" y="416.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="258,402.6,154,20">speech, with consented</text>
+<text x="260" y="434.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="258,420.2,154,20">clone if attached. The</text>
+<text x="260" y="451.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="258,437.8,154,20">China profile adds a</text>
+<text x="260" y="469.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="258,455.4,154,20">spoken notice to the WAV.</text>
+<rect x="448" y="322" width="180" height="174" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="448" y="336" width="4" height="146" rx="2" fill="#8FE3C8" stroke="none"/>
+<circle cx="472" cy="346" r="12.5" fill="#8FE3C8"/>
+<text x="472" y="350.176" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.6" font-weight="700" fill="#150F20" text-anchor="middle">3</text>
+<text x="464" y="377" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="462,358,156,24">WAV watermark</text>
+<text x="464" y="399.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="462,385.0,154,20">Unique watermark token</text>
+<text x="464" y="416.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="462,402.6,154,20">recorded for the job;</text>
+<text x="464" y="434.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="462,420.2,154,20">the WAV is watermarked</text>
+<text x="464" y="451.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="462,437.8,154,20">before lip-sync, with</text>
+<text x="464" y="469.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="462,455.4,154,20">AIGC metadata.</text>
+<rect x="652" y="322" width="180" height="174" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="652" y="336" width="4" height="146" rx="2" fill="#A99BFF" stroke="none"/>
+<circle cx="676" cy="346" r="12.5" fill="#A99BFF"/>
+<text x="676" y="350.176" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.6" font-weight="700" fill="#150F20" text-anchor="middle">4</text>
+<text x="668" y="377" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="666,358,156,24">MuseTalk 1.5 lip-sync</text>
+<text x="668" y="399.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="666,385.0,154,20">Worker /v1/lipsync uses</text>
+<text x="668" y="416.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="666,402.6,154,20">persistent server :8794</text>
+<text x="668" y="434.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="666,420.2,154,20">or subprocess fallback;</text>
+<text x="668" y="451.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="666,437.8,154,20">returns talking-head</text>
+<text x="668" y="469.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="666,455.4,154,20">MP4 to the API.</text>
+<rect x="856" y="322" width="180" height="174" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="856" y="336" width="4" height="146" rx="2" fill="#FFC46B" stroke="none"/>
+<circle cx="880" cy="346" r="12.5" fill="#FFC46B"/>
+<text x="880" y="350.176" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.6" font-weight="700" fill="#150F20" text-anchor="middle">5</text>
+<text x="872" y="377" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="870,358,156,24">ffmpeg post-process</text>
+<text x="872" y="399.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="870,385.0,154,20">Brand overlay, optional</text>
+<text x="872" y="416.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="870,402.6,154,20">China opening banner,</text>
+<text x="872" y="434.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="870,420.2,154,20">16:9 or 9:16 crop,</text>
+<text x="872" y="451.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="870,437.8,154,20">captions, libx264</text>
+<text x="872" y="469.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="870,455.4,154,20">re-encode.</text>
+<rect x="1060" y="322" width="180" height="174" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="1060" y="336" width="4" height="146" rx="2" fill="#8FE3C8" stroke="none"/>
+<circle cx="1084" cy="346" r="12.5" fill="#8FE3C8"/>
+<text x="1084" y="350.176" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.6" font-weight="700" fill="#150F20" text-anchor="middle">6</text>
+<text x="1076" y="377" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="1074,358,156,24">Provenance and AIGC</text>
+<text x="1076" y="399.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="1074,385.0,154,20">Video hash, then manifest</text>
+<text x="1076" y="416.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="1074,402.6,154,20">signed with HMAC-SHA256</text>
+<text x="1076" y="434.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="1074,420.2,154,20">(provenance.key); GB 45438</text>
+<text x="1076" y="451.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="1074,437.8,154,20">Annex E AIGC box written</text>
+<text x="1076" y="469.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="1074,455.4,154,20">into the MP4.</text>
+<path d="M 220 409 L 244 409" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<path d="M 424 409 L 448 409" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<path d="M 628 409 L 652 409" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<path d="M 832 409 L 856 409" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<path d="M 1036 409 L 1060 409" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<path d="M 1085 296 L 1085 309 L 130 309 L 130 322" fill="none" stroke="#FFC46B" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="535.476" y="299.6" width="143.048" height="18.8" rx="9.4" fill="#0B0912" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+<text x="607" y="312.43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="600" fill="#FFC46B" text-anchor="middle" data-fit="537.476,299.6,139.048,18.8">jobs run one at a time</text>
+<rect x="40" y="516" width="1200" height="120" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="530" width="4" height="92" rx="2" fill="#8FE3C8" stroke="none"/>
+<text x="58" y="538" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#8FE3C8" text-anchor="start" letter-spacing="0.9" data-fit="58,522,400,24">OUTPUTS AND DISTRIBUTION</text>
+<text x="58" y="561" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.4" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="56,538,600,28">Output files, exports and verification</text>
+<rect x="58" y="570" width="220" height="48" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="70" y="590" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="68,575,200,19.8">MP4 file</text>
+<text x="70" y="606.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.3" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="68,594.2,200,17.3">~/.avatar/renders/{job}.mp4</text>
+<rect x="294" y="570" width="220" height="48" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="306" y="590" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="304,575,200,19.8">SRT, VTT, thumbnail</text>
+<text x="306" y="606.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.3" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="304,594.2,200,17.3">Pillow + optional ffmpeg frames</text>
+<rect x="530" y="570" width="220" height="48" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="542" y="590" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="540,575,200,19.8">ZIP export pack</text>
+<text x="542" y="606.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.3" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="540,594.2,200,17.3">video, captions, thumbnail, proof</text>
+<rect x="766" y="570" width="220" height="48" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="778" y="590" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="776,575,200,19.8">Share link and /verify</text>
+<text x="778" y="606.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.3" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="776,594.2,200,17.3">signature, hash, AIGC, label</text>
+<rect x="1002" y="570" width="220" height="48" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="1014" y="590" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="1012,575,200,19.8">AI labels</text>
+<text x="1014" y="606.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.3" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1012,594.2,200,17.3">video frame, share page, kiosk, embed</text>
+<path d="M 1150 496 L 1150 516" fill="none" stroke="#8FE3C8" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="40" y="652" width="1200" height="146" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="666" width="4" height="118" rx="2" fill="#FFC46B" stroke="none"/>
+<text x="58" y="674" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#FFC46B" text-anchor="start" letter-spacing="0.9" data-fit="58,658,600,24">ERRORS AND VERIFICATION</text>
+<text x="58" y="698" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="56,676,560,25">If a rendering tool is unavailable</text>
+<text x="58" y="714.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,701.0,592,18">Rendering requires the worker, MuseTalk and ffmpeg. If one is unavailable</text>
+<text x="58" y="729.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,716.8,592,18">the job reports an error, while script drafting and saving keep working.</text>
+<text x="58" y="745.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,732.6,592,18">Public-URL sources fetch public global IPs only, reject embedded credentials,</text>
+<text x="58" y="761.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,748.4,592,18">re-validate redirects, use a 12 s timeout and 1.5 MB limit, and apply the</text>
+<text x="58" y="777.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,764.2,592,18">egress allowlist with a web_fetch receipt.</text>
+<text x="680" y="698" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="678,676,540,25">How /verify checks an output</text>
+<text x="680" y="714.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="680,701.0,544,18">POST /api/verify and the public /verify page check the manifest signature,</text>
+<text x="680" y="729.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="680,716.8,544,18">content hash, AIGC metadata and label for MP4, PNG and WAV files.</text>
+<text x="680" y="745.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="680,732.6,544,18">The signed manifest and GB 45438-2025 Annex E AIGC box are inside the MP4.</text>
+<text x="680" y="761.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="680,748.4,544,18">Signing key: ~/.avatar/provenance.key. Labels appear in the frame, share</text>
+<text x="680" y="777.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="680,764.2,544,18">page, kiosk and embed views.</text>
+<line x1="40" y1="820" x2="1240" y2="820" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="842" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.6" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="0.9" data-fit="40,828,44,18">FLOW</text>
+<text x="84" y="842.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,827.0,1158,20">Inputs (brief, script, PDF or PPTX, public URL, recording) become a draft with a 3-second preview, then enter RenderQueue, which stores jobs in SQLite table render_jobs and runs one daemon thread.</text>
+<text x="84" y="859.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,844.5,1158,20">Each job passes stages 1-6: moderation, Qwen3-TTS, WAV watermark, MuseTalk 1.5, ffmpeg, signed provenance and AIGC metadata. Outputs: MP4, SRT/VTT, thumbnail, ZIP pack, share link, /verify.</text>
+<rect x="40" y="867" width="14" height="14" rx="4" fill="#A99BFF" fill-opacity="0.22" stroke="#A99BFF" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="60" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="58,866,186.8,18">Inputs, workspace, MuseTalk</text>
+<rect x="239.25" y="867" width="14" height="14" rx="4" fill="#FFC46B" fill-opacity="0.22" stroke="#FFC46B" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="259.25" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="257.25,866,225.20000000000002,18">Queue, moderation, ffmpeg, verify</text>
+<rect x="473.0" y="867" width="14" height="14" rx="4" fill="#FF5D8F" fill-opacity="0.22" stroke="#FF5D8F" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="493.0" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="491.0,866,193.20000000000002,18">Speech synthesis, share link</text>
+<rect x="678.0" y="867" width="14" height="14" rx="4" fill="#8FE3C8" fill-opacity="0.22" stroke="#8FE3C8" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="698.0" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="696.0,866,206.0,18">Outputs, watermark, provenance</text>
+<circle cx="902.5" cy="874" r="8.5" fill="#A99BFF"/>
+<text x="902.5" y="877.6" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.6" font-weight="700" fill="#150F20" text-anchor="middle" data-fit="894.5,865,16,17">1</text>
+<text x="916.5" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="914.5,866,129.2,18">Stage order 1 to 6</text>
+<line x1="1044.0" y1="874" x2="1068.0" y2="874" stroke="#FFC46B" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1074.0" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="1072.0,866,65.2,18">Job flow</text>
+<line x1="40" y1="896" x2="1240" y2="896" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="918" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="start" data-fit="40,906,360,18">Avatar architecture deck  ·  Step 8 of 11</text>
+<circle cx="560" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="576" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="592" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="608" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="624" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="640" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="656" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="672" cy="914" r="5" fill="#FF5D8F"/>
+<circle cx="688" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="704" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="720" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<text x="1240" y="918" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="end" data-fit="860,906,380,18">Companion document: docs/architecture.md</text>
+</svg>

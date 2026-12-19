@@ -8,6 +8,49 @@ import { personaDisplayName, personaRoleLabel } from '../../shell/personaRole';
 import { usePersonas } from '../../state/PersonasProvider';
 import { useResumeItem } from './useResumeItem';
 
+const PLAY_CARDS: {
+  to: string;
+  play: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  action: string;
+  icon: IconName;
+  note: string;
+}[] = [
+  {
+    to: '/talk',
+    play: 'talk',
+    eyebrow: 'Talk & Play · The lounge',
+    title: 'Hang out with your persona.',
+    description: 'Chat by text or voice, start a live call and watch lip-synced reply videos on stage.',
+    action: 'Play with your persona',
+    icon: 'sparkles',
+    note: 'Lights up',
+  },
+  {
+    to: '/personas/new',
+    play: 'cast',
+    eyebrow: 'Casting Room · New character',
+    title: 'Cast a new character.',
+    description:
+      'Storybook narrator, family interviewer, venue docent or companion — start from a fun template and make it yours.',
+    action: 'Open the Casting Room',
+    icon: 'studios',
+    note: 'Curtain up',
+  },
+  {
+    to: '/present/new',
+    play: 'clip',
+    eyebrow: 'Present · Quick clip',
+    title: 'Put your persona on camera.',
+    description: 'Type a line, pick a voice and turn your character into a captioned talking-head clip.',
+    action: 'Make a talking clip',
+    icon: 'play',
+    note: 'Roll camera',
+  },
+];
+
 const JOB_CARDS: {
   to: string;
   job: string;
@@ -22,7 +65,7 @@ const JOB_CARDS: {
     to: '/practice',
     job: 'practice',
     eyebrow: 'Practice · Rehearsal room',
-    title: 'Rehearse something that matters.',
+    title: 'Rehearse the big moment.',
     description: 'Five minutes with a speaking coach, then specific feedback you can use.',
     action: 'Start a practice',
     icon: 'masks',
@@ -36,7 +79,7 @@ const JOB_CARDS: {
     description: 'Turn a script into a labelled video with captions and provenance.',
     action: 'Create a clip',
     icon: 'play',
-    note: 'Roll camera',
+    note: 'On air',
   },
   {
     to: '/ask',
@@ -55,6 +98,7 @@ const ENABLED_STUDIOS: { id: string; title: string; description: string; to: str
 export function HomeView() {
   const { activePersona } = usePersonas();
   const { loading, item, error } = useResumeItem();
+  const activeName = activePersona?.name ?? null;
 
   return (
     <div className="home-view home-stage">
@@ -66,19 +110,20 @@ export function HomeView() {
             <span className="stage-kicker-muted">a stage for one persona</span>
           </p>
           <h1>
-            What do you want to <em>make happen?</em>
+            Say hi to <em>your persona.</em>
           </h1>
           <p className="home-subtitle">
-            One persona, your voice, your memory and your rules. Step into a room and start
-            creating — you can switch personas anytime.
+            Give your character a face, a voice, a memory and a personality — then chat, call, play
+            and make videos together. When you want to get things done, your persona is ready for
+            that too.
           </p>
           <div className="home-hero-actions">
-            <Link className="home-hero-primary" to="/practice">
-              Step into the studio
+            <Link className="home-hero-primary" to="/talk">
+              {activeName ? `Play with ${activeName}` : 'Start playing'}
               <Icon name="arrowRight" size={18} />
             </Link>
-            <Link className="home-hero-talk" to="/chat">
-              Or just talk to Nova <span aria-hidden="true">→</span>
+            <Link className="home-hero-talk" to="/personas/new">
+              Cast a new character <span aria-hidden="true">→</span>
             </Link>
           </div>
         </div>
@@ -137,37 +182,75 @@ export function HomeView() {
           </span>
           <div className="home-easel-copy">
             <p className="eyebrow">Welcome to your studio</p>
-            <h2>Start with an outcome below — no microphone needed.</h2>
+            <h2>{activeName ? `${activeName} is ready to play.` : 'Your stage is ready.'}</h2>
             <p>
-              Pick Practice, Present or Ask. Or just talk to Nova if you would rather explore first.
+              Say hi, cast another character, or scroll down when you want to put your persona to
+              work.
             </p>
           </div>
         </section>
       )}
 
-      <section className="home-jobs" aria-label="What do you want to make happen?">
-        {JOB_CARDS.map((card, index) => (
-          <article
-            key={card.to}
-            className={`home-job-card home-job-${card.job}`}
-            style={{ '--job-index': index } as CSSProperties}
-          >
-            <div className="home-job-aura" aria-hidden="true" />
-            <div className="home-job-top">
-              <span className="home-job-icon" aria-hidden="true">
-                <Icon name={card.icon} size={26} />
-              </span>
-              <span className="home-job-note">{card.note}</span>
-            </div>
-            <p className="eyebrow">{card.eyebrow}</p>
-            <h2>{card.title}</h2>
-            <p>{card.description}</p>
-            <Link className="home-job-enter" to={card.to}>
-              {card.action}
-              <Icon name="arrowRight" size={16} />
-            </Link>
-          </article>
-        ))}
+      <section className="home-play" aria-labelledby="home-play-title">
+        <div className="home-section-head">
+          <p className="eyebrow">Start with fun</p>
+          <h2 id="home-play-title">Play with your persona</h2>
+        </div>
+        <div className="home-play-grid">
+          {PLAY_CARDS.map((card, index) => (
+            <article
+              key={card.to}
+              className={`home-play-card home-play-${card.play}`}
+              style={{ '--play-index': index } as CSSProperties}
+            >
+              <div className="home-play-aura" aria-hidden="true" />
+              <div className="home-job-top">
+                <span className="home-job-icon" aria-hidden="true">
+                  <Icon name={card.icon} size={26} />
+                </span>
+                <span className="home-job-note">{card.note}</span>
+              </div>
+              <p className="eyebrow">{card.eyebrow}</p>
+              <h3>{card.title}</h3>
+              <p>{card.description}</p>
+              <Link className="home-job-enter" to={card.to}>
+                {card.play === 'talk' && activeName ? `Play with ${activeName}` : card.action}
+                <Icon name="arrowRight" size={16} />
+              </Link>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="home-work" aria-labelledby="home-work-title">
+        <div className="home-section-head">
+          <p className="eyebrow">Then put your persona to work</p>
+          <h2 id="home-work-title">When you want to get things done</h2>
+        </div>
+        <div className="home-jobs" aria-label="Put your persona to work">
+          {JOB_CARDS.map((card, index) => (
+            <article
+              key={card.to}
+              className={`home-job-card home-job-${card.job}`}
+              style={{ '--job-index': index } as CSSProperties}
+            >
+              <div className="home-job-aura" aria-hidden="true" />
+              <div className="home-job-top">
+                <span className="home-job-icon" aria-hidden="true">
+                  <Icon name={card.icon} size={26} />
+                </span>
+                <span className="home-job-note">{card.note}</span>
+              </div>
+              <p className="eyebrow">{card.eyebrow}</p>
+              <h3>{card.title}</h3>
+              <p>{card.description}</p>
+              <Link className="home-job-enter" to={card.to}>
+                {card.action}
+                <Icon name="arrowRight" size={16} />
+              </Link>
+            </article>
+          ))}
+        </div>
       </section>
 
       {ENABLED_STUDIOS.length > 0 && (
@@ -190,7 +273,7 @@ export function HomeView() {
             ? `Your cast is ready — ${personaDisplayName(activePersona)} is active.`
             : 'Choose a goal to meet your first persona.'}
         </span>
-        <span className="home-footer-note">Every room saves to your Library.</span>
+        <span className="home-footer-note">Every play, clip and note saves to your Library.</span>
       </footer>
     </div>
   );

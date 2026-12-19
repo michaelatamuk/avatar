@@ -6,7 +6,7 @@ function message(error: unknown): string {
 }
 
 export interface PresenterSourceState {
-  busy: null | 'draft' | 'polish' | 'source' | 'file' | 'audio' | 'segments' | 'translateSegments';
+  busy: null | 'draft' | 'polish' | 'source' | 'file' | 'audio' | 'segments' | 'translate' | 'translateSegments';
   error: string | null;
   clearError: () => void;
   draftScript: (personaId: string, brief: string, styleId: string) => Promise<string | null>;
@@ -26,6 +26,12 @@ export interface PresenterSourceState {
     file: File,
     styleId: string,
   ) => Promise<{ script: string; title: string; language?: string } | null>;
+  translateScript: (
+    personaId: string,
+    text: string,
+    targetLanguage: string,
+    glossary?: string,
+  ) => Promise<{ text: string; target_language: string } | null>;
   loadSegments: (
     script: string,
   ) => Promise<{ segments: { index: number; text: string; characters: number; est_seconds: number }[]; total_seconds: number; words_per_minute: number } | null>;
@@ -93,6 +99,10 @@ export function usePresenterSource(): PresenterSourceState {
           language: result.language,
         };
       }),
+    translateScript: (personaId, text, targetLanguage, glossary = '') =>
+      run('translate', async () =>
+        api.translatePresenter(personaId, text.trim(), targetLanguage, glossary),
+      ),
     loadSegments: (script) =>
       run('segments', async () => api.presenterSegments(script.trim())),
     translateSegments: (personaId, segments, targetLanguage, glossary = '') =>

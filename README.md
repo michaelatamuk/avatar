@@ -1,36 +1,95 @@
 <p align="center">
-  <img src="docs/assets/banner-hero-v5.png" alt="Avatar — The Living Studio: one persona, four jobs on stage. A living AI persona with a face, a voice, a memory and a stage for Practice, Present, Ask and Talk." width="100%" />
+  <img src="docs/assets/banner-hero-v7.png" alt="Avatar — The Living Studio. Play with your own AI character: give it a face, a voice, a memory and a personality, then chat, call, make clips — and put it to work for practice, presenting and answers." width="100%" />
 </p>
 
 <h1 align="center">Avatar</h1>
 
-<p align="center"><b>One persona. Four jobs. On stage.</b></p>
+<p align="center"><b>A character you can play with — and put to work.</b></p>
 
 <p align="center">
+  <a href="#start-with-fun">Start with fun</a> ·
+  <a href="#then-put-your-persona-to-work">Jobs</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="docs/architecture.md">Architecture walkthrough</a> ·
-  <a href="docs/design/studio-redesign-2026.md">The Open Studio design</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#docs">Docs</a>
 </p>
 
-Avatar turns one persistent AI persona into your rehearsal coach, on-camera presenter, document
-guide and thinking partner. Rehearse the conversations that matter, turn scripts into labelled
-talking-head clips, ask your own documents, and talk things through — with one character who keeps
-the same face, voice and memory across every stage.
+Avatar gives you your own AI character: a face, a voice, a memory and a personality you shape.
+Hang out with it first — chat, take a live call, hear it answer, make silly or serious talking-head
+clips, cast a storybook narrator or a family interviewer. Then, when you actually have something to
+get done, hand your character a job: rehearse an interview, produce a course clip or ask questions
+from your own documents. Same character the whole time, fun first.
 
-## What you can make happen
+## Start with fun
+
+- **Talk & Play.** Chat with your persona by text or voice, start a live call with barge-in, and
+  watch lip-synced video replies play on stage. Memories you choose keep the conversation going.
+- **Cast a character.** Open the Casting Room and start from a fun template — Companion, Storybook
+  narrator, Family interviewer, Venue docent — or pick a working role like Speaking coach, Course
+  presenter or Document guide. Give it a photo, a voice, a look and its own style, or start from
+  scratch.
+- **Make a talking clip.** Type a line or choose a scene, pick a voice, and render a captioned
+  talking-head clip with your persona on camera. Share it, download it in MP4 or verify where it
+  came from.
+- **Fill your Library.** Every chat, clip, answer, note, share, reminder and receipt lands in one
+  archive, ready to replay, reuse or share.
+
+<p align="center">
+  <img src="docs/assets/living-stage/home.png" alt="Avatar Home: Say hi to your persona, Play with Nova, Nova on a lit stage, a Continue card for Story time with Milo, a Play with your persona row (Talk & Play, Cast a new character, Make a talking clip) and a When you want to get things done row (Practice, Present, Ask)" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/living-stage/talk-play.png" alt="Talk & Play: Nova on stage with a fun conversation about Milo the lighthouse cat, Hear it / Make a video reply / Remember actions, conversation starter chips, live call button and Hold to speak composer" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/living-stage/casting-room.png" alt="The Casting Room: Who do you want to bring to life? Fun templates first — Companion, Storybook narrator, Family interviewer, Venue docent — then Speaking coach, Course presenter, Document guide and Start from scratch" width="49%" />
+  <img src="docs/assets/video-reply-demo.gif" alt="A short lip-synced video reply: a persona photo speaks with synchronized lips and facial motion" width="49%" />
+</p>
+
+*Talk & Play keeps the fun up front: chat by text or voice, start a live call, hear replies read
+aloud, save memories, and turn any reply into a video. The animated clip is a real lip-synced video
+reply rendered from a persona photo and synthesized voice by the optional GPU worker and MuseTalk
+renderer — the same pipeline powers Present. [Download the MP4](docs/assets/video-reply-demo.mp4).*
+
+## Then put your persona to work
 
 | Job | On stage | What you walk away with |
 | --- | --- | --- |
+| **Talk** | Nova · Companion | An ongoing conversation that remembers what you choose, speaks replies aloud, takes optional microphone input and places transcripts in the draft for review. |
 | **Practice** | Vera · Speaking coach | Rehearse an interview, pitch, lesson or hard conversation and get specific, kind feedback with quoted evidence and a next drill. |
 | **Present** | Lyra · Presenter | A labelled, captioned, exportable talking-head clip with signed provenance — or a saved script ready to render when your GPU helper is online. |
 | **Ask** | Atlas · Document guide | Grounded answers from your own TXT, Markdown, PDF and PPTX files, with citations you can check, notes and approval-gated reminders. |
-| **Talk** | Nova · Companion | An ongoing conversation that remembers what you choose, speaks replies aloud, takes optional microphone input and places transcripts in the draft for review. |
 
 The jobs flow into one another: a practice answer becomes a clip script, a document answer becomes
 a drill or a clip, and every finished clip can be shared or verified. One persona keeps the same
 face, voice and memory across all four.
+
+<p align="center">
+  <img src="docs/assets/living-stage/persona.png" alt="Persona atelier for Vera · Speaking coach with stage portrait, memories and documents counts, job doorways and tabs" width="49%" />
+  <img src="docs/assets/living-stage/practice.png" alt="Practice rehearsal room home with Vera on stage and coloured scene cards for Job interview, Presentation, Hard conversation and Language practice" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/living-stage/practice-room.png" alt="Practice room with Vera on stage, Today’s focus, transcript and glowing Hold to speak orb" width="49%" />
+  <img src="docs/assets/living-stage/present.png" alt="Present home with Lyra on stage, template scenes and recent clips" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/living-stage/present-studio.png" alt="Present studio: three-step Script → Presenter → Preview and render workspace with script, timing, Translate & dub and live persona preview" width="49%" />
+  <img src="docs/assets/living-stage/ask.png" alt="Ask reading room: Atlas on stage, a thread answering What does the course cover? with an inline citation and sources block, and your documents panel" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/living-stage/library.png" alt="Library archive with a ready clip and tabs for Clips, Chats, Answers, Notes, Shares, Reminders and Receipts" width="49%" />
+  <img src="docs/assets/living-stage/library-notes.png" alt="Library Notes tab listing saved notes such as Milo the lighthouse cat story idea and a course intro draft" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/living-stage/settings.png" alt="Settings: Your studio, your way with Models & device showing the connected language model and voice helper destinations" width="49%" />
+  <img src="docs/assets/living-stage/labs.png" alt="Labs and API workbench with MCP connectors, developer, streaming and Play & host sections" width="49%" />
+</p>
 
 ## One character, every stage
 
@@ -52,48 +111,41 @@ face, voice and memory across all four.
   wellness claim policy run before speech and video; outputs carry AI labels and verifiable
   provenance.
 
-## Built for independent coaches, educators and creators
+## Made for you — whatever you do
 
-Avatar is made for the **independent coach, educator or creator** — one person or a tiny studio —
-who wants a stage of their own for rehearsing real conversations and publishing talking-head
-content on a recurring cadence, and who would rather own their studio than rent it.
+Avatar is for you, not a job title. If you want a character to talk to, a voice to play with,
+something to rehearse, a video to publish or answers from your own files, start there. The jobs
+above are things you can do with your persona — not a box you need to fit into.
 
-It rewards people who are comfortable following a setup guide or running Docker, and pays them
-back with a complete studio in one folder: every persona, conversation, document, voice sample,
-render and receipt.
-
-Knowledge workers and small teams use Avatar to ask their own documents with sources and
-approval-gated reminders. Developers and integrators extend the core through **Labs & API** —
-local models, MCP connectors, webhooks, embeds and public pages.
-
-## Demo output
-
-<p align="center">
-  <img src="docs/assets/video-reply-demo.gif" alt="A short lip-synced video reply: a persona photo speaks with synchronized lips and facial motion" width="66%" />
-</p>
-
-*Example output: a short lip-synced video reply rendered from a persona photo and synthesized voice
-by the optional GPU worker and MuseTalk renderer. The same pipeline powers Present. [Download the
-MP4](docs/assets/video-reply-demo.mp4).*
+- Start from a template or build your character from scratch.
+- Type or hold to speak; a microphone is optional.
+- Everything you make lives together in one studio folder — personas, conversations, documents,
+  voice samples, renders, notes and receipts — ready to back up or move.
+- Developers and tinkerers can open **Labs & API** for local models, MCP connectors, webhooks,
+  embeds and public pages.
 
 ## Inside the studio
 
 - **Practice** — goal cards, a seven-session plan, a rehearsal room with Hold to speak or type,
   inline feedback after a few turns, and a Curtain call review with criteria trends and next drill.
 - **Present** — template scenes, a three-step Script → Presenter → Preview & render studio with
-  autosaved drafts, 3-second previews, render queue and retries, clip result pages with
-  MP4/thumbnail/SRT/VTT downloads, export packs, sharing, provenance verification and clip
-  projects.
+  autosaved drafts, script and segment translation with a glossary, per-segment previews, 3-second
+  previews, render queue and retries, clip result pages with MP4/thumbnail/SRT/VTT downloads,
+  export packs, sharing, provenance verification and clip projects.
 - **Ask** — a reading room with threads, a documents rail, grounded answers with inline citation
   chips and a Sources block, Read aloud, Save as note, Turn into clip script and a clearly marked
   Ask-without-documents mode.
-- **Talk** — the rapid conversation surface with personas, memories, proposals, spoken replies,
-  optional microphone input, live WebSocket calls with barge-in and lip-synced video replies.
-- **Personas** — a Persona atelier (Overview, Look & voice, Memory, Knowledge, Settings), the
-  Casting Room for new personas from starter templates, and the shared "Who's helping?" picker.
+- **Talk & Play** — the lounge at `/talk`: the active persona on stage with chat, conversation
+  starters, recent chats, spoken replies, optional hold-to-speak input, live calls with barge-in,
+  lip-synced video replies, Remember and the memory drawer. Legacy `/chat` deep links still open the
+  full capability console.
+- **Personas** — a Persona atelier (Overview, Look & voice, Memory, Knowledge, Settings) with
+  "What can this persona help with?" toggles for Practice, Present, Ask, Talk and Tools, the Casting
+  Room for new personas from starter templates, and the shared "Who's helping?" picker.
 - **Library** — Clips, Chats, Answers, Notes, Shares, Reminders and Receipts in one archive.
-- **Settings** — Care, Household, Models & device, Data & privacy, Publishing & compliance,
-  Sharing and visitor channels, Account, Install app, Security & audit and About.
+- **Settings** — Care (including working Real talk and Calm defaults), Household, Models & device,
+  Data & privacy, Publishing & compliance, Sharing and visitor channels (create, copy snippet,
+  rotate token), Account, Install app, Security & audit, Local insights and About.
 - **Labs & API** — MCP connectors, developer contracts, streaming and device lanes, Play & host,
   and experimental local tools with honest Available / Needs helper / Contract only cards.
 - **Control plane and media:** 337 API operations across 27 SQLite tables, local or accounts auth,
@@ -152,7 +204,7 @@ npm install
 npm run dev                               # http://127.0.0.1:5173
 ```
 
-Open **http://127.0.0.1:5173** and start with a goal or talk to Nova. Out of the box the built-in
+Open **http://127.0.0.1:5173** and say hi to Nova or pick a job. Out of the box the built-in
 offline demo model answers, so you can explore without a key or network connection; the Studio
 labels it as a demo and explains how to connect a real model.
 
@@ -216,8 +268,8 @@ $env:AVATAR_WORKER_TOKEN = "same-token"
 
 The first speech request downloads the faster-whisper and Qwen3-TTS models; set
 `AVATAR_WORKER_PRELOAD=1` in `worker/.env` to load them at startup. Every worker option is in
-[`worker/.env.example`](worker/.env.example). Without a worker the Studio stays text-only and
-reports voice as unavailable.
+[`worker/.env.example`](worker/.env.example). Text chat works on its own; add the worker when you
+want spoken replies, live calls and voice cloning.
 
 ### Add lip-synced video and Present
 
@@ -225,7 +277,7 @@ Lip-synced video uses MuseTalk in its own Python 3.10 environment, separate from
 GPU machine, from the repository root:
 
 ```bash
-bash deploy/setup-musetalk.sh             # installs MuseTalk and weights (about 5.5 GB, not in repo)
+bash deploy/setup-musetalk.sh             # installs MuseTalk and downloads weights (about 5.5 GB)
 bash deploy/avatar-musetalk-start.sh      # persistent renderer on 127.0.0.1:8794
 ```
 
@@ -239,9 +291,8 @@ Linux hosts, including serving the built studio from the backend.
 
 ### Turn on assistant tools (optional)
 
-Assistant tools in the assistant persona (Atlas) need the optional openJiuwen runtime, the `agent`
-extra, and a configured OpenAI-compatible model with base URL, model and API key (not the built-in
-demo provider):
+Assistant tools in the assistant persona (Atlas) use the optional openJiuwen runtime, the `agent`
+extra, and a configured OpenAI-compatible model with base URL, model and API key:
 
 ```powershell
 cd backend
@@ -250,9 +301,9 @@ cd backend
 
 Configure the model as above, restart the backend, and open Atlas. Ask for the current time, or ask
 it to save a note or set a reminder — Avatar pauses at an approval card until you choose **Approve**
-or **Decline**. openJiuwen is used only in the backend virtual environment (`openjiuwen>=0.1.21,<0.2`;
-verified `0.1.22` in `backend/.venv`); if the extra or real model is missing, assistant chat falls
-back to the plain chat pipeline.
+or **Decline**. openJiuwen lives in the backend virtual environment (`openjiuwen>=0.1.21,<0.2`;
+verified `0.1.22` in `backend/.venv`); plain chat stays available through the standard pipeline
+whenever you prefer it.
 
 ### Docker Compose
 
@@ -279,14 +330,33 @@ reachability, and GPU/VRAM readiness. The same report is at `GET /api/system/doc
 
 ## Architecture
 
+The architecture deck is an **11-slide SVG sequence** in viewing order: two user-facing slides
+first, then nine technical slides.
+
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/architecture-overview-dark.svg">
-    <img alt="Avatar overview: you choose a persona and ask by text or voice; Avatar Studio answers with a face, voice, memory, practice, present, ask and talk; a local data plane holds your studio; the voice worker, MuseTalk renderer and model endpoints are optional edges" src="docs/assets/architecture/architecture-overview.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/00-what-avatar-does-dark.svg">
+    <img alt="Step 1 — Avatar at a glance: you choose or create an AI character with a face, a voice, a memory and rules you set, then use it for Practice, Present, Ask and Talk; your Library keeps clips, chats, answers, notes and reminders; everything you make is saved in your studio" src="docs/assets/architecture/00-what-avatar-does.svg" width="100%">
   </picture>
 </p>
 
-One loopback FastAPI control plane sits beside a React PWA, local SQLite and media storage, and
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/01-user-journeys-dark.svg">
+    <img alt="Step 2 — User journeys: set up your persona from a template, then run the Practice, Present, Ask and Talk workflows from first step to result" src="docs/assets/architecture/01-user-journeys.svg" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/02-system-overview-dark.svg">
+    <img alt="Step 3 — System overview: the React studio and public pages call the FastAPI control plane on 127.0.0.1:8787; SQLite, media and the audit log live under ~/.avatar; the optional GPU worker, MuseTalk renderer and model endpoints sit on the edge" src="docs/assets/architecture/02-system-overview.svg" width="100%">
+  </picture>
+</p>
+
+The remaining steps go deeper: local turn → model path → agent tools → voice and live calls →
+Present and rendering → knowledge and retrieval → trust and egress → deployment topology. One
+loopback FastAPI control plane sits beside a React PWA, local SQLite and media storage, and
 optional helpers you switch on when you want them:
 
 - **Studio and public pages:** one responsive React PWA plus focused public pages for shares,
@@ -304,11 +374,9 @@ optional helpers you switch on when you want them:
   optional embeddings, MCP connectors, the external JiuwenSwarm bridge, webhooks, embeds and
   public pages — each opt-in.
 
-Read the **[architecture walkthrough](docs/architecture.md)** for the nine-step presentation
-sequence (big picture → local turn → model path → agent tools → voice/live → Present/render → knowledge
-→ trust & egress → deployment topology), Mermaid diagrams and the exhaustive inventory of every
-non-Avatar component and model. [ARCHITECTURE.md](ARCHITECTURE.md) is the short map with subsystem
-links.
+Read the **[architecture walkthrough](docs/architecture.md)** for all eleven steps with deck index,
+standalone captions, Mermaid diagrams and the exhaustive inventory of every non-Avatar component
+and model. [ARCHITECTURE.md](ARCHITECTURE.md) is the short map with subsystem links.
 
 ## Docs
 
@@ -321,7 +389,7 @@ links.
 - [Configuration template](.env.example) · [Worker configuration](worker/.env.example) · [Dockerfile](Dockerfile) · [Docker Compose](docker-compose.yml) · [Windows installer](install.ps1) · [Benchmark script](scripts/benchmark.py) · [SBOM generator](scripts/generate_sbom.py) · [Originality guard](scripts/check_originality.py)
 - Deploy scripts: [MuseTalk setup](deploy/setup-musetalk.sh) · [persistent renderer](deploy/avatar-musetalk-start.sh) · [worker start](deploy/avatar-worker-start.sh) · [API start](deploy/avatar-api-start.sh)
 
-## Private where it matters
+## Yours to keep
 
 - **One folder holds your studio.** Personas, conversations, memories, documents, photos, voice
   samples, renders, notes and audit receipts live under `~/.avatar` (or `AVATAR_HOME`); backup and

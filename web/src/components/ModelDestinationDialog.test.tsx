@@ -30,7 +30,7 @@ afterEach(() => {
   fetchMock = null;
 });
 
-describe('Models & device / What leaves this machine?', () => {
+describe('Models & device / Model & connections', () => {
   it('shows the exact model and endpoint for a connected model', async () => {
     fetchMock = installFetchMock([{ path: '/api/egress/policy', body: policy }]);
     const meta = makeMeta({
@@ -44,7 +44,7 @@ describe('Models & device / What leaves this machine?', () => {
     renderWithProviders(
       <ModelDestinationDialog open onClose={vi.fn()} meta={meta} />,
     );
-    const dialog = await screen.findByRole('dialog', { name: 'What leaves this machine?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Model & connections' });
     expect(dialog).toBeInTheDocument();
     expect(screen.getByText('deepseek-v4-flash')).toBeInTheDocument();
     expect(screen.getAllByText('https://api.deepseek.com').length).toBeGreaterThan(0);
@@ -69,7 +69,7 @@ describe('Models & device / What leaves this machine?', () => {
     ]);
     renderWithProviders(<ModelDestinationDialog open onClose={vi.fn()} meta={makeMeta()} />);
     expect(
-      await screen.findByText(/Demo replies are generated on this machine/),
+      await screen.findByText(/Demo replies are generated inside your studio/),
     ).toBeInTheDocument();
     expect(screen.getByText('Built-in demo model')).toBeInTheDocument();
     expect(screen.getByText('Local simulation')).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('Models & device / What leaves this machine?', () => {
     ]);
     renderWithProviders(<ModelDestinationPage />, { route: '/settings/models' });
     expect(
-      await screen.findByRole('heading', { name: 'What leaves this machine?' }),
+      await screen.findByRole('heading', { name: 'Model & connections' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '← Back to Home' })).toHaveAttribute('href', '/');
   });

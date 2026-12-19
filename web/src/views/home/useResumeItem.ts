@@ -66,7 +66,7 @@ export function pickResumeItem(input: {
           : `Chat · ${conversation.title}`,
       detail: conversation.mode === 'assistant' ? 'Documents & answers' : 'Continue the conversation',
       actionLabel: 'Continue',
-      to: conversation.mode === 'assistant' ? '/ask' : '/chat',
+      to: conversation.mode === 'assistant' ? '/ask' : '/talk',
       timestamp: conversation.updated_at,
     });
   }

@@ -62,10 +62,9 @@ export function CreatePersonaView() {
             The Casting Room
             <span className="stage-kicker-muted">new persona</span>
           </p>
-          <h1>What should your persona help you do?</h1>
+          <h1>Who do you want to bring to life?</h1>
           <p className="field-hint">
-            Start from a starter template — it sets a role label, starter prompt and defaults you can
-            change anytime. These are ideas, not a fixed cast; pick any persona for any job later.
+            Pick a ready-made character or a working role ? each one sets a starter prompt, voice ideas and defaults you can change anytime. Every persona can take any job later.
           </p>
           <p className="starter-examples">
             Starter examples: {STARTER_TEMPLATE_EXAMPLES.map((item) => `${item.name} (${item.roleLabel})`).join(' · ')}
@@ -92,7 +91,7 @@ export function CreatePersonaView() {
               <strong>{item.title}</strong>
               <span>{item.description}</span>
               <span className="purpose-card-enter" aria-hidden="true">
-                Cast this role <Icon name="arrowRight" size={14} />
+                Cast this character <Icon name="arrowRight" size={14} />
               </span>
             </button>
           ))}

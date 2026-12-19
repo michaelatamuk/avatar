@@ -451,15 +451,11 @@ export function AskView() {
   }
 
   async function saveAsNote(message: Message) {
-    const target = threadId ?? activeConversationId;
-    if (!target || busy) return;
+    if (!message.content.trim()) return;
     setError(null);
     try {
-      await sendMessage(
-        target,
-        `Save this answer as a note: "${message.content.slice(0, 1200)}"`,
-      );
-      showToast('Note request sent for approval if needed', 'info');
+      await api.createNote(message.content.trim());
+      showToast('Saved to Library ? Notes', 'success');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not save the answer as a note.');
     }

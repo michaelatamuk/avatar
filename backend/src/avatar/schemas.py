@@ -675,7 +675,7 @@ class KnowledgeSearchRead(BaseModel):
 
 class ForgetRequest(BaseModel):
     scopes: list[
-        Literal["memories", "conversations", "renders", "voice", "shares", "knowledge"]
+        Literal["memories", "conversations", "renders", "voice", "shares", "knowledge", "photos"]
     ] = Field(min_length=1)
 
 

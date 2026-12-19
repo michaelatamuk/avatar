@@ -10,6 +10,7 @@ export type CreateOutcome = 'clip' | 'practice' | 'ask' | 'persona';
 
 const PRIMARY_NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, label: 'Home', icon: 'home', end: true },
+  { to: ROUTES.talk, label: 'Talk & Play', icon: 'sparkles' },
   { to: ROUTES.practice, label: 'Practice', icon: 'mic' },
   { to: ROUTES.present, label: 'Present', icon: 'play' },
   { to: ROUTES.ask, label: 'Ask', icon: 'search' },
@@ -53,7 +54,7 @@ export function Sidebar({
         </span>
         <span className="ui-sidebar-brand-copy">
           <span className="ui-sidebar-brand-name">AVATAR</span>
-          <span className="ui-sidebar-brand-tag">private persona studio</span>
+          <span className="ui-sidebar-brand-tag">your AI character studio</span>
         </span>
       </div>
       <div className="ui-sidebar-create">

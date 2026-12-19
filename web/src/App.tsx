@@ -7,8 +7,6 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { ApiError, api } from './api';
-import { AnalyticsModal } from './components/AnalyticsModal';
-import { AuditModal } from './components/AuditModal';
 import { CallPreflightModal } from './components/CallPreflightModal';
 import { CompanionFace } from './components/CompanionFace';
 import { AuthScreen } from './components/AuthScreen';
@@ -24,6 +22,7 @@ import { ROUTES } from './routes';
 import { AppShell } from './shell/AppShell';
 import { personaDisplayName, personaRoleLabel } from './shell/personaRole';
 import { AppProviders } from './state/AppProviders';
+import { readCalmDefault, readRealTalkDefault, writeCalmDefault } from './state/studioPreferences';
 import { useConversations } from './state/ConversationsProvider';
 import { usePersonas } from './state/PersonasProvider';
 import { ViewBoundary } from './ui/ErrorBoundary';
@@ -36,13 +35,13 @@ import { PresentHome } from './views/present/PresentHome';
 import { PresentStudio } from './views/present/PresentStudio';
 import { ClipResult } from './views/present/ClipResult';
 import { AskView } from './views/ask/AskView';
+import { TalkView } from './views/talk/TalkView';
 import { LibraryView } from './views/library/LibraryView';
 import { SettingsLayout } from './views/settings/SettingsLayout';
 import { LabsLayout } from './views/labs/LabsLayout';
 import { PracticeHome } from './views/practice/PracticeHome';
 import { PracticeRoom } from './views/practice/PracticeRoom';
 import { ReviewView } from './views/practice/ReviewView';
-import { ChannelsModal } from './components/ChannelsModal';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
 import { CoachInlineFeedback } from './components/CoachInlineFeedback';
 import {
@@ -50,15 +49,12 @@ import {
   buildCoachFeedbackMessage,
 } from './coachFeedback';
 import { EmbedPage } from './components/EmbedPage';
-import { PrivacyModal } from './components/PrivacyModal';
-import { TasksModal } from './components/TasksModal';
 import { LiveCallModal } from './components/LiveCallModal';
 import { ProvenanceModal } from './components/ProvenanceModal';
 import { ShareDialog } from './components/ShareDialog';
 import { SharePage } from './components/SharePage';
 import { VerifyPage } from './components/VerifyPage';
 import { ExportDialog } from './components/ExportDialog';
-import { WellbeingModal } from './components/WellbeingModal';
 import { formatTime, initials, speechLanguage, splitSpeech } from './format';
 import type {
   AuthStatus,
@@ -73,7 +69,6 @@ import type {
   Persona,
   PendingAction,
   SafetyCard,
-  SavedNote,
   VoiceOption,
   VoiceStatus,
   WellbeingStatus,
@@ -159,106 +154,6 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
 
-function NotesModal({ onClose }: { onClose: () => void }) {
-  const [notes, setNotes] = useState<SavedNote[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .notes()
-      .then((items) => {
-        if (!cancelled) setNotes(items);
-      })
-      .catch((loadError: unknown) => {
-        if (!cancelled) setError(errorMessage(loadError));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
-
-  async function deleteNote(noteId: string) {
-    setDeletingId(noteId);
-    setError(null);
-    try {
-      await api.deleteNote(noteId);
-      setNotes((previous) => previous.filter((note) => note.id !== noteId));
-    } catch (deleteError) {
-      setError(errorMessage(deleteError));
-    } finally {
-      setDeletingId(null);
-    }
-  }
-
-  return (
-    <Modal titleId="notes-modal-title" className="notes-modal" onClose={onClose}>
-        <div className="modal-head">
-          <div>
-            <p className="eyebrow">Assistant tools</p>
-            <h2 id="notes-modal-title">Saved notes</h2>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-        <p className="field-hint">
-          Notes the assistant saved after you approved the action. Each note stays on this machine
-          and can be deleted here at any time.
-        </p>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-        {loading ? (
-          <p className="field-hint">Loading notes…</p>
-        ) : notes.length === 0 ? (
-          <p className="field-hint">
-            No saved notes yet. Ask the assistant persona to save a note and approve the action.
-          </p>
-        ) : (
-          <ul className="notes-list">
-            {notes.map((note) => (
-              <li key={note.id} className="note-item">
-                <div className="note-copy">
-                  <p className="note-content">{note.content}</p>
-                  <span className="note-meta">
-                    {formatTime(note.created_at)} · {note.id}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="icon-button note-delete"
-                  onClick={() => void deleteNote(note.id)}
-                  disabled={deletingId === note.id}
-                  aria-label={`Delete note: ${note.content.slice(0, 60)}`}
-                >
-                  <Icon name="close" size={18} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="modal-actions">
-          <button type="button" className="ghost-button" onClick={onClose}>
-            Close
-          </button>
-        </div>
-    </Modal>
-  );
-}
-
 function ShareRoute() {
   const { token = '' } = useParams();
   return <SharePage token={decodeURIComponent(token)} />;
@@ -274,7 +169,7 @@ function NewShellLayout() {
   const location = useLocation();
   const { personas, activePersonaId, selectPersona } = usePersonas();
   const { conversations, openConversation } = useConversations();
-  const [calm, setCalm] = useState(false);
+  const [calm, setCalm] = useState(() => readCalmDefault());
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -302,7 +197,13 @@ function NewShellLayout() {
           else if (outcome === 'ask') navigate('/ask');
           else navigate('/personas/new');
         }}
-        onToggleCalm={() => setCalm((value) => !value)}
+        onToggleCalm={() => {
+          setCalm((value) => {
+            const next = !value;
+            writeCalmDefault(next);
+            return next;
+          });
+        }}
       >
         <ViewBoundary>
           <Outlet />
@@ -340,6 +241,7 @@ export default function App() {
         <Route path="/present/:clipId" element={<ClipResult />} />
         <Route path="/ask" element={<AskView />} />
         <Route path="/ask/t/:threadId" element={<AskView />} />
+        <Route path="/talk" element={<TalkView />} />
         <Route path="/library" element={<LibraryView />} />
         <Route path="/settings" element={<SettingsLayout />} />
         <Route path="/settings/:section" element={<SettingsLayout />} />
@@ -379,17 +281,10 @@ function Studio() {
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notesOpen, setNotesOpen] = useState(false);
-  const [auditOpen, setAuditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
-  const [channelsOpen, setChannelsOpen] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [tasksOpen, setTasksOpen] = useState(false);
-  const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
-  const [wellbeingOpen, setWellbeingOpen] = useState(false);
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [welcomeDone, setWelcomeDone] = useState(() => {
     try {
@@ -415,7 +310,7 @@ function Studio() {
   const [approvalDraft, setApprovalDraft] = useState('');
   const [rememberedIds, setRememberedIds] = useState<Set<string>>(new Set());
   const [safetyCard, setSafetyCard] = useState<SafetyCard | null>(null);
-  const [realTalk, setRealTalk] = useState(false);
+  const [realTalk, setRealTalk] = useState(() => readRealTalkDefault());
   const [breakReminder, setBreakReminder] = useState(false);
   const [breakTimerKey, setBreakTimerKey] = useState(0);
   const [lookFile, setLookFile] = useState<File | null>(null);
@@ -719,7 +614,7 @@ function Studio() {
   useEffect(() => {
     const mode = activePersona?.mode;
     setBreakReminder(false);
-    setRealTalk(false);
+    setRealTalk(readRealTalkDefault());
     if (!activePersona || (mode !== 'companion' && mode !== 'coach')) return;
     if (wellbeing?.quiet_hours_active) return;
     const timer = window.setTimeout(() => setBreakReminder(true), 2 * 60 * 60 * 1000);
@@ -1098,14 +993,6 @@ function Studio() {
     textareaRef.current?.focus();
   }
 
-  function handlePersonaUpdated(persona: Persona) {
-    setPersonas((previous) =>
-      previous.map((item) => (item.id === persona.id ? persona : item)),
-    );
-    if (persona.likeness_warning) {
-      setLikenessNotice(persona.likeness_warning);
-    }
-  }
 
   function markWelcomeDone() {
     setWelcomeDone(true);
@@ -1318,25 +1205,6 @@ function Studio() {
     void resolveApproval(true);
   }
 
-  async function handlePrivacyChanged(scopes: string[]) {
-    if (!activePersona) return;
-    try {
-      const refreshed = await api.persona(activePersona.id);
-      handlePersonaUpdated(refreshed);
-      const items = await api.conversations();
-      setConversations(items);
-      if (
-        scopes.includes('conversations') ||
-        (activeConversationId && !items.some((item) => item.id === activeConversationId))
-      ) {
-        setActiveConversationId(null);
-        setMessages([]);
-        setPendingAction(null);
-      }
-    } catch (refreshError) {
-      setError(errorMessage(refreshError));
-    }
-  }
 
   async function rememberMessage(message: Message) {
     if (!activeConversationId || rememberedIds.has(message.id)) return;
@@ -1563,7 +1431,7 @@ function Studio() {
             title: 'Notes saved by the assistant after your approval',
             onSelect: () => {
               stopSpeech();
-              setNotesOpen(true);
+              navigate('/library?tab=notes');
             },
           },
         ]
@@ -1574,7 +1442,7 @@ function Studio() {
       title: 'Reminders and local task centre',
       onSelect: () => {
         stopSpeech();
-        setTasksOpen(true);
+        navigate('/library?tab=reminders');
       },
     },
     ...(activePersona
@@ -1585,7 +1453,7 @@ function Studio() {
             title: 'Create visitor channels and embed this persona on a website',
             onSelect: () => {
               stopSpeech();
-              setChannelsOpen(true);
+              navigate('/settings/sharing');
             },
           },
           {
@@ -1594,7 +1462,7 @@ function Studio() {
             title: 'Review and delete this persona’s data with receipts',
             onSelect: () => {
               stopSpeech();
-              setPrivacyOpen(true);
+              navigate('/settings/data-privacy');
             },
           },
         ]
@@ -1605,7 +1473,7 @@ function Studio() {
       title: 'Minor mode, gentle time limits and quiet hours',
       onSelect: () => {
         stopSpeech();
-        setWellbeingOpen(true);
+        navigate('/settings/care');
       },
     },
     ...(meta?.capabilities.tools
@@ -1616,7 +1484,7 @@ function Studio() {
             title: 'Local audit log of approvals and tool actions',
             onSelect: () => {
               stopSpeech();
-              setAuditOpen(true);
+              navigate('/settings/security-audit');
             },
           },
         ]
@@ -1636,7 +1504,7 @@ function Studio() {
       title: 'Opt-in local analytics and CSV export',
       onSelect: () => {
         stopSpeech();
-        setAnalyticsOpen(true);
+        navigate('/settings/local-insights');
       },
     },
   ];
@@ -1958,7 +1826,7 @@ function Studio() {
             <button
               type="button"
               className="text-button"
-              onClick={() => setWellbeingOpen(true)}
+              onClick={() => navigate('/settings/care')}
             >
               Wellbeing settings
             </button>
@@ -2597,8 +2465,6 @@ function Studio() {
         )}
       </main>
 
-      {notesOpen && <NotesModal onClose={() => setNotesOpen(false)} />}
-      {auditOpen && <AuditModal onClose={() => setAuditOpen(false)} />}
       {exportOpen && activeConversationId && (
         <ExportDialog
           conversationId={activeConversationId}
@@ -2654,42 +2520,6 @@ function Studio() {
       )}
       {provenanceOpen && activePersona && (
         <ProvenanceModal persona={activePersona} onClose={() => setProvenanceOpen(false)} />
-      )}
-      {channelsOpen && activePersona && (
-        <ChannelsModal persona={activePersona} onClose={() => setChannelsOpen(false)} />
-      )}
-      {privacyOpen && activePersona && (
-        <PrivacyModal
-          persona={activePersona}
-          onClose={() => setPrivacyOpen(false)}
-          onChanged={handlePrivacyChanged}
-        />
-      )}
-      {tasksOpen && (
-        <TasksModal
-          persona={activePersona}
-          onClose={() => setTasksOpen(false)}
-          onChanged={refreshNotifications}
-        />
-      )}
-      {analyticsOpen && <AnalyticsModal onClose={() => setAnalyticsOpen(false)} />}
-      {wellbeingOpen && (
-        <WellbeingModal
-          status={
-            wellbeing ?? {
-              minor_mode: false,
-              daily_minutes: 0,
-              quiet_hours_start: '',
-              quiet_hours_end: '',
-              quiet_hours_active: false,
-            }
-          }
-          onClose={() => setWellbeingOpen(false)}
-          onUpdated={(updated) => {
-            setWellbeing(updated);
-            setBreakReminder(false);
-          }}
-        />
       )}
       {wellbeingLimitReached && wellbeing && (
         <Modal

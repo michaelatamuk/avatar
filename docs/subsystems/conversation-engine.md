@@ -6,8 +6,8 @@ orchestrated by the message endpoints in `api.py`.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/request-lifecycle-dark.svg">
-    <img alt="Request lifecycle: compose, edge guards, context build, model route, output safety, persistence, reply and optional media" src="../assets/architecture/request-lifecycle.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/03-local-turn-dark.svg">
+    <img alt="Step 4 local-only request path: Studio posts a message, middleware passes it, the conversation engine builds the prompt, the built-in demo provider returns deterministic text, checks and SQLite persistence run, and ChatResponse returns to the Studio" src="../assets/architecture/03-local-turn.svg" width="100%">
   </picture>
 </p>
 

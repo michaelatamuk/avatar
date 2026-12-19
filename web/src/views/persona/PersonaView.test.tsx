@@ -220,4 +220,64 @@ describe('PersonaView workspace', () => {
     });
     expect(input.system_prompt).toContain('presenter');
   });
+
+  it('lets one persona enable all jobs from Settings and saves capabilities', async () => {
+    const persona = makePersona({
+      id: 'persona-nova',
+      name: 'Nova',
+      mode: 'companion',
+      enabled_jobs: ['talk'],
+      tools_enabled: false,
+    });
+    fetchMock = installFetchMock([
+      ...personaRoutes(persona),
+      {
+        method: 'PATCH',
+        path: '/api/personas/persona-nova',
+        body: (request: { body: unknown }) => ({
+          ...persona,
+          ...(JSON.parse(String(request.body)) as Record<string, unknown>),
+        }),
+      },
+    ]);
+    const { user } = renderWithProviders(
+      <Providers>
+        <Routes>
+          <Route path="/personas/:id/:tab?" element={<PersonaView />} />
+        </Routes>
+      </Providers>,
+      { route: '/personas/persona-nova/settings' },
+    );
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Nova · Companion' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('What can this persona help with?'),
+    ).toBeInTheDocument();
+    for (const label of ['Practice', 'Present', 'Ask', 'Talk', 'Tools']) {
+      const checkbox = screen.getByRole('checkbox', {
+        name: new RegExp('^' + label),
+      }) as HTMLInputElement;
+      if (!checkbox.checked) await user.click(checkbox);
+    }
+    await user.click(screen.getByRole('button', { name: 'Save persona' }));
+    await waitFor(() =>
+      expect(fetchMock!.calls.some((call) => call.method === 'PATCH')).toBe(true),
+    );
+    const patch = fetchMock.calls.find((call) => call.method === 'PATCH')!;
+    const body = JSON.parse(String(patch.body)) as {
+      enabled_jobs: string[];
+      tools_enabled: boolean;
+    };
+    expect(body.enabled_jobs).toEqual(
+      expect.arrayContaining(['practice', 'present', 'ask', 'talk', 'tools']),
+    );
+    expect(body.tools_enabled).toBe(true);
+    const stored = JSON.parse(
+      window.localStorage.getItem('avatar.personaJobs.v1') || '{}',
+    ) as Record<string, string[]>;
+    expect(stored['persona-nova']).toEqual(
+      expect.arrayContaining(['practice', 'present', 'ask', 'talk', 'tools']),
+    );
+  });
 });

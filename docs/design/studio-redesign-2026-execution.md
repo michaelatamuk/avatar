@@ -282,8 +282,8 @@ stays reachable.
 - [x] **P1-82** Build `LabsLayout` at `/labs` with sections: Connectors (MCP), Developer (webhooks, AG-UI, embeds, egress), Streaming & devices (OBS/WHEP, realtime, device bridge, human-puppet), Play & host (tabletop/roleplay/drama/reminiscence only when installed), Experimental; honest `Available / Needs helper / Contract only` badges.
 - [x] **P1-83** Move `ConnectorsModal` into Labs → Connectors page (server list, health check, trust/tool allowlist, tool test, approvals) with Modal-free full-page layout.
 - [x] **P1-84** Build Labs status/contract cards for webhooks, AG-UI, OBS/WHEP, devices, human-puppet, tabletop/roleplay/drama with honest requirement text and docs links (no dead controls).
-- [ ] **P1-85** Move analytics settings into Settings (local insights off/on, clear data) and remove `AnalyticsModal`; Present Insights page can be a labeled placeholder until P2-40.
-- [ ] **P1-86** Delete replaced modals and flags (`PrivacyModal`, `WellbeingModal`, `AuditModal`, `AnalyticsModal`, `TasksModal`, `NotesModal`, `ChannelsModal`, `ConnectorsModal` and related states) after tests confirm parity.
+- [x] **P1-85** Move analytics settings into Settings (local insights off/on, clear data) and remove `AnalyticsModal`; Present Insights page can be a labeled placeholder until P2-40.
+- [x] **P1-86** Delete replaced modals and flags (`PrivacyModal`, `WellbeingModal`, `AuditModal`, `AnalyticsModal`, `TasksModal`, `NotesModal`, `ChannelsModal`, `ConnectorsModal` and related states) after tests confirm parity.
 - [ ] **P1-87** Verify public pages still render after router/shell changes; Settings/Labs tests + mobile sheet navigation.
 
 ### 1K Phase 1 release gate
@@ -301,7 +301,7 @@ workstream; the backend capability resolver is in 2I.
 - [x] **P1-91** Shared `PersonaPicker` ("Who's helping?") under `web/src/shell/`: shows avatar, name, mandatory role label (`Vera · Speaking coach`) and a one-click switch; switching persona stays in the current workspace/job and preserves the current draft. Used in Practice, Present, Ask and Talk room headers (replacing ad-hoc pickers from P1-45/P1-56); keyboard and mobile tests.
 - [x] **P1-92** Add `personaRoleLabel(persona)` helper (backend `role_label`/purpose template, fallback mapping for legacy presets) and roll out `Name · Role` everywhere a persona is shown or selected: Sidebar, MobileTopBar, Home, Welcome/EmptyConversation, Practice/Present/Ask/Talk headers, CommandPalette and share labels; add copy/a11y test that persona controls never show a bare name without role.
 - [x] **P1-93** Starter-template framing: extend presets/purpose catalog with template metadata (`role_label`, `purpose`, `default_jobs`, suggested voice/look); label Nova/Vera/Atlas/Lyra as starter templates in create/import surfaces; `CreatePersonaView` (P1-41) maps purpose → purpose + default job set instead of a visible "mode" radio; rename/personalise flow; mapping tests.
-- [ ] **P1-94** Persona jobs & capabilities settings UI: in `PersonaView` Settings (P1-39) replace the visible "mode" selector with **"What can this persona help with?"** toggles for Practice / Present / Ask / Talk / Tools (approval-gated assistant actions), with plain-language descriptions and defaults; Advanced disclosure shows legacy compatibility mode; save/load capabilities with graceful fallback when the API is absent; tests include one persona with all jobs enabled.
+- [x] **P1-94** Persona jobs & capabilities settings UI: in `PersonaView` Settings (P1-39) replace the visible "mode" selector with **"What can this persona help with?"** toggles for Practice / Present / Ask / Talk / Tools (approval-gated assistant actions), with plain-language descriptions and defaults; Advanced disclosure shows legacy compatibility mode; save/load capabilities with graceful fallback when the API is absent; tests include one persona with all jobs enabled.
 
 ---
 
@@ -473,7 +473,7 @@ Total slices: 255 (`P0` 60 · `P1` 94 · `P2` 78 · `P3` 23). The two persona-vs
 (#35–#36) were added after 76 slices were complete to make "one persona, many jobs" explicit in
 both UI and backend contracts.
 
-Progress: 146 / 255 slices checked (all Phase 0, P1-01?P1-84, P1-91?P1-93).
+Progress: 149 / 255 slices checked (all Phase 0, P1-01…P1-86, P1-91…P1-94).
 
 Visual direction correction (after user review): the new views now use **The Living Stage** ?
 dark theatrical creative-studio canvas, stage-lit persona presence, room portals and editorial

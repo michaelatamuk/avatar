@@ -73,14 +73,18 @@ describe('HomeView and useResumeItem', () => {
     ]);
     renderWithProviders(<HomeHarness />);
     expect(
-      await screen.findByRole('heading', { name: 'What do you want to make happen?' }),
+      await screen.findByRole('heading', { level: 1, name: 'Say hi to your persona.' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start a practice' })).toHaveAttribute('href', '/practice');
     expect(screen.getByRole('link', { name: 'Create a clip' })).toHaveAttribute('href', '/present');
     expect(screen.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/ask');
-    expect(screen.getByRole('link', { name: /Or just talk to Nova/ })).toHaveAttribute('href', '/chat');
+    expect((await screen.findAllByRole('link', { name: 'Play with Nova' }))[0]).toHaveAttribute('href', '/talk');
+    expect(screen.getByRole('link', { name: 'Cast a new character' })).toHaveAttribute('href', '/personas/new');
+    expect(screen.getByRole('link', { name: 'Make a talking clip' })).toHaveAttribute('href', '/present/new');
+    expect(screen.getByRole('heading', { name: 'Play with your persona' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'When you want to get things done' })).toBeInTheDocument();
     expect(await screen.findByText('On this device')).toBeInTheDocument();
-    expect(screen.getByText('Start with an outcome below — no microphone needed.')).toBeInTheDocument();
+    expect(await screen.findByText('Nova is ready to play.')).toBeInTheDocument();
     expect(screen.getByText(/Finish setting up your studio/)).toBeInTheDocument();
     expect(screen.getByText('Connect a real model')).toBeInTheDocument();
     expect(screen.getByText('Add the voice helper')).toBeInTheDocument();

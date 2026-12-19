@@ -2708,3 +2708,394 @@
     padding: 0 10px;
   }
 }
+
+/* Persona capabilities toggles (P1-94) */
+.persona-capabilities {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.persona-capabilities legend {
+  padding: 0 6px;
+  color: var(--ds-gold);
+}
+
+.persona-capabilities .field-hint {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+}
+
+.persona-capability-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.persona-capability-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+}
+
+.persona-capability-option:has(input:checked) {
+  border-color: rgba(255, 93, 143, 0.42);
+  background: rgba(255, 93, 143, 0.12);
+}
+
+.persona-capability-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.persona-capability-option strong {
+  font-family: var(--ds-font-display);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.persona-capability-option small {
+  color: var(--ds-ink-secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* Fun-first Home: play section above the work section (2026 recovery) */
+.home-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 2px 12px;
+}
+
+.home-section-head .eyebrow {
+  margin: 0;
+  color: var(--ds-gold);
+}
+
+.home-section-head h2 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: clamp(1.45rem, 2.2vw, 2rem);
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.home-play-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.home-play-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 300px;
+  padding: 24px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(90% 120% at 0% 0%, rgba(255, 93, 143, 0.2), transparent 58%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform var(--ds-motion-slow) var(--ds-ease-out),
+    border-color var(--ds-motion-base) var(--ds-ease-out),
+    box-shadow var(--ds-motion-base) var(--ds-ease-out);
+}
+
+.home-play-card:hover {
+  transform: translateY(-6px) rotate(0.4deg);
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 36px 84px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.home-play-aura {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(4px);
+  opacity: 0.85;
+  transition: transform 0.6s var(--ds-ease-out), opacity var(--ds-motion-base) var(--ds-ease-out);
+}
+
+.home-play-talk .home-play-aura {
+  width: 260px;
+  height: 260px;
+  right: -90px;
+  top: -100px;
+  background: radial-gradient(circle, rgba(169, 155, 255, 0.55), transparent 68%);
+}
+
+.home-play-cast .home-play-aura {
+  width: 270px;
+  height: 270px;
+  left: -96px;
+  bottom: -118px;
+  background: radial-gradient(circle, rgba(255, 93, 143, 0.52), transparent 68%);
+}
+
+.home-play-clip .home-play-aura {
+  width: 260px;
+  height: 260px;
+  right: -96px;
+  top: -90px;
+  background: radial-gradient(circle, rgba(255, 196, 107, 0.5), transparent 68%);
+}
+
+.home-play-card:hover .home-play-aura {
+  transform: scale(1.14);
+  opacity: 1;
+}
+
+.home-play-talk .home-job-icon {
+  background: linear-gradient(140deg, #d8d0ff, #a99bff);
+  color: #16102c;
+}
+
+.home-play-cast .home-job-icon {
+  background: linear-gradient(140deg, #ffb1c7, #ff4f87);
+  color: #2a0b18;
+}
+
+.home-play-clip .home-job-icon {
+  background: linear-gradient(140deg, #ffe3a8, #ff9f5c);
+  color: #2a1406;
+}
+
+.home-play-card .eyebrow {
+  margin: 4px 0 0;
+}
+
+.home-job-card h3,
+.home-play-card h3 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: clamp(1.45rem, 2.05vw, 1.9rem);
+  font-weight: 550;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+
+.home-job-card p:not(.eyebrow),
+.home-play-card p:not(.eyebrow) {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--ds-ink-secondary);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.home-play-card .home-job-enter {
+  margin-top: auto;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.home-play-card .home-job-enter:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+@media (max-width: 1120px) {
+  .home-play-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-play-clip {
+    grid-column: span 2;
+    min-height: 250px;
+  }
+}
+
+@media (max-width: 720px) {
+  .home-play-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .home-play-clip {
+    grid-column: auto;
+  }
+
+  .home-play-card {
+    min-height: 230px;
+    padding: 20px;
+    border-radius: 24px;
+  }
+}
+
+/* Talk & Play — the lounge (fun-first Living Stage view) */
+.talk-view .practice-room-title {
+  letter-spacing: -0.01em;
+}
+
+.talk-thread-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.talk-thread-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ds-ink-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.talk-thread-chip.is-active,
+.talk-thread-chip:hover {
+  border-color: rgba(255, 93, 143, 0.5);
+  background: rgba(255, 93, 143, 0.14);
+  color: var(--ds-ink);
+}
+
+.talk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  min-height: 280px;
+  max-width: 620px;
+}
+
+.talk-empty-title {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: clamp(1.7rem, 2.8vw, 2.3rem);
+  font-weight: 550;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.talk-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.talk-suggestions-inline {
+  margin: 0 0 8px;
+}
+
+.talk-suggestion {
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 196, 107, 0.32);
+  background: rgba(255, 196, 107, 0.08);
+  color: var(--ds-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--ds-motion-fast) var(--ds-ease-out), border-color var(--ds-motion-fast) var(--ds-ease-out);
+}
+
+.talk-suggestion:hover {
+  border-color: rgba(255, 93, 143, 0.55);
+  background: rgba(255, 93, 143, 0.14);
+}
+
+.talk-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.talk-message-actions .text-button {
+  font-size: 12px;
+}
+
+.talk-presence {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.talk-lounge-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.talk-live-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.talk-look-link {
+  font-size: 12.5px;
+}
+
+.talk-video-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 93, 143, 0.38);
+  background: rgba(255, 93, 143, 0.1);
+}
+
+.talk-video-reply video {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  background: #000;
+}
+
+.talk-toggle-note {
+  margin-left: auto;
+}
+
+/* Compact sidebar so Talk & Play fits on a 900px-tall screen */
+.ui-sidebar {
+  gap: 9px;
+  padding: 14px 12px 10px;
+}
+
+.ui-sidebar-brand {
+  padding-bottom: 0;
+}
+
+.ui-sidebar-link {
+  min-height: 40px;
+}
+
+.ui-persona-cast-button {
+  min-height: 46px;
+}
+
+.ui-sidebar-divider {
+  margin: 2px 0;
+}
+
+.talk-view .practice-transcript {
+  max-height: 50vh;
+}

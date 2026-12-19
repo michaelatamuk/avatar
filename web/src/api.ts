@@ -218,6 +218,8 @@ export const api = {
     }>('/api/doctor'),
   egressPolicy: () => request<EgressPolicy>('/api/egress/policy'),
   notes: () => request<SavedNote[]>('/api/notes'),
+  createNote: (content: string) =>
+    request<SavedNote>('/api/notes', { method: 'POST', ...jsonBody({ content }) }),
   deleteNote: (noteId: string) =>
     request<void>(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' }),
   voiceStatus: () => request<VoiceStatus>('/api/voice/status'),

@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 832" width="1280" height="832" role="img" aria-labelledby="deck-title deck-desc">
+<title id="deck-title">Step 3 — System overview</title>
+<desc id="deck-desc">System overview: the Studio (browser) calls one FastAPI server on 127.0.0.1:8787 over HTTP, SSE and WebSocket. Data is stored in ~/.avatar. Optional local GPU processes and operator-configured external services are listed with their roles and gates.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBF3E8"/><stop offset="1" stop-color="#FFF9F2"/></linearGradient><radialGradient id="glowRose" cx="0.88" cy="0.0" r="0.75"><stop offset="0" stop-color="#D6336C" stop-opacity="0.1"/><stop offset="1" stop-color="#D6336C" stop-opacity="0"/></radialGradient><radialGradient id="glowViolet" cx="0.04" cy="1.0" r="0.7"><stop offset="0" stop-color="#6D4BD1" stop-opacity="0.09"/><stop offset="1" stop-color="#6D4BD1" stop-opacity="0"/></radialGradient><filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="2.5" stdDeviation="4" flood-color="#2B1B3D" flood-opacity="0.1"/></filter><marker id="ar-rose" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#D6336C"/></marker><marker id="ar-gold" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#A86400"/></marker><marker id="ar-mint" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#0F8A6D"/></marker><marker id="ar-violet" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#6D4BD1"/></marker><marker id="ar-muted" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#5C516C"/></marker><marker id="ar-text" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#1E1529"/></marker></defs>
+<rect x="0" y="0" width="1280" height="832" fill="url(#bg)"/>
+<rect x="0" y="0" width="1280" height="832" fill="url(#glowRose)"/>
+<rect x="0" y="0" width="1280" height="832" fill="url(#glowViolet)"/>
+<rect x="40" y="24" width="132" height="28" rx="14" fill="#D6336C" fill-opacity="0.14" stroke="#D6336C" stroke-opacity="0.6" stroke-width="1.2"/>
+<text x="106.0" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="700" fill="#D6336C" text-anchor="middle" letter-spacing="1.2" data-fit="44,26,124,24">STEP 3 OF 11</text>
+<text x="186" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="700" fill="#5C516C" text-anchor="start" letter-spacing="1.8" data-fit="182,26,640,24">SYSTEM OVERVIEW</text>
+<text x="1240" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="600" fill="#857A98" text-anchor="end" letter-spacing="1.4" data-fit="820,26,420,24">AVATAR  ·  ARCHITECTURE</text>
+<text x="40" y="88" font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="38" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="36,52,1208,46">Step 3 — System overview</text>
+<text x="40" y="114" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="40,96,1200,24">The Studio (browser) calls one FastAPI server on 127.0.0.1:8787. Data is stored in ~/.avatar. Local GPU processes and external services are optional and operator-configured.</text>
+<line x1="40" y1="130" x2="1240" y2="130" stroke="#2B1B3D" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="162" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.6" font-weight="700" fill="#857A98" text-anchor="start" letter-spacing="0.9">BROWSER · ON THIS MACHINE</text>
+<text x="354" y="162" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.6" font-weight="700" fill="#857A98" text-anchor="start" letter-spacing="0.9">AVATAR API · ON THIS MACHINE</text>
+<text x="880" y="162" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.6" font-weight="700" fill="#857A98" text-anchor="start" letter-spacing="0.9">OPTIONAL · CONFIGURED BY OPERATOR</text>
+<rect x="40" y="176" width="230" height="196" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="190" width="4" height="168" rx="2" fill="#D6336C" stroke="none"/>
+<text x="58" y="198" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#D6336C" text-anchor="start" letter-spacing="0.9" data-fit="55,182,207,26">CLIENT · BROWSER</text>
+<text x="58" y="221" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="55,203.8,208,23.2">Studio PWA and pages</text>
+<text x="58" y="244.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,229.7,202,20.3">React 18 PWA, installable</text>
+<text x="58" y="262.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,248.3,202,20.3">Service worker caches app shell</text>
+<text x="58" y="281.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,266.9,202,20.3">Browser APIs: mic, Web Audio,</text>
+<text x="58" y="299.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,285.5,202,20.3">WebSocket, localStorage</text>
+<text x="58" y="318.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,304.09999999999997,202,20.3">Screens: Practice, Present, Ask,</text>
+<text x="58" y="337.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,322.7,202,20.3">Talk, Library, Settings</text>
+<rect x="40" y="390" width="230" height="118" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="404" width="4" height="90" rx="2" fill="#D6336C" stroke="none"/>
+<text x="58" y="412" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#D6336C" text-anchor="start" letter-spacing="0.9" data-fit="55,396,207,26">PUBLIC PAGES</text>
+<text x="58" y="435" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="55,418.2,208,22.8">Public pages and embeds</text>
+<text x="58" y="458.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.1" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,443.9,202,20.1">/verify, /share/:token</text>
+<text x="58" y="475.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.1" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,461.29999999999995,202,20.1">/embed/:token, /kiosk</text>
+<text x="58" y="492.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.1" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,478.7,202,20.1">/overlay, /puppet</text>
+<rect x="40" y="522" width="230" height="136" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="536" width="4" height="108" rx="2" fill="#0F8A6D" stroke="none"/>
+<text x="58" y="544" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#0F8A6D" text-anchor="start" letter-spacing="0.9" data-fit="55,528,207,26">DEFAULT SETTINGS</text>
+<text x="58" y="567" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="55,550.2,208,22.8">Default configuration</text>
+<text x="58" y="590.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.1" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,575.9,202,20.1">Loopback address 127.0.0.1:8787</text>
+<text x="58" y="607.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.1" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,593.5,202,20.1">AVATAR_AUTH_MODE=local</text>
+<text x="58" y="625.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.1" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,611.1,202,20.1">AVATAR_LLM_PROVIDER=mock</text>
+<text x="58" y="642.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.1" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,628.6999999999999,202,20.1">Local analytics opt-in</text>
+<rect x="354" y="176" width="472" height="204" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="354" y="190" width="4" height="176" rx="2" fill="#6D4BD1" stroke="none"/>
+<text x="372" y="198" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#6D4BD1" text-anchor="start" letter-spacing="0.9" data-fit="372,180,430,24">AVATAR API PROCESS</text>
+<text x="372" y="221" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16.2" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="370,198,300,28">FastAPI control plane</text>
+<text x="618" y="221" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="12.4" font-weight="700" fill="#6D4BD1" text-anchor="start" data-fit="618,200,190,26">127.0.0.1:8787</text>
+<rect x="372" y="236" width="436" height="44" rx="9" fill="#F6ECDF" stroke="#2B1B3D" stroke-opacity="0.08" stroke-width="1"/>
+<text x="386" y="255" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="386,238,100,22">API layer</text>
+<text x="386" y="271" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="386,256,412,22">337 API operations, SPA hosting, HTTP, SSE, WebSocket</text>
+<rect x="372" y="288" width="436" height="76" rx="9" fill="#F6ECDF" stroke="#2B1B3D" stroke-opacity="0.08" stroke-width="1"/>
+<text x="386" y="307" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="386,290,140,22">Service layer</text>
+<text x="386" y="325" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="386,310,412,22">chat, memory, knowledge, coach, presenter, voice proxy</text>
+<text x="386" y="343" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="386,328,412,22">trust, egress, policy, approvals, provenance, packs</text>
+<rect x="354" y="408" width="472" height="266" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="354" y="422" width="4" height="238" rx="2" fill="#0F8A6D" stroke="none"/>
+<text x="372" y="430" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#0F8A6D" text-anchor="start" letter-spacing="0.9" data-fit="372,412,430,24">LOCAL DATA PLANE · AVATAR_HOME</text>
+<text x="372" y="453" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="16.2" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="372,430,150,28">~/.avatar</text>
+<text x="540" y="453" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="12.2" font-weight="600" fill="#5C516C" text-anchor="start" data-fit="540,432,200,26">(AVATAR_HOME)</text>
+<rect x="372" y="468" width="214" height="188" rx="11" fill="#F6ECDF" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2"/>
+<rect x="372" y="482" width="4" height="160" rx="2" fill="#0F8A6D" stroke="none"/>
+<text x="386" y="492" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="386,470,188,26">SQLite database avatar.db</text>
+<text x="386" y="514.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="386,500.0,190,20">27 tables + FTS5 index</text>
+<text x="386" y="531.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="386,517.6,190,20">conversations, messages</text>
+<text x="386" y="549.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="386,535.2,190,20">personas, memories, knowledge</text>
+<text x="386" y="566.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="386,552.8,190,20">approvals, render_jobs, shares</text>
+<text x="386" y="584.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="386,570.4,190,20">background_tasks, accounts</text>
+<text x="386" y="602.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="386,588.0,190,20">WAL mode, foreign keys on</text>
+<rect x="598" y="468" width="210" height="188" rx="11" fill="#F6ECDF" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2"/>
+<rect x="598" y="482" width="4" height="160" rx="2" fill="#0F8A6D" stroke="none"/>
+<text x="612" y="492" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="612,470,184,26">Files and JSON stores</text>
+<text x="612" y="514.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="612,500.0,188,20">media/, notes/, renders/</text>
+<text x="612" y="531.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="612,517.6,188,20">audit.jsonl (hash-chained)</text>
+<text x="612" y="549.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="612,535.2,188,20">provenance.key (HMAC-SHA256)</text>
+<text x="612" y="566.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="612,552.8,188,20">JSON stores: obs, whep, kiosk,</text>
+<text x="612" y="584.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="612,570.4,188,20">devices, docent, traces, ...</text>
+<path d="M 270 232 L 354 232" fill="none" stroke="#6D4BD1" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<text x="312" y="221" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.0" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="272,208,80,16">HTTP · SSE</text>
+<path d="M 270 286 L 354 286" fill="none" stroke="#6D4BD1" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-start="url(#ar-violet)" marker-end="url(#ar-violet)"/>
+<text x="312" y="304" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.3" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="271,292,82,16">WebSocket PCM</text>
+<path d="M 590 380 L 590 408" fill="none" stroke="#0F8A6D" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="880" y="176" width="360" height="152" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="6 5" filter="url(#soft-shadow)"/>
+<rect x="880" y="190" width="4" height="124" rx="2" fill="#A86400" stroke="none"/>
+<text x="898" y="198" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#A86400" text-anchor="start" letter-spacing="0.9" data-fit="895,182,337,26">LOCAL GPU PROCESSES · OPTIONAL</text>
+<text x="898" y="221" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="895,204.0,338,23.0">Optional local GPU processes</text>
+<text x="898" y="244.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="898,229.8,332,20.2">Voice worker :8793: faster-whisper STT</text>
+<text x="898" y="262.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="898,248.0,332,20.2">and Qwen3-TTS speech synthesis</text>
+<text x="898" y="280.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="898,266.2,332,20.2">MuseTalk :8794 or subprocess, plus ffmpeg</text>
+<text x="898" y="298.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="898,284.40000000000003,332,20.2">Runs locally; token-protected over HTTP</text>
+<rect x="880" y="344" width="360" height="330" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="6 5" filter="url(#soft-shadow)"/>
+<rect x="880" y="358" width="4" height="302" rx="2" fill="#D6336C" stroke="none"/>
+<text x="898" y="366" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#D6336C" text-anchor="start" letter-spacing="0.9" data-fit="898,348,326,24">EXTERNAL SERVICES · OPERATOR-CONFIGURED</text>
+<text x="898" y="389" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="896,366,326,28">External services and endpoints</text>
+<circle cx="898" cy="410" r="2.8" fill="#D6336C"/>
+<text x="908" y="414" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="906,400,320,19">OpenAI-compatible LLM</text>
+<text x="908" y="428.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="906,415,320,18">cloud API, or local Ollama / llama.cpp</text>
+<circle cx="898" cy="441" r="2.8" fill="#D6336C"/>
+<text x="908" y="445" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="906,431,320,19">Vision endpoint</text>
+<text x="908" y="459.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="906,446,320,18">one image per request, consent=true</text>
+<circle cx="898" cy="472" r="2.8" fill="#D6336C"/>
+<text x="908" y="476" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="906,462,320,19">Embedding endpoint</text>
+<text x="908" y="490.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="906,477,320,18">optional vectors for knowledge search</text>
+<circle cx="898" cy="503" r="2.8" fill="#D6336C"/>
+<text x="908" y="507" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="906,493,320,19">JiuwenSwarm</text>
+<text x="908" y="521.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="906,508,320,18">separate service managed by the operator</text>
+<circle cx="898" cy="534" r="2.8" fill="#D6336C"/>
+<text x="908" y="538" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="906,524,320,19">MCP connectors</text>
+<text x="908" y="552.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="906,539,320,18">URL allowlist, approval for untrusted tools</text>
+<circle cx="898" cy="565" r="2.8" fill="#D6336C"/>
+<text x="908" y="569" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="906,555,320,19">Signed webhooks</text>
+<text x="908" y="583.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="906,570,320,18">HMAC-SHA256 CloudEvents, retries</text>
+<circle cx="898" cy="596" r="2.8" fill="#D6336C"/>
+<text x="908" y="600" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="906,586,320,19">Web page fetch</text>
+<text x="908" y="614.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="906,601,320,18">public pages, for Presenter sources</text>
+<text x="898" y="644" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="400" fill="#857A98" text-anchor="start" data-fit="898,630,326,18">Each service is optional and enabled when configured.</text>
+<text x="898" y="660" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="400" fill="#857A98" text-anchor="start" data-fit="898,646,326,18">Gates and audit receipts: Step 10.</text>
+<path d="M 826 214 L 880 214" fill="none" stroke="#A86400" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#ar-gold)"/>
+<text x="853" y="204" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="600" fill="#A86400" text-anchor="middle" data-fit="828,192,50,15">token</text>
+<path d="M 826 322 L 853 322 L 853 520 L 880 520" fill="none" stroke="#D6336C" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#ar-rose)"/>
+<text x="853" y="282" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="600" fill="#D6336C" text-anchor="middle" data-fit="828,270,50,15">egress</text>
+<text x="853" y="296" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="600" fill="#D6336C" text-anchor="middle" data-fit="828,284,50,15">gated</text>
+<line x1="40" y1="720" x2="1240" y2="720" stroke="#2B1B3D" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="742" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.6" font-weight="700" fill="#5C516C" text-anchor="start" letter-spacing="0.9" data-fit="40,728,44,18">FLOW</text>
+<text x="84" y="742.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="82,727.0,1158,20">The Studio in the browser calls the FastAPI server on 127.0.0.1:8787 over HTTP, SSE and WebSocket PCM. The service layer reads and writes data in ~/.avatar.</text>
+<text x="84" y="759.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="82,744.5,1158,20">Optional local GPU processes (voice worker :8793, MuseTalk :8794) and operator-configured external services are called only when they are enabled.</text>
+<rect x="40" y="767" width="14" height="14" rx="4" fill="#D6336C" fill-opacity="0.22" stroke="#D6336C" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="60" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="58,766,78.0,18">Browser UI</text>
+<rect x="141.5" y="767" width="14" height="14" rx="4" fill="#6D4BD1" fill-opacity="0.22" stroke="#6D4BD1" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="161.5" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="159.5,766,142.0,18">FastAPI and services</text>
+<rect x="300.5" y="767" width="14" height="14" rx="4" fill="#0F8A6D" fill-opacity="0.22" stroke="#0F8A6D" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="320.5" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="318.5,766,154.8,18">Local data (~/.avatar)</text>
+<rect x="471.0" y="767" width="20" height="14" rx="4" fill="#A86400" fill-opacity="0.1" stroke="#A86400" stroke-opacity="0.8" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="497.0" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="495.0,766,129.2,18">Optional local GPU</text>
+<rect x="624.5" y="767" width="20" height="14" rx="4" fill="#D6336C" fill-opacity="0.1" stroke="#D6336C" stroke-opacity="0.8" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="650.5" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="648.5,766,97.2,18">External edge</text>
+<line x1="749.25" y1="774" x2="773.25" y2="774" stroke="#6D4BD1" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round"/>
+<text x="779.25" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="777.25,766,142.0,18">Request or data flow</text>
+<line x1="40" y1="796" x2="1240" y2="796" stroke="#2B1B3D" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="818" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#857A98" text-anchor="start" data-fit="40,806,360,18">Avatar architecture deck  ·  Step 3 of 11</text>
+<circle cx="560" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="576" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="592" cy="814" r="5" fill="#D6336C"/>
+<circle cx="608" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="624" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="640" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="656" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="672" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="688" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="704" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="720" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<text x="1240" y="818" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#857A98" text-anchor="end" data-fit="860,806,380,18">Companion document: docs/architecture.md</text>
+</svg>

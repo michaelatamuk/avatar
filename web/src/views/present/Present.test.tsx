@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import {
   makeAuthStatus,
   makeMeta,
@@ -289,7 +289,89 @@ describe('PresentStudio', () => {
     });
   });
 
-  it('stays draft-only without a renderer and saves the script', async () => {
+  it('supports script translation, segment translation and per-segment preview', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:segment-preview');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    let translateBody: unknown = null;
+    let previewBody: unknown = null;
+    fetchMock = installFetchMock([
+      ...commonRoutes,
+      {
+        method: 'POST',
+        path: '/api/presenter/segments',
+        body: {
+          segments: [
+            { index: 0, text: 'First part', characters: 10, est_seconds: 2 },
+            { index: 1, text: 'Second part', characters: 11, est_seconds: 3 },
+          ],
+          total_seconds: 5,
+          words_per_minute: 150,
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/presenter/segments/translate',
+        body: { segments: ['First part RU', 'Second part RU'], target_language: 'ru' },
+      },
+      {
+        method: 'POST',
+        path: '/api/presenter/translate',
+        body: (request: RecordedRequest) => {
+          translateBody = request.body;
+          return { text: 'Translated full script', target_language: 'ru' };
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/presenter/preview',
+        body: (request: RecordedRequest) => {
+          previewBody = request.body;
+          return { ok: true };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(
+      <Providers>
+        <Routes>
+          <Route path="/present/new" element={<PresentStudio pollIntervalMs={20} />} />
+        </Routes>
+      </Providers>,
+      { route: '/present/new?template=course-intro' },
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Turn a script into a video' });
+    const scriptField = (await screen.findByRole('textbox', { name: 'Script' })) as HTMLTextAreaElement;
+    await waitFor(() => expect(scriptField.value).toContain('Welcome to the course.'));
+
+    await user.click(screen.getByText('Translate & dub'));
+    await user.type(screen.getByLabelText('Glossary (optional)'), 'Avatar=Avatar RU');
+    await user.click(screen.getByRole('button', { name: 'Translate script' }));
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Script' })).toHaveValue('Translated full script'),
+    );
+    expect(String(translateBody)).toContain('"target_language":"ru"');
+    expect(String(translateBody)).toContain('Avatar=');
+
+    await user.click(screen.getByText('More options: timing & segments'));
+    await user.click(screen.getByRole('button', { name: 'Check timing & segments' }));
+    expect(await screen.findByDisplayValue('First part')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Second part')).toBeInTheDocument();
+    expect(screen.getByText(/Segment 1/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Translate segments' }));
+    expect(await screen.findByDisplayValue('First part RU')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('First part RU')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: 'Preview segment' })[0]);
+    expect(await screen.findByLabelText('Lyra segment 1 preview')).toHaveAttribute(
+      'src',
+      'blob:segment-preview',
+    );
+    expect(String(previewBody)).toContain('First part RU');
+    expect(String(previewBody)).toContain('"full":true');
+    expect(fetchMock!.calls.some((call) => call.url === '/api/presenter/segments/translate')).toBe(true);
+  });
+
+    it('stays draft-only without a renderer and saves the script', async () => {
     fetchMock = installFetchMock([
       ...commonRoutes.filter((route) => route.path !== '/api/voice/status'),
       {

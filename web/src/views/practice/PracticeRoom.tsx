@@ -8,6 +8,7 @@ import { StagePresence } from '../../shell/StagePresence';
 import { useCapabilities } from '../../state/CapabilitiesProvider';
 import { useConversations } from '../../state/ConversationsProvider';
 import { usePersonas } from '../../state/PersonasProvider';
+import { readRealTalkDefault } from '../../state/studioPreferences';
 import { useDraft } from '../../state/useDraft';
 import { useVoice } from '../../state/VoiceProvider';
 import type { CoachSession } from '../../types';
@@ -51,7 +52,7 @@ export function PracticeRoom() {
   const [plan, setPlan] = useState<PracticePlan | null>(roomState.plan ?? loadPracticePlan());
   const [draft, setDraft] = useDraft(`avatar.practiceDraft.${id}`, '');
   const [error, setError] = useState<string | null>(null);
-  const [realTalk, setRealTalk] = useState(false);
+  const [realTalk, setRealTalk] = useState(() => readRealTalkDefault());
   const [paused, setPaused] = useState(false);
   const [captions, setCaptions] = useState(true);
   const [scoring, setScoring] = useState(false);

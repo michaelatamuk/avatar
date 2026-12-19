@@ -42,11 +42,11 @@ export function ModelDestinationContent({
   return (
     <div className="model-destination">
       <p className="eyebrow">Settings · Models &amp; device</p>
-      <h2 id={titleId}>What leaves this machine?</h2>
+      <h2 id={titleId}>Model &amp; connections</h2>
       <p className="field-hint">
         {isMock
-          ? 'Demo replies are generated on this machine. Nothing is sent to a model provider.'
-          : 'Prompts and conversation context are sent only to the model endpoint you configured.'}
+          ? 'Demo replies are generated inside your studio. Connect a model provider whenever you want your own AI.'
+          : 'Prompts and conversation context go only to the model endpoint you configured.'}
       </p>
 
       <dl className="model-facts">

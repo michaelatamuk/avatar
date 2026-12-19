@@ -6,8 +6,8 @@ missing instead of pretending to speak.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/media-pipeline-dark.svg">
-    <img alt="Voice and face pipeline: Studio and API media control, optional worker and MuseTalk, outputs with labels and provenance" src="../assets/architecture/media-pipeline.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/06-voice-live-dark.svg">
+    <img alt="Step 7 voice and video paths: speech-to-text with faster-whisper, Qwen3-TTS speech with watermarking, MuseTalk 1.5 video replies with ffmpeg post-processing, and the WebSocket PCM live call loop" src="../assets/architecture/06-voice-live.svg" width="100%">
   </picture>
 </p>
 
@@ -51,8 +51,8 @@ and a shared token. The worker sends lip-sync requests to the persistent rendere
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/live-call-sequence-dark.svg">
-    <img alt="Live call sequence: browser PCM frames, API endpointing, worker STT, model and safety, worker TTS, reply playback and barge-in" src="../assets/architecture/live-call-sequence.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/06-voice-live-dark.svg">
+    <img alt="Step 7 live call lane: browser PCM16 frames over WebSocket, API energy VAD endpointing, worker STT, chat and output moderation, worker TTS with watermark, reply event, browser playback and barge-in" src="../assets/architecture/06-voice-live.svg" width="100%">
   </picture>
 </p>
 

@@ -1,9 +1,9 @@
 # Architecture
 
-> **Presentation walkthrough:** for the full architecture story — a numbered nine-step sequence,
-> Mermaid diagrams, deployment ports and a verified inventory of every non-Avatar component and
-> model (local and external) — read **[docs/architecture.md](docs/architecture.md)**. This page is
-> the short map with subsystem links.
+> **Presentation walkthrough:** for the full architecture story — an 11-slide visual deck (two
+> user-facing slides first, then nine technical steps), Mermaid diagrams, deployment ports and a
+> verified inventory of every non-Avatar component and model (local and external) — read
+> **[docs/architecture.md](docs/architecture.md)**. This page is the short map with subsystem links.
 
 Avatar is a **living studio for one persona with a face, a voice, a memory and four jobs**:
 Practice, Present, Ask and Talk. A browser studio and a small set of public pages talk to one
@@ -18,8 +18,15 @@ Each part has a short guide with code links, flow diagrams and failure modes in
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/architecture-overview-dark.svg">
-    <img alt="Avatar overview: you choose a persona and ask by text or voice; Avatar Studio on your computer answers with a face, voice, memory, practice, tasks and talking videos; replies you can hear, watch and keep; your private folder stays in ~/.avatar; a GPU helper and an online AI model are optional; consent, on-screen approval and AI labels are built in" src="docs/assets/architecture/architecture-overview.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/00-what-avatar-does-dark.svg">
+    <img alt="Step 1 — Avatar at a glance: you choose or create an AI character with a face, a voice, a memory and rules you set, then use it for Practice, Present, Ask and Talk; your Library keeps clips, chats, answers, notes and reminders; everything you make is saved in your studio" src="docs/assets/architecture/00-what-avatar-does.svg" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/02-system-overview-dark.svg">
+    <img alt="Step 3 — System overview: the React studio and public pages call the FastAPI control plane on 127.0.0.1:8787; SQLite, media and the audit log live under ~/.avatar; the optional GPU worker, MuseTalk renderer and model endpoints sit on the edge" src="docs/assets/architecture/02-system-overview.svg" width="100%">
   </picture>
 </p>
 
@@ -27,8 +34,8 @@ Each part has a short guide with code links, flow diagrams and failure modes in
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| **Web Studio** | `web/` (React 18 + Vite + TypeScript) | The PWA used on desktop and mobile: presence stage, transcript, persona switcher, voice controls and modal panels for Presenter, Wellbeing, Privacy, Audit, Channels, MCP, Analytics, Notes, Tasks and sharing. Small public surfaces live beside it: `/share`, `/embed`, `/verify`, `/kiosk`, `/overlay`, `/puppet`, `/traces`, `/accessibility`. |
-| **FastAPI control plane** | `backend/src/avatar/` (Python 3.11+) | App factory, middleware, Pydantic schemas, SQLite models and 324 API routes grouped by domain. It serves `web/dist` when built, exposes SSE and WebSocket endpoints and keeps all state in memory or on disk under `AVATAR_HOME`. |
+| **Web Studio** | `web/` (React 18 + Vite + TypeScript) | The PWA used on desktop and mobile: Living Stage Home, Persona atelier, Practice, Present, Ask, Talk & Play, Library, Settings sections, Labs & API and sharing surfaces. Small public surfaces live beside it: `/share`, `/embed`, `/verify`, `/kiosk`, `/overlay`, `/puppet`, `/traces`, `/accessibility`. |
+| **FastAPI control plane** | `backend/src/avatar/` (Python 3.11+) | App factory, middleware, Pydantic schemas, SQLite models and 337 API operations grouped by domain. It serves `web/dist` when built, exposes SSE and WebSocket endpoints and keeps all state in memory or on disk under `AVATAR_HOME`. |
 | **Conversation engine** | `backend/src/avatar/services/chat.py`, `llm.py`, `memory.py`, `knowledge.py`, `coach.py`, `openjiuwen_agent.py`, `temporal_facts.py` | Assembles prompts from persona, mode, language, memories, summaries, knowledge excerpts and wellbeing addenda; calls the configured provider; extracts candidate memories; runs the optional openJiuwen ReActAgent with approval interrupts. |
 | **Media and presenter services** | `services/voice.py`, `presenter.py`, `presenter_export.py`, `streaming_tts.py`, `streaming_lipsync.py`, `media_gateway.py`, `avatar_engines.py`, `whep_lane.py`, `obs_control.py` | Proxies speech to the optional worker, runs the live-call session loop, queues Presenter renders, embeds labels/watermarks/metadata and owns the additive WebRTC, realtime, WHEP and OBS contracts. |
 | **Trust and safety services** | `services/moderation.py`, `wellness_policy.py`, `guardrails.py`, `injection_guard.py`, `policy.py`, `audit.py`, `provenance.py`, `aigc.py`, `compliance.py`, `wellbeing.py`, `child_safety.py`, `estate.py` | Screens input and spoken output, enforces approval-gated actions, records consent, produces AI labels and verifiable provenance, and keeps a hash-chained audit log. |
@@ -62,8 +69,8 @@ Each part has a short guide with code links, flow diagrams and failure modes in
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/request-lifecycle-dark.svg">
-    <img alt="One text turn: edge guards, context build, model route, output safety, persistence and optional voice or video" src="docs/assets/architecture/request-lifecycle.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/03-local-turn-dark.svg">
+    <img alt="Step 4 — Local-only request path: edge guards, context build, offline demo provider, output safety, storage in SQLite and the response back to the browser" src="docs/assets/architecture/03-local-turn.svg" width="100%">
   </picture>
 </p>
 
@@ -87,14 +94,14 @@ Text chat is always available on a laptop with no GPU. Voice and face add option
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/media-pipeline-dark.svg">
-    <img alt="Voice and face pipeline from Studio and API media control through the optional worker and MuseTalk to outputs with labels and provenance" src="docs/assets/architecture/media-pipeline.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/06-voice-live-dark.svg">
+    <img alt="Step 7 — Voice, speech, video replies and live calls: Studio and API call the optional GPU worker for STT and TTS and MuseTalk for lip-sync; outputs carry AI labels and provenance; live calls use WebSocket PCM with barge-in" src="docs/assets/architecture/06-voice-live.svg" width="100%">
   </picture>
 </p>
 
 The WebRTC media gateway, realtime-shaped adapter, WHEP playback lanes and OBS WebSocket/WHIP
-controls are additive contracts: the current interactive lane remains WebSocket PCM, and every
-optional piece reports honest unavailability instead of pretending.
+controls are additive contracts alongside the interactive WebSocket PCM lane; each reports its
+status as Available, Needs helper or Contract only.
 
 ## Rules the design keeps
 

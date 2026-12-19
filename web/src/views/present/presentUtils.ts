@@ -1,5 +1,27 @@
 import type { RenderJob } from '../../types';
 
+export const DUB_LANGUAGES = [
+  { code: 'ru', label: 'Russian' },
+  { code: 'en', label: 'English' },
+  { code: 'zh', label: 'Chinese (Mandarin)' },
+  { code: 'es', label: 'Spanish' },
+  { code: 'fr', label: 'French' },
+  { code: 'de', label: 'German' },
+  { code: 'it', label: 'Italian' },
+  { code: 'pt', label: 'Portuguese' },
+  { code: 'ja', label: 'Japanese' },
+  { code: 'ko', label: 'Korean' },
+  { code: 'ar', label: 'Arabic' },
+  { code: 'hi', label: 'Hindi' },
+  { code: 'tr', label: 'Turkish' },
+  { code: 'uk', label: 'Ukrainian' },
+  { code: 'pl', label: 'Polish' },
+  { code: 'nl', label: 'Dutch' },
+  { code: 'vi', label: 'Vietnamese' },
+  { code: 'th', label: 'Thai' },
+  { code: 'id', label: 'Indonesian' },
+];
+
 export function titleFromScript(script: string): string {
   const cleaned = script
     .replace(/[#*_`>\-]/g, ' ')

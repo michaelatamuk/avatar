@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 912" width="1280" height="912" role="img" aria-labelledby="deck-title deck-desc">
+<title id="deck-title">Step 9 — Knowledge, citations and embeddings</title>
+<desc id="deck-desc">Knowledge flow: TXT, Markdown, PDF and PPTX uploads are parsed locally, chunked and stored in SQLite with an FTS5 index; retrieval blends BM25 with optional cosine similarity over JSON vectors stored in SQLite, screens snippets for prompt injection and adds cited excerpts to the prompt.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B0912"/><stop offset="1" stop-color="#130E1E"/></linearGradient><radialGradient id="glowRose" cx="0.88" cy="0.0" r="0.75"><stop offset="0" stop-color="#FF5D8F" stop-opacity="0.2"/><stop offset="1" stop-color="#FF5D8F" stop-opacity="0"/></radialGradient><radialGradient id="glowViolet" cx="0.04" cy="1.0" r="0.7"><stop offset="0" stop-color="#A99BFF" stop-opacity="0.13"/><stop offset="1" stop-color="#A99BFF" stop-opacity="0"/></radialGradient><filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="2.5" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/></filter><marker id="ar-rose" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FF5D8F"/></marker><marker id="ar-gold" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FFC46B"/></marker><marker id="ar-mint" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#8FE3C8"/></marker><marker id="ar-violet" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#A99BFF"/></marker><marker id="ar-muted" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#BFB3D1"/></marker><marker id="ar-text" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FBF2E8"/></marker></defs>
+<rect x="0" y="0" width="1280" height="912" fill="url(#bg)"/>
+<rect x="0" y="0" width="1280" height="912" fill="url(#glowRose)"/>
+<rect x="0" y="0" width="1280" height="912" fill="url(#glowViolet)"/>
+<rect x="40" y="24" width="132" height="28" rx="14" fill="#FF5D8F" fill-opacity="0.14" stroke="#FF5D8F" stroke-opacity="0.6" stroke-width="1.2"/>
+<text x="106.0" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="700" fill="#FF5D8F" text-anchor="middle" letter-spacing="1.2" data-fit="44,26,124,24">STEP 9 OF 11</text>
+<text x="186" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="1.8" data-fit="182,26,640,24">KNOWLEDGE AND RETRIEVAL</text>
+<text x="1240" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="600" fill="#8E83A4" text-anchor="end" letter-spacing="1.4" data-fit="820,26,420,24">AVATAR  ·  ARCHITECTURE</text>
+<text x="40" y="88" font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="38" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="36,52,1208,46">Step 9 — Knowledge, citations and embeddings</text>
+<text x="40" y="114" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="40,96,1200,24">Uploads are parsed, chunked and indexed locally in SQLite. Keyword search (BM25) is the baseline. An optional local embedding endpoint adds cosine similarity over JSON vectors stored in SQLite.</text>
+<line x1="40" y1="130" x2="1240" y2="130" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="40" y="146" width="1200" height="226" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="160" width="4" height="198" rx="2" fill="#8FE3C8" stroke="none"/>
+<text x="58" y="168" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#8FE3C8" text-anchor="start" letter-spacing="0.9" data-fit="58,152,480,24">INGESTION · LOCAL, PER PERSONA</text>
+<text x="58" y="192" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="56,168,700,28">Document upload and indexing</text>
+<rect x="58" y="212" width="190" height="80" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="70" y="232" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="68,217,170,20.5">1 · Upload</text>
+<text x="70" y="248.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="68,235.8,170,17.7">TXT, Markdown, PDF, PPTX</text>
+<text x="70" y="263.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="68,250.40000000000003,170,17.7">8 MB upload limit (default)</text>
+<text x="70" y="277.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="68,265.0,170,17.7">knowledge text max 50,000 chars</text>
+<path d="M 248 252 L 274 252" fill="none" stroke="#8FE3C8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="274" y="212" width="250" height="80" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="286" y="232" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="284,217,230,20.5">2 · Local text extraction</text>
+<text x="286" y="248.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="284,235.8,230,17.7">TXT and MD decoded directly</text>
+<text x="286" y="263.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="284,250.40000000000003,230,17.7">PDF and PPTX via Python stdlib</text>
+<text x="286" y="277.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="284,265.0,230,17.7">scanned or encrypted PDFs: error</text>
+<path d="M 524 252 L 550 252" fill="none" stroke="#8FE3C8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="550" y="212" width="216" height="80" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="562" y="232" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="560,217,196,20.5">3 · Chunk</text>
+<text x="562" y="248.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="560,235.8,196,17.7">800 chars, 100 overlap</text>
+<text x="562" y="263.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="560,250.40000000000003,196,17.7">max 200 chunks per document</text>
+<path d="M 766 252 L 792 252" fill="none" stroke="#8FE3C8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="792" y="212" width="430" height="80" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="804" y="232" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="802,217,410,20.5">4 · Store in SQLite avatar.db</text>
+<text x="804" y="248.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="802,235.8,410,17.7">knowledge_documents, knowledge_chunks</text>
+<text x="804" y="263.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="802,250.40000000000003,410,17.7">knowledge_fts (FTS5 virtual table)</text>
+<text x="804" y="277.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="802,265.0,410,17.7">vectors: knowledge_chunks.embedding (JSON)</text>
+<rect x="550" y="308" width="672" height="46" rx="10" fill="#FFC46B" fill-opacity="0.06" stroke="#FFC46B" stroke-opacity="0.6" stroke-width="1.2" stroke-dasharray="6 5"/>
+<path d="M 658 292 L 658 308" fill="none" stroke="#FFC46B" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#ar-gold)"/>
+<text x="564" y="326" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#FFC46B" text-anchor="start" data-fit="562,312,654,18">Optional embedding endpoint: AVATAR_EMBEDDING_URL + _MODEL (default qwen3-embedding:0.6b), timeout 20 s</text>
+<text x="564" y="343" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.3" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="562,329,654,18">Calls /embeddings (OpenAI-compatible) or Ollama /api/embed, batch 32; vectors stored as JSON in knowledge_chunks.embedding</text>
+<rect x="40" y="390" width="1200" height="258" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="404" width="4" height="230" rx="2" fill="#A99BFF" stroke="none"/>
+<text x="58" y="412" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#A99BFF" text-anchor="start" letter-spacing="0.9" data-fit="58,396,480,24">RETRIEVAL · ASK, CHAT, TOOLS</text>
+<text x="58" y="436" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="56,412,800,28">Question, search and cited excerpts</text>
+<rect x="58" y="504" width="150" height="52" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="70" y="524" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="68,509,130,20.2">User question</text>
+<text x="70" y="540.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="68,527.8,130,17.7">Ask, chat or tool</text>
+<path d="M 208 529 L 226 529 L 226 498 L 252 498" fill="none" stroke="#8FE3C8" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<path d="M 226 529 L 226 560 L 252 560" fill="none" stroke="#FFC46B" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#ar-gold)"/>
+<rect x="252" y="472" width="320" height="52" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="264" y="492" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="262,477,300,20.5">SQLite FTS5 BM25 search</text>
+<text x="264" y="508.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="262,495.8,300,17.7">baseline; LIKE fallback for unusual queries</text>
+<rect x="252" y="534" width="320" height="52" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.62" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="264" y="554" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="262,539,300,20.5">Cosine similarity (optional)</text>
+<text x="264" y="570.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="262,557.8,300,17.7">embed query, compare stored JSON vectors</text>
+<path d="M 572 498 L 589 498 L 589 518 L 606 518" fill="none" stroke="#8FE3C8" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<path d="M 572 560 L 589 560 L 589 540 L 606 540" fill="none" stroke="#FFC46B" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#ar-gold)"/>
+<rect x="606" y="496" width="190" height="66" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="618" y="516" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="616,501,170,20.5">Hybrid blend</text>
+<text x="618" y="532.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="616,519.8,170,17.7">FTS is the baseline; any</text>
+<text x="618" y="547.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="616,534.4,170,17.7">embedding failure uses keywords</text>
+<path d="M 796 529 L 816 529" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="816" y="496" width="180" height="66" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="828" y="516" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="826,501,160,20.5">Prompt-injection screen</text>
+<text x="828" y="532.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="826,519.8,160,17.7">retrieved text is untrusted</text>
+<text x="828" y="547.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="826,534.4,160,17.7">and is screened first</text>
+<path d="M 996 529 L 1016 529" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="1016" y="496" width="206" height="66" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="1028" y="516" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="1026,501,186,20.5">Prompt with citations</text>
+<text x="1028" y="532.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1026,519.8,186,17.7">numbered excerpts, file name,</text>
+<text x="1028" y="547.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1026,534.4,186,17.7">chunk index; model cites [filename]</text>
+<circle cx="64" cy="596.0" r="2.3" fill="#A99BFF"/>
+<text x="74" y="600.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="72,587.0,1150,18">The answer cites [filename]. Notes, reminders and other consequential tools still need on-screen approval.</text>
+<circle cx="64" cy="612.8" r="2.3" fill="#A99BFF"/>
+<text x="74" y="616.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="72,603.8,1150,18">Retrieved snippets are treated as untrusted reference data and screened for prompt injection before they enter the prompt.</text>
+<circle cx="64" cy="629.6" r="2.3" fill="#A99BFF"/>
+<text x="74" y="633.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="72,620.6,1150,18">Vectors are stored as JSON in SQLite; the embedding endpoint is optional and configured by the operator.</text>
+<rect x="40" y="664" width="580" height="112" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="6 5" filter="url(#soft-shadow)"/>
+<rect x="40" y="678" width="4" height="84" rx="2" fill="#FFC46B" stroke="none"/>
+<text x="58" y="686" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#FFC46B" text-anchor="start" letter-spacing="0.9" data-fit="55,670,557,26">GAP · EMBEDDING ENDPOINT ALLOWLIST</text>
+<text x="58" y="709" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.2" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="55,692.8,558,22.2">Gap: embedding client skips egress allowlist</text>
+<text x="58" y="732.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="58,718.3,552,19.7">services/embeddings.py calls the endpoint without the allowlist helper</text>
+<text x="58" y="750.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="58,736.3,552,19.7">and writes no egress_sent receipt. Use a trusted local AVATAR_EMBEDDING_URL.</text>
+<rect x="640" y="664" width="600" height="112" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="640" y="678" width="4" height="84" rx="2" fill="#8FE3C8" stroke="none"/>
+<text x="658" y="686" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#8FE3C8" text-anchor="start" letter-spacing="0.9" data-fit="655,670,577,26">DELETION, FORGET AND BACKUP</text>
+<text x="658" y="709" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.6" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="655,692.4,578,22.6">Deleting data and backups</text>
+<text x="658" y="732.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="658,718.3,572,19.7">Delete removes a document&#x27;s chunks and FTS rows; forget-by-scope removes</text>
+<text x="658" y="750.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="658,736.3,572,19.7">documents and memories with a receipt; avatar backup writes a checksummed ZIP.</text>
+<line x1="40" y1="800" x2="1240" y2="800" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="822" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.6" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="0.9" data-fit="40,808,44,18">FLOW</text>
+<text x="84" y="822.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,807.0,1158,20">Uploads (TXT, Markdown, PDF, PPTX) are parsed locally with the Python standard library, chunked (800 chars, 100 overlap, max 200 chunks) and stored in SQLite tables with an FTS5 index.</text>
+<text x="84" y="839.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,824.5,1158,20">Questions run BM25 search and, when AVATAR_EMBEDDING_URL is set, cosine similarity over SQLite JSON vectors. Results are blended, screened and added to the prompt as cited [filename] excerpts.</text>
+<rect x="40" y="847" width="14" height="14" rx="4" fill="#8FE3C8" fill-opacity="0.22" stroke="#8FE3C8" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="60" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="58,846,110.0,18">Local ingestion</text>
+<rect x="170.25" y="847" width="14" height="14" rx="4" fill="#A99BFF" fill-opacity="0.22" stroke="#A99BFF" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="190.25" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="188.25,846,142.0,18">Retrieval and prompt</text>
+<rect x="329.25" y="847" width="14" height="14" rx="4" fill="#FFC46B" fill-opacity="0.22" stroke="#FFC46B" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="349.25" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="347.25,846,135.60000000000002,18">Optional embeddings</text>
+<line x1="482.5" y1="854" x2="506.5" y2="854" stroke="#FFC46B" stroke-opacity="1" stroke-width="2.4" stroke-dasharray="6 5" stroke-linecap="round"/>
+<text x="512.5" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="510.5,846,212.4,18">Optional path, enabled when set</text>
+<circle cx="722.75" cy="854" r="8" fill="#FFC46B" fill-opacity="0.16" stroke="#FFC46B" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="722.75" y="857.8" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.6" font-weight="700" fill="#FFC46B" text-anchor="middle" data-fit="714.75,845,16,17">!</text>
+<text x="736.75" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="734.75,846,167.60000000000002,18">Gap: embedding allowlist</text>
+<line x1="898.75" y1="854" x2="922.75" y2="854" stroke="#A99BFF" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round"/>
+<text x="928.75" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="926.75,846,71.6,18">Data flow</text>
+<line x1="40" y1="876" x2="1240" y2="876" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="898" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="start" data-fit="40,886,360,18">Avatar architecture deck  ·  Step 9 of 11</text>
+<circle cx="560" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="576" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="592" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="608" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="624" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="640" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="656" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="672" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="688" cy="894" r="5" fill="#FF5D8F"/>
+<circle cx="704" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="720" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<text x="1240" y="898" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="end" data-fit="860,886,380,18">Companion document: docs/architecture.md</text>
+</svg>

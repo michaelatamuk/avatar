@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 860" width="1280" height="860" role="img" aria-labelledby="deck-title deck-desc">
+<title id="deck-title">Step 1 — Avatar at a glance</title>
+<desc id="deck-desc">Avatar at a glance: you choose or create an AI character (your AI persona) with a face, a voice, a memory and rules you set, then use it for four things: Practice (rehearse a conversation, get feedback on what to improve), Present (turn a script into a talking-head video, get a downloadable clip), Ask (ask questions about your documents, get answers with sources), Talk (have a conversation, get replies with memory you control). Your Library keeps clips, chats, answers, notes and reminders. Everything you make is saved in your studio.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B0912"/><stop offset="1" stop-color="#130E1E"/></linearGradient><radialGradient id="glowRose" cx="0.88" cy="0.0" r="0.75"><stop offset="0" stop-color="#FF5D8F" stop-opacity="0.2"/><stop offset="1" stop-color="#FF5D8F" stop-opacity="0"/></radialGradient><radialGradient id="glowViolet" cx="0.04" cy="1.0" r="0.7"><stop offset="0" stop-color="#A99BFF" stop-opacity="0.13"/><stop offset="1" stop-color="#A99BFF" stop-opacity="0"/></radialGradient><filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="2.5" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/></filter><marker id="ar-rose" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FF5D8F"/></marker><marker id="ar-gold" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FFC46B"/></marker><marker id="ar-mint" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#8FE3C8"/></marker><marker id="ar-violet" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#A99BFF"/></marker><marker id="ar-muted" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#BFB3D1"/></marker><marker id="ar-text" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FBF2E8"/></marker></defs>
+<rect x="0" y="0" width="1280" height="860" fill="url(#bg)"/>
+<rect x="0" y="0" width="1280" height="860" fill="url(#glowRose)"/>
+<rect x="0" y="0" width="1280" height="860" fill="url(#glowViolet)"/>
+<rect x="40" y="24" width="132" height="28" rx="14" fill="#FF5D8F" fill-opacity="0.14" stroke="#FF5D8F" stroke-opacity="0.6" stroke-width="1.2"/>
+<text x="106.0" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="700" fill="#FF5D8F" text-anchor="middle" letter-spacing="1.2" data-fit="44,26,124,24">STEP 1 OF 11</text>
+<text x="186" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="1.8" data-fit="182,26,640,24">AVATAR AT A GLANCE</text>
+<text x="1240" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="600" fill="#8E83A4" text-anchor="end" letter-spacing="1.4" data-fit="820,26,420,24">AVATAR  ·  ARCHITECTURE</text>
+<text x="40" y="92" font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="46" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="36,44,1208,58">Avatar at a glance</text>
+<text x="40" y="130" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="38,108,1200,30">You choose or create an AI character, then use it for four things.</text>
+<line x1="40" y1="146" x2="1240" y2="146" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="40" y="162" width="440" height="128" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="176" width="4" height="100" rx="2" fill="#A99BFF" stroke="none"/>
+<text x="62" y="210" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="60,180,380,36">You</text>
+<text x="62" y="242" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="62,230,400,22">Any person, whatever you do.</text>
+<text x="62" <path d="M 494 226 L 566 226" fill="none" stroke="#FFC46B" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round" marker-start="url(#ar-gold)" marker-end="url(#ar-gold)"/>
+<text x="530" y="210" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="600" fill="#BFB3D1" text-anchor="middle" data-fit="496,196,68,18">uses</text>
+<rect x="580" y="162" width="660" height="128" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="580" y="176" width="4" height="100" rx="2" fill="#FF5D8F" stroke="none"/>
+<text x="602" y="210" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="600,180,420,36">Your AI persona</text>
+<text x="602" y="242" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="602,226,410,22">One character you choose or create —</text>
+<text x="602" y="266" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="602,250,410,22">with a face, a voice, a memory, and rules you set.</text>
+<rect x="1034" y="188" width="90" height="30" rx="15.0" fill="#FF5D8F" fill-opacity="0.12" stroke="#FF5D8F" stroke-opacity="0.55" stroke-width="1.2"/>
+<text x="1079.0" y="207.13" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FF5D8F" text-anchor="middle" data-fit="1039,190,80,26">Face</text>
+<rect x="1130" y="188" width="90" height="30" rx="15.0" fill="#FF5D8F" fill-opacity="0.12" stroke="#FF5D8F" stroke-opacity="0.55" stroke-width="1.2"/>
+<text x="1175.0" y="207.13" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FF5D8F" text-anchor="middle" data-fit="1135,190,80,26">Voice</text>
+<rect x="1034" y="226" width="90" height="30" rx="15.0" fill="#FF5D8F" fill-opacity="0.12" stroke="#FF5D8F" stroke-opacity="0.55" stroke-width="1.2"/>
+<text x="1079.0" y="245.13" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FF5D8F" text-anchor="middle" data-fit="1039,228,80,26">Memory</text>
+<rect x="1130" y="226" width="90" height="30" rx="15.0" fill="#FF5D8F" fill-opacity="0.12" stroke="#FF5D8F" stroke-opacity="0.55" stroke-width="1.2"/>
+<text x="1175.0" y="245.13" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FF5D8F" text-anchor="middle" data-fit="1135,228,80,26">Rules</text>
+<rect x="40" y="314" width="288" height="292" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="328" width="4" height="264" rx="2" fill="#A99BFF" stroke="none"/>
+<circle cx="70" cy="346" r="15.5" fill="#A99BFF"/>
+<text x="70" y="351.22" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="14.5" font-weight="700" fill="#150F20" text-anchor="middle">1</text>
+<text x="94" y="355" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="90,328,220,34">Practice</text>
+<text x="60" y="406" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="700" fill="#A99BFF" text-anchor="start" letter-spacing="0.9" data-fit="58,392,250,18">YOU DO</text>
+<text x="60" y="436" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="58,416,256,27">Rehearse a conversation</text>
+<path d="M 68 484 L 68 514" fill="none" stroke="#A99BFF" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<text x="60" y="540" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="700" fill="#A99BFF" text-anchor="start" letter-spacing="0.9" data-fit="58,526,250,18">YOU GET</text>
+<text x="60" y="570" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="58,550,256,27">Feedback on what to improve</text>
+<rect x="344" y="314" width="288" height="292" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="344" y="328" width="4" height="264" rx="2" fill="#FF5D8F" stroke="none"/>
+<circle cx="374" cy="346" r="15.5" fill="#FF5D8F"/>
+<text x="374" y="351.22" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="14.5" font-weight="700" fill="#150F20" text-anchor="middle">2</text>
+<text x="398" y="355" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="394,328,220,34">Present</text>
+<text x="364" y="406" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="700" fill="#FF5D8F" text-anchor="start" letter-spacing="0.9" data-fit="362,392,250,18">YOU DO</text>
+<text x="364" y="436" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="362,416,256,27">Turn a script into a</text>
+<text x="364" y="460" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="362,440,256,27">talking-head video</text>
+<path d="M 372 484 L 372 514" fill="none" stroke="#FF5D8F" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<text x="364" y="540" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="700" fill="#FF5D8F" text-anchor="start" letter-spacing="0.9" data-fit="362,526,250,18">YOU GET</text>
+<text x="364" y="570" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="362,550,256,27">A downloadable video clip</text>
+<rect x="648" y="314" width="288" height="292" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="648" y="328" width="4" height="264" rx="2" fill="#8FE3C8" stroke="none"/>
+<circle cx="678" cy="346" r="15.5" fill="#8FE3C8"/>
+<text x="678" y="351.22" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="14.5" font-weight="700" fill="#150F20" text-anchor="middle">3</text>
+<text x="702" y="355" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="698,328,220,34">Ask</text>
+<text x="668" y="406" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="700" fill="#8FE3C8" text-anchor="start" letter-spacing="0.9" data-fit="666,392,250,18">YOU DO</text>
+<text x="668" y="436" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="666,416,256,27">Ask questions about</text>
+<text x="668" y="460" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="666,440,256,27">your documents</text>
+<path d="M 676 484 L 676 514" fill="none" stroke="#8FE3C8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<text x="668" y="540" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="700" fill="#8FE3C8" text-anchor="start" letter-spacing="0.9" data-fit="666,526,250,18">YOU GET</text>
+<text x="668" y="570" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="666,550,256,27">Answers with sources</text>
+<rect x="952" y="314" width="288" height="292" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="952" y="328" width="4" height="264" rx="2" fill="#FFC46B" stroke="none"/>
+<circle cx="982" cy="346" r="15.5" fill="#FFC46B"/>
+<text x="982" y="351.22" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="14.5" font-weight="700" fill="#150F20" text-anchor="middle">4</text>
+<text x="1006" y="355" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="1002,328,220,34">Talk</text>
+<text x="972" y="406" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="700" fill="#FFC46B" text-anchor="start" letter-spacing="0.9" data-fit="970,392,250,18">YOU DO</text>
+<text x="972" y="436" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="970,416,256,27">Have a conversation</text>
+<path d="M 980 484 L 980 514" fill="none" stroke="#FFC46B" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<text x="972" y="540" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="700" fill="#FFC46B" text-anchor="start" letter-spacing="0.9" data-fit="970,526,250,18">YOU GET</text>
+<text x="972" y="570" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="970,550,256,27">Replies with memory</text>
+<text x="972" y="594" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="970,574,256,27">you control</text>
+<rect x="40" y="628" width="1200" height="96" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="642" width="4" height="68" rx="2" fill="#8FE3C8" stroke="none"/>
+<text x="60" y="652" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.6" font-weight="700" fill="#8FE3C8" text-anchor="start" letter-spacing="0.9" data-fit="58,638,300,18">LIBRARY</text>
+<text x="60" y="678" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="20.0" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="58,652,300,30">Your Library</text>
+<text x="60" y="702" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="60,686,640,22">Keeps clips, chats, answers, notes and reminders.</text>
+<line x1="742" y1="648" x2="742" y2="706" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="766" y="683" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#FBF2E8" text-anchor="start" data-fit="764,664,458,26">Everything you make is saved in your studio.</text>
+<line x1="40" y1="748" x2="1240" y2="748" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="770" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.6" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="0.9" data-fit="40,756,44,18">FLOW</text>
+<text x="84" y="770.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,755.0,1158,20">You choose or create one AI persona with a face, a voice, a memory and rules you set, then use it for four jobs: Practice, Present, Ask and Talk.</text>
+<text x="84" y="787.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,772.5,1158,20">Your Library keeps clips, chats, answers, notes and reminders. Everything you make is saved in your studio.</text>
+<rect x="40" y="795" width="14" height="14" rx="4" fill="#A99BFF" fill-opacity="0.22" stroke="#A99BFF" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="60" y="806" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="58,794,65.2,18">Practice</text>
+<rect x="130.0" y="795" width="14" height="14" rx="4" fill="#FF5D8F" fill-opacity="0.22" stroke="#FF5D8F" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="150.0" y="806" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="148.0,794,167.60000000000002,18">Present and your persona</text>
+<rect x="312.0" y="795" width="14" height="14" rx="4" fill="#8FE3C8" fill-opacity="0.22" stroke="#8FE3C8" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="332.0" y="806" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="330.0,794,110.0,18">Ask and Library</text>
+<rect x="442.25" y="795" width="14" height="14" rx="4" fill="#FFC46B" fill-opacity="0.22" stroke="#FFC46B" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="462.25" y="806" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="460.25,794,39.6,18">Talk</text>
+<line x1="509.25" y1="802" x2="533.25" y2="802" stroke="#BFB3D1" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round"/>
+<text x="539.25" y="806" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="537.25,794,116.4,18">You do → you get</text>
+<line x1="40" y1="824" x2="1240" y2="824" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="846" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="start" data-fit="40,834,360,18">Avatar architecture deck  ·  Step 1 of 11</text>
+<circle cx="560" cy="842" r="5" fill="#FF5D8F"/>
+<circle cx="576" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="592" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="608" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="624" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="640" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="656" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="672" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="688" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="704" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="720" cy="842" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<text x="1240" y="846" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="end" data-fit="860,834,380,18">Companion document: docs/architecture.md</text>
+</svg>

@@ -182,7 +182,8 @@ function buildSections(status: {
           status: 'Available',
           summary: 'Private, local analytics for your own studio usage.',
           requirement:
-            'Off by default and stored only in your studio; no external telemetry. There is no in-app toggle in this build yet.',
+            'Off by default and stored only in your studio; no external telemetry. Enable, clear or export local insights in Settings.',
+          internal: { to: '/settings/local-insights', label: 'Open Local insights' },
           external: { href: `${DOCS_BASE}subsystems/web-studio.md`, label: 'Read notes' },
         },
         {

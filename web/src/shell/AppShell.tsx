@@ -19,6 +19,7 @@ const TITLES: { prefix: string; title: string }[] = [
   { prefix: '/practice', title: 'Practice' },
   { prefix: '/present', title: 'Present' },
   { prefix: '/ask', title: 'Ask' },
+  { prefix: '/talk', title: 'Talk & Play' },
   { prefix: '/studios', title: 'Studios' },
   { prefix: '/library', title: 'Library' },
   { prefix: '/personas', title: 'Persona' },

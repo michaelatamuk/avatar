@@ -207,3 +207,22 @@ def test_forget_voice_revokes_consent_and_removes_renders(tmp_path: Path) -> Non
         events = [entry["event"] for entry in audit]
         assert "data_forgotten" in events and "consent_revoked" in events
         assert "voice-data" not in str(audit)
+
+
+def test_forget_photos_removes_only_portrait(tmp_path: Path) -> None:
+    with _client(tmp_path) as client:
+        persona_id = _persona(client)
+        _seed(client, persona_id)
+        summary_before = client.get(f"/api/personas/{persona_id}/data-summary").json()
+        assert summary_before["bytes"]["photo"] > 0
+        receipt = client.post(
+            f"/api/personas/{persona_id}/forget", json={"scopes": ["photos"]}
+        ).json()
+        assert receipt["deleted"]["photos"] == 1
+        persona = client.get(f"/api/personas/{persona_id}").json()
+        assert persona["photo_url"] is None
+        assert client.get(f"/api/personas/{persona_id}/photo").status_code == 404
+        summary_after = client.get(f"/api/personas/{persona_id}/data-summary").json()
+        assert summary_after["bytes"]["photo"] == 0
+        assert summary_after["scopes"]["voice"] == summary_before["scopes"]["voice"]
+        client.app.state.render_queue.stop()  # type: ignore[attr-defined]

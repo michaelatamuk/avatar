@@ -8,6 +8,12 @@ import { providerStatusLabel } from '../../providerLabel';
 import { useCapabilities } from '../../state/CapabilitiesProvider';
 import { usePersonas } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
+import {
+  readCalmDefault,
+  readRealTalkDefault,
+  writeCalmDefault,
+  writeRealTalkDefault,
+} from '../../state/studioPreferences';
 import type {
   AuditEntry,
   Channel,
@@ -33,22 +39,6 @@ const DAILY_OPTIONS = [
   { value: 90, label: '90 minutes' },
   { value: 120, label: '120 minutes' },
 ];
-
-function readLocalFlag(key: string): boolean {
-  try {
-    return window.localStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeLocalFlag(key: string, value: boolean): void {
-  try {
-    window.localStorage.setItem(key, value ? '1' : '0');
-  } catch {
-    // storage unavailable; setting applies only until reload
-  }
-}
 
 function SectionHeader({
   eyebrow,
@@ -78,8 +68,8 @@ export function CareSection() {
   const [dailyMinutes, setDailyMinutes] = useState(0);
   const [quietStart, setQuietStart] = useState('');
   const [quietEnd, setQuietEnd] = useState('');
-  const [realTalkDefault, setRealTalkDefault] = useState(() => readLocalFlag('avatar.realTalkDefault'));
-  const [calmDefault, setCalmDefault] = useState(() => readLocalFlag('avatar.calm'));
+  const [realTalkDefault, setRealTalkDefault] = useState(() => readRealTalkDefault());
+  const [calmDefault, setCalmDefault] = useState(() => readCalmDefault());
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -160,7 +150,7 @@ export function CareSection() {
             checked={realTalkDefault}
             onChange={(event) => {
               setRealTalkDefault(event.target.checked);
-              writeLocalFlag('avatar.realTalkDefault', event.target.checked);
+              writeRealTalkDefault(event.target.checked);
             }}
           />
           <span>
@@ -174,7 +164,7 @@ export function CareSection() {
             checked={calmDefault}
             onChange={(event) => {
               setCalmDefault(event.target.checked);
-              writeLocalFlag('avatar.calm', event.target.checked);
+              writeCalmDefault(event.target.checked);
             }}
           />
           <span>
@@ -494,7 +484,7 @@ const SCOPE_COPY: Record<ScopeId, { label: string; consequence: string }> = {
   voice: {
     label: 'Voice & photos',
     consequence:
-      'Revokes voice consent, deletes the voice sample and clips rendered with this voice. A portrait photo stays on the persona card until you remove it there.',
+      'Revokes voice consent, deletes the voice sample, removes the portrait photo and deletes clips rendered with this voice. Persona settings and memories stay.',
   },
   shares: {
     label: 'Share links',
@@ -566,7 +556,7 @@ export function DataPrivacySection() {
     }
   }
 
-  async function forget(scope: string, scopes: ScopeId[]) {
+  async function forget(scope: string, scopes: string[]) {
     if (busyScope || !persona) return;
     if (confirming !== scope) {
       setConfirming(scope);
@@ -651,7 +641,7 @@ export function DataPrivacySection() {
                       size="sm"
                       variant={confirmingScope ? 'danger' : 'secondary'}
                       disabled={busyScope !== null}
-                      onClick={() => void forget(scope, [scope])}
+                      onClick={() => void forget(scope, scope === 'voice' ? ['voice', 'photos'] : [scope])}
                     >
                       {busyScope === scope
                         ? 'Forgetting…'
@@ -673,9 +663,9 @@ export function DataPrivacySection() {
                 <strong>All data</strong>
                 <span className="note-meta">Everything above at once for {persona.name}</span>
                 <p className="field-hint">
-                  Forgets conversations, memories, documents, clips, voice sample and share links
-                  for this persona. The persona card and portrait remain until you delete the
-                  persona.
+                  Forgets conversations, memories, documents, clips, voice sample, portrait photo and
+                  share links for this persona. The persona card (name, rules, language) remains
+                  until you delete the persona.
                 </p>
               </div>
               <div className="library-row-actions">
@@ -683,7 +673,7 @@ export function DataPrivacySection() {
                   size="sm"
                   variant={confirming === 'all' ? 'danger' : 'secondary'}
                   disabled={busyScope !== null}
-                  onClick={() => void forget('all', ALL_SCOPES)}
+                  onClick={() => void forget('all', [...ALL_SCOPES, 'photos'])}
                 >
                   {busyScope === 'all'
                     ? 'Forgetting…'
@@ -796,8 +786,8 @@ export function ModelsDeviceSection() {
     <div className="settings-section">
       <SectionHeader
         eyebrow="Models & device"
-        title="Which model, where it runs, and what leaves your studio"
-        description="One page for the language model, voice helper, video renderer and local diagnostics. Demo mode runs locally; a configured model receives only the prompts you send."
+        title="Which model runs, and where your requests go"
+        description="One page for the language model, voice helper, video renderer and local diagnostics. The demo model replies inside your studio; a connected model receives only the prompts you send."
       />
       {error && (
         <p className="form-error" role="alert">
@@ -807,7 +797,7 @@ export function ModelsDeviceSection() {
       {!meta && loading ? (
         <Spinner label="Loading model settings…" />
       ) : meta ? (
-        <section className="settings-card settings-model-card" aria-label="What leaves this machine?">
+        <section className="settings-card settings-model-card" aria-label="Model & connections">
           <ModelDestinationContent meta={meta} egress={egress} loading={egressLoading} error={error} />
         </section>
       ) : (
@@ -957,6 +947,8 @@ export function ChannelsSection() {
   const [created, setCreated] = useState<Channel | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [rotateConfirmId, setRotateConfirmId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!persona && personas[0]) setPersonaId(personas[0].id);
@@ -1041,6 +1033,27 @@ export function ChannelsSection() {
     try {
       const updated = await api.updateChannel(channel.id, { active: !channel.active });
       setChannels((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function rotate(channel: Channel) {
+    if (rotateConfirmId !== channel.id) {
+      setRotateConfirmId(channel.id);
+      return;
+    }
+    setBusyId(channel.id);
+    setError(null);
+    try {
+      const updated = await api.rotateChannel(channel.id);
+      setChannels((previous) =>
+        previous.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      if (created?.id === updated.id) setCreated(updated);
+      setRotateConfirmId(null);
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -1179,8 +1192,29 @@ export function ChannelsSection() {
                   {channel.embed_path}
                 </span>
                 <code className="channel-token">token {channel.token.slice(0, 8)}…</code>
+                <details className="channel-snippet-details">
+                  <summary>Show embed snippet</summary>
+                  <pre className="channel-snippet"><code>{snippet(channel)}</code></pre>
+                </details>
               </div>
               <div className="library-row-actions">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    void copyText(snippet(channel)).then((ok) => setCopiedId(ok ? channel.id : null));
+                  }}
+                >
+                  {copiedId === channel.id ? 'Snippet copied' : 'Copy snippet'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busyId === channel.id}
+                  onClick={() => void rotate(channel)}
+                >
+                  {rotateConfirmId === channel.id ? 'Confirm rotate' : 'Rotate token'}
+                </Button>
                 <Button size="sm" variant="secondary" disabled={busyId === channel.id} onClick={() => void toggle(channel)}>
                   {channel.active ? 'Pause' : 'Activate'}
                 </Button>
@@ -1419,6 +1453,186 @@ export function SecurityAuditSection() {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+export function AnalyticsSection() {
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof api.analyticsSummary>> | null>(null);
+  const [days, setDays] = useState(30);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  async function refresh(period = days) {
+    setLoading(true);
+    setError(null);
+    try {
+      setSummary(await api.analyticsSummary(period));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void refresh(30);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function toggleEnabled(enabled: boolean) {
+    setBusy('toggle');
+    setError(null);
+    setSaved(null);
+    try {
+      await api.setAnalyticsEnabled(enabled);
+      setSaved(enabled ? 'Local insights enabled on this studio.' : 'Local insights disabled.');
+      await refresh(days);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function clear() {
+    setBusy('clear');
+    setError(null);
+    setSaved(null);
+    try {
+      const result = await api.clearAnalytics();
+      setSaved(`Cleared ${result.deleted} local event${result.deleted === 1 ? '' : 's'}.`);
+      await refresh(days);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function exportCsv() {
+    setBusy('csv');
+    setError(null);
+    try {
+      const { blob, filename } = await api.analyticsCsv(days);
+      downloadBlob(blob, filename);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="settings-section">
+      <SectionHeader
+        eyebrow="Local insights"
+        title="Private analytics for your own studio"
+        description="See which topics and shared pages get attention. Events are counted only in your local SQLite database, stay off by default, and never leave your studio."
+      />
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p className="settings-saved" role="status">
+          {saved}
+        </p>
+      )}
+      <section className="settings-card">
+        <label className="checkbox-inline">
+          <input
+            type="checkbox"
+            checked={Boolean(summary?.enabled)}
+            disabled={busy !== null || !summary}
+            onChange={(event) => void toggleEnabled(event.target.checked)}
+          />
+          <span>
+            <strong>Record local insights</strong> - share views, embed opens and messages, live
+            calls and minutes, stored only in this studio.
+          </span>
+        </label>
+        <div className="settings-field-row">
+          <label className="field">
+            <span className="field-label">Period</span>
+            <select
+              value={days}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setDays(next);
+                void refresh(next);
+              }}
+            >
+              <option value={7}>Last 7 days</option>
+              <option value={30}>Last 30 days</option>
+              <option value={90}>Last 90 days</option>
+            </select>
+          </label>
+          <div className="persona-action-row">
+            <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => void exportCsv()}>
+              {busy === 'csv' ? 'Preparing CSV...' : 'Export CSV'}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busy !== null || !summary} onClick={() => void clear()}>
+              {busy === 'clear' ? 'Clearing...' : 'Clear local events'}
+            </Button>
+          </div>
+        </div>
+      </section>
+      {loading && !summary ? (
+        <Spinner label="Loading local insights..." />
+      ) : summary ? (
+        <>
+          <div className="settings-stat-row" aria-label="Local insights summary">
+            <span className="settings-stat-chip">{summary.total_events} events</span>
+            <span className="settings-stat-chip">{summary.share_views} share views</span>
+            <span className="settings-stat-chip">{summary.embed_opens} embed opens</span>
+            <span className="settings-stat-chip">{summary.embed_messages} embed messages</span>
+            <span className="settings-stat-chip">{summary.live_calls} live calls</span>
+            <span className="settings-stat-chip">{summary.call_minutes} call minutes</span>
+          </div>
+          <div className="settings-status-grid">
+            <section className="settings-card" aria-label="Top questions">
+              <span className="field-label">Top questions</span>
+              {summary.top_questions.length === 0 ? (
+                <p className="field-hint">No questions recorded in this period yet.</p>
+              ) : (
+                <ul className="settings-link-list">
+                  {summary.top_questions.slice(0, 8).map((item) => (
+                    <li key={item.question}>
+                      <span>{item.question}</span>
+                      <strong>{item.count}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="settings-card" aria-label="Activity by persona">
+              <span className="field-label">Activity by persona</span>
+              {summary.by_persona.length === 0 ? (
+                <p className="field-hint">No persona activity recorded in this period yet.</p>
+              ) : (
+                <ul className="settings-link-list">
+                  {summary.by_persona.map((row) => (
+                    <li key={row.persona_id}>
+                      <span>
+                        {row.persona_name}: {row.share_views} share views, {row.embed_messages} embed
+                        messages, {row.live_calls} live calls
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </>
+      ) : null}
+      <p className="field-hint">
+        Local insights are stored in your studio database only. Avatar sends no product analytics
+        to external services.
+      </p>
     </div>
   );
 }

@@ -185,7 +185,7 @@ describe('AskView', () => {
       content: 'Use warm paper [1]. Check contrast [2].',
     });
     const userQuestion = makeMessage({ id: 'u1', role: 'user', content: 'What are the rules?' });
-    let sent: string | null = null;
+    let savedNote: string | null = null;
     fetchMock = installFetchMock([
       ...baseRoutes,
       { path: '/api/conversations', body: [askConversation] },
@@ -197,16 +197,11 @@ describe('AskView', () => {
       { method: 'POST', path: '/api/tts', body: { ok: true } },
       {
         method: 'POST',
-        path: '/api/conversations/conv-ask/messages',
+        path: '/api/notes',
         body: (request: RecordedRequest) => {
           const body = request.body as unknown;
-          sent = typeof body === 'string' ? body : String(body);
-          return {
-            conversation: askConversation,
-            user_message: makeMessage({ id: 'u2', role: 'user', content: 'Save this answer as a note' }),
-            assistant_message: makeMessage({ id: 'a2', role: 'assistant', content: answer.content }),
-            pending_action: null,
-          };
+          savedNote = typeof body === 'string' ? body : String(body);
+          return { id: 'note-answer', content: answer.content, created_at: '2026-01-15T10:00:00Z' };
         },
       },
       { path: '/api/shares', body: [] },
@@ -234,8 +229,8 @@ describe('AskView', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Save as note' }));
-    await waitFor(() => expect(sent).toContain('Save this answer as a note'));
-    expect(sent).toContain('Use warm paper');
+    await waitFor(() => expect(savedNote).toContain('Use warm paper'));
+    expect(fetchMock!.calls.some((call) => call.method === 'POST' && call.url === '/api/notes')).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Turn into clip script' }));
     expect(await screen.findByText('Present marker')).toBeInTheDocument();

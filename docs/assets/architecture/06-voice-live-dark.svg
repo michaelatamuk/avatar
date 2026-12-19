@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 932" width="1280" height="932" role="img" aria-labelledby="deck-title deck-desc">
+<title id="deck-title">Step 7 — Voice, speech, video replies and live calls</title>
+<desc id="deck-desc">Optional local workers: faster-whisper speech recognition returns a transcript to the composer; Qwen3-TTS speech with presets or a consented clone is chunked, played with prefetch and watermarked; MuseTalk 1.5 video replies are post-processed with ffmpeg; live calls stream PCM16 over WebSocket with energy VAD and barge-in.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B0912"/><stop offset="1" stop-color="#130E1E"/></linearGradient><radialGradient id="glowRose" cx="0.88" cy="0.0" r="0.75"><stop offset="0" stop-color="#FF5D8F" stop-opacity="0.2"/><stop offset="1" stop-color="#FF5D8F" stop-opacity="0"/></radialGradient><radialGradient id="glowViolet" cx="0.04" cy="1.0" r="0.7"><stop offset="0" stop-color="#A99BFF" stop-opacity="0.13"/><stop offset="1" stop-color="#A99BFF" stop-opacity="0"/></radialGradient><filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="2.5" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/></filter><marker id="ar-rose" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FF5D8F"/></marker><marker id="ar-gold" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FFC46B"/></marker><marker id="ar-mint" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#8FE3C8"/></marker><marker id="ar-violet" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#A99BFF"/></marker><marker id="ar-muted" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#BFB3D1"/></marker><marker id="ar-text" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FBF2E8"/></marker></defs>
+<rect x="0" y="0" width="1280" height="932" fill="url(#bg)"/>
+<rect x="0" y="0" width="1280" height="932" fill="url(#glowRose)"/>
+<rect x="0" y="0" width="1280" height="932" fill="url(#glowViolet)"/>
+<rect x="40" y="24" width="132" height="28" rx="14" fill="#FF5D8F" fill-opacity="0.14" stroke="#FF5D8F" stroke-opacity="0.6" stroke-width="1.2"/>
+<text x="106.0" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="700" fill="#FF5D8F" text-anchor="middle" letter-spacing="1.2" data-fit="44,26,124,24">STEP 7 OF 11</text>
+<text x="186" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="1.8" data-fit="182,26,640,24">VOICE AND LIVE CALLS</text>
+<text x="1240" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="600" fill="#8E83A4" text-anchor="end" letter-spacing="1.4" data-fit="820,26,420,24">AVATAR  ·  ARCHITECTURE</text>
+<text x="40" y="88" font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="38" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="36,52,1208,46">Step 7 — Voice, speech, video replies and live calls</text>
+<text x="40" y="114" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="40,96,1200,24">Text chat works with the default install; speech, video replies and live calls become available when the optional local worker processes are connected.</text>
+<line x1="40" y1="130" x2="1240" y2="130" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="40" y="146" width="1200" height="92" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="160" width="4" height="64" rx="2" fill="#8FE3C8" stroke="none"/>
+<text x="58" y="170" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.0" font-weight="700" fill="#8FE3C8" text-anchor="start" letter-spacing="0.9" data-fit="55,154,202,22">1 · SPEECH TO TEXT · OPTIONAL</text>
+<text x="58" y="194" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16.2" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="55,173,198,30">Speech to text</text>
+<text x="58" y="213.0" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.2" font-weight="600" fill="#BFB3D1" text-anchor="start" data-fit="57,200.0,196,18">POST /api/stt</text>
+<rect x="266" y="160" width="186" height="64" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="278" y="180" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="276,165,166,20.5">Browser microphone</text>
+<text x="278" y="196.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,183.8,166,17.7">MediaRecorder on user action</text>
+<path d="M 452 192 L 482 192" fill="none" stroke="#8FE3C8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="482" y="160" width="280" height="64" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="494" y="180" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="492,165,260,20.5">Worker /v1/stt (faster-whisper)</text>
+<text x="494" y="196.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="492,183.8,260,17.7">large-v3 CTranslate2, language auto</text>
+<text x="494" y="211.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="492,198.4,260,17.7">device auto: GPU float16, CPU int8</text>
+<path d="M 762 192 L 792 192" fill="none" stroke="#8FE3C8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="792" y="160" width="430" height="64" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="804" y="180" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="802,165,410,20.5">Transcript to composer</text>
+<text x="804" y="196.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="802,183.8,410,17.7">Inserted into the text box for review before sending; the voice</text>
+<text x="804" y="211.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="802,198.4,410,17.7">device bridge uses the same local STT.</text>
+<rect x="40" y="250" width="1200" height="116" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="264" width="4" height="88" rx="2" fill="#FF5D8F" stroke="none"/>
+<text x="58" y="274" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.0" font-weight="700" fill="#FF5D8F" text-anchor="start" letter-spacing="0.9" data-fit="55,258,202,22">2 · TEXT TO SPEECH · OPTIONAL</text>
+<text x="58" y="298" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16.2" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="55,277,198,30">Text to speech</text>
+<text x="58" y="317.0" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.2" font-weight="600" fill="#BFB3D1" text-anchor="start" data-fit="57,304.0,196,18">POST /api/tts</text>
+<text x="58" y="332.5" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.2" font-weight="600" fill="#BFB3D1" text-anchor="start" data-fit="57,319.5,196,18">POST /api/tts/stream</text>
+<rect x="266" y="266" width="196" height="78" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="278" y="286" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="276,271,176,20.5">API TTS endpoints</text>
+<text x="278" y="302.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,289.8,176,17.7">moderation check runs first</text>
+<text x="278" y="317.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,304.40000000000003,176,17.7">stream: NDJSON start, chunk, done</text>
+<text x="278" y="331.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,319.0,176,17.7">short first chunk, then sentences</text>
+<path d="M 462 305 L 488 305" fill="none" stroke="#FF5D8F" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="488" y="266" width="350" height="78" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="500" y="286" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="498,271,330,20.5">Worker /v1/tts (Qwen3-TTS)</text>
+<text x="500" y="302.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="498,289.8,330,17.7">CustomVoice presets, Base zero-shot clone</text>
+<text x="500" y="317.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="498,304.40000000000003,330,17.7">9 preset voices, 10 languages, max 2,000 chars</text>
+<text x="500" y="331.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="498,319.0,330,17.7">style up to 240 chars; clone consent stored</text>
+<path d="M 838 305 L 864 305" fill="none" stroke="#FF5D8F" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="864" y="266" width="358" height="78" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="876" y="286" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="874,271,338,20.5">Watermark and playback</text>
+<text x="876" y="302.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="874,289.8,338,17.7">WAV watermark, X-Avatar-AIGC-Label header</text>
+<text x="876" y="317.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="874,304.40000000000003,338,17.7">chunks played with prefetch, tap-unlocked audio</text>
+<text x="876" y="331.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="874,319.0,338,17.7">AIGC metadata included in WAV and response</text>
+<rect x="40" y="378" width="1200" height="126" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="392" width="4" height="98" rx="2" fill="#A99BFF" stroke="none"/>
+<text x="58" y="402" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.0" font-weight="700" fill="#A99BFF" text-anchor="start" letter-spacing="0.9" data-fit="55,386,202,22">3 · VIDEO REPLY · OPTIONAL</text>
+<text x="58" y="426" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.4" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="55,405,198,30">Video replies</text>
+<text x="58" y="445.0" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.2" font-weight="600" fill="#BFB3D1" text-anchor="start" data-fit="57,432.0,196,18">POST /api/personas/{id}/video</text>
+<text x="58" y="460.5" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.2" font-weight="600" fill="#BFB3D1" text-anchor="start" data-fit="57,447.5,196,18">worker /v1/lipsync</text>
+<rect x="266" y="402" width="222" height="78" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="278" y="422" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="276,407,202,20.5">API steps</text>
+<text x="278" y="438.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,425.8,202,17.7">moderation, TTS (+ China spoken notice),</text>
+<text x="278" y="453.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,440.40000000000003,202,17.7">WAV watermark, worker /v1/lipsync</text>
+<text x="278" y="467.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,455.0,202,17.7">optional external-http adapter first</text>
+<path d="M 488 441 L 514 441" fill="none" stroke="#A99BFF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="514" y="402" width="330" height="78" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="526" y="422" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="524,407,310,20.5">MuseTalk 1.5 lip-sync</text>
+<text x="526" y="438.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="524,425.8,310,17.7">persistent server :8794, models loaded once,</text>
+<text x="526" y="453.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="524,440.40000000000003,310,17.7">face cache up to 8 (SHA-256); otherwise a</text>
+<text x="526" y="467.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="524,455.0,310,17.7">subprocess in a separate Python 3.10 env</text>
+<path d="M 844 441 L 870 441" fill="none" stroke="#A99BFF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="870" y="402" width="352" height="78" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="882" y="422" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="880,407,332,20.5">ffmpeg post-process</text>
+<text x="882" y="438.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="880,425.8,332,17.7">crop 16:9 or 9:16, burn visible AI label</text>
+<text x="882" y="453.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="880,440.40000000000003,332,17.7">optional captions, libx264, 25 fps</text>
+<text x="882" y="467.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="880,455.0,332,17.7">timeout 300 s, returns MP4 reply</text>
+<rect x="40" y="516" width="1200" height="282" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="530" width="4" height="254" rx="2" fill="#FFC46B" stroke="none"/>
+<text x="58" y="540" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.0" font-weight="700" fill="#FFC46B" text-anchor="start" letter-spacing="0.9" data-fit="55,524,202,22">4 · LIVE CALLS · WEBSOCKET</text>
+<text x="58" y="566" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="55,543,198,30">Live calls</text>
+<text x="58" y="585" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="600" fill="#BFB3D1" text-anchor="start" data-fit="57,572,196,17">WS /api/conversations/</text>
+<text x="58" y="598" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="600" fill="#BFB3D1" text-anchor="start" data-fit="57,586,196,17">{id}/live</text>
+<text x="58" y="626" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.0" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="0.9" data-fit="56,614,198,16">MODEL WEIGHTS</text>
+<text x="58" y="643.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.8" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,629.5,196,17.5">Downloaded on first load</text>
+<text x="58" y="658.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.8" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,645.1,196,17.5">unless cached, or at</text>
+<text x="58" y="674.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.8" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,660.7,196,17.5">startup with preload=1;</text>
+<text x="58" y="689.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.8" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,676.3,196,17.5">STT, TTS and lip-sync</text>
+<text x="58" y="705.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.8" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="58,691.9,196,17.5">then run locally.</text>
+<rect x="266" y="530" width="182" height="62" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="278" y="550" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="276,535,162,20.5">Browser</text>
+<text x="278" y="566.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,553.8,162,17.7">PCM16 16 kHz mono frames</text>
+<text x="278" y="581.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,568.4,162,17.7">sent over WebSocket</text>
+<path d="M 448 561 L 474 561" fill="none" stroke="#FFC46B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="474" y="530" width="228" height="62" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="486" y="550" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="484,535,208,20.5">API endpointing</text>
+<text x="486" y="566.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="484,553.8,208,17.7">RMS energy VAD, threshold 450</text>
+<text x="486" y="581.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="484,568.4,208,17.7">silence 700 ms, speech 250 ms to 15 s</text>
+<path d="M 702 561 L 728 561" fill="none" stroke="#FFC46B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="728" y="530" width="220" height="62" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="740" y="550" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="738,535,200,20.5">Worker STT</text>
+<text x="740" y="566.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="738,553.8,200,17.7">faster-whisper large-v3</text>
+<text x="740" y="581.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="738,568.4,200,17.7">utterance WAV to transcript</text>
+<path d="M 948 561 L 974 561" fill="none" stroke="#FFC46B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="974" y="530" width="246" height="62" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="986" y="550" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="984,535,226,20.5">Chat and moderation</text>
+<text x="986" y="566.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="984,553.8,226,17.7">normal chat pipeline, output</text>
+<text x="986" y="581.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="984,568.4,226,17.7">moderation, then reply text</text>
+<rect x="266" y="632" width="300" height="62" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="278" y="652" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="276,637,280,20.5">Worker TTS + watermark</text>
+<text x="278" y="668.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,655.8,280,17.7">Qwen3-TTS synthesis</text>
+<text x="278" y="683.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="276,670.4,280,17.7">WAV watermark + AIGC label</text>
+<path d="M 566 663 L 592 663" fill="none" stroke="#FFC46B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="592" y="632" width="300" height="62" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="604" y="652" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="602,637,280,20.5">reply event (WebSocket)</text>
+<text x="604" y="668.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="602,655.8,280,17.7">text + base64 WAV; browser sends</text>
+<text x="604" y="683.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="602,670.4,280,17.7">playback_done when playback ends</text>
+<path d="M 892 663 L 918 663" fill="none" stroke="#FFC46B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="918" y="632" width="302" height="62" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="930" y="652" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="928,637,282,20.5">Browser playback</text>
+<text x="930" y="668.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="928,655.8,282,17.7">plays audio, reports playback_done</text>
+<text x="930" y="683.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="928,670.4,282,17.7">for the turn</text>
+<path d="M 1097 592 L 1097 612 L 416 612 L 416 632" fill="none" stroke="#FFC46B" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="617.108" y="602.6" width="165.784" height="18.8" rx="9.4" fill="#0B0912" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+<text x="700" y="615.43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="600" fill="#FFC46B" text-anchor="middle" data-fit="619.108,602.6,161.784,18.8">reply text  →  TTS  →  WAV</text>
+<rect x="266" y="710" width="564" height="72" rx="10" fill="#1D1729" stroke="#FF5D8F" stroke-opacity="0.45" stroke-width="1.2"/>
+<rect x="266" y="722" width="4" height="48" rx="2" fill="#FF5D8F" stroke="none"/>
+<text x="284" y="731" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.6" font-weight="700" fill="#FF5D8F" text-anchor="start" data-fit="282,715,538,22">Barge-in: user speaks during a reply</text>
+<text x="284" y="749" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="282,736,540,18">If the user speaks while the persona is thinking or speaking, the API cancels the</text>
+<text x="284" y="765" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.3" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="282,752,540,18">active turn, advances the turn epoch and keeps the heard prefix with “[Interrupted by user]”.</text>
+<rect x="846" y="710" width="376" height="72" rx="10" fill="#1D1729" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.1"/>
+<text x="860" y="729.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="858,716.0,356,18">WS /api/live/ping: echo check before first call.</text>
+<text x="860" y="744.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="858,731.6,356,18">Companion live calls are available in adult mode.</text>
+<text x="860" y="760.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="858,747.2,356,18">WebRTC, WHEP and OBS endpoints are additive contracts;</text>
+<text x="860" y="775.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="858,762.8,356,18">the bundled media gateway reports its capability state.</text>
+<line x1="40" y1="820" x2="1240" y2="820" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="842" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.6" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="0.9" data-fit="40,828,44,18">FLOW</text>
+<text x="84" y="842.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,827.0,1158,20">Speech-to-text: browser audio goes to POST /api/stt, then worker /v1/stt (faster-whisper); the transcript returns to the composer. Text-to-speech: moderation, Qwen3-TTS, WAV watermark.</text>
+<text x="84" y="859.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,844.5,1158,20">Video replies add MuseTalk 1.5 lip-sync and ffmpeg post-processing. Live calls stream PCM16 over WebSocket with VAD, STT, chat, TTS and barge-in. Workers run on :8793 and :8794.</text>
+<rect x="40" y="867" width="14" height="14" rx="4" fill="#8FE3C8" fill-opacity="0.22" stroke="#8FE3C8" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="60" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="58,866,135.60000000000002,18">Speech-to-text lane</text>
+<rect x="193.25" y="867" width="14" height="14" rx="4" fill="#FF5D8F" fill-opacity="0.22" stroke="#FF5D8F" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="213.25" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="211.25,866,135.60000000000002,18">Text-to-speech lane</text>
+<rect x="346.5" y="867" width="14" height="14" rx="4" fill="#A99BFF" fill-opacity="0.22" stroke="#A99BFF" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="366.5" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="364.5,866,116.4,18">Video reply lane</text>
+<rect x="482.5" y="867" width="14" height="14" rx="4" fill="#FFC46B" fill-opacity="0.22" stroke="#FFC46B" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="502.5" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="500.5,866,103.60000000000001,18">Live call lane</text>
+<line x1="607.0" y1="874" x2="631.0" y2="874" stroke="#A99BFF" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round"/>
+<text x="637.0" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="635.0,866,193.20000000000002,18">Data flow between components</text>
+<rect x="822.0" y="867" width="20" height="14" rx="4" fill="#FFC46B" fill-opacity="0.1" stroke="#FFC46B" stroke-opacity="0.8" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="848.0" y="878" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="846.0,866,244.4,18">Optional local worker (:8793, :8794)</text>
+<line x1="40" y1="896" x2="1240" y2="896" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="918" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="start" data-fit="40,906,360,18">Avatar architecture deck  ·  Step 7 of 11</text>
+<circle cx="560" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="576" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="592" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="608" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="624" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="640" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="656" cy="914" r="5" fill="#FF5D8F"/>
+<circle cx="672" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="688" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="704" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="720" cy="914" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<text x="1240" y="918" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="end" data-fit="860,906,380,18">Companion document: docs/architecture.md</text>
+</svg>

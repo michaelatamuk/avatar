@@ -6,8 +6,8 @@ three run the same API and the same `~/.avatar` layout.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/deployment-topology-dark.svg">
-    <img alt="Deployment topology: clients and public pages through reverse proxy to loopback API, local data, optional GPU worker and opt-in external services" src="../assets/architecture/deployment-topology.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/10-deployment-dark.svg">
+    <img alt="Step 11 deployment topology and ports: default local install with avatar serve on 8787, optional worker on 8793, MuseTalk on 8794, Ollama on 11434 and llama.cpp on 8080; Docker Compose avatar and gpu-profile worker services; service and port table" src="../assets/architecture/10-deployment.svg" width="100%">
   </picture>
 </p>
 

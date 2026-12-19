@@ -41,14 +41,52 @@ const MODE_DEFAULT_JOBS: Record<string, JobId[]> = {
   companion: ['talk', 'practice'],
 };
 
+const PERSONA_JOBS_KEY = 'avatar.personaJobs.v1';
+
+function readStoredJobsMap(): Record<string, string[]> {
+  try {
+    const raw = window.localStorage.getItem(PERSONA_JOBS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, string[]>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Local fallback until the backend capability model persists enabled jobs (P2-70+). */
+export function readStoredPersonaJobs(personaId: string): JobId[] | null {
+  const stored = readStoredJobsMap()[personaId];
+  if (!Array.isArray(stored) || stored.length === 0) return null;
+  return stored.filter((job): job is JobId => (JOB_IDS as readonly string[]).includes(job));
+}
+
+export function storePersonaJobs(personaId: string, jobs: JobId[]): void {
+  try {
+    const map = readStoredJobsMap();
+    map[personaId] = jobs;
+    window.localStorage.setItem(PERSONA_JOBS_KEY, JSON.stringify(map));
+  } catch {
+    // storage unavailable; updatePersona still carries the fields for capable backends
+  }
+}
+
 export function personaEnabledJobs(
-  persona: Pick<Persona, 'mode' | 'enabled_jobs'> | null | undefined,
+  persona: (Pick<Persona, 'mode' | 'enabled_jobs' | 'tools_enabled'> & { id?: string }) | null | undefined,
 ): JobId[] {
   if (!persona) return [];
+  if (typeof persona.id === 'string') {
+    const stored = readStoredPersonaJobs(persona.id);
+    if (stored) return stored;
+  }
   if (Array.isArray(persona.enabled_jobs) && persona.enabled_jobs.length > 0) {
-    return persona.enabled_jobs.filter((job): job is JobId =>
+    const jobs = persona.enabled_jobs.filter((job): job is JobId =>
       (JOB_IDS as readonly string[]).includes(job),
     );
+    if (persona.tools_enabled && !jobs.includes('tools')) jobs.push('tools');
+    return jobs;
   }
   return MODE_DEFAULT_JOBS[persona.mode] ?? ['talk'];
 }

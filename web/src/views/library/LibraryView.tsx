@@ -908,7 +908,13 @@ export function LibraryView() {
         />
       </div>
 
-      <section className="library-panel" key={tab} aria-label={`${tab} library panel`}>
+      <section
+        className="library-panel"
+        key={tab}
+        role="tabpanel"
+        id={`panel-${tab}`}
+        aria-labelledby={`tab-${tab}`}
+      >
         {panels[tab]}
       </section>
 

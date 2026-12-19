@@ -20,6 +20,7 @@ import { usePresenterPreview } from './hooks/usePresenterPreview';
 import { usePresenterScripts } from './hooks/usePresenterScripts';
 import { usePresenterSource } from './hooks/usePresenterSource';
 import {
+  DUB_LANGUAGES,
   addClipToProject,
   countWords,
   estimateSeconds,
@@ -113,6 +114,9 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
   );
   const [segments, setSegments] = useState<ScriptSegment[] | null>(null);
   const [segmentsBusy, setSegmentsBusy] = useState(false);
+  const [targetLanguage, setTargetLanguage] = useState('ru');
+  const [glossary, setGlossary] = useState('');
+  const [segmentPreviewIndex, setSegmentPreviewIndex] = useState<number | null>(null);
   const [sourceLink, setSourceLink] = useState('');
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -280,6 +284,52 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
       .join(' ');
     if (joined) setScript(joined.slice(0, 2000));
     setSegments(null);
+  }
+
+  async function translateScript() {
+    if (!persona || !script.trim()) return;
+    setError(null);
+    const result = await source.translateScript(persona.id, script, targetLanguage, glossary);
+    if (result) {
+      setScript(result.text.slice(0, 2000));
+      setScriptLanguage(result.target_language);
+    } else if (source.error) {
+      setError(source.error);
+    }
+  }
+
+  async function translateSegments() {
+    if (!persona || !segments) return;
+    const texts = segments.map((item) => item.text.trim());
+    if (texts.some((item) => !item)) {
+      setError('Every segment needs some text before translating.');
+      return;
+    }
+    setError(null);
+    const result = await source.translateSegments(persona.id, texts, targetLanguage, glossary);
+    if (result) {
+      setSegments((previous) =>
+        previous ? previous.map((item, index) => ({ ...item, text: result.segments[index] ?? item.text })) : previous,
+      );
+      setScriptLanguage(result.target_language);
+    } else if (source.error) {
+      setError(source.error);
+    }
+  }
+
+  function previewSegment(segment: ScriptSegment, index: number) {
+    if (!persona || !segment.text.trim()) return;
+    setSegmentPreviewIndex(index);
+    void preview.runPreview({
+      persona_id: persona.id,
+      script: segment.text,
+      style: styleId,
+      language,
+      voice_id: persona.voice_ready ? 'default' : voiceId,
+      aspect,
+      captions,
+      full: true,
+    });
   }
 
   async function runSourceImport(kind: 'link' | 'file' | 'audio') {
@@ -573,33 +623,101 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
                 {segments && (
                   <div className="present-segments">
                     {segments.map((segment, index) => (
-                      <label key={index} className="field">
-                        <span className="field-label">
-                          Segment {index + 1}
-                          {segment.est_seconds ? ` · ~${segment.est_seconds}s` : ''}
-                        </span>
-                        <textarea
-                          value={segment.text}
-                          rows={2}
-                          onChange={(event) =>
-                            setSegments((previous) =>
-                              previous
-                                ? previous.map((item, itemIndex) =>
-                                    itemIndex === index
-                                      ? { ...item, text: event.target.value }
-                                      : item,
-                                  )
-                                : previous,
-                            )
-                          }
-                        />
-                      </label>
+                      <div key={index} className="present-segment-row">
+                        <label className="field">
+                          <span className="field-label">
+                            Segment {index + 1}
+                            {segment.est_seconds ? ` ? ~${segment.est_seconds}s` : ''}
+                          </span>
+                          <textarea
+                            value={segment.text}
+                            rows={2}
+                            onChange={(event) =>
+                              setSegments((previous) =>
+                                previous
+                                  ? previous.map((item, itemIndex) =>
+                                      itemIndex === index
+                                        ? { ...item, text: event.target.value }
+                                        : item,
+                                    )
+                                  : previous,
+                              )
+                            }
+                          />
+                        </label>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={!persona?.photo_url || preview.busy || source.busy !== null}
+                          title={!persona?.photo_url ? `Add a photo to put ${persona?.name ?? 'the persona'} on camera` : 'Render this segment as a preview'}
+                          onClick={() => previewSegment(segment, index)}
+                        >
+                          {preview.busy && segmentPreviewIndex === index ? 'Rendering...' : 'Preview segment'}
+                        </Button>
+                      </div>
                     ))}
+                    {segmentPreviewIndex !== null && preview.previewUrl && (
+                      <div className="present-preview-result">
+                        <video
+                          controls
+                          src={preview.previewUrl}
+                          aria-label={`${persona.name} segment ${segmentPreviewIndex + 1} preview`}
+                        />
+                        {preview.previewText && (
+                          <p className="field-hint">&ldquo;{preview.previewText}&rdquo;</p>
+                        )}
+                      </div>
+                    )}
                     <Button size="sm" onClick={applySegments}>
                       Apply segments
                     </Button>
                   </div>
                 )}
+              </details>
+              <details className="present-more">
+                <summary>Translate &amp; dub</summary>
+                <div className="present-translate-grid">
+                  <label className="field">
+                    <span className="field-label">Dub language</span>
+                    <select value={targetLanguage} onChange={(event) => setTargetLanguage(event.target.value)}>
+                      {DUB_LANGUAGES.map((languageOption) => (
+                        <option key={languageOption.code} value={languageOption.code}>
+                          {languageOption.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Glossary (optional)</span>
+                    <input
+                      value={glossary}
+                      onChange={(event) => setGlossary(event.target.value)}
+                      placeholder="Keep names and terms consistent, e.g. Avatar=Avatar"
+                      maxLength={1000}
+                    />
+                  </label>
+                </div>
+                <div className="persona-action-row">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!script.trim() || source.busy !== null}
+                    onClick={() => void translateScript()}
+                  >
+                    {source.busy === 'translate' ? 'Translating...' : 'Translate script'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!segments || source.busy !== null}
+                    onClick={() => void translateSegments()}
+                  >
+                    {source.busy === 'translateSegments' ? 'Translating segments...' : 'Translate segments'}
+                  </Button>
+                </div>
+                <p className="field-hint">
+                  Translation rewrites the script for dubbing or subtitles; check timing and preview segments below before rendering.
+                </p>
               </details>
               <div className="present-step-actions">
                 <Button variant="ghost" onClick={() => void saveDraft()} disabled={!script.trim()}>

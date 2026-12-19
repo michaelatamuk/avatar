@@ -6,8 +6,8 @@ notes, renders and audit evidence are plain files that are easy to inspect and b
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/data-model-dark.svg">
-    <img alt="SQLite table groups and file-backed stores under ~/.avatar" src="../assets/architecture/data-model.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/02-system-overview-dark.svg">
+    <img alt="Step 3 system overview, local data plane: SQLite database avatar.db with 27 tables and an FTS5 index, plus files and JSON stores under ~/.avatar (AVATAR_HOME)" src="../assets/architecture/02-system-overview.svg" width="100%">
   </picture>
 </p>
 

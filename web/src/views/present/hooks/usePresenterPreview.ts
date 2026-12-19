@@ -14,6 +14,7 @@ export interface PresenterPreviewState {
     voice_id?: string;
     aspect?: string;
     captions?: string;
+    full?: boolean;
   }) => Promise<boolean>;
   clearPreview: () => void;
 }
@@ -47,7 +48,7 @@ export function usePresenterPreview(): PresenterPreviewState {
     setBusy(true);
     setError(null);
     try {
-      const result = await api.previewPresenter({ ...input, full: false });
+      const result = await api.previewPresenter({ ...input, full: input.full ?? false });
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
       const url = URL.createObjectURL(result.blob);
       urlRef.current = url;

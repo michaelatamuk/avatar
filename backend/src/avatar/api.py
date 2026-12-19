@@ -8496,6 +8496,18 @@ def forget_persona_data(
         voice_revoked_renders = _delete_persona_renders(session, settings, persona.id)
         deleted["renders"] = voice_revoked_renders
 
+    if "photos" in scopes:
+        had_photo = bool(persona.photo_path)
+        if persona.photo_path:
+            try:
+                (settings.media_root / persona.photo_path).unlink(missing_ok=True)
+            except OSError:
+                pass
+        persona.photo_path = None
+        persona.photo_fingerprint = None
+        persona.updated_at = now
+        deleted["photos"] = 1 if had_photo else 0
+
     if "renders" in scopes and "voice" not in scopes:
         deleted["renders"] = _delete_persona_renders(session, settings, persona.id)
 

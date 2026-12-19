@@ -259,6 +259,42 @@ Living Stage visual layer (`styles/studio-views.css`). Only `/chat`, `/studios` 
 - **Docs:** `README.md`, `docs/architecture.md` (numbered presentation walkthrough with Mermaid
   diagrams and exhaustive non-Avatar component/model inventory), design doc §6.13 and
   `docs/design/README.md` refreshed alongside the new views.
+- **Recovery pass (feature parity and user-first docs):**
+  - Fun-first Home and docs: `HomeView` leads with "Say hi to your persona.", a primary Play CTA
+    to `/talk`, and a **Play with your persona** row (Talk & Play, Cast a new character, Make a
+    talking clip) before the **When you want to get things done** row (Practice, Present, Ask); the
+    sidebar has a first-class `Talk & Play` entry pointing at `/talk` and the brand tag reads "your
+    AI character studio".
+  - `views/talk/TalkView.tsx` (`/talk`, new Living Stage route): active persona on stage, text chat
+    through `ConversationsProvider`, starter chips, recent-chat chips, New chat, Hold to speak /
+    audio replies via `VoiceProvider`, Hear it, Make a video reply (`api.renderVideo`), Remember
+    (`api.rememberMessage`), Start a live call (`LiveCallModal`) and `MemoryDrawer`. `/chat` stays
+    on the legacy Studio route for existing tests and deep links. Casting Room (`CreatePersonaView`)
+    reorders starter templates fun-first (Companion, Storybook narrator, Family interviewer, Venue
+    docent) under the heading "Who do you want to bring to life?"; Settings hero reads "Your studio,
+    your way" and the Models panel is titled "Model & connections".
+  - `README.md` uses the fun-first hero banner `docs/assets/banner-hero-v7.png`, the Living Stage
+    screenshot gallery in `docs/assets/living-stage/`, the 11-slide architecture deck (two
+    user-oriented slides then nine technical slides) and the `Made for you — whatever you do`
+    audience section; `ARCHITECTURE.md` points at the same deck.
+  - `state/studioPreferences.ts` wires Real talk and Calm defaults into `NewShellLayout`,
+    `PracticeRoom` and legacy `/chat`.
+  - `PresentStudio` restores script translation with glossary, segment translation and per-segment
+    preview; `usePresenterSource.translateScript` and `usePresenterPreview.runPreview({full})` carry
+    the API calls.
+  - Channels support per-channel embed snippets, Copy snippet and Rotate token; Data & privacy
+    "Voice & photos" sends `['voice','photos']`; backend `ForgetRequest` accepts `photos` and removes
+    the stored portrait.
+  - Ask "Save as note" calls `api.createNote` (`POST /api/notes`).
+  - Settings has a Local insights section (`/settings/local-insights`); legacy Studio menu entries
+    route to new pages and the replaced modals (`NotesModal`, `AnalyticsModal`, `AuditModal`,
+    `ChannelsModal`, `PrivacyModal`, `TasksModal`, `WellbeingModal`) are removed.
+  - Persona Settings includes "What can this persona help with?" toggles for Practice, Present,
+    Ask, Talk and Tools with a localStorage fallback (`avatar.personaJobs.v1`); `personaEnabledJobs`
+    reads stored jobs first.
+  - Tests include the new Present translation/segment flows, working preferences, channel
+    rotation/snippet, photos forget scope, analytics section, persona capabilities and axe checks
+    for the new views (desktop and mobile).
 
 ## Public pages
 

@@ -3,6 +3,7 @@ import { Icon, type IconName } from '../../ui/Icon';
 import {
   AboutSection,
   AccountSection,
+  AnalyticsSection,
   CareSection,
   DataPrivacySection,
   HouseholdSection,
@@ -29,6 +30,7 @@ export const SETTINGS_SECTIONS: SettingsNavItem[] = [
   { id: 'account', label: 'Account', icon: 'settings' },
   { id: 'install', label: 'Install app', icon: 'play' },
   { id: 'security-audit', label: 'Security & audit', icon: 'search' },
+  { id: 'local-insights', label: 'Local insights', icon: 'sparkles' },
   { id: 'about', label: 'About', icon: 'masks' },
 ];
 
@@ -52,6 +54,7 @@ export function SettingsLayout() {
     account: <AccountSection />,
     install: <InstallSection />,
     'security-audit': <SecurityAuditSection />,
+    'local-insights': <AnalyticsSection />,
     about: <AboutSection />,
   };
 
@@ -65,11 +68,10 @@ export function SettingsLayout() {
             <span className="stage-kicker-muted">the backstage desk</span>
           </p>
           <h1>
-            Care, models, privacy and <em>the little print.</em>
+            Your studio, <em>your way.</em>
           </h1>
           <p className="settings-hero-sub">
-            Everything that keeps the studio yours: how personas sound and behave, what is stored,
-            what leaves your studio, and who can open it.
+            Everything that keeps Avatar feeling like yours: how personas sound and behave, models and connections, privacy, sharing and account.
           </p>
         </div>
       </header>

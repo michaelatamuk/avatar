@@ -39,8 +39,9 @@ test('main studio and a modal have no automated WCAG A/AA violations', async ({ 
   expect(studio.violations).toEqual([]);
 
   await page.getByRole('button', { name: 'Studio menu' }).click();
-  await page.getByRole('menuitem', { name: 'Notes' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Share link' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
   const modal = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(modal.violations).toEqual([]);
 });
@@ -50,15 +51,15 @@ test('studio menu is grouped and opens existing tools', async ({ page }) => {
   await page.getByRole('button', { name: 'Studio menu' }).click();
   const menu = page.getByRole('menu', { name: 'Studio menu' });
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Notes' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Tasks & reminders' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Audit log' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Local insights' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: /Avatar v0\.1\.0/ })).toBeDisabled();
 
-  await menu.getByRole('menuitem', { name: 'Notes' }).click();
+  await menu.getByRole('menuitem', { name: 'Tasks & reminders' }).click();
   await expect(page.getByRole('menu', { name: 'Studio menu' })).toHaveCount(0);
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Saved notes' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /The archive/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Reminders' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('room menu toggles Calm mode and Real talk with an explanation', async ({ page }) => {
@@ -119,10 +120,10 @@ test('model indicator opens Models & device and explains what leaves this machin
 }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /On this device/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'What leaves this machine?' });
+  const dialog = page.getByRole('dialog', { name: 'Model & connections' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Built-in demo model')).toBeVisible();
-  await expect(dialog.getByText(/Demo replies are generated on this machine/)).toBeVisible();
+  await expect(dialog.getByText(/Demo replies are generated inside your studio/)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
@@ -132,7 +133,7 @@ test('deep links load app routes, /studio redirects Home and unknown paths show 
 }) => {
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'What do you want to make happen?' }),
+    page.getByRole('heading', { level: 1, name: 'Say hi to your persona.' }),
   ).toBeVisible();
 
   await page.goto('/practice');
@@ -145,14 +146,14 @@ test('deep links load app routes, /studio redirects Home and unknown paths show 
 
   await page.goto('/studio');
   await expect(
-    page.getByRole('heading', { name: 'What do you want to make happen?' }),
+    page.getByRole('heading', { level: 1, name: 'Say hi to your persona.' }),
   ).toBeVisible();
 
   await page.goto('/some-unknown-path');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   await page.getByRole('link', { name: 'Go to Home' }).click();
   await expect(
-    page.getByRole('heading', { name: 'What do you want to make happen?' }),
+    page.getByRole('heading', { level: 1, name: 'Say hi to your persona.' }),
   ).toBeVisible();
 });
 
@@ -217,7 +218,7 @@ test('mobile: cast sheet, recents, room menu and composer stay reachable', async
 test('home launchpad offers outcome cards, setup checklist and local status', async ({ page }) => {
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'What do you want to make happen?' }),
+    page.getByRole('heading', { level: 1, name: 'Say hi to your persona.' }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Start a practice' })).toHaveAttribute(
     'href',
@@ -225,6 +226,8 @@ test('home launchpad offers outcome cards, setup checklist and local status', as
   );
   await expect(page.getByRole('link', { name: 'Create a clip' })).toHaveAttribute('href', '/present');
   await expect(page.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/ask');
+  await expect(page.getByRole('link', { name: 'Play with Nova' }).first()).toHaveAttribute('href', '/talk');
+  await expect(page.getByRole('link', { name: 'Make a talking clip' })).toHaveAttribute('href', '/present/new');
   await expect(page.getByText(/Finish setting up your studio/)).toBeVisible();
   await expect(page.getByRole('button', { name: /On this device/ })).toBeVisible();
   await expect(page.getByText(/Nova · Companion is active/)).toBeVisible();
@@ -375,12 +378,14 @@ test('library, settings and labs render inside the shell on desktop and mobile',
   expect(overflow).toBeLessThanOrEqual(1);
 
   await page.goto('/settings/models');
-  await expect(page.getByRole('heading', { name: 'What leaves this machine?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Model & connections' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeVisible();
   await page.getByRole('button', { name: 'Care', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Replies aloud, gentle breaks/ })).toBeVisible();
   await page.getByRole('button', { name: 'Data & privacy' }).click();
   await expect(page.getByRole('heading', { name: 'What is stored, and what to forget' })).toBeVisible();
+  await page.getByRole('button', { name: 'Local insights' }).click();
+  await expect(page.getByRole('heading', { name: 'Private analytics for your own studio' })).toBeVisible();
   overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
@@ -400,6 +405,17 @@ test('library, settings and labs render inside the shell on desktop and mobile',
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('new living stage views pass automated WCAG A/AA checks', async ({ page }) => {
+  test.setTimeout(90_000);
+  for (const path of ['/', '/talk', '/practice', '/present', '/ask', '/library?tab=clips', '/settings/models', '/labs']) {
+    await page.goto(path);
+    await expect(page.getByRole('main')).toBeVisible();
+    await page.waitForTimeout(350);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(results.violations, `WCAG violations on ${path}`).toEqual([]);
+  }
 });
 
 test.describe('narrow phone', () => {

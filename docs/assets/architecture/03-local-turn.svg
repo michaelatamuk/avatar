@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 832" width="1280" height="832" role="img" aria-labelledby="deck-title deck-desc">
+<title id="deck-title">Step 4 — Local-only request path (offline demo provider)</title>
+<desc id="deck-desc">Sequence: Studio posts a message, middleware passes it through in local auth mode, the conversation engine builds the prompt, the built-in mock provider returns deterministic text in process, the reply is checked and saved in SQLite, and ChatResponse returns to the Studio.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBF3E8"/><stop offset="1" stop-color="#FFF9F2"/></linearGradient><radialGradient id="glowRose" cx="0.88" cy="0.0" r="0.75"><stop offset="0" stop-color="#D6336C" stop-opacity="0.1"/><stop offset="1" stop-color="#D6336C" stop-opacity="0"/></radialGradient><radialGradient id="glowViolet" cx="0.04" cy="1.0" r="0.7"><stop offset="0" stop-color="#6D4BD1" stop-opacity="0.09"/><stop offset="1" stop-color="#6D4BD1" stop-opacity="0"/></radialGradient><filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="2.5" stdDeviation="4" flood-color="#2B1B3D" flood-opacity="0.1"/></filter><marker id="ar-rose" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#D6336C"/></marker><marker id="ar-gold" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#A86400"/></marker><marker id="ar-mint" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#0F8A6D"/></marker><marker id="ar-violet" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#6D4BD1"/></marker><marker id="ar-muted" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#5C516C"/></marker><marker id="ar-text" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#1E1529"/></marker></defs>
+<rect x="0" y="0" width="1280" height="832" fill="url(#bg)"/>
+<rect x="0" y="0" width="1280" height="832" fill="url(#glowRose)"/>
+<rect x="0" y="0" width="1280" height="832" fill="url(#glowViolet)"/>
+<rect x="40" y="24" width="132" height="28" rx="14" fill="#D6336C" fill-opacity="0.14" stroke="#D6336C" stroke-opacity="0.6" stroke-width="1.2"/>
+<text x="106.0" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="700" fill="#D6336C" text-anchor="middle" letter-spacing="1.2" data-fit="44,26,124,24">STEP 4 OF 11</text>
+<text x="186" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="700" fill="#5C516C" text-anchor="start" letter-spacing="1.8" data-fit="182,26,640,24">LOCAL-ONLY REQUEST PATH</text>
+<text x="1240" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="600" fill="#857A98" text-anchor="end" letter-spacing="1.4" data-fit="820,26,420,24">AVATAR  ·  ARCHITECTURE</text>
+<text x="40" y="88" font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="35" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="36,52,1208,46">Step 4 — Local-only request path (offline demo provider)</text>
+<text x="40" y="114" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="40,96,1200,24">Default setup: AVATAR_LLM_PROVIDER=mock (model mock-echo). One POST returns a deterministic reply saved in SQLite. API keys, GPUs and accounts are optional features.</text>
+<line x1="40" y1="130" x2="1240" y2="130" stroke="#2B1B3D" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="40" y="168" width="206" height="180" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="182" width="4" height="152" rx="2" fill="#D6336C" stroke="none"/>
+<text x="58" y="190" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#D6336C" text-anchor="start" letter-spacing="0.9" data-fit="55,174,183,26">1 · BROWSER REQUEST</text>
+<text x="58" y="213" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="55,196.0,184,23.0">Studio (browser)</text>
+<text x="58" y="236.0" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="58,221.8,178,20.2">POST</text>
+<text x="58" y="255.0" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="58,240.8,178,20.2">/api/conversations/</text>
+<text x="58" y="274.0" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="58,259.8,178,20.2">{id}/messages</text>
+<text x="58" y="293.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,278.8,178,20.2">User message from composer</text>
+<text x="58" y="312.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,297.8,178,20.2">Local auth mode</text>
+<rect x="288" y="168" width="206" height="180" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="288" y="182" width="4" height="152" rx="2" fill="#6D4BD1" stroke="none"/>
+<text x="306" y="190" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#6D4BD1" text-anchor="start" letter-spacing="0.9" data-fit="303,174,183,26">2 · API MIDDLEWARE</text>
+<text x="306" y="213" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="303,196.0,184,23.0">Middleware</text>
+<text x="306" y="236.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="306,221.8,178,20.2">AuthMiddleware: local mode</text>
+<text x="306" y="255.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="306,240.8,178,20.2">passes the request through</text>
+<text x="306" y="274.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="306,259.8,178,20.2">RateLimitMiddleware: off</text>
+<text x="306" y="293.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="306,278.8,178,20.2">(default limit: 0 per minute)</text>
+<text x="306" y="312.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="306,297.8,178,20.2">CORS: local Vite origins</text>
+<rect x="536" y="168" width="206" height="180" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="536" y="182" width="4" height="152" rx="2" fill="#6D4BD1" stroke="none"/>
+<text x="554" y="190" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#6D4BD1" text-anchor="start" letter-spacing="0.9" data-fit="551,174,183,26">3 · PROMPT CONTEXT</text>
+<text x="554" y="213" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="551,196.0,184,23.0">Conversation engine</text>
+<text x="554" y="236.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="554,221.8,178,20.2">Persona prompt + mode</text>
+<text x="554" y="255.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="554,240.8,178,20.2">addendum + language rule</text>
+<text x="554" y="274.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="554,259.8,178,20.2">Saved memories + rolling</text>
+<text x="554" y="293.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="554,278.8,178,20.2">summary + last 20 turns</text>
+<text x="554" y="312.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="554,297.8,178,20.2">+ knowledge excerpts</text>
+<rect x="784" y="168" width="206" height="180" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="784" y="182" width="4" height="152" rx="2" fill="#0F8A6D" stroke="none"/>
+<text x="802" y="190" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#0F8A6D" text-anchor="start" letter-spacing="0.9" data-fit="799,174,183,26">4 · REPLY TEXT</text>
+<text x="802" y="213" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="799,196.0,184,23.0">Offline demo provider</text>
+<text x="802" y="236.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="802,221.8,178,20.2">MockLLM, model mock-echo</text>
+<text x="802" y="255.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="802,240.8,178,20.2">Returns deterministic text</text>
+<text x="802" y="274.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="802,259.8,178,20.2">complete(messages) runs</text>
+<text x="802" y="293.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="802,278.8,178,20.2">locally in process with</text>
+<text x="802" y="312.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="802,297.8,178,20.2">the built-in provider.</text>
+<rect x="1032" y="168" width="206" height="180" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="1032" y="182" width="4" height="152" rx="2" fill="#0F8A6D" stroke="none"/>
+<text x="1050" y="190" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#0F8A6D" text-anchor="start" letter-spacing="0.9" data-fit="1047,174,183,26">5 · CHECKS AND STORAGE</text>
+<text x="1050" y="213" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="1047,196.0,184,23.0">Checks, SQLite, reply</text>
+<text x="1050" y="236.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1050,221.8,178,20.2">Parse delivery metadata</text>
+<text x="1050" y="255.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1050,240.8,178,20.2">Run wellness claim policy</text>
+<text x="1050" y="274.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1050,259.8,178,20.2">Save user and assistant</text>
+<text x="1050" y="293.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1050,278.8,178,20.2">messages in SQLite</text>
+<text x="1050" y="312.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1050,297.8,178,20.2">Return ChatResponse to Studio</text>
+<path d="M 246 258 L 288 258" fill="none" stroke="#6D4BD1" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<text x="267" y="248" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.2" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="248,236,38,15">POST</text>
+<path d="M 494 258 L 536 258" fill="none" stroke="#6D4BD1" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<text x="515" y="248" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.2" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="496,236,38,15">turn</text>
+<path d="M 742 258 L 784 258" fill="none" stroke="#6D4BD1" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<text x="763" y="248" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.2" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="744,236,38,15">prompt</text>
+<path d="M 990 258 L 1032 258" fill="none" stroke="#6D4BD1" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<text x="1011" y="248" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.2" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="992,236,38,15">reply</text>
+<rect x="40" y="366" width="386" height="194" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="380" width="4" height="166" rx="2" fill="#A86400" stroke="none"/>
+<text x="58" y="388" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#A86400" text-anchor="start" letter-spacing="0.9" data-fit="58,372,352,24">SCOPE OF THE DEFAULT TURN</text>
+<text x="58" y="411" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.6" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="56,388,352,28">Runs on built-in defaults</text>
+<rect x="58" y="428" width="80" height="60" rx="10" fill="#F6ECDF" stroke="#A86400" stroke-opacity="0.32" stroke-width="1.1"/>
+<text x="98" y="456" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="22" font-weight="700" fill="#A86400" text-anchor="middle" data-fit="62,430,72,30">1</text>
+<text x="98" y="476" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="59,462,78,16">FastAPI process</text>
+<rect x="148" y="428" width="80" height="60" rx="10" fill="#F6ECDF" stroke="#A86400" stroke-opacity="0.32" stroke-width="1.1"/>
+<text x="188" y="456" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="22" font-weight="700" fill="#A86400" text-anchor="middle" data-fit="152,430,72,30">1</text>
+<text x="188" y="476" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="149,462,78,16">SQLite file</text>
+<rect x="238" y="428" width="80" height="60" rx="10" fill="#F6ECDF" stroke="#A86400" stroke-opacity="0.32" stroke-width="1.1"/>
+<text x="278" y="456" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="22" font-weight="700" fill="#A86400" text-anchor="middle" data-fit="242,430,72,30">0</text>
+<text x="278" y="476" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="239,462,78,16">API keys</text>
+<rect x="328" y="428" width="80" height="60" rx="10" fill="#F6ECDF" stroke="#A86400" stroke-opacity="0.32" stroke-width="1.1"/>
+<text x="368" y="456" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="22" font-weight="700" fill="#A86400" text-anchor="middle" data-fit="332,430,72,30">0</text>
+<text x="368" y="476" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="329,462,78,16">network calls</text>
+<text x="58" y="514" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="58,500,354,20">Fonts, icons and assets are served locally.</text>
+<text x="58" y="532" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="58,518,354,20">Pages load from local files over loopback HTTP.</text>
+<rect x="446" y="366" width="386" height="194" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="446" y="380" width="4" height="166" rx="2" fill="#0F8A6D" stroke="none"/>
+<text x="464" y="388" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#0F8A6D" text-anchor="start" letter-spacing="0.9" data-fit="461,372,363,26">WHERE DATA IS STORED</text>
+<text x="464" y="411" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="461,393.2,364,23.8">SQLite and ~/.avatar</text>
+<text x="464" y="434.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="464,419.6,358,20.4">Messages, metadata and an optional safety card</text>
+<text x="464" y="452.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="464,438.20000000000005,358,20.4">are saved in avatar.db. Memory extraction runs</text>
+<text x="464" y="471.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="464,456.8,358,20.4">when a model provider is configured; the demo</text>
+<text x="464" y="489.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="464,475.40000000000003,358,20.4">provider returns deterministic text. Crisis turns</text>
+<text x="464" y="508.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="464,494.0,358,20.4">use a separate support-card flow.</text>
+<rect x="852" y="366" width="388" height="194" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="852" y="380" width="4" height="166" rx="2" fill="#6D4BD1" stroke="none"/>
+<text x="870" y="388" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#6D4BD1" text-anchor="start" letter-spacing="0.9" data-fit="867,372,365,26">DEFAULT CONFIGURATION</text>
+<text x="870" y="411" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="867,393.2,366,23.8">Settings used in this path</text>
+<text x="870" y="434.0" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="870,419.0,360,21.0">AVATAR_LLM_PROVIDER=mock, model mock-echo</text>
+<text x="870" y="453.4" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="870,438.4,360,21.0">AVATAR_AUTH_MODE=local, account-free</text>
+<text x="870" y="472.8" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="870,457.8,360,21.0">AVATAR_RATE_LIMIT_REQUESTS=0, limit off</text>
+<text x="870" y="492.2" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="870,477.2,360,21.0">context_messages=20, CORS 127.0.0.1:5173</text>
+<text x="870" y="511.6" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="870,496.6,360,21.0">Base URL empty: built-in mock provider</text>
+<rect x="40" y="578" width="1200" height="120" rx="14" fill="#0F8A6D" fill-opacity="0.07" stroke="#0F8A6D" stroke-opacity="0.45" stroke-width="1.2"/>
+<rect x="40" y="592" width="4" height="92" rx="2" fill="#0F8A6D" stroke="none"/>
+<text x="58" y="600" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#0F8A6D" text-anchor="start" letter-spacing="0.9" data-fit="58,584,600,24">CHECKLIST</text>
+<text x="58" y="624" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="56,600,600,28">What this path uses</text>
+<circle cx="65" cy="664" r="7.5" fill="#0F8A6D" fill-opacity="0.18" stroke="#0F8A6D" stroke-opacity="0.8" stroke-width="1.3"/>
+<path d="M 61.2 664 L 64.2 667 L 69 660.8" fill="none" stroke="#0F8A6D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="80" y="668" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#1E1529" text-anchor="start" data-fit="76,656,210,20">Auth: local mode</text>
+<circle cx="298" cy="664" r="7.5" fill="#0F8A6D" fill-opacity="0.18" stroke="#0F8A6D" stroke-opacity="0.8" stroke-width="1.3"/>
+<path d="M 294.2 664 L 297.2 667 L 302 660.8" fill="none" stroke="#0F8A6D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="313" y="668" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#1E1529" text-anchor="start" data-fit="309,656,210,20">Model: mock-echo provider</text>
+<circle cx="531" cy="664" r="7.5" fill="#0F8A6D" fill-opacity="0.18" stroke="#0F8A6D" stroke-opacity="0.8" stroke-width="1.3"/>
+<path d="M 527.2 664 L 530.2 667 L 535 660.8" fill="none" stroke="#0F8A6D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="546" y="668" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#1E1529" text-anchor="start" data-fit="542,656,210,20">Hardware: CPU is sufficient</text>
+<circle cx="764" cy="664" r="7.5" fill="#0F8A6D" fill-opacity="0.18" stroke="#0F8A6D" stroke-opacity="0.8" stroke-width="1.3"/>
+<path d="M 760.2 664 L 763.2 667 L 768 660.8" fill="none" stroke="#0F8A6D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="779" y="668" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#1E1529" text-anchor="start" data-fit="775,656,210,20">Network: loopback only</text>
+<circle cx="997" cy="664" r="7.5" fill="#0F8A6D" fill-opacity="0.18" stroke="#0F8A6D" stroke-opacity="0.8" stroke-width="1.3"/>
+<path d="M 993.2 664 L 996.2 667 L 1001 660.8" fill="none" stroke="#0F8A6D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1012" y="668" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#1E1529" text-anchor="start" data-fit="1008,656,210,20">Assets: bundled locally</text>
+<line x1="40" y1="720" x2="1240" y2="720" stroke="#2B1B3D" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="742" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.6" font-weight="700" fill="#5C516C" text-anchor="start" letter-spacing="0.9" data-fit="40,728,44,18">FLOW</text>
+<text x="84" y="742.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="82,727.0,1158,20">With the default configuration the Studio posts one message; middleware passes it through, the conversation engine builds the prompt, and the built-in mock provider</text>
+<text x="84" y="759.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="82,744.5,1158,20">(model mock-echo) returns deterministic text in process. The reply passes the wellness check, is saved in SQLite and returns to the Studio as ChatResponse.</text>
+<rect x="40" y="767" width="14" height="14" rx="4" fill="#D6336C" fill-opacity="0.22" stroke="#D6336C" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="60" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="58,766,78.0,18">Browser UI</text>
+<rect x="141.5" y="767" width="14" height="14" rx="4" fill="#6D4BD1" fill-opacity="0.22" stroke="#6D4BD1" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="161.5" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="159.5,766,186.8,18">API and conversation engine</text>
+<rect x="340.75" y="767" width="14" height="14" rx="4" fill="#0F8A6D" fill-opacity="0.22" stroke="#0F8A6D" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="360.75" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="358.75,766,167.60000000000002,18">Demo provider and SQLite</text>
+<rect x="522.75" y="767" width="14" height="14" rx="4" fill="#A86400" fill-opacity="0.22" stroke="#A86400" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="542.75" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="540.75,766,122.80000000000001,18">Built-in defaults</text>
+<line x1="664.5" y1="774" x2="688.5" y2="774" stroke="#6D4BD1" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round"/>
+<text x="694.5" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="692.5,766,154.8,18">Request and reply flow</text>
+<line x1="40" y1="796" x2="1240" y2="796" stroke="#2B1B3D" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="818" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#857A98" text-anchor="start" data-fit="40,806,360,18">Avatar architecture deck  ·  Step 4 of 11</text>
+<circle cx="560" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="576" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="592" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="608" cy="814" r="5" fill="#D6336C"/>
+<circle cx="624" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="640" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="656" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="672" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="688" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="704" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="720" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<text x="1240" y="818" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#857A98" text-anchor="end" data-fit="860,806,380,18">Companion document: docs/architecture.md</text>
+</svg>

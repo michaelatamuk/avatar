@@ -4,7 +4,15 @@ import { api } from '../../api';
 import { VoiceRecorder } from '../../components/VoiceRecorder';
 import { downloadBlob } from '../../download';
 import { preparePhoto } from '../../media';
-import { personaDisplayName, personaRoleLabel } from '../../shell/personaRole';
+import {
+  JOB_IDS,
+  JOB_LABELS,
+  personaDisplayName,
+  personaEnabledJobs,
+  personaRoleLabel,
+  storePersonaJobs,
+  type JobId,
+} from '../../shell/personaRole';
 import { StagePresence } from '../../shell/StagePresence';
 import { useCapabilities } from '../../state/CapabilitiesProvider';
 import { usePersonas } from '../../state/PersonasProvider';
@@ -25,6 +33,14 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'knowledge', label: 'Knowledge' },
   { id: 'settings', label: 'Settings' },
 ];
+
+const JOB_DESCRIPTIONS: Record<JobId, string> = {
+  practice: 'Rehearse conversations and get specific feedback',
+  present: 'Draft scripts and render talking-head clips',
+  ask: 'Answer questions from your uploaded documents',
+  talk: 'Everyday conversation with memory',
+  tools: 'Use notes and reminders - every action needs your approval',
+};
 
 function mimeExtension(type: string): string {
   if (type.includes('mp4')) return 'm4a';
@@ -528,6 +544,7 @@ function SettingsTab({ personaId }: { personaId: string }) {
   const [tagline, setTagline] = useState(persona?.tagline ?? '');
   const [language, setLanguage] = useState(persona?.language ?? 'en');
   const [mode, setMode] = useState(persona?.mode ?? 'companion');
+  const [jobs, setJobs] = useState<JobId[]>(() => personaEnabledJobs(persona));
   const [systemPrompt, setSystemPrompt] = useState(persona?.system_prompt ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -541,6 +558,7 @@ function SettingsTab({ personaId }: { personaId: string }) {
     setLanguage(persona.language);
     setMode(persona.mode);
     setSystemPrompt(persona.system_prompt);
+    setJobs(personaEnabledJobs(persona));
   }, [persona]);
 
   if (!persona) return null;
@@ -559,12 +577,15 @@ function SettingsTab({ personaId }: { personaId: string }) {
           if (!name.trim()) return;
           setSaving(true);
           setError(null);
+          storePersonaJobs(personaId, jobs);
           void updatePersona(personaId, {
             name: name.trim(),
             tagline: tagline.trim(),
             language: language.trim() || 'auto',
             mode,
             system_prompt: systemPrompt.trim(),
+            enabled_jobs: jobs,
+            tools_enabled: jobs.includes('tools'),
           })
             .then(() => showToast('Persona saved', 'success'))
             .catch((saveError: unknown) =>
@@ -586,10 +607,38 @@ function SettingsTab({ personaId }: { personaId: string }) {
           <span className="field-label">Language</span>
           <input value={language} onChange={(event) => setLanguage(event.target.value)} maxLength={16} placeholder="auto, en, ru, zh" />
         </label>
+        <fieldset className="persona-capabilities">
+          <legend className="field-label">What can this persona help with?</legend>
+          <p className="field-hint">
+            Choose any jobs for {persona.name}. The same face, voice and memory follow across jobs;
+            these switches take effect for this studio.
+          </p>
+          <div className="persona-capability-grid">
+            {JOB_IDS.map((job) => (
+              <label key={job} className="persona-capability-option">
+                <input
+                  type="checkbox"
+                  checked={jobs.includes(job)}
+                  onChange={(event) =>
+                    setJobs((previous) =>
+                      event.target.checked
+                        ? [...new Set([...previous, job])]
+                        : previous.filter((item) => item !== job),
+                    )
+                  }
+                />
+                <span>
+                  <strong>{JOB_LABELS[job]}</strong>
+                  <small>{JOB_DESCRIPTIONS[job]}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <details className="persona-advanced">
           <summary>Advanced</summary>
           <label className="field">
-            <span className="field-label">Capability set (mode)</span>
+            <span className="field-label">Legacy compatibility mode</span>
             <select value={mode} onChange={(event) => setMode(event.target.value as typeof mode)}>
               {(modes.length > 0 ? modes : [{ id: 'companion', label: 'Companion' }]).map((item) => (
                 <option key={item.id} value={item.id}>{item.label}</option>
@@ -790,7 +839,13 @@ export function PersonaView() {
         />
       </div>
 
-      <div className="persona-stage-body" key={activeTab}>
+      <div
+        className="persona-stage-body"
+        key={activeTab}
+        role="tabpanel"
+        id={`panel-${activeTab}`}
+        aria-labelledby={`tab-${activeTab}`}
+      >
         {activeTab === 'overview' && (
           <OverviewTab
             personaId={persona.id}

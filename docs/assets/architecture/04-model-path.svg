@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 832" width="1280" height="832" role="img" aria-labelledby="deck-title deck-desc">
+<title id="deck-title">Step 5 — Model request path (cloud or local endpoint)</title>
+<desc id="deck-desc">Opt-in model request: the conversation engine builds the prompt, the egress check applies optional redaction and the host allowlist and writes a metadata-only egress_sent receipt, the single OpenAICompatibleLLM provider posts to {base_url}/chat/completions, and one-shot vision requires consent=true on each request.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBF3E8"/><stop offset="1" stop-color="#FFF9F2"/></linearGradient><radialGradient id="glowRose" cx="0.88" cy="0.0" r="0.75"><stop offset="0" stop-color="#D6336C" stop-opacity="0.1"/><stop offset="1" stop-color="#D6336C" stop-opacity="0"/></radialGradient><radialGradient id="glowViolet" cx="0.04" cy="1.0" r="0.7"><stop offset="0" stop-color="#6D4BD1" stop-opacity="0.09"/><stop offset="1" stop-color="#6D4BD1" stop-opacity="0"/></radialGradient><filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="2.5" stdDeviation="4" flood-color="#2B1B3D" flood-opacity="0.1"/></filter><marker id="ar-rose" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#D6336C"/></marker><marker id="ar-gold" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#A86400"/></marker><marker id="ar-mint" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#0F8A6D"/></marker><marker id="ar-violet" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#6D4BD1"/></marker><marker id="ar-muted" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#5C516C"/></marker><marker id="ar-text" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#1E1529"/></marker></defs>
+<rect x="0" y="0" width="1280" height="832" fill="url(#bg)"/>
+<rect x="0" y="0" width="1280" height="832" fill="url(#glowRose)"/>
+<rect x="0" y="0" width="1280" height="832" fill="url(#glowViolet)"/>
+<rect x="40" y="24" width="132" height="28" rx="14" fill="#D6336C" fill-opacity="0.14" stroke="#D6336C" stroke-opacity="0.6" stroke-width="1.2"/>
+<text x="106.0" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="700" fill="#D6336C" text-anchor="middle" letter-spacing="1.2" data-fit="44,26,124,24">STEP 5 OF 11</text>
+<text x="186" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="700" fill="#5C516C" text-anchor="start" letter-spacing="1.8" data-fit="182,26,640,24">MODEL REQUEST PATH</text>
+<text x="1240" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="600" fill="#857A98" text-anchor="end" letter-spacing="1.4" data-fit="820,26,420,24">AVATAR  ·  ARCHITECTURE</text>
+<text x="40" y="88" font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="35" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="36,52,1208,46">Step 5 — Model request path (cloud or local endpoint)</text>
+<text x="40" y="114" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="40,96,1200,24">AVATAR_LLM_PROVIDER=openai, openai-compatible or ollama. Base URL and model are required. The API key is optional for chat and required by the assistant runtime.</text>
+<line x1="40" y1="130" x2="1240" y2="130" stroke="#2B1B3D" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="40" y="166" width="280" height="196" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="180" width="4" height="168" rx="2" fill="#6D4BD1" stroke="none"/>
+<text x="58" y="188" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#6D4BD1" text-anchor="start" letter-spacing="0.9" data-fit="55,172,257,26">1 · REQUEST CONTEXT</text>
+<text x="58" y="211" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="55,193.2,258,23.8">Prompt build and reply checks</text>
+<text x="58" y="234.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,219.8,252,20.2">Engine builds the prompt from persona,</text>
+<text x="58" y="252.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,238.0,252,20.2">mode addenda, language rule, saved</text>
+<text x="58" y="270.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,256.2,252,20.2">memories, rolling summary, recent turns,</text>
+<text x="58" y="288.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,274.40000000000003,252,20.2">knowledge excerpts and user message. After</text>
+<text x="58" y="306.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,292.6,252,20.2">the reply it parses delivery metadata and</text>
+<text x="58" y="325.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="58,310.8,252,20.2">runs the wellness claim policy.</text>
+<rect x="364" y="166" width="256" height="196" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="364" y="180" width="4" height="168" rx="2" fill="#A86400" stroke="none"/>
+<text x="382" y="188" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#A86400" text-anchor="start" letter-spacing="0.9" data-fit="379,172,233,26">2 · EGRESS CHECK</text>
+<text x="382" y="211" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="379,193.2,234,23.8">Allowlist and redaction</text>
+<text x="382" y="234.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="382,220.0,228,20.0">With AVATAR_REDACT_CLOUD=true, keys,</text>
+<text x="382" y="252.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="382,238.0,228,20.0">tokens and card numbers are removed</text>
+<text x="382" y="270.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="382,256.0,228,20.0">before external calls (mock and Ollama</text>
+<text x="382" y="288.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="382,274.0,228,20.0">on :11434 keep text as written).</text>
+<text x="382" y="306.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="382,292.0,228,20.0">egress_allowed(base_url) checks the host</text>
+<text x="382" y="324.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="382,310.0,228,20.0">allowlist. Empty list allows any configured</text>
+<text x="382" y="342.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="382,328.0,228,20.0">URL; a set list blocks other hosts.</text>
+<rect x="664" y="166" width="284" height="196" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="664" y="180" width="4" height="168" rx="2" fill="#D6336C" stroke="none"/>
+<text x="682" y="188" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#D6336C" text-anchor="start" letter-spacing="0.9" data-fit="679,172,261,26">3 · MODEL ENDPOINT</text>
+<text x="682" y="211" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="679,193.2,262,23.8">OpenAICompatibleLLM</text>
+<text x="682" y="234.0" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="682,219.8,256,20.2">POST {base_url}/chat/completions</text>
+<text x="682" y="252.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="682,237.9,256,20.2">Fields: model, messages, temperature 0.7</text>
+<text x="682" y="270.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="682,256.0,256,20.2">Timeout 60 s; header Authorization: Bearer key</text>
+<text x="682" y="288.3" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="682,274.1,256,20.2">Cloud: DeepSeek, Qwen/DashScope, OpenAI</text>
+<text x="682" y="306.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="682,292.2,256,20.2">Local: Ollama :11434, llama.cpp :8080</text>
+<text x="682" y="324.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="682,310.3,256,20.2">One class covers every non-demo provider.</text>
+<text x="682" y="342.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="682,328.40000000000003,256,20.2">Assistant runtime: own client (Step 6).</text>
+<rect x="992" y="166" width="248" height="196" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="992" y="180" width="4" height="168" rx="2" fill="#0F8A6D" stroke="none"/>
+<text x="1010" y="188" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#0F8A6D" text-anchor="start" letter-spacing="0.9" data-fit="1007,172,225,26">4 · AUDIT AND STORAGE</text>
+<text x="1010" y="211" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="1007,193.2,226,23.8">Audit log and SQLite</text>
+<text x="1010" y="234.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1010,219.8,220,20.2">Writes an egress_sent audit entry with</text>
+<text x="1010" y="252.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1010,238.0,220,20.2">host, component and character count.</text>
+<text x="1010" y="270.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1010,256.2,220,20.2">Message text stays out of audit.jsonl.</text>
+<text x="1010" y="288.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1010,274.40000000000003,220,20.2">SQLite saves messages and optional</text>
+<text x="1010" y="306.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1010,292.6,220,20.2">memory candidates.</text>
+<text x="1010" y="325.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="1010,310.8,220,20.2">Returns ChatResponse to Studio.</text>
+<path d="M 320 264 L 364 264" fill="none" stroke="#6D4BD1" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<text x="342.0" y="255" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.3" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="322,243,40,15">prompt</text>
+<path d="M 620 264 L 664 264" fill="none" stroke="#A86400" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<text x="642.0" y="255" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.3" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="622,243,40,15">POST</text>
+<path d="M 948 264 L 992 264" fill="none" stroke="#0F8A6D" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<text x="970.0" y="255" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.3" font-weight="600" fill="#5C516C" text-anchor="middle" data-fit="950,243,40,15">receipt</text>
+<path d="M 806 362 L 806 396 L 180 396 L 180 362" fill="none" stroke="#0F8A6D" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="216.78000000000003" y="386.4" width="552.4399999999999" height="19.2" rx="9.6" fill="#FBF3E8" stroke="#2B1B3D" stroke-opacity="0.14" stroke-width="1"/>
+<text x="493" y="399.57" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.2" font-weight="600" fill="#0F8A6D" text-anchor="middle" data-fit="218.78000000000003,386.4,548.4399999999999,19.2">reply returned  →  metadata parsed  →  wellness check  →  saved to SQLite  →  ChatResponse</text>
+<rect x="40" y="426" width="660" height="276" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="440" width="4" height="248" rx="2" fill="#6D4BD1" stroke="none"/>
+<text x="58" y="448" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="700" fill="#6D4BD1" text-anchor="start" letter-spacing="0.9" data-fit="58,430,600,24">PRESETS · GET /api/providers/presets</text>
+<text x="58" y="472" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.6" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="56,448,600,28">Provider presets</text>
+<text x="60" y="500" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="700" fill="#857A98" text-anchor="start" letter-spacing="0.9" data-fit="60,488,200,16">PRESET</text>
+<text x="204" y="500" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="700" fill="#857A98" text-anchor="start" letter-spacing="0.9" data-fit="204,488,200,16">BASE URL</text>
+<text x="556" y="500" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="700" fill="#857A98" text-anchor="start" letter-spacing="0.9" data-fit="556,488,200,16">EXAMPLE MODEL</text>
+<text x="60" y="524" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="60,510,140,20">DeepSeek</text>
+<text x="204" y="524" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="204,510,346,20">https://api.deepseek.com/v1</text>
+<text x="556" y="524" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="600" fill="#0F8A6D" text-anchor="start" data-fit="556,510,130,20">deepseek-v4-flash</text>
+<line x1="58" y1="533" x2="686" y2="533" stroke="#2B1B3D" stroke-opacity="0.07" stroke-width="1" stroke-linecap="round"/>
+<text x="60" y="552" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="60,538,140,20">Qwen / DashScope</text>
+<text x="204" y="552" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="204,538,346,20">https://dashscope.aliyuncs.com/compatible-mode/v1</text>
+<text x="556" y="552" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="600" fill="#0F8A6D" text-anchor="start" data-fit="556,538,130,20">qwen-plus</text>
+<line x1="58" y1="561" x2="686" y2="561" stroke="#2B1B3D" stroke-opacity="0.07" stroke-width="1" stroke-linecap="round"/>
+<text x="60" y="580" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="60,566,140,20">Ollama (loopback)</text>
+<text x="204" y="580" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="204,566,346,20">http://127.0.0.1:11434/v1</text>
+<text x="556" y="580" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="600" fill="#0F8A6D" text-anchor="start" data-fit="556,566,130,20">qwen3:8b</text>
+<line x1="58" y1="589" x2="686" y2="589" stroke="#2B1B3D" stroke-opacity="0.07" stroke-width="1" stroke-linecap="round"/>
+<text x="60" y="608" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="60,594,140,20">llama.cpp (loopback)</text>
+<text x="204" y="608" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="500" fill="#1E1529" text-anchor="start" data-fit="204,594,346,20">http://127.0.0.1:8080/v1</text>
+<text x="556" y="608" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.4" font-weight="600" fill="#0F8A6D" text-anchor="start" data-fit="556,594,130,20">qwen3-8b-instruct</text>
+<line x1="58" y1="617" x2="686" y2="617" stroke="#2B1B3D" stroke-opacity="0.07" stroke-width="1" stroke-linecap="round"/>
+<text x="58" y="646" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="58,632,630,19">Base URL and model are required; API key is optional here (the assistant</text>
+<text x="58" y="663" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="58,649,630,19">runtime requires it). .env.example also lists api.openai.com/v1 and Ollama</text>
+<text x="58" y="680" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="58,666,630,19">qwen2.5:7b. The same provider writes summaries, memory candidates, coach</text>
+<text x="58" y="697" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="400" fill="#5C516C" text-anchor="start" data-fit="58,683,630,19">feedback, Presenter drafts and translations, and pack text.</text>
+<rect x="720" y="426" width="520" height="276" rx="14" fill="#FFFDF9" stroke="#2B1B3D" stroke-opacity="0.16" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="720" y="440" width="4" height="248" rx="2" fill="#A86400" stroke="none"/>
+<text x="738" y="448" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.0" font-weight="700" fill="#A86400" text-anchor="start" letter-spacing="0.9" data-fit="738,430,490,24">ONE-SHOT VISION · POST /api/conversations/{id}/look</text>
+<text x="738" y="472" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.6" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="736,448,490,28">One-shot vision: “Look at this”</text>
+<rect x="738" y="496" width="178" height="54" rx="10" fill="#FFFFFF" stroke="#A86400" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="750" y="516" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="748,501,158,20.5">Image + consent=true</text>
+<text x="750" y="532.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#5C516C" text-anchor="start" data-fit="748,519.8,158,17.7">JPEG/PNG/WebP, max 8 MB</text>
+<path d="M 916 523 L 936 523" fill="none" stroke="#A86400" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="936" y="496" width="104" height="54" rx="10" fill="#FFFFFF" stroke="#A86400" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="948" y="516" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="946,501,84,19.8">VisionClient</text>
+<text x="948" y="532.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#5C516C" text-anchor="start" data-fit="946,519.8,84,17.7">timeout 60 s</text>
+<path d="M 1040 523 L 1060 523" fill="none" stroke="#A86400" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="1060" y="496" width="162" height="54" rx="10" fill="#FFFFFF" stroke="#A86400" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="1072" y="516" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.4" font-weight="700" fill="#1E1529" text-anchor="start" data-fit="1070,501,142,19.4">/chat/completions</text>
+<text x="1072" y="532.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="450" fill="#5C516C" text-anchor="start" data-fit="1070,519.8,142,17.7">base64 data URL</text>
+<circle cx="745" cy="580.0" r="2.3" fill="#A86400"/>
+<text x="754" y="584.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="752,570.0,478,20">Set AVATAR_VISION_MODEL to enable the feature; in demo mode the</text>
+<circle cx="745" cy="596.8" r="2.3" fill="#A86400"/>
+<text x="754" y="600.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="752,586.8,478,20">client returns a labelled placeholder description.</text>
+<circle cx="745" cy="613.6" r="2.3" fill="#A86400"/>
+<text x="754" y="617.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="752,603.6,478,20">Base URL and API key default to the LLM settings; timeout 60 s.</text>
+<circle cx="745" cy="630.4" r="2.3" fill="#A86400"/>
+<text x="754" y="634.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="752,620.4,478,20">The image is processed in memory; only the description enters chat.</text>
+<circle cx="745" cy="647.2" r="2.3" fill="#A86400"/>
+<text x="754" y="651.2" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="752,637.2,478,20">Audit: image_shared event and egress_sent receipt; allowlist applies.</text>
+<circle cx="745" cy="664.0" r="2.3" fill="#A86400"/>
+<text x="754" y="668.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="752,654.0,478,20">The description is treated as untrusted text, screened for prompt</text>
+<text x="754" y="684.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="752,670.8,478,20">injection, then passed to the normal chat turn.</text>
+<line x1="40" y1="720" x2="1240" y2="720" stroke="#2B1B3D" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="742" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.6" font-weight="700" fill="#5C516C" text-anchor="start" letter-spacing="0.9" data-fit="40,728,44,18">FLOW</text>
+<text x="84" y="742.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="82,727.0,1158,20">Studio posts a chat turn; the engine builds the prompt and the egress gate applies optional redaction, checks the host allowlist and writes an egress_sent receipt.</text>
+<text x="84" y="759.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#1E1529" text-anchor="start" data-fit="82,744.5,1158,20">OpenAICompatibleLLM sends POST {base_url}/chat/completions to a cloud or local endpoint; the reply is checked, saved in SQLite and returned. One-shot vision sends one image with consent=true.</text>
+<rect x="40" y="767" width="14" height="14" rx="4" fill="#6D4BD1" fill-opacity="0.22" stroke="#6D4BD1" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="60" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="58,766,135.60000000000002,18">Conversation engine</text>
+<rect x="193.25" y="767" width="14" height="14" rx="4" fill="#A86400" fill-opacity="0.22" stroke="#A86400" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="213.25" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="211.25,766,154.8,18">Egress gate and vision</text>
+<rect x="363.75" y="767" width="14" height="14" rx="4" fill="#D6336C" fill-opacity="0.22" stroke="#D6336C" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="383.75" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="381.75,766,103.60000000000001,18">Model endpoint</text>
+<rect x="488.25" y="767" width="14" height="14" rx="4" fill="#0F8A6D" fill-opacity="0.22" stroke="#0F8A6D" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="508.25" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="506.25,766,167.60000000000002,18">Audit log, SQLite, reply</text>
+<line x1="670.25" y1="774" x2="694.25" y2="774" stroke="#6D4BD1" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round"/>
+<text x="700.25" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="698.25,766,90.80000000000001,18">Request flow</text>
+<line x1="793.25" y1="774" x2="817.25" y2="774" stroke="#0F8A6D" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round"/>
+<text x="823.25" y="778" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#5C516C" text-anchor="start" data-fit="821.25,766,167.60000000000002,18">Reply returned to engine</text>
+<line x1="40" y1="796" x2="1240" y2="796" stroke="#2B1B3D" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="818" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#857A98" text-anchor="start" data-fit="40,806,360,18">Avatar architecture deck  ·  Step 5 of 11</text>
+<circle cx="560" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="576" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="592" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="608" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="624" cy="814" r="5" fill="#D6336C"/>
+<circle cx="640" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="656" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="672" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="688" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="704" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<circle cx="720" cy="814" r="3" fill="#857A98" fill-opacity="0.55"/>
+<text x="1240" y="818" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#857A98" text-anchor="end" data-fit="860,806,380,18">Companion document: docs/architecture.md</text>
+</svg>

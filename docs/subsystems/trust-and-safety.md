@@ -6,8 +6,8 @@ and any output that could be mistaken for a real person or real advice is labell
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/trust-boundaries-dark.svg">
-    <img alt="Trust boundaries: consent and user controls, runtime gates, evidence and output labels above the local data plane" src="../assets/architecture/trust-boundaries.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/09-trust-egress-dark.svg">
+    <img alt="Step 10 trust boundary and egress: local components on this machine, external services only when configured, the gate and audit receipt for each component, and two documented gaps in code" src="../assets/architecture/09-trust-egress.svg" width="100%">
   </picture>
 </p>
 

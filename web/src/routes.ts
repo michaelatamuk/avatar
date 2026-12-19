@@ -1,5 +1,7 @@
 export const ROUTES = {
   home: '/',
+  chat: '/chat',
+  talk: '/talk',
   welcome: '/welcome',
   practice: '/practice',
   practiceSession: (id: string) => `/practice/s/${encodeURIComponent(id)}`,
@@ -41,6 +43,7 @@ export const APP_ROUTE_PATTERNS = [
   '/ask/t/:threadId',
   '/studios',
   '/studios/:studioId?',
+  '/talk',
   '/library',
   '/personas/:id/:tab?',
   '/settings/:section?',
@@ -72,6 +75,7 @@ export function isAppRoute(pathname: string): boolean {
       '/present',
       '/ask',
       '/studios',
+      '/talk',
       '/library',
       '/labs',
     ].includes(clean) ||

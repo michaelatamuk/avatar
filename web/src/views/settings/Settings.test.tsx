@@ -97,7 +97,7 @@ describe('SettingsLayout', () => {
         },
       },
     ]);
-    expect(await screen.findByRole('heading', { level: 1, name: /Care, models, privacy/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Your studio, your way/ })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Settings sections' });
     for (const label of [
       'Care',
@@ -253,7 +253,7 @@ describe('SettingsLayout', () => {
         },
       },
     ]);
-    expect(await screen.findByRole('heading', { name: 'What leaves this machine?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Model & connections' })).toBeInTheDocument();
     expect(await screen.findByText('Built-in demo model')).toBeInTheDocument();
     expect(await screen.findByText('Overall: warn')).toBeInTheDocument();
     expect(screen.getAllByText('Language model').length).toBeGreaterThan(0);
@@ -307,7 +307,132 @@ describe('SettingsLayout', () => {
     await user.click(screen.getByRole('button', { name: 'Create channel' }));
     expect(await screen.findByText('Snippet for Website chat')).toBeInTheDocument();
     expect(screen.getAllByText(/tok-abc123/).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Copy snippet' })).toBeInTheDocument();
+    const snippetCard = screen.getByText('Snippet for Website chat').closest('.channel-snippet-card')!;
+    expect(within(snippetCard as HTMLElement).getByRole('button', { name: 'Copy snippet' })).toBeInTheDocument();
+  });
+
+  it('rotates a channel token and exposes its embed snippet', async () => {
+    const existing = {
+      id: 'chan-1',
+      persona_id: 'persona-atlas',
+      name: 'Site chat',
+      title: 'Help page',
+      welcome: 'Hi',
+      allowed_origins: 'https://example.com',
+      token: 'tok-old-123456',
+      active: true,
+      created_at: '2026-01-15T10:00:00Z',
+      embed_path: '/embed/tok-old-123456',
+    };
+    const rotated = { ...existing, token: 'tok-new-999999' };
+    const { user } = renderSettings('/settings/sharing', [
+      { path: '/api/wellbeing', body: wellbeing },
+      { path: '/api/shares', body: [] },
+      { path: '/api/channels', body: [existing] },
+      { method: 'POST', path: '/api/channels/chan-1/rotate', body: rotated },
+    ]);
+    const card = (await screen.findByText('Site chat')).closest('li')!;
+    await user.click(within(card).getByText('Show embed snippet'));
+    expect(within(card).getByText(/avatar-stage token="tok-old-123456"/)).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Copy snippet' }));
+    expect(within(card).getByText(/embed\.js/)).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Rotate token' }));
+    await user.click(within(card).getByRole('button', { name: 'Confirm rotate' }));
+    await waitFor(() =>
+      expect(fetchMock!.calls.some((call) => call.method === 'POST' && call.url === '/api/channels/chan-1/rotate')).toBe(true),
+    );
+    expect(await within(card).findByText(/tok-new-999999/)).toBeInTheDocument();
+  });
+
+  it('forgets voice and photos together through the voice scope', async () => {
+    const summary = {
+      persona_id: 'persona-atlas',
+      counts: { conversations: 0, messages: 0, memories: 0, renders: 0, share_links: 0, channels: 0, coach_sessions: 0, pending_approvals: 0 },
+      bytes: { photo: 1200, voice_sample: 400, renders: 0 },
+      voice: { custom: true, consented: true },
+      scopes: { memories: 0, knowledge: 0, conversations: 0, renders: 0, voice: 1, shares: 0 },
+    };
+    let forgetBody: unknown = null;
+    const { user } = renderSettings('/settings/data-privacy', [
+      { path: '/api/wellbeing', body: wellbeing },
+      { path: '/api/personas/persona-atlas/data-summary', body: summary },
+      {
+        method: 'POST',
+        path: '/api/personas/persona-atlas/forget',
+        body: (request: RecordedRequest) => {
+          forgetBody = request.body;
+          return {
+            receipt_id: 'receipt-voice',
+            persona_id: 'persona-atlas',
+            scopes: ['voice', 'photos'],
+            deleted: { voice_samples: 1, consents_revoked: 1, renders: 0, photos: 1 },
+            created_at: '2026-01-15T10:00:00Z',
+          };
+        },
+      },
+    ]);
+    expect(await screen.findByText('What is stored, and what to forget')).toBeInTheDocument();
+    expect(await screen.findByText(/400 B . consent recorded/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Forget voice & photos' }));
+    await user.click(screen.getByRole('button', { name: /Confirm: forget voice & photos/ }));
+    await waitFor(() => expect(String(forgetBody)).toContain('"photos"'));
+    expect(String(forgetBody)).toContain('"voice"');
+  });
+
+  it('shows and controls local insights settings', async () => {
+    let enabled = false;
+    const analytics = {
+      enabled: false,
+      days: 30,
+      total_events: 4,
+      share_views: 2,
+      embed_opens: 1,
+      embed_messages: 1,
+      live_calls: 1,
+      call_seconds: 120,
+      call_minutes: 2,
+      top_questions: [{ question: 'What does the course cover?', count: 2 }],
+      by_persona: [
+        {
+          persona_id: 'persona-atlas',
+          persona_name: 'Atlas',
+          share_views: 2,
+          embed_opens: 1,
+          embed_messages: 1,
+          live_calls: 1,
+          call_seconds: 120,
+        },
+      ],
+    };
+    const { user } = renderSettings('/settings/local-insights', [
+      { path: '/api/wellbeing', body: wellbeing },
+      { path: '/api/analytics/summary', body: () => ({ ...analytics, enabled }) },
+      {
+        method: 'PUT',
+        path: '/api/analytics/settings',
+        body: (request: RecordedRequest) => {
+          enabled = String(request.body).includes('true');
+          return { enabled };
+        },
+      },
+      { method: 'DELETE', path: '/api/analytics/events', body: { deleted: 4 } },
+      { path: '/api/analytics/export.csv', body: 'question,count\n' },
+    ]);
+    expect(await screen.findByRole('heading', { name: 'Private analytics for your own studio' })).toBeInTheDocument();
+    expect(await screen.findByText('What does the course cover?')).toBeInTheDocument();
+    expect(screen.getByText(/Atlas: 2 share views/)).toBeInTheDocument();
+    const toggle = screen.getByRole('checkbox', { name: /Record local insights/ });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(await screen.findByText(/Local insights enabled/)).toBeInTheDocument();
+    expect(fetchMock!.calls.some((call) => call.method === 'PUT' && call.url === '/api/analytics/settings')).toBe(true);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear local events' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Clear local events' }));
+    expect(await screen.findByText(/Cleared 4 local events/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Export CSV' }));
+    await waitFor(() =>
+      expect(fetchMock!.calls.some((call) => call.url.startsWith('/api/analytics/export.csv'))).toBe(true),
+    );
   });
 
   it('verifies and exports the audit chain, and shows about/account/install details', async () => {

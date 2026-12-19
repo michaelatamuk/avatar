@@ -224,6 +224,8 @@ export interface PersonaCreateInput {
   role_label?: string;
   purpose?: string;
   default_jobs?: string[];
+  enabled_jobs?: string[];
+  tools_enabled?: boolean;
 }
 
 export interface ComplianceStatus {

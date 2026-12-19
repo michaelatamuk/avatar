@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import {
   makeAuthStatus,
   makeCoachScenario,
@@ -382,5 +382,40 @@ describe('PracticeHome, PlanBuilder and ReviewView', () => {
     expect(await screen.findByText('Trend across 2 scored sessions')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Structure trend' })).toBeInTheDocument();
     expect(screen.getByText('+1')).toBeInTheDocument();
+  });
+
+  it('starts the room with Real talk when the studio default is enabled', async () => {
+    window.localStorage.setItem('avatar.realTalkDefault', '1');
+    let sentBody: string | null = null;
+    fetchMock = installFetchMock([
+      ...common,
+      { path: '/api/conversations/conv-1', body: makeConversationDetail(conversation, []) },
+      { path: '/api/coach/sessions', body: [] },
+      {
+        method: 'POST',
+        path: '/api/conversations/conv-1/messages',
+        body: (request: RecordedRequest) => {
+          sentBody = typeof request.body === 'string' ? request.body : null;
+          return {
+            conversation,
+            user_message: makeMessage({ id: 'u1', role: 'user', content: 'Plain answer please' }),
+            assistant_message: makeMessage({ id: 'a1', content: 'Plain reply' }),
+            pending_action: null,
+          };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(
+      <Providers>
+        <Routes>
+          <Route path="/practice/s/:id" element={<PracticeRoom />} />
+        </Routes>
+      </Providers>,
+      { route: '/practice/s/conv-1' },
+    );
+    const composer = await screen.findByLabelText('Message Vera');
+    await user.type(composer, 'Plain answer please');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(sentBody).toContain('"out_of_character":true'));
   });
 });

@@ -270,6 +270,17 @@ export async function installStudioApiMock(
     }
     if (method === 'GET' && /^\/api\/personas\/[^/]+\/memories$/.test(path)) return json(route, []);
     if (method === 'GET' && /^\/api\/personas\/[^/]+\/memory-candidates$/.test(path)) return json(route, []);
+    if (method === 'POST' && /^\/api\/personas\/[^/]+\/video$/.test(path)) {
+      return route.fulfill({ status: 200, contentType: 'video/mp4', body: 'mock-video' });
+    }
+    if (method === 'POST' && /^\/api\/conversations\/[^/]+\/messages\/[^/]+\/remember$/.test(path)) {
+      return json(route, {
+        id: 'mem-1',
+        persona_id: 'persona-nova',
+        content: 'Saved from chat',
+        created_at: NOW,
+      }, 201);
+    }
     if (method === 'GET' && /^\/api\/personas\/[^/]+\/knowledge$/.test(path)) return json(route, []);
     if (method === 'GET' && path === '/api/knowledge/status') {
       return json(route, { configured: false, model: '', provider: '' });
@@ -290,6 +301,33 @@ export async function installStudioApiMock(
     }
     if (method === 'GET' && path === '/api/wellbeing') return json(route, wellbeing);
     if (method === 'GET' && path === '/api/notes') return json(route, []);
+    if (method === 'POST' && path === '/api/notes') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(route, { id: 'note-1', content: body.content || '', created_at: NOW }, 201);
+    }
+    if (method === 'GET' && path === '/api/analytics/summary') {
+      return json(route, {
+        enabled: false,
+        days: 30,
+        total_events: 4,
+        share_views: 2,
+        embed_opens: 1,
+        embed_messages: 1,
+        live_calls: 1,
+        call_seconds: 120,
+        call_minutes: 2,
+        top_questions: [{ question: 'What does the course cover?', count: 2 }],
+        by_persona: [],
+      });
+    }
+    if (method === 'PUT' && path === '/api/analytics/settings') {
+      const body = request.postDataJSON() as { enabled?: boolean };
+      return json(route, { enabled: Boolean(body.enabled) });
+    }
+    if (method === 'DELETE' && path === '/api/analytics/events') return json(route, { deleted: 0 });
+    if (method === 'GET' && path === '/api/analytics/export.csv') {
+      return route.fulfill({ status: 200, contentType: 'text/csv', body: 'question,count\n' });
+    }
     if (method === 'GET' && path === '/api/egress/policy') {
       return json(route, {
         destinations: [

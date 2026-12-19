@@ -5,6 +5,78 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - recovery pass: clear hero, visual tour, feature parity
+
+- **Fun first, tasks on top (Home, sidebar, README):** Home now opens with "Say hi to your
+  persona." and a primary **Play with Nova** action to Talk & Play, followed by a **Play with your
+  persona** row (Talk & Play — chat, voice, live calls, lip-synced reply videos; Cast a new
+  character — Casting Room templates; Make a talking clip) and only then the **When you want to get
+  things done** row (Practice, Present, Ask). The sidebar and routes gain a first-class **Talk &
+  Play** entry (`/chat`), and the welcome card says "<persona> is ready to play." README and the
+  new `docs/assets/banner-hero-v7.png` banner lead with the same fun-first story — "A character you
+  can play with — and put to work" — and the audience section became **Made for you — whatever you
+  do** instead of addressing only one profession. Fresh Home screenshots in
+  `docs/assets/living-stage/`.
+- **Present parity:** `PresentStudio` now includes the capabilities that were missing from the new
+  UI: script translation with target language and glossary (`translatePresenter`), segment
+  translation (`translatePresenterSegments`), editable segments and per-segment preview
+  (`Preview segment` renders that segment with `full: true` into the same preview player). New
+  hooks methods (`translateScript`) and tests cover the flows; project/batch flow remains via
+  "Add another clip" instead of `---` delimiters.
+- **Working studio defaults:** `state/studioPreferences.ts` centralizes `avatar.realTalkDefault`
+  and `avatar.calm`; Care settings write them, the new shell initializes Calm from them and persists
+  toggles, PracticeRoom and legacy `/chat` start with Real talk when the default is on (tested via
+  out_of_character request body).
+- **Channels & privacy:** Channels list now shows the embed snippet for each channel, offers Copy
+  snippet and two-step Rotate token in addition to Pause/Activate/Delete. `POST
+  /api/personas/{id}/forget` supports the new `photos` scope (deletes the stored portrait and
+  clears photo fields); the Data & privacy "Voice & photos" action sends `['voice','photos']` and
+  "All data" includes photos, with backend and frontend tests.
+- **Ask notes:** "Save as note" now creates a real note via `POST /api/notes` (`api.createNote`)
+  instead of sending a chat instruction; the note appears in Library → Notes and the action is
+  covered by tests.
+- **Settings consolidation and cleanup (P1-85, P1-86, P1-94):** Local insights moved into Settings
+  (`/settings/local-insights`: enable toggle, period, summary, top questions, per-persona activity,
+  clear events, CSV export) and the Labs card links there; legacy Studio menu entries for Notes,
+  Tasks, Channels, Privacy, Wellbeing, Audit and Local insights now navigate to the corresponding
+  new pages; `NotesModal` and the replaced `AnalyticsModal`, `AuditModal`, `ChannelsModal`,
+  `PrivacyModal`, `TasksModal`, `WellbeingModal` components were deleted. `PersonaView` Settings
+  now has **"What can this persona help with?"** toggles for Practice, Present, Ask, Talk and Tools
+  with plain descriptions and a local fallback (`avatar.personaJobs.v1`) plus `enabled_jobs`/
+  `tools_enabled` sent to capable backends; legacy mode is under Advanced as "Legacy compatibility
+  mode". Plan: **149 / 255** slices checked.
+- **Talk & Play gets a Living Stage home (`/talk`):** new `views/talk/TalkView.tsx` replaces the
+  hidden legacy chat link as the primary fun surface. It puts the active persona on stage with text
+  chat, conversation-starter chips (Tell me a story, Surprise me with a fun fact, Let's brainstorm
+  something fun), recent-chat chips, New chat, Hold to speak / audio replies, Hear it, Make a video
+  reply (renders through `POST /api/personas/{id}/video` and plays on stage), Remember, Start a
+  live call (`LiveCallModal`) and the memory drawer. Home hero, Play cards, the resume card and the
+  sidebar's first-class **Talk & Play** item all point to `/talk`; `/chat` stays routable for
+  existing deep links. Covered by `TalkView.test.tsx` and a Playwright flow plus axe check. The
+  Casting Room now leads with fun characters (Companion, Storybook narrator, Family interviewer,
+  Venue docent) under **"Who do you want to bring to life?"**, and Settings copy reads "Your studio,
+  your way" with the Models section renamed **Model & connections**.
+- **Fun-first README gallery:** new screenshots `talk-play.png`, `library-notes.png` and refreshed
+  Home/Casting Room/Persona/Practice/Present/Ask/Library/Settings/Labs captures with the new
+  sidebar, populated demo memories/documents/notes/clips/threads and the Present Studio overlap
+  fixed; README now shows Home, Talk & Play, Casting Room and the lip-synced demo first, and moves
+  Practice, Present, Ask, Library, Settings and Labs into the "Then put your persona to work"
+  gallery.
+- **Architecture deck (11 slides):** `docs/assets/architecture/` now holds a numbered SVG deck in
+  viewing order — Step 1 `00-what-avatar-does` (user-oriented "You ↔ your AI persona ↔ four jobs ↔
+  Library" with no technical terms), Step 2 `01-user-journeys`, then the nine technical slides
+  `02-system-overview` through `10-deployment` (light + dark, 24 files; `architecture-overview*.svg`
+  kept as aliases of the system overview). Every slide is self-contained with step badge, literal
+  labels, flow summary and legend; `docs/architecture.md` embeds each slide with standalone
+  captions, Mermaid sources and the verified non-Avatar inventory; `README.md`, `ARCHITECTURE.md`
+  and subsystem docs point at the new names.
+- **Verification:** Vitest 41 files / 146 tests passing (including `TalkView.test.tsx`); Playwright
+  37 passed / 1 skipped including a Talk & Play flow and the axe WCAG A/AA check across the new
+  Living Stage views (Home, Talk & Play, Practice, Present, Ask, Library, Settings, Labs) on desktop
+  and mobile; backend full suite reaches 100% with no failures (new photos-scope and persona tests
+  included); originality guard passes (561 files scanned); README/architecture links verified (0
+  missing).
+
 ### Studio redesign 2026 - Present, Ask, Library, Settings & Labs v1 (35 slices)
 
 - **Practice follow-through (P1-50, P1-51):** `views/practice/progress.ts` builds simple

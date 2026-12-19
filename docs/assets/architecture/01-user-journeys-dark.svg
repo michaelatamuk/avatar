@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 912" width="1280" height="912" role="img" aria-labelledby="deck-title deck-desc">
+<title id="deck-title">Step 2 — User journeys</title>
+<desc id="deck-desc">End-to-end user flows for you and your persona. Set up your persona: template, face, voice, memory, knowledge and rules, then enabled jobs. Practice: pick a goal, follow the plan, rehearse in the room, review feedback, then try a drill or turn the answer into a clip script. Present: template, script or import, persona and voice, preview, render, clip result, download, share and verify. Ask: upload documents, ask, grounded answer with sources, save a note, read aloud, turn into a clip. Talk: choose persona, chat or voice call, memory proposals and approval, saved in Library.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B0912"/><stop offset="1" stop-color="#130E1E"/></linearGradient><radialGradient id="glowRose" cx="0.88" cy="0.0" r="0.75"><stop offset="0" stop-color="#FF5D8F" stop-opacity="0.2"/><stop offset="1" stop-color="#FF5D8F" stop-opacity="0"/></radialGradient><radialGradient id="glowViolet" cx="0.04" cy="1.0" r="0.7"><stop offset="0" stop-color="#A99BFF" stop-opacity="0.13"/><stop offset="1" stop-color="#A99BFF" stop-opacity="0"/></radialGradient><filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="2.5" stdDeviation="4" flood-color="#000000" flood-opacity="0.35"/></filter><marker id="ar-rose" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FF5D8F"/></marker><marker id="ar-gold" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FFC46B"/></marker><marker id="ar-mint" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#8FE3C8"/></marker><marker id="ar-violet" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#A99BFF"/></marker><marker id="ar-muted" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#BFB3D1"/></marker><marker id="ar-text" viewBox="0 0 12 12" refX="10.4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1.4 L 10.8 6 L 1 10.6 Z" fill="#FBF2E8"/></marker></defs>
+<rect x="0" y="0" width="1280" height="912" fill="url(#bg)"/>
+<rect x="0" y="0" width="1280" height="912" fill="url(#glowRose)"/>
+<rect x="0" y="0" width="1280" height="912" fill="url(#glowViolet)"/>
+<rect x="40" y="24" width="132" height="28" rx="14" fill="#FF5D8F" fill-opacity="0.14" stroke="#FF5D8F" stroke-opacity="0.6" stroke-width="1.2"/>
+<text x="106.0" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.8" font-weight="700" fill="#FF5D8F" text-anchor="middle" letter-spacing="1.2" data-fit="44,26,124,24">STEP 2 OF 11</text>
+<text x="186" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="1.8" data-fit="182,26,640,24">USER JOURNEYS</text>
+<text x="1240" y="43" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.2" font-weight="600" fill="#8E83A4" text-anchor="end" letter-spacing="1.4" data-fit="820,26,420,24">AVATAR  ·  ARCHITECTURE</text>
+<text x="40" y="88" font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="38" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="36,52,1208,46">Step 2 — User journeys</text>
+<text x="40" y="114" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="40,96,1200,24">Each row is one flow for you and your persona. You act at each box; the system produces the stated result.</text>
+<line x1="40" y1="130" x2="1240" y2="130" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="40" y="146" width="1200" height="100" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="160" width="4" height="72" rx="2" fill="#FF5D8F" stroke="none"/>
+<text x="58" y="166" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="8.9" font-weight="700" fill="#FF5D8F" text-anchor="start" letter-spacing="0.9" data-fit="55,152,190,20">YOUR PERSONA · PERSONA ATELIER</text>
+<text x="58" y="188" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.0" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="56,166,190,27">Set up your persona</text>
+<text x="58" y="203.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,191.0,190,16">Start from a template; set</text>
+<text x="58" y="216.4" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,204.4,190,16">face, voice, memory, knowledge</text>
+<text x="58" y="229.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,217.8,190,16">and rules; enable jobs.</text>
+<rect x="262" y="160" width="141" height="72" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="274" y="180" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="272,165,121,19.8">1 · Template</text>
+<text x="274" y="196.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="272,184.5,121,17.0">start from a ready-made</text>
+<text x="274" y="211.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="272,199.1,121,17.0">character</text>
+<path d="M 403 196 L 425 196" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="425" y="160" width="141" height="72" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="437" y="180" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="435,165,121,19.8">2 · Face</text>
+<text x="437" y="196.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="435,184.5,121,17.0">add a photo for videos</text>
+<path d="M 566 196 L 588 196" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="588" y="160" width="141" height="72" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="600" y="180" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="598,165,121,19.8">3 · Voice</text>
+<text x="600" y="196.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="598,184.5,121,17.0">pick a preset voice,</text>
+<text x="600" y="211.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="598,199.1,121,17.0">or clone with consent</text>
+<path d="M 729 196 L 751 196" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="751" y="160" width="141" height="72" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="763" y="180" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="761,165,121,19.8">4 · Memory</text>
+<text x="763" y="196.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="761,184.5,121,17.0">choose what your</text>
+<text x="763" y="211.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="761,199.1,121,17.0">persona remembers</text>
+<path d="M 892 196 L 914 196" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="914" y="160" width="141" height="72" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="926" y="180" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="924,165,121,19.8">5 · Knowledge</text>
+<text x="926" y="196.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="924,184.5,121,17.0">add your documents;</text>
+<text x="926" y="211.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="924,199.1,121,17.0">set its rules</text>
+<path d="M 1055 196 L 1077 196" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="1077" y="160" width="141" height="72" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="1089" y="180" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="1087,165,121,19.8">6 · Enabled jobs</text>
+<text x="1089" y="196.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1087,184.5,121,17.0">choose Practice,</text>
+<text x="1089" y="211.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1087,199.1,121,17.0">Present, Ask, Talk</text>
+<rect x="40" y="262" width="1200" height="122" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="276" width="4" height="94" rx="2" fill="#A99BFF" stroke="none"/>
+<text x="58" y="286" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="700" fill="#A99BFF" text-anchor="start" letter-spacing="0.9" data-fit="55,270,182,20">1 · PRACTICE</text>
+<text x="58" y="309" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.6" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="55,288,190,29">Practice</text>
+<text x="58" y="327.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,315.0,192,16">You: rehearse a scenario</text>
+<text x="58" y="340.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,328.8,192,16">You get: plan, rehearsal,</text>
+<text x="58" y="354.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,342.6,192,16">feedback, practice answer</text>
+<rect x="256" y="283" width="160" height="80" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="268" y="303" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="266,288,140,19.7">1 · Pick goal</text>
+<text x="268" y="319.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="266,307.5,140,17.0">choose a scenario</text>
+<text x="268" y="333.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="266,321.1,140,17.0">to practise</text>
+<path d="M 416 323 L 438 323" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="438" y="283" width="170" height="80" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="450" y="303" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="448,288,150,19.7">2 · Plan</text>
+<text x="450" y="319.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="448,307.5,150,17.0">your persona suggests</text>
+<text x="450" y="333.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="448,321.1,150,17.0">a practice plan</text>
+<path d="M 608 323 L 630 323" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="630" y="283" width="190" height="80" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="642" y="303" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="640,288,170,19.7">3 · Rehearsal room</text>
+<text x="642" y="319.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="640,307.5,170,17.0">you answer in text; the</text>
+<text x="642" y="333.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="640,321.1,170,17.0">persona plays its role</text>
+<text x="642" y="346.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="640,334.7,170,17.0">and asks follow-ups</text>
+<path d="M 820 323 L 842 323" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="842" y="283" width="180" height="80" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="854" y="303" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="852,288,160,19.7">4 · Feedback review</text>
+<text x="854" y="319.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="852,307.5,160,17.0">scores, strengths and</text>
+<text x="854" y="333.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="852,321.1,160,17.0">next steps per answer,</text>
+<text x="854" y="346.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="852,334.7,160,17.0">saved to your session</text>
+<path d="M 1022 323 L 1044 323" fill="none" stroke="#A99BFF" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-violet)"/>
+<rect x="1044" y="283" width="178" height="80" rx="10" fill="#1A1426" stroke="#A99BFF" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="1056" y="303" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="1054,288,158,19.7">5 · Next step</text>
+<text x="1056" y="319.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1054,307.5,158,17.0">try a drill, or send the</text>
+<text x="1056" y="333.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1054,321.1,158,17.0">practice answer to</text>
+<text x="1056" y="346.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1054,334.7,158,17.0">Present as a clip script</text>
+<rect x="40" y="396" width="1200" height="122" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="410" width="4" height="94" rx="2" fill="#FF5D8F" stroke="none"/>
+<text x="58" y="420" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="700" fill="#FF5D8F" text-anchor="start" letter-spacing="0.9" data-fit="55,404,182,20">2 · PRESENT</text>
+<text x="58" y="443" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.6" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="55,422,190,29">Present</text>
+<text x="58" y="461.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,449.0,192,16">You: script to finished clip</text>
+<text x="58" y="474.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,462.8,192,16">You get: preview, render,</text>
+<text x="58" y="488.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,476.6,192,16">clip, captions, share or verify</text>
+<rect x="256" y="417" width="112" height="80" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="268" y="437" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="266,422,92,18.7">1 · Template</text>
+<text x="268" y="453.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="266,441.5,92,17.0">choose a format</text>
+<text x="268" y="467.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="266,455.1,92,17.0">and style</text>
+<path d="M 368 457 L 388 457" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="388" y="417" width="128" height="80" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="400" y="437" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="398,422,108,18.7">2 · Script</text>
+<text x="400" y="453.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="398,441.5,108,17.0">write with AI help, or</text>
+<text x="400" y="467.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="398,455.1,108,17.0">import a brief, PDF,</text>
+<text x="400" y="480.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="398,468.7,108,17.0">slides, link or audio</text>
+<path d="M 516 457 L 536 457" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="536" y="417" width="132" height="80" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="548" y="437" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="546,422,112,18.7">3 · Persona, voice</text>
+<text x="548" y="453.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="546,441.5,112,17.0">choose persona, voice,</text>
+<text x="548" y="467.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="546,455.1,112,17.0">16:9 or 9:16 frame</text>
+<path d="M 668 457 L 688 457" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="688" y="417" width="112" height="80" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="700" y="437" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="698,422,92,18.7">4 · Preview</text>
+<text x="700" y="453.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="698,441.5,92,17.0">3-second preview</text>
+<text x="700" y="467.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="698,455.1,92,17.0">before rendering</text>
+<path d="M 800 457 L 820 457" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="820" y="417" width="118" height="80" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="832" y="437" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="830,422,98,18.7">5 · Render</text>
+<text x="832" y="453.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="830,441.5,98,17.0">speech, lip-sync and</text>
+<text x="832" y="467.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="830,455.1,98,17.0">video are produced</text>
+<path d="M 938 457 L 958 457" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="958" y="417" width="116" height="80" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="970" y="437" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="968,422,96,18.7">6 · Clip result</text>
+<text x="970" y="453.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="968,441.5,96,17.0">video with AI label</text>
+<text x="970" y="467.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="968,455.1,96,17.0">and captions</text>
+<path d="M 1074 457 L 1094 457" fill="none" stroke="#FF5D8F" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-rose)"/>
+<rect x="1094" y="417" width="128" height="80" rx="10" fill="#1A1426" stroke="#FF5D8F" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="1106" y="437" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.7" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="1104,422,108,18.7">7 · Share / verify</text>
+<text x="1106" y="453.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1104,441.5,108,17.0">download clip,</text>
+<text x="1106" y="467.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1104,455.1,108,17.0">subtitles, ZIP pack;</text>
+<text x="1106" y="480.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1104,468.7,108,17.0">share link, verify</text>
+<rect x="40" y="530" width="1200" height="122" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="544" width="4" height="94" rx="2" fill="#8FE3C8" stroke="none"/>
+<text x="58" y="554" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="700" fill="#8FE3C8" text-anchor="start" letter-spacing="0.9" data-fit="55,538,182,20">3 · ASK</text>
+<text x="58" y="577" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="55,556,190,29">Ask</text>
+<text x="58" y="595.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,583.0,192,16">You: ask your own documents</text>
+<text x="58" y="608.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,596.8,192,16">You get: cited answers</text>
+<text x="58" y="622.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,610.6,192,16">and next actions</text>
+<rect x="256" y="551" width="168" height="80" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="268" y="571" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.299999999999999" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="266,556,148,19.299999999999997">1 · Upload docs</text>
+<text x="268" y="587.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="266,575.5,148,17.0">PDF, slides, text or</text>
+<text x="268" y="601.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="266,589.1,148,17.0">Markdown files are</text>
+<text x="268" y="614.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="266,602.7,148,17.0">read and indexed</text>
+<path d="M 424 591 L 446 591" fill="none" stroke="#8FE3C8" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="446" y="551" width="148" height="80" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="458" y="571" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.299999999999999" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="456,556,128,19.299999999999997">2 · Ask</text>
+<text x="458" y="587.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="456,575.5,128,17.0">ask in Ask, chat</text>
+<text x="458" y="601.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="456,589.1,128,17.0">or a tool</text>
+<path d="M 594 591 L 616 591" fill="none" stroke="#8FE3C8" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="616" y="551" width="276" height="80" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="628" y="571" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.299999999999999" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="626,556,256,19.299999999999997">3 · Grounded answer with sources</text>
+<text x="628" y="587.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="626,575.5,256,17.0">the system searches your documents;</text>
+<text x="628" y="601.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="626,589.1,256,17.0">the answer cites file names and excerpts</text>
+<path d="M 892 591 L 914 591" fill="none" stroke="#8FE3C8" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-mint)"/>
+<rect x="914" y="551" width="308" height="80" rx="10" fill="#1A1426" stroke="#8FE3C8" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="926" y="571" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.299999999999999" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="924,556,288,19.299999999999997">4 · What you can do next</text>
+<text x="926" y="587.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="924,575.5,288,17.0">save a note, read it aloud in the persona&#x27;s voice, or</text>
+<text x="926" y="601.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="924,589.1,288,17.0">turn it into a Practice drill or Present clip script</text>
+<rect x="40" y="664" width="1200" height="122" rx="14" fill="#161120" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.2" filter="url(#soft-shadow)"/>
+<rect x="40" y="678" width="4" height="94" rx="2" fill="#FFC46B" stroke="none"/>
+<text x="58" y="688" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.8" font-weight="700" fill="#FFC46B" text-anchor="start" letter-spacing="0.9" data-fit="55,672,182,20">4 · TALK</text>
+<text x="58" y="711" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="55,690,190,29">Talk</text>
+<text x="58" y="729.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,717.0,192,16">You: chat or live voice call</text>
+<text x="58" y="742.8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,730.8,192,16">You get: replies, memory</text>
+<text x="58" y="756.6" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="400" fill="#BFB3D1" text-anchor="start" data-fit="57,744.6,192,16">proposals, saved in Library</text>
+<rect x="256" y="685" width="176" height="80" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="268" y="705" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="266,690,156,19.9">1 · Choose persona</text>
+<text x="268" y="721.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="266,709.5,156,17.0">pick the persona and</text>
+<text x="268" y="735.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="266,723.1,156,17.0">start a conversation</text>
+<path d="M 432 725 L 454 725" fill="none" stroke="#FFC46B" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="454" y="685" width="230" height="80" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="466" y="705" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="464,690,210,19.9">2 · Chat or voice call</text>
+<text x="466" y="721.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="464,709.5,210,17.0">type a message, or start</text>
+<text x="466" y="735.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="464,723.1,210,17.0">a live voice call: speech</text>
+<text x="466" y="748.7" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="464,736.7,210,17.0">becomes text, replies speak</text>
+<path d="M 684 725 L 706 725" fill="none" stroke="#FFC46B" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="706" y="685" width="286" height="80" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="718" y="705" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="716,690,266,19.9">3 · Memory proposals</text>
+<text x="718" y="721.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="716,709.5,266,17.0">the persona suggests facts to remember;</text>
+<text x="718" y="735.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="716,723.1,266,17.0">you approve, edit or ignore each one</text>
+<path d="M 992 725 L 1014 725" fill="none" stroke="#FFC46B" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar-gold)"/>
+<rect x="1014" y="685" width="208" height="80" rx="10" fill="#1A1426" stroke="#FFC46B" stroke-opacity="0.38" stroke-width="1.2"/>
+<text x="1026" y="705" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="700" fill="#FBF2E8" text-anchor="start" data-fit="1024,690,188,19.9">4 · Library</text>
+<text x="1026" y="721.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1024,709.5,188,17.0">conversation is saved; replies</text>
+<text x="1026" y="735.1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="450" fill="#BFB3D1" text-anchor="start" data-fit="1024,723.1,188,17.0">can be played aloud again</text>
+<line x1="40" y1="800" x2="1240" y2="800" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="822" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.6" font-weight="700" fill="#BFB3D1" text-anchor="start" letter-spacing="0.9" data-fit="40,808,44,18">FLOW</text>
+<text x="84" y="822.0" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,807.0,1158,20">Set up your persona from a template, then use it in four flows. Practice: pick a goal, follow the plan, rehearse in the room, review feedback, then try a drill or turn the answer into a clip script.</text>
+<text x="84" y="839.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="400" fill="#FBF2E8" text-anchor="start" data-fit="82,824.5,1158,20">Present: template, script, voice, preview, render, result, share or verify. Ask: upload, ask, cited answer, then note, read aloud or clip. Talk: persona, chat or call, approve memory, Library.</text>
+<rect x="40" y="847" width="14" height="14" rx="4" fill="#FF5D8F" fill-opacity="0.22" stroke="#FF5D8F" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="60" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="58,846,167.60000000000002,18">Your persona and Present</text>
+<rect x="222.0" y="847" width="14" height="14" rx="4" fill="#A99BFF" fill-opacity="0.22" stroke="#A99BFF" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="242.0" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="240.0,846,65.2,18">Practice</text>
+<rect x="312.0" y="847" width="14" height="14" rx="4" fill="#8FE3C8" fill-opacity="0.22" stroke="#8FE3C8" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="332.0" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="330.0,846,33.2,18">Ask</text>
+<rect x="373.25" y="847" width="14" height="14" rx="4" fill="#FFC46B" fill-opacity="0.22" stroke="#FFC46B" stroke-opacity="0.85" stroke-width="1.2"/>
+<text x="393.25" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="391.25,846,39.6,18">Talk</text>
+<line x1="440.25" y1="854" x2="464.25" y2="854" stroke="#BFB3D1" stroke-opacity="1" stroke-width="2.4" stroke-linecap="round"/>
+<text x="470.25" y="858" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#BFB3D1" text-anchor="start" data-fit="468.25,846,148.4,18">Next step in the flow</text>
+<line x1="40" y1="876" x2="1240" y2="876" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.2" stroke-linecap="round"/>
+<text x="40" y="898" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="start" data-fit="40,886,360,18">Avatar architecture deck  ·  Step 2 of 11</text>
+<circle cx="560" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="576" cy="894" r="5" fill="#FF5D8F"/>
+<circle cx="592" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="608" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="624" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="640" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="656" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="672" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="688" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="704" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<circle cx="720" cy="894" r="3" fill="#8E83A4" fill-opacity="0.55"/>
+<text x="1240" y="898" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace" font-size="11.0" font-weight="500" fill="#8E83A4" text-anchor="end" data-fit="860,886,380,18">Companion document: docs/architecture.md</text>
+</svg>
