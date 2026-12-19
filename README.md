@@ -4,37 +4,35 @@
 
 <h1 align="center">Avatar</h1>
 
-<p align="center"><b>One studio with a dozen apps inside — start with your photo, get a talking clip, then keep exploring.</b></p>
+<p align="center"><b>Your character studio: a face, a voice, a memory — and a photo that starts talking.</b></p>
 
 <p align="center">
-  <a href="#what-you-can-do">What you can do</a> ·
-  <a href="#the-first-minute">First minute</a> ·
+  <a href="#core-avatar">Core Avatar</a> ·
+  <a href="#avatar-studios">Studios</a> ·
+  <a href="#utilities">Utilities</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#optional-helpers">Helpers</a> ·
   <a href="#docs">Docs</a>
 </p>
 
-Open the studio and you land on one simple thing: **upload a photo → type one line → get a lip-sync
-talking clip** in about a minute. No setup, no script editor, no sidebar. After that first clip, the
-studio opens up into the scenarios below — each one is deep enough to feel like its own app, and
-they all share the same personas, face, voice and memory.
+Open Avatar and you land on one simple thing: **upload a photo → type one line → get a lip-sync
+talking clip** in about a minute. No setup, no script editor, no sidebar.
 
-## What you can do
+That is the core of the product: characters with a face, a voice, a memory and a personality —
+talking clips, spoken chat and video replies. Around that core sit **Avatar Studios**, separate
+workflows that reuse the same engine (voice, storage, AI labels, rendering) but are their own
+tools, plus a few **utilities** in the same sidebar.
+
+## Core Avatar
+
+These are what "Avatar" means: a character you can see and hear.
 
 | # | Scenario | How to start | What you get |
 | --- | --- | --- | --- |
-| 1 | **Photo Clip** | Start on the first screen, or **Create → Photo clip** | A captioned, AI-labelled lip-sync clip — download MP4 or share a read-only link |
-| 2 | **Talk & Play** | **Talk & Play** in the sidebar | Chat in text with automatic voice replies, turn a reply into a video, or press **Voice chat** for a live spoken call |
-| 3 | **Personas & Casting Room** | **Cast a new character** | Start from a template or build from scratch: photo, look, preset or cloned voice with consent, memory and enabled jobs |
-| 4 | **Practice** | **Practice** in the sidebar | Pick an interview, presentation, hard conversation or language goal, rehearse and get scored feedback with a plan and next drill |
-| 5 | **Present** | **Present** in the sidebar | Choose a template, write or import a script, preview and render captioned talking-head clips with translations, variants, Shows, projects and provenanced exports |
-| 6 | **Ask** | **Ask** in the sidebar | Upload TXT, Markdown, PDF or PPTX files and get grounded answers with clickable citations, sources, suggested questions, notes and reminders |
-| 7 | **Memoir Studio** | **Studios → Memoir Studio** | Answer a weekly prompt by recording or typing, add photos and captions, order chapters, share a read-only family link, export the book and configure legacy settings |
-| 8 | **Storybook Studio** | **Studios → Storybook Studio** | Reuse a saved voice or add a parent voice, create a themed bedtime story, listen with word highlighting and export it; child faces and voices are never cloned |
-| 9 | **Curator Docent** | **Studios → Curator Docent** | Approve venue notes, preview visitor answers, build a QR poster/table tent/NFC kit, run the visitor kiosk and review coverage and transparency |
-| 10 | **Care sessions** | **Studios → Care sessions** | Run a staff-facilitated reminiscence session with camera always off, usage stats only by default and a handoff card for the next carer |
-| 11 | **Library** | **Library** in the sidebar | Browse everything you made — clips, chats, notes, reminders, shares and receipts — to replay, reuse, share, revoke or back up |
-| 12 | **Settings & Labs** | **Settings** or **Labs & API** in the sidebar | Tune models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses |
+| 1 | **Photo Clip** | Start on the first screen, or **Create → Photo clip** | Upload a photo, type one line, pick a man / woman voice and frame — get a captioned, AI-labelled lip-sync clip to download or share |
+| 2 | **Talk & Play** | **Talk & Play** in the sidebar | Chat in text with automatic voice replies, turn a reply into a video, or press **Voice chat** for a live spoken call with memory |
+| 3 | **Personas & Casting Room** | **Cast a new character** | Build a character from a template or scratch: photo, look, preset or consented cloned voice, memory and enabled jobs |
+| 4 | **Present** | **Present** in the sidebar | Turn a script into a captioned talking-head clip with templates, translations, variants (16:9 + 9:16), Shows, projects and provenanced exports |
 
 ### The first minute
 
@@ -42,28 +40,54 @@ they all share the same personas, face, voice and memory.
 2. The clip renders with the photo as a new persona (**My clip star**); the result page has
    **Download MP4**, **Share clip**, subtitles, provenance and **Turn into video** in chat.
 3. A ranked **Try next** shelf then appears with ten distinct next things — add your voice, Talk &
-   Play, Storybook, Practice, Ask, Memoir, Docent, Care, another clip, Settings/Labs. Every card
-   leads somewhere different, and the full studio Home keeps every tool one click away.
+   Play, a bedtime story, Practice, Ask, Memoir, Docent, Care, another clip, Settings/Labs. The
+   full studio Home keeps every tool one click away.
 
-### One persona across all of it
+### How the core works
 
-- **Face:** a photo on camera; optional MuseTalk renderer creates lip-synced video replies and
+- **Face:** a photo on camera; the optional MuseTalk renderer creates lip-synced video replies and
   Present renders.
-- **Voice:** optional GPU worker with faster-whisper STT and Qwen3-TTS — ten languages, nine preset
-  voices and consented local voice cloning (browser recordings are converted to WAV automatically;
-  first clip or reply may take longer while the model loads).
-- **Memory:** explicit notes, accepted proposals, conversation summary, grounded document answers
-  and a memory drawer per persona.
+- **Voice:** the optional GPU worker runs faster-whisper STT and Qwen3-TTS — ten languages, nine
+  preset voices and consented local voice cloning (first clip or reply may take longer while the
+  model loads; replies are cached for instant replay).
+- **Memory:** explicit notes, accepted proposals, conversation summary and a memory drawer per
+  persona.
 - **Trust:** AI-generated labels, watermarks, AIGC metadata and signed provenance on generated
   media; approval cards for tools and actions; a public verify page checks exports. Real recordings
   and synthetic media are always labelled separately.
-- **Interfaces:** desktop + mobile responsive studio, installable PWA, public share pages,
-  embeddable stage widget, visitor kiosk and docent pages, stream overlay and export verification.
+
+## Avatar Studios
+
+Separate workflows that run on the same engine. They are not "Avatar" itself, but they live on the
+**Studios** shelf and reuse its voice, storage and AI labelling.
+
+| # | Studio | How to start | What you get |
+| --- | --- | --- | --- |
+| 5 | **Practice** | **Practice** in the sidebar | Rehearse an interview, presentation, hard conversation or language goal and get scored feedback with a practice plan, next drill and reflection |
+| 6 | **Storybook Studio** | **Studios → Storybook Studio** | Reuse a saved voice or add a parent voice, create a themed bedtime story, listen with word highlighting and export it; child faces and voices are never cloned |
+| 7 | **Curator Docent** | **Studios → Curator Docent** | Approve venue notes, preview visitor answers, build a QR poster / table tent / NFC kit, run the visitor kiosk and review coverage and transparency |
+| 8 | **Care sessions** | **Studios → Care sessions** | Run a staff-facilitated reminiscence session with camera always off, usage stats only by default and a handoff card for the next carer |
+| 9 | **Memoir Studio** | **Studios → Memoir Studio** | Answer a weekly prompt by recording or typing, add photos and captions, order chapters, share a read-only family link, export the book and configure legacy settings |
+
+## Utilities
+
+Supporting tools in the same studio — useful on their own, but not character features.
+
+| # | Utility | How to start | What it does |
+| --- | --- | --- | --- |
+| 10 | **Ask** | **Ask** in the sidebar | Upload TXT, Markdown, PDF or PPTX files and get grounded answers with clickable citations, sources, suggested questions, notes and reminders |
+| 11 | **Library** | **Library** in the sidebar | Browse everything you made — clips, chats, notes, reminders, shares and receipts — to replay, reuse, share, revoke or back up |
+| 12 | **Settings & Labs** | **Settings** or **Labs & API** in the sidebar | Tune models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses |
+
+### Shared interfaces
+
+Desktop and mobile responsive studio, installable PWA, public share pages, embeddable stage widget,
+visitor kiosk and docent pages, stream overlay and export verification.
 
 ## Quick start
 
-Text studio runs on **Python 3.11+** and **Node.js 20+** — no GPU and no API key required (a built-in
-demo model replies offline).
+The text studio runs on **Python 3.11+** and **Node.js 20+** — no GPU and no API key required (a
+built-in demo model replies offline).
 
 ```powershell
 git clone https://github.com/michaelatamuk/avatar.git
@@ -115,7 +139,7 @@ $env:AVATAR_LLM_MODEL    = "qwen2.5:7b"
 
 | Setup | Extra install | What it unlocks |
 | --- | --- | --- |
-| **Text studio** | Python + Node only | Personas, Talk & Play, Practice, Present scripts, Ask, Memoir, Storybook text, Docent, Care, Library, Settings/Labs; demo model or your configured model |
+| **Text studio** | Python + Node only | Core Avatar text chat, Present scripts, Practice, Ask, Memoir, Storybook text, Docent, Care, Library, Settings/Labs; demo model or your configured model |
 | **+ Voice** | GPU worker (`worker/`, NVIDIA GPU recommended) | Spoken replies, live voice calls, preset voices, consented voice cloning, Storybook narration |
 | **+ Video** | MuseTalk renderer (`deploy/setup-musetalk.sh`, ~5.5 GB weights) | Photo → lip-sync clips, Present previews/renders, chat video replies |
 | **+ Assistant tools** | Backend `agent` extra + OpenAI-compatible model | openJiuwen ReActAgent tools with on-screen approval cards |
@@ -156,5 +180,5 @@ cd backend; .\.venv\Scripts\python.exe -m pytest
 cd web; npm test; npm run test:e2e
 ```
 
-Avatar is a local-first studio: everything you create lives in the studio folder on your machine,
+Avatar is a local-first studio: everything you create lives in your studio folder on your machine,
 and nothing is shared unless you create a link, embed or channel yourself.
