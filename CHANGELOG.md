@@ -5,6 +5,38 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — MCP connector manager with allowlist, health checks and on-screen approvals (plan B7, first slice)
+
+- New tables `mcp_connectors` and `mcp_tool_approvals`; connector config stores name, URL,
+  enabled/trusted flags, allowed tool names and per-tool policies (`scope` read/write/external,
+  `approval_required`), cached server/tools metadata and health status. Local-first defaults:
+  connectors start disabled and untrusted with an empty allowlist; effective approval is
+  `not trusted or policy.approval_required`.
+- `services/mcp.py`: minimal MCP Streamable HTTP JSON-RPC client (`initialize`,
+  `notifications/initialized`, `tools/list`, `tools/call`) with `Mcp-Session-Id` propagation,
+  JSON and SSE responses, bounded errors/results (max 8 items, 4000-char text), tool-name and
+  schema limits, 20 000-char argument cap. URL validation rejects non-http(s) schemes, embedded
+  credentials, link-local/multicast/unspecified addresses, cloud metadata hostnames and hosts
+  blocked by the outbound egress allowlist while allowing loopback/private local MCP servers.
+- API: `GET/POST /api/mcp/connectors`, `GET/PATCH/DELETE /api/mcp/connectors/{id}`,
+  `POST /api/mcp/connectors/{id}/check` (initialize + discover tools, records status/server info/
+  bounded `last_error`), `POST /api/mcp/connectors/{id}/call` (enabled + cached + allow-listed +
+  argument size checks; creates a pending approval when required), `GET /api/mcp/approvals`, and
+  `POST /api/mcp/approvals/{id}/resolve` (explicit approve/decline; expiry returns 410; rechecks
+  connector enabled + tool still allow-listed; never auto-approves). Changing a connector URL
+  resets health/tools cache; deleting a connector removes its approvals.
+- Audit: `mcp_connector_created/updated/deleted/checked`, `mcp_call_requested/approved/declined/
+  expired/completed/failed` store tool, scope, args SHA-256, approval id, result size and error
+  type/class — never raw tool arguments or result content.
+- Studio: header **MCP** button opens the connectors manager — add connector (name + URL), check
+  health & discover tools, enable/disable, mark trusted/untrusted, delete, per-tool allowlist
+  checkbox, scope selector, ask-approval toggle (forced on for untrusted connectors), run an
+  allowed tool with JSON arguments, pending approvals cards with `Approve once` / `Decline` (voice
+  never approves) and bounded result viewer.
+- Docs/tests: CHANGELOG/README; tests in `backend/tests/test_mcp_connectors.py` (URL rules, CRUD/
+  check/tools/allowlist/SSE/invalid responses, untrusted approval flow, decline/expiry/reuse/
+  disabled/not-allowed/oversized/failing calls, trusted immediate calls, cleanup, audit privacy).
+
 ### Added — Presenter drafts from uploaded PDF and PPTX files (plan D4, second slice)
 
 - New `services/doc_extract.py` (pure standard library): extracts readable text from text-based

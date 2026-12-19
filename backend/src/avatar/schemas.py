@@ -640,3 +640,135 @@ class SwarmChatRead(BaseModel):
     reply: str
     session_id: str = ""
     source: str = "jiuwenswarm"
+
+
+MCP_TOOL_NAME_PATTERN = r"^[A-Za-z0-9_.-]{1,80}$"
+
+
+class McpToolPolicy(BaseModel):
+    scope: Literal["read", "write", "external"] = "write"
+    approval_required: bool = True
+
+
+def _validate_mcp_tools(allowed_tools: list[str]) -> list[str]:
+    import re
+
+    cleaned: list[str] = []
+    for name in allowed_tools:
+        value = name.strip()
+        if not re.fullmatch(MCP_TOOL_NAME_PATTERN, value):
+            raise ValueError(f"Invalid MCP tool name: {name!r}")
+        if value not in cleaned:
+            cleaned.append(value)
+    if len(cleaned) > 100:
+        raise ValueError("At most 100 allowed tools are supported per connector")
+    return cleaned
+
+
+def _validate_mcp_policies(policies: dict[str, McpToolPolicy]) -> dict[str, McpToolPolicy]:
+    import re
+
+    if len(policies) > 100:
+        raise ValueError("At most 100 tool policies are supported per connector")
+    for name in policies:
+        if not re.fullmatch(MCP_TOOL_NAME_PATTERN, name):
+            raise ValueError(f"Invalid MCP tool name in tool_policies: {name!r}")
+    return policies
+
+
+class McpConnectorCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    url: str = Field(min_length=1, max_length=500)
+    enabled: bool = False
+    trusted: bool = False
+    allowed_tools: list[str] = Field(default_factory=list, max_length=100)
+    tool_policies: dict[str, McpToolPolicy] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _valid(self) -> McpConnectorCreate:
+        self.name = " ".join(self.name.split())
+        self.url = self.url.strip()
+        self.allowed_tools = _validate_mcp_tools(self.allowed_tools)
+        self.tool_policies = _validate_mcp_policies(self.tool_policies)
+        return self
+
+
+class McpConnectorUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    url: str | None = Field(default=None, min_length=1, max_length=500)
+    enabled: bool | None = None
+    trusted: bool | None = None
+    allowed_tools: list[str] | None = Field(default=None, max_length=100)
+    tool_policies: dict[str, McpToolPolicy] | None = None
+
+    @model_validator(mode="after")
+    def _valid(self) -> McpConnectorUpdate:
+        if self.name is not None:
+            self.name = " ".join(self.name.split())
+        if self.url is not None:
+            self.url = self.url.strip()
+        if self.allowed_tools is not None:
+            self.allowed_tools = _validate_mcp_tools(self.allowed_tools)
+        if self.tool_policies is not None:
+            self.tool_policies = _validate_mcp_policies(self.tool_policies)
+        return self
+
+
+class McpToolRead(BaseModel):
+    name: str
+    description: str = ""
+    allowed: bool = False
+    approval_required: bool = True
+    scope: str = "write"
+
+
+class McpConnectorRead(BaseModel):
+    id: str
+    name: str
+    url: str
+    enabled: bool
+    trusted: bool
+    allowed_tools: list[str] = Field(default_factory=list)
+    tool_policies: dict[str, McpToolPolicy] = Field(default_factory=dict)
+    server_name: str = ""
+    protocol_version: str = ""
+    status: str = "unknown"
+    last_error: str = ""
+    tools: list[McpToolRead] = Field(default_factory=list)
+    last_checked_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class McpCallRequest(BaseModel):
+    tool_name: str = Field(min_length=1, max_length=120)
+    arguments: dict[str, Any] = Field(default_factory=dict)
+
+
+class McpCallRead(BaseModel):
+    status: str
+    tool_name: str
+    connector_id: str
+    connector_name: str = ""
+    approval_id: str | None = None
+    summary: str = ""
+    expires_at: datetime | None = None
+    result: Any | None = None
+    is_error: bool = False
+    detail: str | None = None
+
+
+class McpApprovalResolve(BaseModel):
+    approved: bool
+
+
+class McpApprovalRead(BaseModel):
+    id: str
+    connector_id: str
+    connector_name: str = ""
+    tool_name: str
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    summary: str = ""
+    status: str = "pending"
+    expires_at: datetime
+    created_at: datetime

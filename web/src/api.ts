@@ -15,6 +15,10 @@ import type {
   ConversationDetail,
   EgressPolicy,
   ForgetReceipt,
+  McpApproval,
+  McpCallResult,
+  McpConnector,
+  McpToolPolicy,
   Memory,
   MemoryCandidate,
   Meta,
@@ -380,6 +384,45 @@ export const api = {
   acknowledgeTask: (taskId: string) =>
     request<BackgroundTask>(`/api/tasks/${taskId}/acknowledge`, { method: 'POST' }),
   cancelTask: (taskId: string) => request<void>(`/api/tasks/${taskId}`, { method: 'DELETE' }),
+  mcpConnectors: () => request<McpConnector[]>('/api/mcp/connectors'),
+  createMcpConnector: (input: {
+    name: string;
+    url: string;
+    enabled?: boolean;
+    trusted?: boolean;
+    allowed_tools?: string[];
+    tool_policies?: Record<string, McpToolPolicy>;
+  }) => request<McpConnector>('/api/mcp/connectors', { method: 'POST', ...jsonBody(input) }),
+  updateMcpConnector: (
+    connectorId: string,
+    patch: Partial<{
+      name: string;
+      url: string;
+      enabled: boolean;
+      trusted: boolean;
+      allowed_tools: string[];
+      tool_policies: Record<string, McpToolPolicy>;
+    }>,
+  ) =>
+    request<McpConnector>(`/api/mcp/connectors/${connectorId}`, {
+      method: 'PATCH',
+      ...jsonBody(patch),
+    }),
+  deleteMcpConnector: (connectorId: string) =>
+    request<void>(`/api/mcp/connectors/${connectorId}`, { method: 'DELETE' }),
+  checkMcpConnector: (connectorId: string) =>
+    request<McpConnector>(`/api/mcp/connectors/${connectorId}/check`, { method: 'POST' }),
+  callMcpTool: (connectorId: string, toolName: string, args: Record<string, unknown>) =>
+    request<McpCallResult>(`/api/mcp/connectors/${connectorId}/call`, {
+      method: 'POST',
+      ...jsonBody({ tool_name: toolName, arguments: args }),
+    }),
+  mcpApprovals: () => request<McpApproval[]>('/api/mcp/approvals'),
+  resolveMcpApproval: (approvalId: string, approved: boolean) =>
+    request<McpCallResult>(`/api/mcp/approvals/${approvalId}/resolve`, {
+      method: 'POST',
+      ...jsonBody({ approved }),
+    }),
   personaProvenance: (personaId: string) =>
     request<ProvenanceManifest>(`/api/personas/${personaId}/provenance`),
   presenterJobProvenance: (jobId: string) =>

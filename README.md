@@ -83,6 +83,11 @@ suggestions to the persona's type.
 - **Practice & feedback.** Five coach scenarios (café order, directions, job interview, hard
   conversation, pitch) stay in role, then give a rubric scorecard with quotes from what you said
   and a progress history.
+- **MCP connectors, managed on screen.** Add remote MCP servers (Streamable HTTP) from the studio
+  **MCP** button. Connectors start disabled and untrusted; health checks discover tools, you pick
+  the allowlist, per-tool scope and whether approval is needed. Untrusted or approval-flagged
+  tools pause for an on-screen **Approve once / Decline** card before running — never a voice
+  approval — and audit records only tool metadata, argument hashes and result sizes.
 - **Marked, signed exports.** Every rendered clip carries a burned-in **AI-generated content**
   badge, a spread-spectrum audio watermark and a signed provenance manifest embedded in an MP4
   metadata box (C2PA-shaped assertions included). Upload an Avatar MP4 or WAV to the public

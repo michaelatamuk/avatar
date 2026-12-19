@@ -49,6 +49,8 @@ from avatar.models import (
     Conversation,
     ConversationSummary,
     EmbedSession,
+    McpConnector,
+    McpToolApproval,
     Memory,
     MemoryCandidate,
     MemoryProvenance,
@@ -92,6 +94,15 @@ from avatar.schemas import (
     ForgetReceiptRead,
     ForgetRequest,
     HealthRead,
+    McpApprovalRead,
+    McpApprovalResolve,
+    McpCallRead,
+    McpCallRequest,
+    McpConnectorCreate,
+    McpConnectorRead,
+    McpConnectorUpdate,
+    McpToolPolicy,
+    McpToolRead,
     MemoryCandidateAccept,
     MemoryCandidateRead,
     MemoryCreate,
@@ -189,6 +200,31 @@ from avatar.services.injection_guard import (
     text_digest,
 )
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
+from avatar.services.mcp import (
+    MAX_ARGUMENTS_CHARS as MCP_MAX_ARGUMENTS_CHARS,
+)
+from avatar.services.mcp import (
+    McpError,
+    validate_connector_url,
+)
+from avatar.services.mcp import (
+    call_tool as mcp_call_tool,
+)
+from avatar.services.mcp import (
+    check_connector as mcp_check_connector,
+)
+from avatar.services.mcp import (
+    effective_tools as mcp_effective_tools,
+)
+from avatar.services.mcp import (
+    find_effective_tool as mcp_find_tool,
+)
+from avatar.services.mcp import (
+    load_allowed_tools as mcp_load_allowed_tools,
+)
+from avatar.services.mcp import (
+    load_tool_policies as mcp_load_tool_policies,
+)
 from avatar.services.media import (
     VOICE_ATTESTATION_TEXT,
     VOICE_CONSENT_SCOPES,
@@ -621,6 +657,522 @@ def cancel_task(
     task.completed_at = _now()
     session.commit()
     AuditLog(settings.home).record("task_cancelled", task_id=task.id)
+
+
+# --- MCP connector manager (B7) -------------------------------------------------
+
+
+def _mcp_connector_read(connector: McpConnector) -> McpConnectorRead:
+    tools = mcp_effective_tools(connector)
+    policies = mcp_load_tool_policies(connector)
+    return McpConnectorRead(
+        id=connector.id,
+        name=connector.name,
+        url=connector.url,
+        enabled=connector.enabled,
+        trusted=connector.trusted,
+        allowed_tools=mcp_load_allowed_tools(connector),
+        tool_policies={
+            name: McpToolPolicy(
+                scope=policy["scope"], approval_required=policy["approval_required"]
+            )
+            for name, policy in policies.items()
+        },
+        server_name=connector.server_name,
+        protocol_version=connector.protocol_version,
+        status=connector.status,
+        last_error=connector.last_error,
+        tools=[
+            McpToolRead(
+                name=str(tool["name"]),
+                description=str(tool.get("description", "")),
+                allowed=bool(tool["allowed"]),
+                approval_required=bool(tool["approval_required"]),
+                scope=str(tool["scope"]),
+            )
+            for tool in tools
+        ],
+        last_checked_at=connector.last_checked_at,
+        created_at=connector.created_at,
+        updated_at=connector.updated_at,
+    )
+
+
+def _mcp_connector_or_404(session: Session, connector_id: str) -> McpConnector:
+    connector = session.get(McpConnector, connector_id)
+    if connector is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MCP connector not found")
+    return connector
+
+
+def _mcp_args_sha256(arguments: dict[str, Any]) -> str:
+    return hashlib.sha256(
+        json.dumps(arguments, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+            "utf-8"
+        )
+    ).hexdigest()
+
+
+def _mcp_transport(request: Request) -> Any:
+    return getattr(request.app.state, "mcp_transport", None)
+
+
+@router.get("/mcp/connectors", response_model=list[McpConnectorRead])
+def list_mcp_connectors(session: Session = Depends(get_session)) -> list[McpConnectorRead]:
+    stmt = select(McpConnector).order_by(McpConnector.created_at.desc()).limit(100)
+    return [_mcp_connector_read(connector) for connector in session.scalars(stmt)]
+
+
+@router.get("/mcp/connectors/{connector_id}", response_model=McpConnectorRead)
+def get_mcp_connector(
+    connector_id: str, session: Session = Depends(get_session)
+) -> McpConnectorRead:
+    return _mcp_connector_read(_mcp_connector_or_404(session, connector_id))
+
+
+@router.post(
+    "/mcp/connectors", response_model=McpConnectorRead, status_code=status.HTTP_201_CREATED
+)
+def create_mcp_connector(
+    payload: McpConnectorCreate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> McpConnectorRead:
+    try:
+        url = validate_connector_url(payload.url, settings)
+    except McpError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    connector = McpConnector(
+        name=payload.name,
+        url=url,
+        enabled=payload.enabled,
+        trusted=payload.trusted,
+        allowed_tools=json.dumps(payload.allowed_tools, ensure_ascii=False),
+        tool_policies=json.dumps(
+            {name: policy.model_dump() for name, policy in payload.tool_policies.items()},
+            ensure_ascii=False,
+        ),
+    )
+    session.add(connector)
+    session.commit()
+    session.refresh(connector)
+    AuditLog(settings.home).record(
+        "mcp_connector_created",
+        connector_id=connector.id,
+        enabled=connector.enabled,
+        trusted=connector.trusted,
+    )
+    return _mcp_connector_read(connector)
+
+
+@router.patch("/mcp/connectors/{connector_id}", response_model=McpConnectorRead)
+def update_mcp_connector(
+    connector_id: str,
+    payload: McpConnectorUpdate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> McpConnectorRead:
+    connector = _mcp_connector_or_404(session, connector_id)
+    updates = payload.model_dump(exclude_unset=True)
+    changed: list[str] = []
+    if "url" in updates and updates["url"] is not None:
+        try:
+            updates["url"] = validate_connector_url(str(updates["url"]), settings)
+        except McpError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        if updates["url"] != connector.url:
+            connector.status = "unknown"
+            connector.last_error = ""
+            connector.server_name = ""
+            connector.protocol_version = ""
+            connector.tools_cache = "[]"
+            connector.last_checked_at = None
+    for key in ("allowed_tools", "tool_policies"):
+        if key in updates and updates[key] is not None:
+            value = updates[key]
+            if key == "tool_policies":
+                value = {
+                    name: (policy if isinstance(policy, dict) else policy.model_dump())
+                    for name, policy in value.items()
+                }
+            updates[key] = json.dumps(value, ensure_ascii=False)
+    for key, value in updates.items():
+        if value is None:
+            continue
+        if key == "url" and value == connector.url:
+            continue
+        setattr(connector, key, value)
+        changed.append(key)
+    connector.updated_at = _now()
+    session.commit()
+    session.refresh(connector)
+    AuditLog(settings.home).record(
+        "mcp_connector_updated",
+        connector_id=connector.id,
+        changed=sorted(set(changed)),
+        enabled=connector.enabled,
+        trusted=connector.trusted,
+    )
+    return _mcp_connector_read(connector)
+
+
+@router.delete("/mcp/connectors/{connector_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_mcp_connector(
+    connector_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    connector = _mcp_connector_or_404(session, connector_id)
+    session.execute(delete(McpToolApproval).where(McpToolApproval.connector_id == connector.id))
+    session.delete(connector)
+    session.commit()
+    AuditLog(settings.home).record("mcp_connector_deleted", connector_id=connector_id)
+
+
+@router.post("/mcp/connectors/{connector_id}/check", response_model=McpConnectorRead)
+def check_mcp_connector(
+    connector_id: str,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> McpConnectorRead:
+    connector = _mcp_connector_or_404(session, connector_id)
+    result = mcp_check_connector(connector, settings, _mcp_transport(request))
+    connector.status = str(result["status"])
+    connector.server_name = str(result["server_name"])
+    connector.protocol_version = str(result["protocol_version"])
+    connector.last_error = str(result["last_error"])
+    connector.tools_cache = json.dumps(result["tools"], ensure_ascii=False)
+    connector.last_checked_at = _now()
+    connector.updated_at = _now()
+    session.commit()
+    session.refresh(connector)
+    AuditLog(settings.home).record(
+        "mcp_connector_checked",
+        connector_id=connector.id,
+        status=connector.status,
+        tool_count=len(result["tools"]),
+        has_error=bool(connector.last_error),
+    )
+    return _mcp_connector_read(connector)
+
+
+@router.post("/mcp/connectors/{connector_id}/call", response_model=McpCallRead)
+def call_mcp_connector_tool(
+    connector_id: str,
+    payload: McpCallRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> McpCallRead:
+    connector = _mcp_connector_or_404(session, connector_id)
+    if not connector.enabled:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Connector is disabled")
+    tool_name = payload.tool_name.strip()
+    try:
+        arguments_chars = len(
+            json.dumps(payload.arguments, ensure_ascii=False, separators=(",", ":"))
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Tool arguments must be valid JSON data",
+        ) from exc
+    if arguments_chars > MCP_MAX_ARGUMENTS_CHARS:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Tool arguments are too large",
+        )
+    tool = mcp_find_tool(connector, tool_name)
+    if tool is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Unknown tool on this connector; run Check to refresh its tools",
+        )
+    if not tool["allowed"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Tool is not in this connector's allowlist",
+        )
+    audit = AuditLog(settings.home)
+    scope = str(tool["scope"])
+    args_sha256 = _mcp_args_sha256(payload.arguments)
+    summary = f"Run {tool_name} ({scope} scope) on {connector.name}"
+    if bool(tool["approval_required"]):
+        approval = McpToolApproval(
+            connector_id=connector.id,
+            tool_name=tool_name,
+            arguments=json.dumps(payload.arguments, ensure_ascii=False),
+            summary=summary[:300],
+            expires_at=_now() + timedelta(seconds=max(1, settings.approval_ttl_seconds)),
+        )
+        session.add(approval)
+        session.commit()
+        session.refresh(approval)
+        audit.record(
+            "mcp_call_requested",
+            connector_id=connector.id,
+            tool=tool_name,
+            scope=scope,
+            args_sha256=args_sha256,
+            approval_id=approval.id,
+            approval_required=True,
+        )
+        return McpCallRead(
+            status="approval_required",
+            tool_name=tool_name,
+            connector_id=connector.id,
+            connector_name=connector.name,
+            approval_id=approval.id,
+            summary=approval.summary,
+            expires_at=approval.expires_at,
+        )
+    audit.record(
+        "mcp_call_requested",
+        connector_id=connector.id,
+        tool=tool_name,
+        scope=scope,
+        args_sha256=args_sha256,
+        approval_required=False,
+    )
+    try:
+        result = mcp_call_tool(
+            connector, tool_name, payload.arguments, settings, _mcp_transport(request)
+        )
+    except McpError as exc:
+        audit.record(
+            "mcp_call_failed",
+            connector_id=connector.id,
+            tool=tool_name,
+            error_type=exc.__class__.__name__,
+        )
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    is_error = bool(result.get("isError", False))
+    audit.record(
+        "mcp_call_completed",
+        connector_id=connector.id,
+        tool=tool_name,
+        scope=scope,
+        is_error=is_error,
+        result_chars=len(json.dumps(result, ensure_ascii=False)),
+    )
+    return McpCallRead(
+        status="completed",
+        tool_name=tool_name,
+        connector_id=connector.id,
+        connector_name=connector.name,
+        summary=summary,
+        result=result,
+        is_error=is_error,
+    )
+
+
+def _mcp_approval_read(approval: McpToolApproval, connector_name: str) -> McpApprovalRead:
+    try:
+        arguments = json.loads(approval.arguments or "{}")
+    except ValueError:
+        arguments = {}
+    if not isinstance(arguments, dict):
+        arguments = {}
+    return McpApprovalRead(
+        id=approval.id,
+        connector_id=approval.connector_id,
+        connector_name=connector_name,
+        tool_name=approval.tool_name,
+        arguments=arguments,
+        summary=approval.summary,
+        status=approval.status,
+        expires_at=approval.expires_at,
+        created_at=approval.created_at,
+    )
+
+
+@router.get("/mcp/approvals", response_model=list[McpApprovalRead])
+def list_mcp_approvals(
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> list[McpApprovalRead]:
+    now = _now()
+    audit = AuditLog(settings.home)
+    changed = False
+    pending: list[McpApprovalRead] = []
+    stmt = (
+        select(McpToolApproval)
+        .where(McpToolApproval.status == "pending")
+        .order_by(McpToolApproval.created_at, McpToolApproval.id)
+    )
+    connectors = {
+        connector.id: connector.name for connector in session.scalars(select(McpConnector)).all()
+    }
+    for approval in session.scalars(stmt).all():
+        expires = approval.expires_at
+        if expires.tzinfo is None:
+            expires = expires.replace(tzinfo=UTC)
+        if now > expires:
+            approval.status = "expired"
+            approval.resolved_at = now
+            changed = True
+            audit.record(
+                "mcp_call_expired",
+                approval_id=approval.id,
+                connector_id=approval.connector_id,
+                tool=approval.tool_name,
+            )
+            continue
+        pending.append(_mcp_approval_read(approval, connectors.get(approval.connector_id, "")))
+    if changed:
+        session.commit()
+    return pending
+
+
+@router.post("/mcp/approvals/{approval_id}/resolve", response_model=McpCallRead)
+def resolve_mcp_approval(
+    approval_id: str,
+    payload: McpApprovalResolve,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> McpCallRead:
+    approval = session.get(McpToolApproval, approval_id)
+    if approval is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Approval request not found"
+        )
+    if approval.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Approval was already resolved"
+        )
+    now = _now()
+    audit = AuditLog(settings.home)
+    expires = approval.expires_at
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=UTC)
+    if now > expires:
+        approval.status = "expired"
+        approval.resolved_at = now
+        session.commit()
+        audit.record(
+            "mcp_call_expired",
+            approval_id=approval.id,
+            connector_id=approval.connector_id,
+            tool=approval.tool_name,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Approval request expired; request the tool again",
+        )
+    connector = session.get(McpConnector, approval.connector_id)
+    connector_name = connector.name if connector is not None else ""
+    if not payload.approved:
+        approval.status = "declined"
+        approval.resolved_at = now
+        session.commit()
+        audit.record(
+            "mcp_call_declined",
+            approval_id=approval.id,
+            connector_id=approval.connector_id,
+            tool=approval.tool_name,
+        )
+        return McpCallRead(
+            status="declined",
+            tool_name=approval.tool_name,
+            connector_id=approval.connector_id,
+            connector_name=connector_name,
+            approval_id=approval.id,
+            summary=approval.summary,
+        )
+    if connector is None or not connector.enabled:
+        approval.status = "failed"
+        approval.resolved_at = now
+        session.commit()
+        audit.record(
+            "mcp_call_failed",
+            approval_id=approval.id,
+            connector_id=approval.connector_id,
+            tool=approval.tool_name,
+            reason="connector_disabled",
+        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Connector is disabled")
+    tool = mcp_find_tool(connector, approval.tool_name)
+    if tool is None or not tool["allowed"]:
+        approval.status = "failed"
+        approval.resolved_at = now
+        session.commit()
+        audit.record(
+            "mcp_call_failed",
+            approval_id=approval.id,
+            connector_id=approval.connector_id,
+            tool=approval.tool_name,
+            reason="tool_not_allowed",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Tool is no longer allow-listed on this connector",
+        )
+    try:
+        raw_arguments = json.loads(approval.arguments or "{}")
+    except ValueError:
+        raw_arguments = {}
+    arguments = raw_arguments if isinstance(raw_arguments, dict) else {}
+    audit.record(
+        "mcp_call_approved",
+        approval_id=approval.id,
+        connector_id=connector.id,
+        tool=approval.tool_name,
+        scope=str(tool["scope"]),
+        args_sha256=_mcp_args_sha256(arguments),
+    )
+    try:
+        result = mcp_call_tool(
+            connector, approval.tool_name, arguments, settings, _mcp_transport(request)
+        )
+    except McpError as exc:
+        approval.status = "failed"
+        approval.resolved_at = now
+        approval.is_error = True
+        session.commit()
+        audit.record(
+            "mcp_call_failed",
+            approval_id=approval.id,
+            connector_id=connector.id,
+            tool=approval.tool_name,
+            error_type=exc.__class__.__name__,
+        )
+        return McpCallRead(
+            status="failed",
+            tool_name=approval.tool_name,
+            connector_id=connector.id,
+            connector_name=connector.name,
+            approval_id=approval.id,
+            summary=approval.summary,
+            detail=str(exc),
+            is_error=True,
+        )
+    is_error = bool(result.get("isError", False))
+    result_chars = len(json.dumps(result, ensure_ascii=False))
+    approval.status = "completed"
+    approval.resolved_at = now
+    approval.is_error = is_error
+    approval.result_chars = result_chars
+    session.commit()
+    audit.record(
+        "mcp_call_completed",
+        approval_id=approval.id,
+        connector_id=connector.id,
+        tool=approval.tool_name,
+        is_error=is_error,
+        result_chars=result_chars,
+    )
+    return McpCallRead(
+        status="completed",
+        tool_name=approval.tool_name,
+        connector_id=connector.id,
+        connector_name=connector.name,
+        approval_id=approval.id,
+        summary=approval.summary,
+        result=result,
+        is_error=is_error,
+    )
 
 
 @router.get("/egress/policy")

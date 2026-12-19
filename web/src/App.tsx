@@ -11,6 +11,7 @@ import { ApiError, api } from './api';
 import { AuditModal } from './components/AuditModal';
 import { AuthScreen } from './components/AuthScreen';
 import { ChannelsModal } from './components/ChannelsModal';
+import { ConnectorsModal } from './components/ConnectorsModal';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
 import { EmbedPage } from './components/EmbedPage';
 import { ImportPersonaModal } from './components/ImportPersonaModal';
@@ -2157,6 +2158,7 @@ function Studio() {
   const [importOpen, setImportOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [tasksOpen, setTasksOpen] = useState(false);
+  const [mcpOpen, setMcpOpen] = useState(false);
   const [notifications, setNotifications] = useState<BackgroundTask[]>([]);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
@@ -3314,6 +3316,17 @@ function Studio() {
             >
               Tasks
             </button>
+            <button
+              type="button"
+              className="edit-persona-button"
+              onClick={() => {
+                stopSpeech();
+                setMcpOpen(true);
+              }}
+              title="MCP connectors: allowlist tools, health checks and approval-gated calls"
+            >
+              MCP
+            </button>
             {activePersona?.mode === 'coach' && activeConversationId && (
               <button
                 type="button"
@@ -4044,6 +4057,7 @@ function Studio() {
           onChanged={refreshNotifications}
         />
       )}
+      {mcpOpen && <ConnectorsModal onClose={() => setMcpOpen(false)} />}
     </div>
   );
 }

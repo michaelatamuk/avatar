@@ -461,6 +461,62 @@ export interface ProvenanceManifest {
   };
 }
 
+export interface McpTool {
+  name: string;
+  description: string;
+  allowed: boolean;
+  approval_required: boolean;
+  scope: 'read' | 'write' | 'external' | string;
+}
+
+export interface McpToolPolicy {
+  scope: 'read' | 'write' | 'external';
+  approval_required: boolean;
+}
+
+export interface McpConnector {
+  id: string;
+  name: string;
+  url: string;
+  enabled: boolean;
+  trusted: boolean;
+  allowed_tools: string[];
+  tool_policies: Record<string, McpToolPolicy>;
+  server_name: string;
+  protocol_version: string;
+  status: 'unknown' | 'ok' | 'error' | string;
+  last_error: string;
+  tools: McpTool[];
+  last_checked_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface McpCallResult {
+  status: 'completed' | 'approval_required' | 'declined' | 'failed' | string;
+  tool_name: string;
+  connector_id: string;
+  connector_name?: string;
+  approval_id?: string | null;
+  summary?: string;
+  expires_at?: string | null;
+  result?: unknown;
+  is_error?: boolean;
+  detail?: string | null;
+}
+
+export interface McpApproval {
+  id: string;
+  connector_id: string;
+  connector_name: string;
+  tool_name: string;
+  arguments: Record<string, unknown>;
+  summary: string;
+  status: string;
+  expires_at: string;
+  created_at: string;
+}
+
 export interface VerifyResult {
   verified: boolean;
   kind: 'video' | 'audio' | 'unknown' | string;

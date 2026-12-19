@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     swarm_model: str = "default"
     swarm_timeout_seconds: float = 120.0
 
+    # Remote MCP connectors (Streamable HTTP JSON-RPC), managed in the studio.
+    mcp_timeout_seconds: float = 10.0
+
     # One-shot "Look at this" vision (OpenAI-compatible vision model). Empty model disables it
     # except in offline mock mode. Base URL/key fall back to the LLM ones when empty.
     vision_model: str = ""

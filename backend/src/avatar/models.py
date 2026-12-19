@@ -147,6 +147,49 @@ class WatermarkRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
+class McpConnector(Base):
+    """User-configured remote MCP connector (Streamable HTTP JSON-RPC)."""
+
+    __tablename__ = "mcp_connectors"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    name: Mapped[str] = mapped_column(String(80))
+    url: Mapped[str] = mapped_column(String(500))
+    transport: Mapped[str] = mapped_column(String(16), default="http")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    trusted: Mapped[bool] = mapped_column(Boolean, default=False)
+    allowed_tools: Mapped[str] = mapped_column(Text, default="[]")
+    tool_policies: Mapped[str] = mapped_column(Text, default="{}")
+    server_name: Mapped[str] = mapped_column(String(120), default="")
+    protocol_version: Mapped[str] = mapped_column(String(32), default="")
+    status: Mapped[str] = mapped_column(String(16), default="unknown")
+    last_error: Mapped[str] = mapped_column(String(320), default="")
+    tools_cache: Mapped[str] = mapped_column(Text, default="[]")
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class McpToolApproval(Base):
+    """Pending/decided human approval for an MCP tool call on an untrusted connector."""
+
+    __tablename__ = "mcp_tool_approvals"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    connector_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("mcp_connectors.id", ondelete="CASCADE"), index=True
+    )
+    tool_name: Mapped[str] = mapped_column(String(120))
+    arguments: Mapped[str] = mapped_column(Text, default="{}")
+    summary: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_error: Mapped[bool] = mapped_column(Boolean, default=False)
+    result_chars: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
 
