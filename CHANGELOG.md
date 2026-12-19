@@ -46,6 +46,10 @@ project uses Semantic Versioning.
 - **HTTP core (P1-16):** `api/http.ts` with `ApiError`, `ensureOk`, `jsonBody`, `request`,
   `requestBlob` and AbortSignal propagation; `api.ts` now re-exports `ApiError` and consumes the
   shared core; unit tests cover success/204/errors/abort/blob.
+- **Human model status:** the rail footer no longer prints raw provider identifiers such as
+  `openai-compatible`; it shows **Demo model** or **Model connected**, with the configured model
+  name and destination only in the hover explanation. Copy lint now guards against raw provider
+  ids returning to user-facing strings.
 - **Plan progress:** all 60 Phase 0 slices are checked; Phase 1 slices P1-01…P1-16 checked
   (76 of 242 total).
 

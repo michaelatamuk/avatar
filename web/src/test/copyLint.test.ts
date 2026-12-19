@@ -21,6 +21,7 @@ const RETIRED_PHRASES: { phrase: string; replacement: string }[] = [
   { phrase: 'emotion side-channel', replacement: 'omit from UI' },
   { phrase: 'Delivery mood', replacement: 'omit from UI' },
   { phrase: 'Agent reach', replacement: 'plain description of connected tools' },
+  { phrase: 'openai-compatible', replacement: 'Model connected (keep provider ids in settings/tooltips)' },
   { phrase: 'What time is it?', replacement: 'job-oriented starter' },
 ];
 

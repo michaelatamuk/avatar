@@ -25,6 +25,7 @@ import {
   applyPresenterTemplate,
   findPresenterTemplate,
 } from './presenterTemplates';
+import { providerStatusLabel, providerStatusTitle } from './providerLabel';
 import { APP_ROUTE_PATTERNS, ROUTES } from './routes';
 import { Modal } from './ui/Modal';
 import { ChannelsModal } from './components/ChannelsModal';
@@ -3226,7 +3227,8 @@ function Studio() {
             : recording
               ? 'Recording…'
               : 'Ready';
-  const providerLabel = meta?.provider.mock ? 'Demo model' : meta?.provider.llm_provider ?? 'Provider';
+  const modelStatusLabel = providerStatusLabel(meta?.provider);
+  const modelStatusTitle = providerStatusTitle(meta?.provider);
   const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
   const studioBadgeLabel = isLocalHost ? 'Local studio' : 'Self-hosted demo';
   const studioBadgeTitle = isLocalHost
@@ -4667,12 +4669,9 @@ function Studio() {
         </section>
 
         <footer className="rail-footer">
-          <span
-            className="provider-pill"
-            title={meta?.provider.mock ? 'Demo model — replies are simulated.' : providerLabel}
-          >
+          <span className="provider-pill" title={modelStatusTitle}>
             <span className={`status-dot ${meta?.provider.mock ? 'is-mock' : 'is-live'}`} />
-            {providerLabel}
+            {modelStatusLabel}
           </span>
           <span className="version">v{meta?.version ?? '0.1.0'}</span>
           {installPrompt && (
