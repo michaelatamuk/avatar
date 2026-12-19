@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 884" width="1200" height="884" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Avatar architecture</title>
+<desc id="d">Avatar architecture: the browser runs the Studio PWA and public pages and talks over HTTP, SSE and WebSocket to the FastAPI control plane on 127.0.0.1:8787. Core services store everything in ~/.avatar (SQLite avatar.db with FTS5, media and renders, audit.jsonl and provenance.key), guarded by the trust and egress gate. Speech models on this computer in the voice worker on 8793: faster-whisper large-v3 (speech to text), Qwen3-TTS CustomVoice (9 preset voices) and Qwen3-TTS Base (voice clone). Lip-sync video on this computer with MuseTalk 1.5 on 8794 or a subprocess, plus ffmpeg for crop, captions and AI label. LLM and embeddings built-in or on this computer: MockLLM mock-echo default, Ollama :11434 qwen3:8b and qwen2.5:7b, llama.cpp :8080 qwen3-8b-instruct, embeddings qwen3-embedding:0.6b. Cloud APIs with consent, allowlist and receipt: DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter and vLLM any base URL, vision AVATAR_VISION_MODEL. Agent and external integrations: openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch, OBS :4455 and WHEP. Local data stays on the machine; external calls leave only with consent.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="0" y="0" width="1200" height="884" rx="0" fill="#F8FAFC"/>
+<text x="600" y="34" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#64748B" text-anchor="middle">Avatar architecture</text>
+<rect x="16" y="52" width="180" height="720" rx="16" fill="#E6ECFB"/>
+<text x="106" y="86" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="700" fill="#0F172A" text-anchor="middle">Browser</text>
+<rect x="28" y="102" width="156" height="44" rx="9" fill="#FFFFFF"/>
+<path transform="translate(36 112) scale(1.0)" d="M5 6h14v9H5zM3 18h18" fill="none" stroke="#0F172A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="62" y="121" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="500" fill="#0F172A" text-anchor="start">Studio PWA</text>
+<text x="62" y="136" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="600" fill="#475569" text-anchor="start">React 18 · offline</text>
+<rect x="28" y="156" width="156" height="44" rx="9" fill="#FFFFFF"/>
+<path transform="translate(36 166) scale(1.0)" d="M4 5h16v14H4zM4 9h16" fill="none" stroke="#0F172A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="62" y="175" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="500" fill="#0F172A" text-anchor="start">Public pages</text>
+<text x="62" y="190" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.2" font-weight="600" fill="#475569" text-anchor="start">/share · /embed · /verify</text>
+<rect x="28" y="210" width="156" height="44" rx="9" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1" stroke-dasharray="5 4"/>
+<path transform="translate(36 220) scale(1.0)" d="M8 3h8v18H8zM11 18h2" fill="none" stroke="#64748B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="62" y="229" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="500" fill="#64748B" text-anchor="start">Visitors</text>
+<text x="62" y="244" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.2" font-weight="600" fill="#475569" text-anchor="start">shares · embeds · kiosk</text>
+<rect x="28" y="268" width="156" height="484" rx="9" fill="#FFFFFF"/>
+<text x="106" y="334" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#64748B" text-anchor="middle">Photo Clip</text>
+<text x="106" y="392" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#64748B" text-anchor="middle">Talk &amp; Play</text>
+<text x="106" y="450" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#64748B" text-anchor="middle">Personas · Present</text>
+<text x="106" y="508" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#64748B" text-anchor="middle">Practice · Ask</text>
+<text x="106" y="566" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#64748B" text-anchor="middle">Studios · Library</text>
+<text x="106" y="624" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#64748B" text-anchor="middle">Settings · Labs</text>
+<text x="106" y="690" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="500" fill="#94A3B8" text-anchor="middle">Mic · Web Audio · WS</text>
+<rect x="232" y="52" width="640" height="720" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="252" y="82" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#0F172A" text-anchor="start">Avatar API — control plane on this machine</text>
+<text x="852" y="81" font-family="'Consolas', 'Cascadia Mono', 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#4F46E5" text-anchor="end">127.0.0.1:8787</text>
+<rect x="246" y="96" width="612" height="162" rx="12" fill="#E2F2EA"/>
+<text x="260" y="126" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#0F172A" text-anchor="start">Core services</text>
+<rect x="260" y="140" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="330.0" y="169.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="500" fill="#0F172A" text-anchor="middle">Photo Clip</text>
+<rect x="408" y="140" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="478.0" y="169.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="500" fill="#0F172A" text-anchor="middle">Talk &amp; Play</text>
+<rect x="556" y="140" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="626.0" y="169.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="500" fill="#0F172A" text-anchor="middle">Personas</text>
+<rect x="704" y="140" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="774.0" y="169.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="500" fill="#0F172A" text-anchor="middle">Present</text>
+<rect x="260" y="196" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="330.0" y="225.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="500" fill="#0F172A" text-anchor="middle">Practice</text>
+<rect x="408" y="196" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="478.0" y="225.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="500" fill="#0F172A" text-anchor="middle">Ask</text>
+<rect x="556" y="196" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="626.0" y="225.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="500" fill="#0F172A" text-anchor="middle">Studios</text>
+<rect x="704" y="196" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="774.0" y="225.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="500" fill="#0F172A" text-anchor="middle">Library</text>
+<path d="M552 259 V270" fill="none" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="246" y="270" width="612" height="162" rx="12" fill="#ECE9F8"/>
+<text x="260" y="300" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#0F172A" text-anchor="start">Trust &amp; egress gate</text>
+<rect x="260" y="314" width="140" height="44" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="330.0" y="341.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.6" font-weight="500" fill="#0F172A" text-anchor="middle">Allowlist + redaction</text>
+<rect x="408" y="314" width="140" height="44" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="478.0" y="341.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.6" font-weight="500" fill="#0F172A" text-anchor="middle">Consent + approvals</text>
+<rect x="556" y="314" width="140" height="44" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="626.0" y="341.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.6" font-weight="500" fill="#0F172A" text-anchor="middle">AI label · watermark</text>
+<rect x="704" y="314" width="140" height="44" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="774.0" y="341.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.6" font-weight="500" fill="#0F172A" text-anchor="middle">Signed provenance</text>
+<rect x="260" y="366" width="584" height="46" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="552.0" y="394.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A" text-anchor="middle">Hash-chained audit · HMAC-SHA256 manifests · egress receipts</text>
+<path d="M552 433 V444" fill="none" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="246" y="444" width="612" height="162" rx="12" fill="#E0F2FE"/>
+<text x="260" y="474" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#0F172A" text-anchor="start">Local data · ~/.avatar (AVATAR_HOME)</text>
+<rect x="260" y="490" width="140" height="52" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="330.0" y="509.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#0F172A" text-anchor="middle">avatar.db</text>
+<text x="330.0" y="523.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" fill="#475569" text-anchor="middle">SQLite · 27 tables + FTS5</text>
+<rect x="408" y="490" width="140" height="52" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="478.0" y="509.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#0F172A" text-anchor="middle">media/ · renders/</text>
+<text x="478.0" y="523.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" fill="#475569" text-anchor="middle">photos · audio · MP4</text>
+<rect x="556" y="490" width="140" height="52" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="626.0" y="509.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#0F172A" text-anchor="middle">audit.jsonl</text>
+<text x="626.0" y="523.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" fill="#475569" text-anchor="middle">hash-chained log</text>
+<rect x="704" y="490" width="140" height="52" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="774.0" y="509.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#0F172A" text-anchor="middle">provenance.key</text>
+<text x="774.0" y="523.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" fill="#475569" text-anchor="middle">HMAC-SHA256 signature</text>
+<text x="552" y="574" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.6" font-weight="500" fill="#475569" text-anchor="middle">JSON stores: docent · memoir · storybook · kiosk · obs · whep · traces</text>
+<path d="M552 607 V618" fill="none" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="246" y="618" width="612" height="132" rx="12" fill="#F8ECDC"/>
+<text x="260" y="644" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A" text-anchor="start">Agent &amp; external integrations</text>
+<text x="844" y="644" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.4" font-weight="600" fill="#475569" text-anchor="end">OBS :4455 · WHEP</text>
+<rect x="260" y="658" width="140" height="50" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="330.0" y="677.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#0F172A" text-anchor="middle">openJiuwen</text>
+<text x="330.0" y="691.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" fill="#475569" text-anchor="middle">ReActAgent 0.1.22</text>
+<rect x="408" y="658" width="140" height="50" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="478.0" y="677.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#0F172A" text-anchor="middle">JiuwenSwarm</text>
+<text x="478.0" y="691.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" fill="#475569" text-anchor="middle">bridge · :18000</text>
+<rect x="556" y="658" width="140" height="50" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="626.0" y="677.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#0F172A" text-anchor="middle">MCP connectors</text>
+<text x="626.0" y="691.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" fill="#475569" text-anchor="middle">allowlist + approval</text>
+<rect x="704" y="658" width="140" height="50" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="774.0" y="677.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#0F172A" text-anchor="middle">Webhooks · fetch</text>
+<text x="774.0" y="691.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" fill="#475569" text-anchor="middle">signed · SSRF-checked</text>
+<rect x="908" y="52" width="276" height="720" rx="16" fill="#EEF2F7"/>
+<text x="1046" y="86" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="700" fill="#0F172A" text-anchor="middle">Models &amp; services</text>
+<rect x="920" y="100" width="252" height="142" rx="12" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+<path transform="translate(932 110) scale(1.0)" d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="#4F46E5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="958" y="124" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Speech models</text>
+<text x="932" y="140" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.6" font-weight="500" fill="#64748B" text-anchor="start">on this computer · voice worker :8793</text>
+<rect x="932" y="148" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="165" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">faster-whisper large-v3</text>
+<text x="1150" y="165" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">speech → text</text>
+<rect x="932" y="177" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="194" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">Qwen3-TTS CustomVoice</text>
+<text x="1150" y="194" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">9 preset voices</text>
+<rect x="932" y="206" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="223" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">Qwen3-TTS Base</text>
+<text x="1150" y="223" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">voice clone</text>
+<rect x="920" y="252" width="252" height="113" rx="12" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+<path transform="translate(932 262) scale(1.0)" d="M8 5v14l11-7z" fill="none" stroke="#4F46E5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="958" y="276" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Lip-sync video</text>
+<text x="932" y="292" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.6" font-weight="500" fill="#64748B" text-anchor="start">on this computer · :8794 or subprocess</text>
+<rect x="932" y="300" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="317" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">MuseTalk 1.5</text>
+<text x="1150" y="317" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">lips match speech</text>
+<rect x="932" y="329" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="346" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">ffmpeg</text>
+<text x="1150" y="346" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">crop · captions · label</text>
+<rect x="920" y="375" width="252" height="171" rx="12" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+<path transform="translate(932 385) scale(1.0)" d="M5 6h14v9H5zM3 18h18" fill="none" stroke="#4F46E5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="958" y="399" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">LLM &amp; embeddings</text>
+<text x="932" y="415" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.6" font-weight="500" fill="#64748B" text-anchor="start">built-in or on this computer · no cloud</text>
+<rect x="932" y="423" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="440" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">Built-in demo</text>
+<text x="1150" y="440" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">MockLLM · mock-echo</text>
+<rect x="932" y="452" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="469" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">Ollama :11434</text>
+<text x="1150" y="469" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">qwen3:8b · qwen2.5:7b</text>
+<rect x="932" y="481" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="498" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">llama.cpp :8080</text>
+<text x="1150" y="498" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">qwen3-8b-instruct</text>
+<rect x="932" y="510" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="527" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">Embeddings</text>
+<text x="1150" y="527" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">qwen3-embedding:0.6b</text>
+<rect x="920" y="556" width="252" height="200" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.1" stroke-dasharray="6 5"/>
+<path transform="translate(932 566) scale(1.0)" d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z" fill="none" stroke="#64748B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="958" y="580" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Cloud APIs</text>
+<text x="932" y="596" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.6" font-weight="500" fill="#64748B" text-anchor="start">external · consent + allowlist + receipt</text>
+<rect x="932" y="604" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="621" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">DeepSeek</text>
+<text x="1150" y="621" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">deepseek-v4-flash</text>
+<rect x="932" y="633" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="650" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">Qwen / DashScope</text>
+<text x="1150" y="650" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">qwen-plus</text>
+<rect x="932" y="662" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="679" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">OpenAI</text>
+<text x="1150" y="679" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">gpt-4o-mini</text>
+<rect x="932" y="691" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="708" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">OpenRouter · vLLM</text>
+<text x="1150" y="708" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">any base URL</text>
+<rect x="932" y="720" width="228" height="26" rx="9" fill="#FFFFFF"/>
+<text x="942" y="737" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="600" fill="#0F172A" text-anchor="start">Vision</text>
+<text x="1150" y="737" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="end">AVATAR_VISION_MODEL</text>
+<path d="M200 222 H228" stroke="#94A3B8" stroke-width="1.5" fill="none" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text x="214" y="204" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="600" fill="#64748B" text-anchor="middle">HTTP</text>
+<text x="214" y="216" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="600" fill="#64748B" text-anchor="middle">SSE/WS</text>
+<path d="M876 180 H915" stroke="#94A3B8" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+<text x="893" y="168" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="600" fill="#64748B" text-anchor="middle">token</text>
+<path d="M876 656 H915" stroke="#94A3B8" stroke-width="1.5" fill="none" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="893" y="644" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="600" fill="#64748B" text-anchor="middle">egress</text>
+<line x1="16" y1="790" x2="1184" y2="790" stroke="#94A3B8" stroke-dasharray="2 5"/>
+<rect x="526" y="780" width="148" height="20" rx="10" fill="#F8FAFC"/>
+<text x="600" y="794" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="600" fill="#64748B" text-anchor="middle">Machine boundary</text>
+<rect x="16" y="802" width="578" height="68" rx="14" fill="#E2F2EA" stroke="#10B981" stroke-width="1"/>
+<path transform="translate(32 812) scale(1.0)" d="M7 11h10v9H7zM9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="#10B981" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="64" y="830" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#0F172A" text-anchor="start">Stays on your machine</text>
+<text x="32" y="856" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#64748B" text-anchor="start">~/.avatar: avatar.db + FTS5 · media, renders, notes · audit.jsonl · signing key</text>
+<rect x="606" y="802" width="578" height="68" rx="14" fill="#FFF7ED" stroke="#F59E0B" stroke-width="1" stroke-dasharray="6 5"/>
+<path transform="translate(622 812) scale(1.0)" d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z M9 12l2 2 4-4" fill="none" stroke="#F59E0B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="654" y="830" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#0F172A" text-anchor="start">Leaves only with your consent</text>
+<text x="622" y="856" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#64748B" text-anchor="start">Allowlist + redaction · egress receipt · only named providers you configure</text>
+</svg>

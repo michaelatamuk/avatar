@@ -43,10 +43,7 @@ The character core — a face, a voice and a memory you can see and hear.
 | 4 | **Present** | Turn a script into a captioned talking head video with templates, translations, 16:9 and 9:16 variants, Shows, projects and exports with signed provenance |
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/avatar-core-dark.svg">
-    <img src="docs/assets/architecture/avatar-core.svg" alt="Avatar core architecture: browser Studio and public pages → FastAPI control plane on 127.0.0.1:8787 → local data in ~/.avatar; optional local GPU helpers (voice worker with faster-whisper large-v3 and Qwen3-TTS CustomVoice / Base clone, MuseTalk 1.5 renderer with ffmpeg); named OpenAI-compatible LLM providers (built-in offline MockLLM, DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct), vision, embeddings qwen3-embedding:0.6b, openJiuwen ReActAgent, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch, OBS and WHEP relays" width="100%" />
-  </picture>
+  <img src="docs/assets/architecture/avatar-architecture.svg" alt="Avatar architecture: browser Studio and public pages → FastAPI control plane on 127.0.0.1:8787 ↔ ~/.avatar; Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL); Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch, OBS, WHEP)" width="100%" />
 </p>
 
 <p align="center">
