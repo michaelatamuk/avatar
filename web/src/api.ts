@@ -528,4 +528,19 @@ export const api = {
     const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
     return `${scheme}://${window.location.host}/api/conversations/${conversationId}/live`;
   },
+  livePingUrl: () => {
+    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${scheme}://${window.location.host}/api/live/ping`;
+  },
+  liveTransport: () =>
+    request<{
+      mode: string;
+      sample_rate: number;
+      format: string;
+      channels: number;
+      barge_in: boolean;
+      vad: string;
+      turn_server_configured: boolean;
+      notes: string;
+    }>('/api/live/transport'),
 };

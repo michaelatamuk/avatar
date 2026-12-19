@@ -10,6 +10,7 @@ import {
 import { ApiError, api } from './api';
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { AuditModal } from './components/AuditModal';
+import { CallPreflightModal } from './components/CallPreflightModal';
 import { AuthScreen } from './components/AuthScreen';
 import { ChannelsModal } from './components/ChannelsModal';
 import { ConnectorsModal } from './components/ConnectorsModal';
@@ -2453,6 +2454,7 @@ function Studio() {
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
   const [liveOpen, setLiveOpen] = useState(false);
+  const [preflightOpen, setPreflightOpen] = useState(false);
   const [approvalDraft, setApprovalDraft] = useState('');
   const [rememberedIds, setRememberedIds] = useState<Set<string>>(new Set());
   const [safetyCard, setSafetyCard] = useState<SafetyCard | null>(null);
@@ -4261,16 +4263,26 @@ function Studio() {
                   </button>
                 )}
                 {canRecord && voiceReady && (
-                  <button
-                    type="button"
-                    className="live-call-button"
-                    onClick={() => void startLiveCall()}
-                    disabled={busy || transcribing || recording || !online}
-                    title="Live call: talk hands-free and interrupt by speaking"
-                    aria-label="Start live call"
-                  >
-                    <span aria-hidden="true">◉</span> Live call
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="call-check-button"
+                      onClick={() => setPreflightOpen(true)}
+                      title="Test WebSocket, microphone and audio output before a live call"
+                    >
+                      Check setup
+                    </button>
+                    <button
+                      type="button"
+                      className="live-call-button"
+                      onClick={() => void startLiveCall()}
+                      disabled={busy || transcribing || recording || !online}
+                      title="Live call: talk hands-free and interrupt by speaking"
+                      aria-label="Start live call"
+                    >
+                      <span aria-hidden="true">◉</span> Live call
+                    </button>
+                  </>
                 )}
                 <label className="sr-only" htmlFor="composer-input">
                   Message {activePersona.name}
@@ -4364,6 +4376,25 @@ function Studio() {
           persona={activePersona}
           conversationId={activeConversationId}
           onClose={closeLiveCall}
+        />
+      )}
+      {preflightOpen && (
+        <CallPreflightModal
+          onClose={() => setPreflightOpen(false)}
+          canStartCall={Boolean(activePersona && canRecord && voiceReady && online)}
+          startHint={
+            !voiceReady
+              ? 'The voice worker is not ready yet — start it to enable live calls.'
+              : !canRecord
+                ? 'Speech recognition is unavailable on the voice worker.'
+                : !online
+                  ? 'You are offline — reconnect to start a live call.'
+                  : undefined
+          }
+          onStartCall={() => {
+            setPreflightOpen(false);
+            void startLiveCall();
+          }}
         />
       )}
       {provenanceOpen && activePersona && (

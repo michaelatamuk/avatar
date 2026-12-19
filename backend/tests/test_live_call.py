@@ -144,3 +144,26 @@ def test_live_call_barge_in_cancels_active_turn(tmp_path: Path) -> None:
         assert [message["role"] for message in detail["messages"]] == ["user", "assistant"]
         assert detail["messages"][0]["content"] == "hello number 2"
         assert "hello number 1" not in " ".join(m["content"] for m in detail["messages"])
+
+
+def test_live_transport_and_ping_preflight(tmp_path: Path) -> None:
+    voice = FakeLiveVoice()
+    app = create_app(_settings(tmp_path), voice=voice)  # type: ignore[arg-type]
+    with TestClient(app) as client:
+        transport = client.get("/api/live/transport")
+        assert transport.status_code == 200
+        body = transport.json()
+        assert body["mode"] == "websocket-pcm"
+        assert body["sample_rate"] == 16000
+        assert body["barge_in"] is True
+        assert body["turn_server_configured"] is False
+
+        with client.websocket_connect("/api/live/ping") as ws:
+            ws.send_json({"type": "ping", "t": 1234.5})
+            pong = ws.receive_json()
+            assert pong["type"] == "pong"
+            assert pong["t"] == 1234.5
+            assert isinstance(pong["server_time"], str)
+            ws.send_text("not json")
+            ws.send_json({"type": "ping", "t": "second"})
+            assert ws.receive_json()["t"] == "second"

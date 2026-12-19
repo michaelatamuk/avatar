@@ -74,7 +74,9 @@ suggestions to the persona's type.
 - **A live call you can interrupt.** Press **◉ Live call** to talk hands-free: your voice streams
   to Avatar, its reply is spoken back with live captions, and starting to talk while it thinks or
   speaks cancels the turn (barge-in). Each finished turn is saved to the conversation; interrupted
-  turns leave no trace.
+  turns leave no trace. **Check setup** preflights WebSocket latency, microphone and audio output
+  first; on iPhone/iPad after switching apps, a **Tap to reconnect audio** banner restores the
+  audio pipeline, and the screen wake lock keeps the call awake.
 - **Presenter studio.** Start from the latest reply or a rough brief, rewrite it into a short
   speakable script with **✦ Polish with AI** in seven styles, **draft it from a public URL, a
   PDF/PPTX upload, or pasted notes**, **translate/dub it into 19 languages with an optional

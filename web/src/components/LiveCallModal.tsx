@@ -17,6 +17,17 @@ interface Caption {
   mood?: string;
 }
 
+interface WakeLockLike {
+  release(): Promise<void>;
+  addEventListener?(type: string, listener: () => void): void;
+}
+
+interface NavigatorWithWakeLock {
+  wakeLock?: {
+    request(type: 'screen'): Promise<WakeLockLike>;
+  };
+}
+
 const STATE_LABEL: Record<CallState, string> = {
   connecting: 'Connecting…',
   listening: 'Listening…',
@@ -58,6 +69,7 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
   const [error, setError] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [level, setLevel] = useState(0);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const contextRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -69,6 +81,8 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
   const speechFramesRef = useRef(0);
   const closedRef = useRef(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
+  const wakeLockRef = useRef<WakeLockLike | null>(null);
+  const reconnectAudioRef = useRef<() => Promise<void>>(async () => undefined);
 
   const setPhase = useCallback((phase: CallState) => {
     stateRef.current = phase;
@@ -79,6 +93,7 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
     if (audioRef.current) {
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
+      audioRef.current.onplaying = null;
       audioRef.current.pause();
       audioRef.current = null;
     }
@@ -88,9 +103,17 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
     }
   }, []);
 
+  const releaseWakeLock = useCallback(() => {
+    const lock = wakeLockRef.current;
+    wakeLockRef.current = null;
+    if (lock) void lock.release().catch(() => undefined);
+  }, []);
+
   const cleanup = useCallback(() => {
     closedRef.current = true;
     stopPlayback();
+    releaseWakeLock();
+    reconnectAudioRef.current = async () => undefined;
     if (processorRef.current) {
       processorRef.current.onaudioprocess = null;
       try {
@@ -109,12 +132,162 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
     const socket = socketRef.current;
     socketRef.current = null;
     if (socket && socket.readyState <= WebSocket.OPEN) socket.close();
-  }, [stopPlayback]);
+  }, [releaseWakeLock, stopPlayback]);
 
   useEffect(() => {
     const socket = new WebSocket(api.liveSocketUrl(conversationId));
     socket.binaryType = 'arraybuffer';
     socketRef.current = socket;
+
+    async function requestWakeLock() {
+      try {
+        const nav = navigator as unknown as NavigatorWithWakeLock;
+        if (!nav.wakeLock || document.visibilityState !== 'visible' || wakeLockRef.current) {
+          return;
+        }
+        const sentinel = await nav.wakeLock.request('screen');
+        wakeLockRef.current = sentinel;
+        sentinel.addEventListener?.('release', () => {
+          if (wakeLockRef.current === sentinel) wakeLockRef.current = null;
+        });
+      } catch {
+        // Wake Lock is optional and may be denied (battery saver, unsupported browser)
+      }
+    }
+
+    function attachAudioPipeline(stream: MediaStream) {
+      const AudioContextClass = window.AudioContext;
+      let context: AudioContext;
+      try {
+        context = new AudioContextClass({ sampleRate: 16000 });
+      } catch {
+        context = new AudioContextClass();
+      }
+      contextRef.current = context;
+      context.addEventListener('statechange', () => {
+        if (closedRef.current) return;
+        const state = String(context.state);
+        if (state === 'running') {
+          setAudioBlocked(false);
+        } else if (state === 'suspended' || state === 'interrupted') {
+          setAudioBlocked(true);
+        }
+      });
+      const source = context.createMediaStreamSource(stream);
+      const processor = context.createScriptProcessor(4096, 1, 1);
+      processorRef.current = processor;
+      const sink = context.createGain();
+      sink.gain.value = 0;
+      processor.onaudioprocess = (audioEvent) => {
+        const input = audioEvent.inputBuffer.getChannelData(0);
+        const rms = rmsOf(input);
+        setLevel((previous) => previous * 0.7 + rms * 0.3);
+        const activeSocket = socketRef.current;
+        if (stateRef.current === 'speaking' && rms > 0.045) {
+          speechFramesRef.current += 1;
+          if (speechFramesRef.current >= 2 && !bargeRef.current) {
+            bargeRef.current = true;
+            stopPlayback();
+            if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
+              activeSocket.send(JSON.stringify({ type: 'interrupt' }));
+            }
+            setPhase('listening');
+          }
+        } else {
+          speechFramesRef.current = 0;
+        }
+        if (!activeSocket || activeSocket.readyState !== WebSocket.OPEN) return;
+        const pcm = resampleTo16k(input, context.sampleRate);
+        activeSocket.send(pcm.buffer);
+      };
+      source.connect(processor);
+      processor.connect(sink);
+      sink.connect(context.destination);
+      if (String(context.state) === 'suspended') {
+        void context.resume().catch(() => undefined);
+      }
+      if (String(context.state) !== 'running' && String(context.state) !== 'suspended') {
+        setAudioBlocked(true);
+      }
+    }
+
+    async function reconnectAudio() {
+      if (closedRef.current) return;
+      try {
+        const existing = contextRef.current;
+        if (existing) {
+          await Promise.race([
+            existing.resume().catch(() => undefined),
+            new Promise<void>((resolve) => window.setTimeout(resolve, 700)),
+          ]);
+          if (String(existing.state) === 'running') {
+            if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
+              await audioRef.current.play().catch(() => undefined);
+            }
+            setAudioBlocked(false);
+            await requestWakeLock();
+            return;
+          }
+          try {
+            processorRef.current?.disconnect();
+          } catch {
+            // already disconnected
+          }
+          contextRef.current = null;
+          await existing.close().catch(() => undefined);
+        }
+        let stream = streamRef.current;
+        if (!stream || stream.getAudioTracks().every((track) => track.readyState !== 'live')) {
+          if (!navigator.mediaDevices?.getUserMedia) {
+            setError('Microphone capture is not supported in this browser.');
+            return;
+          }
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          });
+          streamRef.current = stream;
+        }
+        attachAudioPipeline(stream);
+        const context = contextRef.current;
+        if (context && String(context.state) === 'suspended') {
+          await Promise.race([
+            context.resume().catch(() => undefined),
+            new Promise<void>((resolve) => window.setTimeout(resolve, 700)),
+          ]);
+        }
+        if (context && String(context.state) !== 'running') {
+          setAudioBlocked(true);
+          return;
+        }
+        if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
+          await audioRef.current.play().catch(() => undefined);
+        }
+        setAudioBlocked(false);
+        await requestWakeLock();
+        if (socket.readyState !== WebSocket.OPEN) {
+          setError('The live connection closed while the app was in the background. End the call and start again.');
+          setPhase('error');
+        }
+      } catch {
+        setAudioBlocked(true);
+      }
+    }
+    reconnectAudioRef.current = reconnectAudio;
+
+    function handleVisibilityChange() {
+      if (closedRef.current || document.visibilityState !== 'visible') return;
+      void requestWakeLock();
+      const context = contextRef.current;
+      if (context && String(context.state) !== 'running') {
+        setAudioBlocked(true);
+      } else if (socket.readyState !== WebSocket.OPEN) {
+        setError('The live connection was interrupted. End the call and start again.');
+        setPhase('error');
+      } else if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
+        setAudioBlocked(true);
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     socket.onopen = () => {
       setError(null);
@@ -157,6 +330,7 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
           const audio = new Audio(url);
           audioRef.current = audio;
           const turnId = payload.turn_id;
+          audio.onplaying = () => setAudioBlocked(false);
           audio.onended = () => {
             if (audioUrlRef.current === url) {
               URL.revokeObjectURL(url);
@@ -171,7 +345,9 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
             if (!closedRef.current) setPhase('listening');
           };
           void audio.play().catch(() => {
-            if (!closedRef.current) setPhase('listening');
+            // Audio playback may be blocked after an app switch on iOS: keep the reply and let
+            // the user tap "reconnect audio" so the pending playback can finish.
+            if (!closedRef.current) setAudioBlocked(true);
           });
         } else if (!closedRef.current) {
           setPhase('listening');
@@ -215,44 +391,15 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
           return;
         }
         streamRef.current = stream;
-        const AudioContextClass = window.AudioContext;
-        let context: AudioContext;
-        try {
-          context = new AudioContextClass({ sampleRate: 16000 });
-        } catch {
-          context = new AudioContextClass();
-        }
-        if (context.state === 'suspended') {
+        attachAudioPipeline(stream);
+        const context = contextRef.current;
+        if (context && String(context.state) === 'suspended') {
           await context.resume().catch(() => undefined);
         }
-        contextRef.current = context;
-        const source = context.createMediaStreamSource(stream);
-        const processor = context.createScriptProcessor(4096, 1, 1);
-        processorRef.current = processor;
-        const sink = context.createGain();
-        sink.gain.value = 0;
-        processor.onaudioprocess = (audioEvent) => {
-          const input = audioEvent.inputBuffer.getChannelData(0);
-          const rms = rmsOf(input);
-          setLevel((previous) => previous * 0.7 + rms * 0.3);
-          if (stateRef.current === 'speaking' && rms > 0.045) {
-            speechFramesRef.current += 1;
-            if (speechFramesRef.current >= 2 && !bargeRef.current) {
-              bargeRef.current = true;
-              stopPlayback();
-              socket.send(JSON.stringify({ type: 'interrupt' }));
-              setPhase('listening');
-            }
-          } else {
-            speechFramesRef.current = 0;
-          }
-          if (socket.readyState !== WebSocket.OPEN) return;
-          const pcm = resampleTo16k(input, context.sampleRate);
-          socket.send(pcm.buffer);
-        };
-        source.connect(processor);
-        processor.connect(sink);
-        sink.connect(context.destination);
+        if (context && String(context.state) !== 'running') {
+          setAudioBlocked(true);
+        }
+        await requestWakeLock();
       } catch {
         setError('Microphone access was not granted — allow the mic to start a live call.');
         setPhase('error');
@@ -260,7 +407,10 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
     }
     void startMicrophone();
 
-    return () => cleanup();
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      cleanup();
+    };
   }, [conversationId, cleanup, onTurnSaved, setPhase, stopPlayback]);
 
   useEffect(() => {
@@ -304,9 +454,26 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
           <span className={`status-dot ${active ? 'is-live' : ''}`} />
           {STATE_LABEL[callState]}
         </div>
+        {audioBlocked && (
+          <div className="live-audio-banner" role="alert">
+            <span>
+              Audio was interrupted — for example after switching apps or locking the screen. Tap
+              to reconnect your microphone and playback.
+            </span>
+            <button
+              type="button"
+              className="primary-button small-button"
+              onClick={() => void reconnectAudioRef.current()}
+            >
+              Tap to reconnect audio
+            </button>
+          </div>
+        )}
         <p className="field-hint">
           Headphones are recommended so {persona.name} doesn&apos;t hear the speakers. Just start
           talking to interrupt while they speak. Each finished turn is saved to this conversation.
+          On iPhone/iPad, keep the tab in the foreground; after switching apps tap the reconnect
+          banner when you return.
         </p>
         <div className="live-wave" aria-hidden="true">
           <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 8)})` }} />

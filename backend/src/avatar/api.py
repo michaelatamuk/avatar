@@ -4881,6 +4881,52 @@ def _live_persist(
         session.close()
 
 
+@router.get("/live/transport")
+def live_transport() -> dict[str, Any]:
+    return {
+        "mode": "websocket-pcm",
+        "sample_rate": LIVE_SAMPLE_RATE,
+        "format": "pcm_s16le",
+        "channels": 1,
+        "barge_in": True,
+        "vad": "energy",
+        "turn_server_configured": False,
+        "notes": (
+            "Live calls use WebSocket PCM audio with server-side energy VAD and barge-in. "
+            "Serve over HTTPS/WSS for microphone access; no TURN credentials are required for "
+            "this transport."
+        ),
+    }
+
+
+@router.websocket("/live/ping")
+async def live_ping(websocket: WebSocket) -> None:
+    """Tiny WebSocket echo used by the call preflight tester to measure round-trip latency."""
+    await websocket.accept()
+    try:
+        while True:
+            message = await websocket.receive()
+            if message["type"] == "websocket.disconnect":
+                break
+            text = message.get("text")
+            if not text:
+                continue
+            try:
+                payload = json.loads(text)
+            except ValueError:
+                continue
+            if isinstance(payload, dict) and payload.get("type") == "ping":
+                await websocket.send_json(
+                    {
+                        "type": "pong",
+                        "t": payload.get("t"),
+                        "server_time": _now().isoformat(timespec="seconds"),
+                    }
+                )
+    except WebSocketDisconnect:
+        pass
+
+
 @router.websocket("/conversations/{conversation_id}/live")
 async def live_call(websocket: WebSocket, conversation_id: str) -> None:
     """Audio-first live call: client streams PCM16 16 kHz mono frames.

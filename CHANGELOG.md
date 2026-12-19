@@ -5,6 +5,26 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Live-call preflight tester and audio-resilience for app switches (plan A12/A13, first slice)
+
+- Backend: `GET /api/live/transport` reports the WebSocket PCM transport details (mode, 16 kHz
+  mono PCM16, energy VAD, barge-in, TURN not required for this transport); new authenticated
+  WebSocket `/api/live/ping` answers `{type:"ping","t":…}` with `{type:"pong","t":…,
+  "server_time":…}` for low-cost latency preflight without creating a conversation or call.
+- Studio composer: new **Check setup** button opens the call preflight modal — transport summary,
+  two-ping WebSocket round-trip latency test, microphone permission/input-level test (streams
+  stopped immediately, nothing recorded), audio-output test tone, and **Start live call** with
+  clear hints when the voice worker, speech recognition or network is unavailable.
+- Live call resilience for iOS/Safari app switching: Wake Lock screen request while the call is
+  active (released on cleanup and reacquired on return), `visibilitychange` detection,
+  `AudioContext` `statechange` handling for `suspended`/`interrupted`, and a **Tap to reconnect
+  audio** banner that resumes the context/playback or rebuilds the audio pipeline (reusing live
+  tracks or requesting the microphone again) and reports if the WebSocket itself closed. Blocked
+  playback due to app switching now keeps the reply pending with the banner instead of dropping
+  the turn; helper text explains the foreground/reconnect behaviour.
+- Docs/tests: CHANGELOG/README; backend test in `tests/test_live_call.py` for transport metadata
+  and ping/pong preflight; frontend build + existing tests and a live browser preflight check.
+
 ### Added — Guided first-run tour (plan D8)
 
 - New `FirstRunTour` modal opens automatically once after sign-in/first load and can be replayed
