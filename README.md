@@ -258,6 +258,10 @@ and the full guide index.
   the 255-slice redesign plan.
 - [docs/design/avatar-studios-2026.md](docs/design/avatar-studios-2026.md) — the plan for Dub Studio,
   Lesson Studio and Podcast / Interview Studio.
+- [docs/design/avatar-expansion-plan-2026.md](docs/design/avatar-expansion-plan-2026.md) — build plan
+  for the next model abilities (Sound, Sculpt, Enhance, Clean, Edit, Watch, voice conversion and
+  Wave 2 abilities such as Mirror, Capture, Restyle, Scribe, Cutout, Dress, Scan, Verify, Gesture
+  and Revoice) plus the studios built on them.
 
 ## Development
 

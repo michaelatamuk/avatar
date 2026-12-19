@@ -1,0 +1,823 @@
+# Avatar expansion plan: new model abilities, apps and studios
+
+Status: **planned** (ideas captured for the next build cycles; nothing in this document is
+implemented yet unless it is listed under "Already built").
+
+Date: 20 December 2026.
+
+This plan captures the expansion discussion after Imagine, Animate, Look and Sing shipped. It is
+the source of truth for the next abilities and studios. Each item lists the new model type, the
+local-only model candidates, the offline fallback, API/worker shape, UI integration and
+acceptance checks.
+
+## What is already built
+
+### Avatar Apps (8)
+
+| App | Route | Model family | Local-only behaviour |
+| --- | --- | --- | --- |
+| Photo Clip | `/present/quick` | TTS + MuseTalk lip-sync | Optional local worker; text/demo fallbacks |
+| Talk & Play | `/talk` | LLM + memory + TTS + STT + lip-sync | Local LLM or configured model; voice/video worker optional |
+| Imagine | `/imagine` | Diffusion text-to-image / image-to-image | Loopback worker `/v1/image`; built-in Pillow renderer; non-local worker ignored |
+| Animate | `/animate` | Diffusers image-to-video | Loopback worker `/v1/animate`; built-in Pillow + ffmpeg MP4 (GIF without ffmpeg) |
+| Look | `/look` | Vision-language (VLM) | Persona-first; worker `/v1/vision`, loopback vision endpoint, built-in Pillow inspector |
+| Sing | `/sing` | Music generation (ACE-Step) | Loopback worker `/v1/sing`; built-in local synth melody WAV; lip-sync clip via MuseTalk |
+| Present | `/present` | TTS + lip-sync + render queue | Local worker or preview fallback; signed provenance |
+| Personas & Casting Room | `/personas/...` | Identity layer (photo, voice, memory, roles) | Local SQLite/media |
+
+### Avatar Studios (6)
+
+Practice Studio, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio,
+Podcast / Interview Studio (`/studios/...`).
+
+### Other tools (5)
+
+Curator Docent, Care sessions, Ask, Library, Settings & Labs (`/tools`). They do not use a
+persona, face or voice; they share local storage, LLM, search, shares, trust and settings.
+
+### Shared local-worker foundation
+
+- `backend/src/avatar/services/local_worker.py`: loopback-only worker URL check, token headers,
+  `/health` capability lookup (`image`, `animate`, `vision`, `sing`, ...).
+- Guard rule: a non-loopback `AVATAR_WORKER_URL` is ignored and reported in each app's info/presets
+  response. New abilities must follow the same rule.
+- Every new generated artifact is labelled **AI-generated** in the UI; where applicable the label
+  is burned into pixels/frames and embedded in file metadata.
+- Worker: `worker/src/avatar_worker/` exposes `/v1/tts`, `/v1/stt`, `/v1/lipsync`, `/v1/image`,
+  `/v1/animate`, `/v1/vision`, `/v1/sing`; capabilities and models are reported by `/health`.
+- Guides: `docs/guides/imagine.md`, `animate.md`, `look.md`, `sing.md`.
+- Look is persona-first: the user picks "Who is looking?", persona name/role/tone are passed to
+  the vision model, the answer is spoken in that persona's voice and the video reply uses the same
+  persona.
+- Sing's built-in fallback is an honest local demo melody (synth lead, not real vocals); real
+  sung vocals require the local ACE-Step worker.
+- Navigation currently: Home, Photo Clip, Talk & Play, Imagine, Animate, Look, Sing, Present,
+  Studios, Other tools (desktop sidebar fits without scroll at 1000 px; mobile bottom nav scrolls
+  horizontally). Home shows 8 app cards in a 4x2 grid.
+
+## Product rules for every new ability
+
+1. **Local only by default.** New model abilities must never call a cloud service. Ignore
+   non-loopback worker/endpoint URLs for these features. If a cloud option ever exists, it must be
+   explicit, separate and never the default.
+2. **Honest fallback.** Without the worker, use a deterministic local fallback (Pillow, ffmpeg,
+   pure Python synth, Pillow inspector) and say plainly in the result note what the fallback can
+   and cannot do. Never label a demo fallback as real model output.
+3. **Labels and provenance.** Visible AI-generated label + burned-in label where media allows +
+   metadata/provenance consistent with Imagine/Animate/Sing. Real recordings remain labelled
+   separately from synthetic media.
+4. **Persona-first integration.** New Apps and Studios should reuse the selected persona's face,
+   voice, memory and roles where meaningful. Plain utility behaviour is allowed only as an
+   explicit fallback when no persona exists.
+5. **One clear verb per App; longer multi-step projects belong to Studios.** Do not add a new App
+   for a feature that is really an upgrade to an existing App (see Edit, Watch, speech-to-speech).
+6. **Navigation hygiene.** Before adding more than one App, revisit the desktop sidebar (group or
+   compact) and mobile bottom nav (scroll or "More" sheet). Avoid duplicate entries and keep
+   active-state highlighting unambiguous.
+7. **Model licences.** Check the model card licence before bundling or recommending weights;
+   record licence notes in the guide and README helper table.
+8. **No "Avatar Core" / "Core Avatar" wording** in docs or UI.
+
+## Proposed new model abilities
+
+### A1. Sound — text-to-audio / sound effects and ambience
+
+**New App candidate:** **Sound** (`/sound`), 9th Avatar App. Priority: **high**.
+
+- **Scenario:** "You want a sound under a scene → describe what should be heard (rain on a roof,
+  footsteps in a corridor, a spaceship hum, a celebration fanfare) and get a short audio clip."
+- **Model type:** text-to-audio / audio generation (non-speech, non-music).
+- **Local model candidates:** Stable Audio Open (check Stability AI Community Licence), Tango 2,
+  AudioGen (check licences). Typical VRAM ~6–8 GB.
+- **Worker:** `POST /v1/sound` with `prompt`, `duration` (1–30 s), `seed`; returns `audio/wav`;
+  capabilities `sound`, models `sound`. Config `AVATAR_WORKER_SOUND_BACKEND`,
+  `AVATAR_WORKER_SOUND_MODEL`, `AVATAR_WORKER_SOUND_MAX_DURATION`.
+- **Offline fallback:** deterministic local synth: filtered noise + envelopes per preset
+  (rain, wind, footsteps, chime, hum) built in pure Python + `wave`; labelled "Local demo sound".
+- **Backend:** `services/sound.py`; routes `GET /api/sound/presets`,
+  `GET/POST /api/sound/clips`, `GET/DELETE /api/sound/clips/{id}` (WAV); storage
+  `~/.avatar/sound/`; log generated clips (no need to add to Library initially, or add read-only
+  hook later).
+- **UI:** prompt textarea, duration select (3/5/10 s), optional preset chips, result audio player,
+  download, delete, gallery.
+- **Integrations:** Animate/Present background ambience (pick a Sound clip as audio bed),
+  Storybook scene ambience, Podcast stingers, Music Video Studio.
+- **Tests:** backend `tests/test_sound.py` (catalog, create, WAV serving, delete, validation,
+  non-local worker guard); worker `/v1/sound` forwarding/validation; frontend
+  `views/sound/Sound.test.tsx`.
+
+### A2. Sculpt — image-to-3D
+
+**New App candidate:** **Sculpt** (`/sculpt`), 10th Avatar App. Priority: **medium-high**
+(the strongest "wow", but heavier UI/model).
+
+- **Scenario:** "You want an object or character from a photo as a 3D model → upload a photo, get
+  a turntable preview, a 3D mesh and GLB export for games/VR/AR/3D printing."
+- **Model type:** image-to-3D generation.
+- **Local model candidates:** TripoSR (~6 GB VRAM), Stable Fast 3D (~7–10 GB), Hunyuan3D-2
+  (check licence). Verify model licences before shipping.
+- **Worker:** `POST /v1/sculpt` with `image`, `seed`, quality option; returns GLB bytes and/or
+  mesh + turntable frames. For a lean first slice: worker returns GLB; backend also renders a
+  turntable preview video/GIF locally from multi-view snapshots or a simple Pillow rotation
+  placeholder in demo mode. Capabilities/models `sculpt`.
+- **Offline fallback:** no real 3D generation offline. Return an honest demo "extruded card" or
+  turntable-preview placeholder clearly marked as demo geometry (or disable the Generate action
+  with "needs local 3D worker" notice). Prefer an honest disabled state over fake 3D.
+- **Backend:** `services/sculpt.py`; routes `GET /api/sculpt/presets`, `GET/POST /api/sculpt/models`,
+  `GET/DELETE /api/sculpt/models/{id}` (GLB + preview); storage `~/.avatar/sculpt/`.
+- **UI:** photo upload, quality/options, result viewer (three.js or `<model-viewer>` web component
+  — adds bundle weight; evaluate; alternative: embedded turntable video for first slice), GLB
+  download, delete, gallery.
+- **Integrations:** 3D Exhibit / Diorama Studio, Casting Room figurines, Present "3D prop" clips.
+- **Tests:** backend `tests/test_sculpt.py` (worker mocked, local guard, download/delete);
+  worker tests with fake engine; frontend `views/sculpt/Sculpt.test.tsx` (viewer mocked).
+
+### A3. Enhance — super-resolution, restoration and colorization
+
+**Capability, optional standalone App or tool:** **Enhance** (`/enhance` or as a tool used by
+Memoir/Imagine/Present). Priority: **high for usefulness, low hardware barrier**.
+
+- **Scenario:** "You want a sharper, cleaner or colourised version of an old photo or generated
+  picture → upload it, pick Upscale x2/x4, Restore faces or Colorize, and download the result."
+- **Model type:** super-resolution / restoration / colorization (GAN or diffusion refinement).
+- **Local model candidates:** Real-ESRGAN x2/x4, GFPGAN or CodeFormer for faces (check licences,
+  CodeFormer has non-commercial-style terms), DeOldify or DDColor for colorization. 2–6 GB VRAM;
+  CPU possible for small images.
+- **Worker:** `POST /v1/enhance` form: `image`, `mode` (`upscale2`, `upscale4`, `restore`,
+  `colorize`); returns PNG; capabilities/models `enhance`.
+- **Offline fallback:** Pillow Lanczos upscale + unsharp mask is an honest basic upscale; for
+  restore/colorize return a clear "needs local enhance worker" note or offer only basic upscale.
+- **Backend:** `services/enhance.py`; routes `GET /api/enhance/presets`,
+  `POST /api/enhance/images` (multipart image + mode), `GET/DELETE /api/enhance/images/{id}`;
+  storage `~/.avatar/enhance/`.
+- **UI:** upload + mode cards + before/after slider; download PNG; delete; optional "Enhance"
+  buttons in Memoir chapter photos and Imagine result cards.
+- **Integrations:** Memoir Studio (old family photos), Imagine (upscale output), Present/Animate
+  source photo cleanup, Family Archive / Restoration Studio.
+- **Tests:** backend `tests/test_enhance.py`, worker tests, frontend `Enhance.test.tsx`.
+
+### A4. Clean — audio separation and denoise
+
+**Utility / Studio capability**, not necessarily a standalone App. Priority: **medium**.
+
+- **Scenario:** "Your recording has background noise, or you want the vocals / instrumental from
+  a song, or a clean voice track for a podcast/Memoir." 
+- **Model type:** audio source separation / speech enhancement.
+- **Local model candidates:** Demucs (vocals/drums/bass/other; MIT), DeepFilterNet or RNNoise for
+  denoise (check licences). 2–4 GB VRAM or CPU.
+- **Worker:** `POST /v1/clean` with `audio`, `mode` (`denoise`, `vocals`, `instrumental`);
+  returns WAV; capabilities/models `clean`.
+- **Offline fallback:** no real separation offline; use a basic high-pass / noise-gate filter in
+  pure Python clearly marked "basic filter", or disable separation modes.
+- **Backend:** `services/clean.py`; routes under `/api/clean/`; storage `~/.avatar/clean/`.
+- **Integrations:** Podcast / Interview Studio (clean guest recordings), Memoir/Care recordings
+  (denoise), Karaoke / Cover Studio (instrumental + vocal stems), Dub.
+- **Tests:** backend/worker/frontend per convention.
+
+### A5. Edit — instruction-based image editing (Imagine tab, not a new App)
+
+**Priority: medium-high; implement as an Imagine mode.**
+
+- **Scenario:** "Change the background, remove an object, restyle a coat, make it evening."
+- **Model type:** instruction-based image editing (diffusion edit model).
+- **Local model candidates:** InstructPix2Pix (light), Qwen-Image-Edit, FLUX.1 Kontext (check
+  licences), OmniGen; 8–20 GB VRAM depending on model.
+- **Worker:** extend image engine with `POST /v1/image/edit` (image + instruction + strength) or a
+  new `/v1/edit` endpoint; keep `/v1/image` compatible.
+- **Offline fallback:** cannot really edit locally without worker; disable edit with honest "needs
+  local edit model" note, while Imagine text-to-image demo still works.
+- **Backend:** extend `services/imagine.py` (`generate_edit`) and routes
+  `POST /api/imagine/images/edit`; same gallery/labels/metadata.
+- **UI:** Imagine mode switch "Create / Edit" with image upload, instruction, strength; result
+  saves to same gallery.
+- **Integrations:** Storyboard / Animatic Studio consistency edits, Music Video scenes, Casting
+  Room character look changes.
+
+### A6. Watch — video understanding (Look upgrade, not a new App)
+
+**Priority: medium; implement as video support in Look.**
+
+- **Scenario:** "Ask questions about a video clip, not just a photo."
+- **Model type:** video-language model (VLM with frame sampling or native video).
+- **Local model candidates:** Qwen2.5-VL / Qwen3-VL video inputs, VideoLLaMA, MiniCPM-V video;
+  8–16 GB VRAM.
+- **Worker:** extend `/v1/vision` or add `/v1/watch` with video upload + question; sample frames
+  or pass video frames; returns answer.
+- **Offline fallback:** built-in inspector can analyse sampled frames (size, palette, motion
+  between frames) and say honestly what it cannot understand.
+- **Backend/UI:** extend `/api/look/sessions` to accept video uploads (MP4/WebM) and show video
+  preview; history shows media type.
+- **Integrations:** Shorts / Clip Studio, Audio Description Studio, Dub (source video analysis).
+
+### A7. Speech-to-speech translation (Dub Studio upgrade)
+
+**Priority: medium.**
+
+- **Scenario:** upload a video/audio file and get translated speech in another language without
+  manually typing/pasting a script.
+- **Model type:** speech-to-speech translation (or pipeline Whisper STT + LLM translate + TTS).
+- **Local model candidates:** SeamlessM4T v2 (~3–8 GB), or reuse existing local STT + LLM + TTS.
+- **Worker/backend:** add audio/video upload to `services/creator_studios.py` Dub path; store the
+  extracted audio or transcript; real local STT endpoint already exists (`/api/stt`), LLM translate
+  exists, TTS exists. First slice can compose the existing local endpoints without a new model;
+  later add optional SeamlessM4T worker endpoint `/v1/translate`.
+- **UI:** Dub Studio "Upload video/audio" option that fills the source script and language, plus
+  optional video preview.
+- **Tests:** upload → transcript → translated dub script → edit/play/render.
+
+### A8. Singing voice conversion (enables Karaoke / Cover Studio)
+
+**New model type:** singing voice conversion (SVC) + source separation (Clean).
+
+- **Scenario:** "Take a song, keep the instrumental, let a persona sing it in their voice."
+- **Local model candidates:** RVC, Seed-VC, so-vits-svc (check licences and consent requirements;
+  require explicit voice-owner consent and label as synthetic cover).
+- **Worker:** `/v1/voice/convert` with target reference audio/embedding + source vocal stem;
+  returns WAV. Use existing TTS clone consent model for authorization.
+- **Guardrails:** consent record mandatory; visible "AI cover" label; never offer impersonation of
+  public figures; keep real vs synthetic separation.
+
+## Proposed new Studios
+
+| Studio | Depends on new abilities | Existing pieces reused | Priority |
+| --- | --- | --- | --- |
+| Music Video Studio | Sound, Edit (optional), Animate, Sing | Personas, TTS, lip-sync, Present render/export | 1 |
+| Family Archive / Restoration Studio | Enhance, Colorize | Memoir, real voice recordings, Photo Clip/Animate, Look, Library shares | 2 |
+| Storyboard / Animatic Studio | Edit, Sound (optional) | Imagine, TTS, Animate (optional), Present | 3 |
+| Game Master / Tabletop Studio | Sound | LLM roleplay, Imagine, TTS voices, personas | 4 |
+| 3D Exhibit / Diorama Studio | Sculpt | Docent, Present, TTS | 5 |
+| Shorts / Clip Studio | Watch, Sound (optional) | Present, Dub, captions, shares | 6 |
+| Audio Description Studio | Watch / Look | TTS, Present captions, exports | 7 |
+| Karaoke / Cover Studio | Singing voice conversion, Clean | Sing, TTS/voice consent, lip-sync, Present | 8 |
+
+### S1. Music Video Studio (`/studios/music-video`)
+
+**Scenario.** "You have a song and want a music video → write or pick a Sing song, plan scenes per
+verse/chorus, generate backdrops with Imagine/Edit, animate the persona singing with Animate +
+lip-sync, add Sound effects, preview and export a clip."
+
+- **Data model:** project JSON in `~/.avatar/studios/music-video/projects.json` (or
+  `~/.avatar/music-video/`): id, title, song_id (Sing song record or snapshot), scene list
+  (`order`, `lyrics_excerpt`, `prompt`, `style`, `image_id`, `motion`, `duration`, `sound_ids`),
+  persona_id, voice, status, created_at/updated_at.
+- **Flow:** Step 1 pick/generate song → Step 2 auto-split lyrics into scene beats → Step 3
+  generate/edit scene images (persona reference) → Step 4 animate scenes (Animate) or lip-sync
+  persona performance (MuseTalk + song WAV via Sing clip path) → Step 5 add Sound clips → Step 6
+  export: at minimum downloadable project bundle + scene sequence preview; full muxed MP4 render
+  via ffmpeg when available (concatenate scene clips/GIFs with song audio, burn AI label).
+- **APIs:** `/api/music-video/projects` CRUD, `/api/music-video/projects/{id}/scenes`,
+  `/api/music-video/projects/{id}/render`; reuse `/api/sing/songs/{id}/clip` for lip-sync chorus.
+- **Offline fallback:** demo motion via Animate renderer + Pillow/ffmpeg slideshow synced to song
+  WAV; clearly marked demo. Without ffmpeg, export animated GIF/audio bundle.
+- **Tests:** backend project CRUD + render fallback; frontend wizard flow; Playwright scene board.
+
+### S2. Family Archive / Restoration Studio (`/studios/archive`)
+
+**Scenario.** "You want to preserve and share family history → collect old photos, restore and
+colourise them, record real memories in your own voice, then get a book, a slideshow film or a
+consented 'living portrait' clip."
+
+- **Flow:** Step 1 archive shelf (photos with captions, dates, people) → Step 2 Enhance/Colorize
+  each photo (store original + restored versions, never overwrite original) → Step 3 record real
+  memories (reuse Memoir recording/transcription consent gates) → Step 4 assemble chapter /
+  slideshow film (real voice audio over restored photos, captions, honest "Restored photo" and
+  "AI-colourised" labels) → Step 5 optional Photo Clip/Animate preview of a restored photo marked
+  synthetic; Step 6 export book/audiobook pack or read-only family share.
+- **Data model:** reuse Memoir sessions/chapters + new archive entries (photo original id,
+  enhanced id, mode, labels, order, caption). Store under `~/.avatar/archive/` or extend
+  `~/.avatar/memoir/`.
+- **Important labels:** restored/colourised photos must say "Restored" / "AI-colourised"; real
+  voice recording stays labelled real; synthetic motion/likeness stays synthetic and separate.
+- **Tests:** enhancement integration with mocked worker; original preserved; slideshow/slideshow
+  export fallback (Pillow + ffmpeg / PDF) and share read-only.
+
+### S3. Storyboard / Animatic Studio (`/studios/storyboard`)
+
+**Scenario.** "You have an idea or script → break it into panels, cast personas, write lines,
+generate consistent panel images, add voice/SFX, preview an animatic and export."
+
+- **Flow:** script input → shot/panel list (LLM or manual) → per-panel image generation with
+  consistent character reference (Imagine + Edit later) → per-panel dialogue/narration with
+  persona voice (`/api/tts`) → optional slight motion (Animate) and Sound (later) → animatic
+  preview (sequence of panels with audio timing) → export PDF/HTML storyboard + optional MP4/GIF
+  animatic.
+- **Offline fallback:** Imagine/Pillow demo images, TTS demo/voice unavailable note, ffmpeg or
+  browser-based preview without render.
+- **Data model:** `~/.avatar/storyboard/projects.json`; panels with order, prompt, image_id,
+  dialogue, speaker_persona_id, duration.
+- **APIs:** `/api/storyboard/projects` CRUD + `/panels` + `/preview`/`/export`.
+- **Tests:** project creation, panel image/audio attachment, export PDF (Pillow), animatic
+  fallback (GIF/HTML), validation.
+
+### S4. Game Master / Tabletop Studio (`/studios/tabletop`)
+
+**Scenario.** "You want to run a tabletop campaign → create a world and NPC cast, let a persona
+host narrate scenes, illustrate key moments, add ambience/SFX, roll dice, and finish with a recap
+and portrait gallery."
+
+- **Flow:** campaign setup (genre, tone, safety rules) → cast/world sheets → live session loop
+  (player action → LLM GM narration + optional dice roll from existing tabletop dice logic →
+  optional Imagine scene/portrait + Sound ambience → save turn) → session end recap + NPC portrait
+  gallery + export transcript.
+- **Dependencies:** Sound ability; existing LLM, Imagine, TTS voices, persona templates.
+- **Data model:** campaigns/sessions/turns under `~/.avatar/tabletop/`.
+- **Offline fallback:** deterministic demo GM prompts and Imagine demo images, clear notes.
+- **Safety:** content boundaries (session zero settings), no real-person likeness without
+  consent, label AI images/audio.
+
+### S5. 3D Exhibit / Diorama Studio (`/studios/3d-exhibit`)
+
+**Scenario.** "You run a small museum or want a 3D diorama → turn object photos into 3D models,
+attach approved facts (Docent-style), and let a persona guide narrate on a kiosk/embed page."
+
+- **Depends on:** Sculpt ability + existing Docent pack/approval flow + Present/TTS.
+- **Flow:** objects list → Sculpt from photos (GLB + preview) → curator approves facts/sources →
+  assign persona guide voice → publish exhibit page/QR/embed with 3D viewer and narrated notes.
+- **Honest fallback:** if no Sculpt worker, show photos + 360 placeholder and clear "3D needs
+  local worker" notice.
+- **Reuse:** Docent public pages/QR, Library shares, AI labels.
+
+### S6. Shorts / Clip Studio (`/studios/shorts`)
+
+**Scenario.** "You have a long video or podcast → get chapter markers, vertical short clips with
+captions, optional persona intro/outro, translations."
+
+- **Depends on:** Watch (video understanding) + ffmpeg; optional Sound/Dub.
+- **Flow:** upload long video/audio → transcribe (existing STT) → Watch/Look scene/chapter
+  analysis → pick suggested moments → ffmpeg crop to 9:16 with burned captions and AI label →
+  optional persona voice intro, optional Dub translation → download/share.
+- **Offline fallback:** if no STT/watch worker, disable analysis and show honest requirements;
+  ffmpeg clipping can still work from manual timestamps when ffmpeg exists.
+- **Safety/consent:** user-provided media only; signed media labels; no scraping.
+
+### S7. Audio Description Studio (`/studios/audio-description`)
+
+**Scenario.** "Make a film or clip accessible → generate timed audio descriptions between dialogue
+and export an audio description track."
+
+- **Depends on:** Watch/Look + TTS (or human-edited script).
+- **Flow:** upload video → sample scenes/timeline → draft descriptions → user edits/adds timing →
+  TTS narration track + SRT/audio export; clearly label synthetic narration.
+- **Reuse:** Present captions/subtitles, Library shares/export.
+
+### S8. Karaoke / Cover Studio (`/studios/karaoke`)
+
+**Scenario.** "You want a cover song with a persona's voice → take a song, separate vocals and
+instrumental, convert the lead vocal to the persona's consented voice, add synced lyrics and
+optional lip-sync video."
+
+- **Depends on:** Clean (Demucs) + Singing voice conversion (RVC/Seed-VC).
+- **Flow:** upload song → separate stems → pick persona + consent confirmation → convert vocal →
+  preview cover, synced lyrics (LRC/SRT) → optional lip-sync clip (Sing clip path) → export.
+- **Guardrails:** strict consent record for voice conversion; visible "AI cover" label; block
+  public-figure mimicry; local-only.
+
+## Wave 2 — after all Wave 1 basics are built
+
+Wave 2 assumes Imagine, Animate, Look (persona-first + Watch), Sing, Sound, Sculpt,
+Enhance/Colorize, Clean, Edit, Watch, speech-to-speech Dub, and singing voice conversion are all
+available. It adds new model types that are still missing, then studios that become possible when
+everything above exists.
+
+### Wave 2 new basic abilities
+
+| Ability | Model type | Local candidates (check licences) | Typical VRAM | Offline fallback |
+| --- | --- | --- | --- | --- |
+| **Mirror** | Real-time face/hand/pose tracking + motion transfer | MediaPipe FaceMesh/Hands/Pose, LivePortrait, DWPose/RTMPose, MimicMotion/UniAnimate/Wan Animate | CPU–4 GB live; 8–16 GB recorded transfer | Preset motion loops / disabled with honest note |
+| **Capture** | 3D scene reconstruction / Gaussian splatting | nerfstudio/gsplat, OpenSplat, COLMAP | 8–16 GB | 360 photo tour (not 3D) with note |
+| **Restyle** | Video-to-video editing preserving motion | Wan VACE, LTX-Video video-to-video, CogVideoX + ControlNet, AnimateDiff + ControlNet | 12–24 GB | ffmpeg/Pillow colour grade + grain labelled "basic filter" |
+| **Scribe** | Speaker diarization + alignment + chapters | pyannote.audio, NeMo diarization, WhisperX + existing STT | 1–4 GB or CPU | Existing STT without speaker labels + note |
+| **Cutout** | Image/video segmentation and alpha matting | SAM 2, BiRefNet, rembg/U2-Net, RobustVideoMatting | 1–4 GB or CPU | Pillow edge/colour removal for plain backgrounds |
+| **Dress** | Virtual try-on / garment transfer | IDM-VTON, CatVTON, OOTDiffusion | 6–12 GB | Disabled with "needs local try-on worker" |
+| **Scan** | OCR + document layout/table extraction | PaddleOCR, Surya, TrOCR, dots.ocr, olmOCR | CPU–8 GB | No fake OCR; clear "needs local OCR worker" notice |
+| **Verify** | AI-media forensics + provenance checks | AASIST (audio anti-spoof), image AI detectors, metadata/C2PA/HMAC verification | CPU–4 GB | Provenance/metadata/signature checks only; detector is never presented as definitive |
+| **Gesture** | Audio-driven body/hand gesture generation | EMAGE, TalkSHOW, EchoMimicV2, CyberHost, Sonic | 8–16 GB | Existing MuseTalk lip-sync only + note |
+| **Revoice** | Speech voice conversion preserving timing/emotion | Seed-VC, OpenVoice, RVC speech mode | 2–6 GB or CPU | Existing TTS reading transcript (prosody differs) + note |
+
+#### B1. Mirror — `/mirror`
+
+- **Scenario:** "You want your persona to move with you → webcam drives head pose, blinks,
+  expressions and hand/body motion live for calls, streams and overlays; or record a motion clip
+  and transfer it to a persona photo (dance, wave, gesture)."
+- **New model type:** real-time tracking/retargeting and recorded motion transfer.
+- **Shape:** browser-side landmarks (MediaPipe Web, camera frames stay on device) + local WebSocket
+  `/api/mirror/sessions`; worker `POST /v1/mirror` for LivePortrait/pose-conditioned video;
+  storage `~/.avatar/mirror/` for recorded loops. Camera/mic only after explicit user gesture;
+  recordings stay local unless shared; AI labels on synthetic performances.
+- **Fallbacks:** preset motion loops (nod, wave, dance) rendered by Animate; no webcam tracking
+  when the helper is absent — say so.
+- **Integrations:** Live Show Studio, Talk & Play live video avatar, Practice body language,
+  Choreo Studio, Puppet Theater.
+
+#### B2. Capture — `/capture`
+
+- **Scenario:** "Photograph or film a room, exhibit or garden → get a navigable 3D scene for a
+  kiosk, VR headset, embed or video backdrop."
+- **New model type:** multi-view 3D reconstruction / Gaussian splatting (Sculpt covers single
+  objects; Capture covers spaces).
+- **Shape:** async job-based `POST /v1/capture` (upload photos/video, poll status because
+  reconstruction is slow); returns splat/GLB + preview video; storage `~/.avatar/capture/`.
+- **Fallbacks:** 360 photo tour viewer from uploaded stills, clearly labelled not-3D; no fake
+  geometry.
+- **Integrations:** Immersive Venue / Space Studio, Present backdrops, Family Archive (family
+  home), 3D Exhibit.
+
+#### B3. Restyle — `/restyle`
+
+- **Scenario:** "Keep the motion, change the look → upload a clip and restyle lighting, weather,
+  era, animation or set while preserving movement."
+- **New model type:** video-to-video diffusion/editing (Edit is single-image; Restyle is
+  temporally coherent video).
+- **Shape:** async `POST /v1/restyle` with video + prompt + strength; MP4 result; storage
+  `~/.avatar/restyle/`; heavy GPU so background job + progress.
+- **Fallback:** deterministic colour-grade / LUT / film-grain via ffmpeg or Pillow, labelled
+  "basic filter", never called generative restyle.
+- **Integrations:** Music Video Studio, Documentary / Biopic Studio, Shorts / Clip Studio,
+  Choreo.
+
+#### B4. Scribe — `/scribe`
+
+- **Scenario:** "Upload a recording → get who-said-what with timestamps, speaker labels and
+  chapter markers."
+- **New model type:** speaker diarization + word alignment (complements existing STT).
+- **Shape:** extend `/v1/stt` or add `/v1/scribe` returning `{segments: [{speaker, start, end,
+  text}], language}`; backend composes with LLM for chapters/summary; storage
+  `~/.avatar/scribe/`.
+- **Fallback:** existing local STT without speaker labels + deterministic chapters; UI marks
+  "speaker labels need the local diarization helper".
+- **Integrations:** Briefing / Meeting Intelligence Studio, Podcast / Interview Studio, Dub,
+  Documentary interviews, Shorts, Access Studio.
+
+#### B5. Cutout — `/cutout`
+
+- **Scenario:** "Remove the background or isolate a person/object → transparent PNG or alpha
+  video."
+- **New model type:** image/video segmentation and matting.
+- **Shape:** `POST /v1/cutout` image or short video, prompt/auto/point prompt; returns PNG alpha
+  or WebM/MP4 matte; storage `~/.avatar/cutout/`.
+- **Fallback:** Pillow edge/colour threshold for plain backgrounds, honest note; video matting
+  disabled without worker.
+- **Integrations:** Imagine/Edit, Present overlays, thumbnails, Storybook, Dress, stickers and
+  Print Studio.
+
+#### B6. Dress — `/dress`
+
+- **Scenario:** "Put a garment on your persona → upload a clothing photo and see the persona
+  wearing it, save as a new look."
+- **New model type:** virtual try-on / garment transfer.
+- **Shape:** `POST /v1/dress` person image + garment image + category; PNG result; storage
+  `~/.avatar/dress/`; consent and safety moderation required; no minors/sexualized try-on.
+- **Fallback:** disabled with honest "needs local try-on worker" notice.
+- **Integrations:** Fashion / Lookbook Studio, Casting Room looks, Campaign / Ad Studio, Imagine.
+
+#### B7. Scan — `/scan`
+
+- **Scenario:** "Photograph a document, receipt, sign or page → clean searchable text and tables."
+- **New model type:** OCR + document layout/table extraction.
+- **Shape:** `POST /v1/scan` image/PDF page; returns Markdown/JSON with blocks and tables; storage
+  `~/.avatar/scan/`; feeds Ask documents and Archive letters.
+- **Fallback:** no fake OCR; show "needs local OCR worker" and keep the image attached.
+- **Integrations:** Ask, Memoir/Archive letters, Look "Read the text" upgrade, Dub source
+  scanning, Access easy-read.
+
+#### B8. Verify — `/verify`
+
+- **Scenario:** "You received a photo, voice clip or video and want a second opinion whether it
+  looks AI-generated or edited, plus a provenance check."
+- **New model type:** media forensics / anti-spoofing detection combined with existing signed
+  provenance.
+- **Shape:** `POST /v1/verify` or backend `POST /api/verify/media` with image/audio/video; local
+  detectors + metadata/C2PA/HMAC verification; storage of local check receipts; never definitive
+  accusation, always "signals + confidence + provenance".
+- **Fallback:** provenance/metadata/signature checks only; detector absent = say so.
+- **Integrations:** public verify page, Library, Family Archive, Provenance / Media Desk Studio.
+
+#### B9. Gesture — `/gesture`
+
+- **Scenario:** "The talking head should move naturally → add body and hand gestures synchronized
+  to speech, beyond lip-sync."
+- **New model type:** audio-driven co-speech gesture / upper-body animation.
+- **Shape:** `POST /v1/gesture` persona photo + WAV + optional style/energy; MP4 with AI label;
+  storage `~/.avatar/gesture/`; combines with MuseTalk lips.
+- **Fallback:** existing lip-sync only with note "body motion needs the local gesture worker".
+- **Integrations:** Present, Talk & Play video replies, Music Video, Live Show, Lesson,
+  Podcast video clips.
+
+#### B10. Revoice — `/revoice`
+
+- **Scenario:** "Keep my timing and emotion, but sound like another persona" — convert existing
+  speech instead of reading text from scratch.
+- **New model type:** speech voice conversion (distinct from TTS and from singing SVC).
+- **Shape:** `POST /v1/revoice` source WAV + target voice id/reference + consent token; WAV with
+  watermark and AI label; consent/anti-impersonation checks (no public figures, no minors).
+- **Fallback:** existing TTS reading the transcript, noted as different prosody; or disabled.
+- **Integrations:** Dub (timing-preserving), Podcast guest voice, Live Show, Language Studio,
+  Memoir only with explicit consent (real recording remains primary).
+
+#### Pronunciation scoring (small add-on for Language Studio)
+
+- **Model type:** acoustic pronunciation assessment / forced alignment (wav2vec2 phoneme model +
+  alignment, or WhisperX word timestamps + GOP scoring). CPU–2 GB.
+- **Shape:** backend scoring endpoint over `/api/stt`/forced alignment; returns per-word/phoneme
+  scores and notes; offline fallback: text-level diff only with honest caveat.
+- **Integrations:** Language Studio, Practice Studio, Lesson Studio.
+
+#### Exploratory: Sign (text/speech → sign-language avatar)
+
+- **Model type:** text-to-sign-language pose generation; local models are still research-grade
+  and vocabulary-limited. Keep out of the committed build order; revisit for Access Studio when a
+  reliable local model with clear licence exists. If added: always paired with captions and
+  transcripts, never the only accessible output.
+
+### Wave 2 new studios
+
+| Studio | Uses Wave 1 + Wave 2 abilities | Priority |
+| --- | --- | --- |
+| Briefing / Meeting Intelligence Studio | Scribe, Watch, Scan, LLM, Present, Sound | 1 |
+| Live Show / Stream Studio | Mirror, Sound, Imagine/Cutout, Sing/Revoice, Gesture, Watch, OBS overlays | 2 |
+| Documentary / Biopic Studio | Family Archive, Enhance/Colorize, Scribe, Restyle, Look/Watch, Present, Sound | 3 |
+| Access Studio | Scribe, Watch/Look, Scan, Audio Description, Present captions, Sign (exploratory) | 4 |
+| Language Studio | Scribe, pronunciation scoring, Revoice, Talk & Play, Lesson, Sing, speech-to-speech | 5 |
+| Fashion / Lookbook Studio | Dress, Cutout, Imagine/Edit, Enhance, Animate, Present, Sound | 6 |
+| Campaign / Ad Studio | Dress/Cutout, Imagine/Edit, Present, Dub, Sound, Shorts formats | 7 |
+| Interactive Story / Visual Novel Studio | LLM (Drama), Imagine/Edit, Cutout, Gesture/voices, Sound, Sing | 8 |
+| Immersive Venue / Space Studio | Capture + Sculpt, Docent, TTS, Gesture, Access text version | 9 |
+| Choreo / Dance Studio | Mirror recorded transfer, Animate, Sing/Music Video, Restyle, Sound | 10 |
+| Puppet Theater / Kids Play Studio | Mirror, Storybook, Sing, Sound, Gesture, Animate + guardian controls | 11 |
+| Provenance / Media Desk Studio | Verify, Scan, Scribe, Look/Ask, Library shares, audit | 12 |
+
+#### S9. Briefing / Meeting Intelligence Studio (`/studios/briefing`)
+
+**Scenario.** "Upload a meeting, interview or webinar → get a speaker-labelled transcript,
+chapters, decisions, action items, a follow-up brief and a 60-second persona summary video."
+
+- **Flow:** upload audio/video → Scribe (speakers + timestamps) + optional Watch/Scan for shared
+  slides → LLM extraction of decisions, risks, owners, action items → brief/email draft → optional
+  Present summary clip with persona presenter → optional Dub translation.
+- **Data:** `~/.avatar/briefing/` jobs with media refs, transcript segments, brief JSON, share
+  links; redaction/consent options; delete removes media and derived text.
+- **Fallback:** STT transcript without speaker labels + deterministic extraction; TTS unavailable
+  note for the summary clip.
+- **Tests:** job create/list/delete, speaker segments passed through, extraction fallback, brief
+  export, non-local worker guard.
+
+#### S10. Live Show / Stream Studio (`/studios/live-show`)
+
+**Scenario.** "Run a recurring persona-hosted show → show format and cue sheet, overlays, sound
+stings, live avatar driven by your webcam or fully scripted, episodes and automatic highlights."
+
+- **Flow:** show setup (format, cast, recurring segments) → cue sheet/rundown → live mode (Mirror
+  webcam-driven persona or Present/Animate synthetic host, Sound stings, Imagine/Cutout overlays,
+  guest personas) → local stream via existing OBS overlay/stream helpers → episode archive →
+  highlights to Shorts / Access Studio.
+- **Data:** `~/.avatar/live-show/shows.json`, episodes, cue sheets, overlay assets; never auto
+  uploads or streams to third-party platforms without explicit user action.
+- **Fallback:** recorded rehearsal mode using Present/Animate + overlay pages; live tracking
+  needs Mirror helper.
+- **Safety:** clear synthetic-host disclosure on stream overlay; guest consent; moderation hooks.
+
+#### S11. Documentary / Biopic Studio (`/studios/documentary`)
+
+**Scenario.** "Turn real interviews and family archives into a short documentary film with
+restored photos, honest narration and disclosure credits."
+
+- **Flow:** project brief → ingest real interview recordings (Scribe transcripts, real voices kept
+  primary) → restored/colourised photos from Family Archive → optional archival Restyle clips
+  (clearly labelled synthetic when used) → chapter markers and narration timeline → Sound
+  ambience/music → MP4 + SRT + disclosure/provenance sheet + poster.
+- **Rules:** real recordings and synthetic restyle/voice segments are always labelled separately;
+  no synthetic replacement of a real interviewee's voice unless explicitly chosen and labelled.
+- **Fallback:** slideshow film with real audio + restored photos via Pillow/ffmpeg; restyle clips
+  disabled without worker.
+
+#### S12. Access Studio (`/studios/access`)
+
+**Scenario.** "Make a video, audio or document accessible → captions, audio description, easy-read
+summary and optional signing avatar."
+
+- **Flow:** upload media/doc → Scribe captions (SRT/VTT) + speaker labels → Audio Description
+  draft with timing (Watch/Look) → Scan/LLM easy-read summary → optional sign avatar (only when
+  the exploratory Sign model is available) → accessible package page with player, transcripts and
+  download pack.
+- **Fallback:** captions from existing STT; manual timing editor for descriptions; sign avatar
+  hidden with honest "not available yet" note.
+- **Rules:** sign avatar is never the only output; captions/transcript always present; AI
+  narration labelled.
+
+#### S13. Language Studio (`/studios/language`)
+
+**Scenario.** "Practise a language with a persona → roleplay real situations, get pronunciation
+and phrasing feedback, learn with songs and graded mini-lessons."
+
+- **Flow:** choose target language + scenario (travel, interview, café) → dialogue turn with
+  persona (text/voice) → pronunciation scoring (word/phoneme) + gentle corrections → drills and
+  micro-lesson (Lesson Studio) → song-based practice (Sing with lyrics in target language) →
+  progress history and export.
+- **Fallback:** text-only roleplay with deterministic feedback; pronunciation scoring requires
+  local acoustic helper; speech playback requires voice helper.
+
+#### S14. Fashion / Lookbook Studio (`/studios/lookbook`)
+
+**Scenario.** "Build a persona wardrobe and lookbook → try garments on the persona, generate
+looks and runway clips, export a lookbook."
+
+- **Flow:** persona + garment uploads (Cutout cleanup) → Dress variants → scene backdrop
+  (Imagine/Edit) → lookbook cards (Enhance) → runway loop (Animate + optional music) → PDF/HTML
+  lookbook + share; consent and safety moderation for all try-on images.
+- **Fallback:** garment cutout + simple composite clearly marked demo, or disabled try-on with
+  honest note; lookbook layout still works with existing photos.
+
+#### S15. Campaign / Ad Studio (`/studios/campaign`)
+
+**Scenario.** "One product brief → a pack of presenter ads in several lengths, formats and
+languages."
+
+- **Flow:** brief + product assets (Cutout/Edit/Imagine scenes) → persona presenter scripts for
+  15/30/60 s and 16:9/9:16/1:1 → Present renders with captions/provenance → Dub translations →
+  Sound stings → export/share pack and variant comparison.
+- **Fallback:** demo product scenes, Present preview/fallback render, note where model helpers
+  are absent; never auto-publish to ad platforms.
+
+#### S16. Interactive Story / Visual Novel Studio (`/studios/visual-novel`)
+
+**Scenario.** "Create a branching illustrated story with voiced characters, choices and a
+playable ending."
+
+- **Flow:** premise → world/character sheets (personas) → branching graph (reuse Drama
+  templates/seeds) → scene backgrounds and portraits (Imagine/Edit with consistent character
+  references, Cutout layers) → voiced lines (TTS/Revoice) + ambient Sound + optional Sing →
+  playable HTML export with save-state JSON and a recorded video playthrough.
+- **Safety:** content boundaries for younger players; AI labels in exported pages; no external
+  CDN dependencies in exports.
+
+#### S17. Immersive Venue / Space Studio (`/studios/venue`)
+
+**Scenario.** "Turn a real room, gallery or exhibit into a 3D walkthrough with a persona guide
+who answers only from curator-approved facts."
+
+- **Flow:** Capture space (phone photos/video) + Sculpt objects → curator approves facts/sources
+  (reuse Docent) → persona guide waypoints with TTS/Gesture narration → publish QR/VR/embed page
+  with accessible text version and transcript.
+- **Fallback:** photo tour with approved facts, clearly not 3D; same approval/transparency log.
+
+#### S18. Choreo / Dance Studio (`/studios/choreo`)
+
+**Scenario.** "Make a persona dance to a song or copy a move from a reference clip, then export
+a loop or a step-by-step tutorial."
+
+- **Flow:** reference motion (upload/preset) + full-body persona photo → Mirror recorded motion
+  transfer/Animate → sync with Sing song or uploaded audio → optional Restyle backdrop → export
+  loop, tutorial breakdown, and music-video scene.
+- **Fallback:** preset motion loops + song; pose transfer requires local motion helper; AI label
+  burned in.
+
+#### S19. Puppet Theater / Kids Play Studio (`/studios/puppet`)
+
+**Scenario.** "A safe puppet theater for children: approved puppet cast, story and songs, child
+moves the puppet on camera or taps actions, show is saved locally."
+
+- **Flow:** guardian picks approved cast/voices and time limit → pick story or song → child
+  controls puppet (Mirror camera tracking or on-screen actions) → scenes/story narration/SFX
+  (Storybook + Sing + Sound + Gesture) → local recording and playback; no open-ended chat, no
+  uploads, no sharing without guardian approval.
+- **Fallback:** preset puppet animations with Storybook/Sing; Clear "camera tracking needs local
+  helper" note.
+
+#### S20. Provenance / Media Desk Studio (`/studios/provenance`)
+
+**Scenario.** "A small museum, archive or newsroom receives media → verify provenance, label
+what is synthetic, attach sources and publish disclosure pages."
+
+- **Flow:** ingest files/links → Verify checks + metadata/C2PA/signature → Scan/Scribe extract
+  text/transcripts → curator/user adds source, licence, consent → generate disclosure labels and
+  read-only verification pages + audit log; Library receipt links.
+- **Rules:** never declares media "fake" from a detector alone; presents signals, provenance and
+  uncertainty; local-only checks.
+
+## Navigation when all basic abilities are built
+
+Wave 1 + Wave 2 produce 15+ basic abilities/apps; the current sidebar (10 links) and mobile
+bottom nav cannot hold them all, and Home's 4x2 app grid stops fitting cleanly. When the app
+count passes ~10, implement an **Apps hub** instead of growing the sidebar further:
+
+- **`/apps`** catalog page grouping apps by modality:
+  - **Talk & stage:** Talk & Play, Photo Clip, Present
+  - **Visual:** Imagine, Edit, Enhance, Cutout, Restyle
+  - **Motion & 3D:** Animate, Mirror, Gesture, Sculpt, Capture
+  - **Vision & documents:** Look, Watch, Scan, Verify
+  - **Audio & music:** Sing, Sound, Clean, Revoice, Dub
+  - **Identity:** Personas & Casting Room
+- **Sidebar primary nav:** Home, Apps, Studios, Other tools + 3-4 pinned favorite/recent apps;
+  keep `Photo Clip` / `Talk & Play` reachable from Home hero.
+- **Home:** hero actions + Continue + favorite apps row + a compact "All apps" entry + Studios
+  shelf; avoid a giant card wall.
+- **Mobile:** bottom nav stays 5 items (Home, Apps, Studios, Other tools, Search/palette) with
+  swipeable pinned apps; the command palette (`Ctrl+K`) indexes every app and studio.
+- **Tests:** update `AppShell.test`, `routes.test`, `HomeView.test`, sidebar/command palette
+  snapshots; verify active state for `/apps` does not collide with app routes.
+- **Naming:** app names above (Sound, Sculpt, Enhance, Cutout, Scan, Mirror, Revoice, ...) are
+  working titles; confirm final labels before adding them to i18n and route paths.
+
+## Recommended build order
+
+1. **Phase 1 — Sound ability + App** (9th App): worker `/v1/sound` + built-in offline synth,
+   `/sound` page, gallery, docs/guide, tests, README/architecture updates. Low risk, unlocks
+   studio value immediately.
+2. **Phase 2 — Music Video Studio** (`/studios/music-video`): combines Sing + Animate + Imagine +
+   Sound + lip-sync; deliver scene board, demo render with ffmpeg/GIF fallback, project storage,
+   docs and tests.
+3. **Phase 3 — Enhance ability + Family Archive / Restoration Studio**: worker `/v1/enhance`
+   (upscale/restore/colorize) + Pillow fallback; integrate with Memoir/Imagine and build archive
+   studio with careful real-vs-synthetic labels.
+4. **Phase 4 — Edit ability in Imagine + Storyboard / Animatic Studio**: edit tab + panel
+   workflow with PDF/animatic export.
+5. **Phase 5 — Game Master / Tabletop Studio** (after Sound), then **Sculpt + 3D Exhibit /
+   Diorama Studio** when 3D viewer/GLB export scope is approved.
+6. **Phase 6 — Watch upgrade for Look + Shorts / Clip Studio + Audio Description Studio**.
+7. **Phase 7 — Clean utility + Singing voice conversion + Karaoke / Cover Studio** with consent
+   guardrails.
+
+### Wave 2 phases (after Phases 1–7 are complete)
+
+8. **Phase 8 — Light high-leverage helpers + Apps hub:** Cutout, Scribe (diarization), Scan (OCR);
+   build the `/apps` hub and sidebar/mobile nav simplification before the app count grows further;
+   upgrade Present (cutout overlays), Ask (Scan), Podcast (Scribe speaker labels), Shorts/Clip
+   Studio.
+9. **Phase 9 — Briefing / Meeting Intelligence Studio** on Scribe + Watch + Scan + LLM + Present
+   (practical, low GPU, immediate value).
+10. **Phase 10 — Mirror (real-time tracking + recorded motion transfer) + Gesture
+    (audio-driven body motion):** upgrade Present/Talk video replies to full-body gesture; build
+    **Live Show / Stream Studio** and **Choreo / Dance Studio**; extend Music Video Studio.
+11. **Phase 11 — Verify + Access Studio + Provenance / Media Desk Studio:** trust and
+    accessibility layer using Verify, Scribe captions, Audio Description, Scan easy-read; keep
+    Sign exploratory until a reliable local model exists.
+12. **Phase 12 — Revoice + pronunciation scoring + Language Studio:** upgrade Dub (timing-
+    preserving revoice) and Podcast/Live Show; ship Language Studio with pronunciation feedback,
+    roleplay, lessons and songs.
+13. **Phase 13 — Dress + Cutout + Fashion / Lookbook Studio + Campaign / Ad Studio;** then
+    **Documentary / Biopic Studio** (can start earlier with Family Archive + Enhance + Scribe;
+    Restyle adds archival clip restyling later).
+14. **Phase 14 — Capture (3D spaces) + Immersive Venue / Space Studio + Restyle + Interactive
+    Story / Visual Novel Studio + Puppet Theater / Kids Play Studio.** Interactive Story can
+    start after Phase 10 using existing LLM/Imagine/voices/Gesture/Sound; Capture/Restyle are the
+    heaviest final model additions.
+
+Sequencing rationale: start Wave 1 with Sound because it is a missing modality, has a simple
+API/offline fallback and amplifies existing apps immediately; Music Video proves the multi-ability
+studio pattern; Enhance/Archive adds real-life value with modest hardware; Edit/Storyboard unlocks
+creator workflows; heavier/nichier 3D, Watch and SVC come later. In Wave 2, ship the light
+helpers (Cutout/Scribe/Scan) and the Apps hub first, then practical studios (Briefing, Access,
+Language) before the heavier real-time/3D studios; Mirror + Gesture unlock live presence and make
+presenter video feel much more alive, while Capture/Restyle/Capture remain last because of their
+GPU cost and UI scope.
+
+## Per-ability implementation checklist (repeat for each item)
+
+- [ ] Model licence checked and documented.
+- [ ] Worker: config fields (`AVATAR_WORKER_<NAME>_*`), lazy engine import, engine tests with fake
+      engine, `/v1/<name>` route with validation, `/health` capabilities/models.
+- [ ] Backend: service module using `local_worker` loopback guard, deterministic offline fallback
+      with honest note, storage under `~/.avatar/<name>/`, REST routes with 422/404 handling,
+      AI labels/metadata, tests incl. non-local worker guard.
+- [ ] Frontend: `api/<name>.ts`, page under `views/<name>/`, route in `App.tsx` + `routes.ts`,
+      sidebar/mobile nav + Create menu + Command palette + Home card (for Apps), i18n en/ru/zh,
+      gallery/history, error/loading states, tests.
+- [ ] Docs: `docs/guides/<name>.md`, README table/helper/guide list, `docs/guides/README.md`,
+      architecture SVG/alt text bump (`?v=N`), `docs/architecture.md`, `docs/subsystems/web-studio.md`.
+- [ ] Verification: backend pytest, worker pytest, frontend vitest + `tsc`, build, deploy backend
+      and web, verify through server localhost (tunnel is behind Basic Auth), screenshot desktop +
+      mobile, check horizontal overflow and sidebar/bottom nav fit.
+- [ ] Commit and push after verification; keep plan status updated.
+
+## Open decisions before building
+
+- **Next ability:** Sound (recommended) vs Sculpt (if 3D viewer/GLB scope is accepted first).
+- **Sidebar/navigation:** with a 9th App, decide whether to group Apps or keep a compact sidebar;
+  Home grid currently 4x2 will become uneven (9 cards) — options: 3x3 grid, compact 9-card grid,
+  or add a dedicated Apps shelf.
+- **3D viewer dependency:** three.js / `<model-viewer>` bundle size vs turntable-video-only first
+  slice for Sculpt.
+- **Licences:** Stable Audio Open, Tango 2, AudioGen, TripoSR / Stable Fast 3D / Hunyuan3D-2,
+  Real-ESRGAN / GFPGAN / CodeFormer / DeOldify / DDColor, RVC / Seed-VC vary; record decisions
+  before recommending weights in README.
+- **Heavy models on low VRAM:** document quantized/offload options or honest "needs GPU helper"
+  statuses; never silently fall back to cloud.
+- **Projects in Library:** decide how multi-asset studio outputs (Music Video scene boards,
+  Archive collections, Storyboard projects, Live Show episodes, Briefing jobs) appear in Library
+  and export archives.
+- **Wave 2 licences:** MediaPipe (Apache-2.0), LivePortrait, MimicMotion/UniAnimate/Wan Animate,
+  nerfstudio/gsplat/OpenSplat/COLMAP (mostly BSD/Apache, check weights), pyannote.audio (MIT code,
+  pretrained model terms), SAM 2 (Apache-2.0 code + model licence), BiRefNet, rembg/U2-Net,
+  RobustVideoMatting, IDM-VTON/CatVTON/OOTDiffusion (many research-only or non-commercial terms),
+  PaddleOCR (Apache-2.0), Surya (GPL/enterprise terms — check), TrOCR (MIT), dots.ocr/olmOCR
+  (check), AASIST, Seed-VC/OpenVoice/RVC (check weights and consent), EMAGE/TalkSHOW/EchoMimicV2/
+  CyberHost/Sonic, Wan VACE/LTX-Video/CogVideoX/AnimateDiff. Record the final choice in
+  `docs/guides/<ability>.md` and README before recommending weights.
+- **Detection honesty:** Verify detectors are probabilistic; UI copy must present signals and
+  provenance, never a definitive "fake" verdict.
+- **Consent and minors:** Dress/Revoice/SVC/Mirror/Puppet Theater require explicit consent gates,
+  block public-figure impersonation, and Puppet Theater needs guardian controls (no open chat, no
+  uploads/sharing by default).
+- **3D and real-time streaming scope:** Capture/Immersive Venue needs a splat viewer and possibly
+  WebXR; Live Show needs local OBS/overlay integration and clear synthetic-host disclosure. Decide
+  whether the first slices ship as recorded previews/turntable videos instead of live renderers.
