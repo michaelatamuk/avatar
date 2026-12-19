@@ -942,7 +942,7 @@ capability). Already-built Imagine, Animate, Look and Sing are not counted.
 
 ### Totals
 
-- **Wave 1 remaining:** 36 slices (17 table rows: nav 2 + abilities 11 + studios 24).
+- **Wave 1 remaining:** 36 slices (nav 2 + abilities 10 + studios 24).
 - **Wave 2:** 60 slices (abilities 20 + studios 39 + nav polish 1).
 - **Committed plan total:** **96 slices** (~90–100 depending on splitting) across **14 phases**
   (Wave 1 phases 1–7, Wave 2 phases 8–14).
