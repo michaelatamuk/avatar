@@ -13,7 +13,7 @@ modes in [docs/subsystems](docs/subsystems/README.md). Configuration and CLI com
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/architecture-overview-dark.svg">
-    <img alt="Avatar architecture: endpoints and shells talk to a FastAPI control plane and service layer; data stays in ~/.avatar and only opt-in egress leaves the machine" src="docs/assets/architecture/architecture-overview.svg" width="100%">
+    <img alt="Avatar overview: you talk or create a persona; Avatar Studio on your computer gives a face, voice, memory, practice, tasks and talking videos; your private folder stays in ~/.avatar; a GPU helper and an online AI model are optional; consent, on-screen approval and AI labels are built in" src="docs/assets/architecture/architecture-overview.svg" width="100%">
   </picture>
 </p>
 

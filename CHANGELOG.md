@@ -14,7 +14,9 @@ project uses Semantic Versioning.
   and operations. [docs/architecture.md](docs/architecture.md) is now a short pointer for old links.
 - Seven original SVG diagrams in light and dark variants under `docs/assets/architecture/`:
   system overview, request lifecycle, media pipeline, live-call sequence, trust boundaries, data
-  model and deployment topology.
+  model and deployment topology. The standalone overview diagram was rewritten in plain language
+  (who you are, what the studio does, what you get, what stays private, what is optional and the
+  built-in safety rules) so it explains the product without any other document open.
 - New hero banner (v4): `docs/assets/banner-hero-v4.svg` source plus 1200x600, 2400x1200 and
   1280x640 social JPEG renders, leading with "Your own AI presence. On your machine." and
   outcome-based pills (`RUNS ON YOUR HARDWARE`, `CONSENT-FIRST VOICE`, `HUMAN-APPROVED ACTIONS`,
