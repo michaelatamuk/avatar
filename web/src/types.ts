@@ -75,11 +75,27 @@ export interface PendingAction {
   editable_fields?: string[];
 }
 
+export interface Helpline {
+  region: string;
+  name: string;
+  contact: string;
+}
+
+export interface SafetyCard {
+  kind: 'crisis';
+  language: string;
+  title: string;
+  message: string;
+  decline_label: string;
+  helplines: Helpline[];
+}
+
 export interface ChatResponse {
   conversation: Conversation;
   user_message: Message;
   assistant_message: Message;
   pending_action?: PendingAction | null;
+  safety?: SafetyCard | null;
 }
 
 export interface ApprovalResponse {

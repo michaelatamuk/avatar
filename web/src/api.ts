@@ -130,10 +130,10 @@ export const api = {
       '/api/conversations',
       { method: 'POST', ...jsonBody({ persona_id: personaId }) },
     ),
-  sendMessage: (conversationId: string, content: string) =>
+  sendMessage: (conversationId: string, content: string, outOfCharacter = false) =>
     request<ChatResponse>(
       `/api/conversations/${conversationId}/messages`,
-      { method: 'POST', ...jsonBody({ content }) },
+      { method: 'POST', ...jsonBody({ content, out_of_character: outOfCharacter }) },
     ),
   approveAction: (conversationId: string, approved: boolean, args?: Record<string, unknown>) =>
     request<ApprovalResponse>(

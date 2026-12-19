@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     swarm_model: str = "default"
     swarm_timeout_seconds: float = 120.0
 
+    # Optional privacy guardrails
+    redact_cloud: bool = False  # redact API keys/card numbers before external LLM calls
+
     # Optional accounts for hosted deployments. "local" keeps the studio account-free.
     auth_mode: str = "local"
     registration_open: bool = True

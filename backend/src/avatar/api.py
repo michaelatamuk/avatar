@@ -101,6 +101,7 @@ from avatar.schemas import (
     PresenterSubtitlesRequest,
     ProviderInfo,
     RenderJobRead,
+    SafetyCardRead,
     ShareConversationRead,
     ShareLinkCreate,
     ShareLinkRead,
@@ -131,6 +132,7 @@ from avatar.services.chat import (
     build_messages,
     list_messages,
     make_title,
+    protect_for_provider,
     send_agent_message,
     send_message,
     touch_conversation,
@@ -145,6 +147,12 @@ from avatar.services.coach import (
     parse_scorecard,
     scenario_prompt,
     scenario_to_dict,
+)
+from avatar.services.guardrails import (
+    crisis_addendum,
+    crisis_card,
+    detect_crisis,
+    real_talk_addendum,
 )
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.media import (
@@ -2062,7 +2070,14 @@ def post_message(
         )
     persona = _get_persona(session, conversation.persona_id)
     pending: PendingAction | None = None
-    use_agent = persona.mode == "assistant" and _agent_runtime_ready(settings, llm)
+    crisis = detect_crisis(payload.content)
+    addenda: list[str] = []
+    if crisis:
+        addenda.append(crisis_addendum())
+    if payload.out_of_character and persona.mode in {"companion", "coach"}:
+        addenda.append(real_talk_addendum())
+    extra_addendum = "\n\n".join(addenda)
+    use_agent = persona.mode == "assistant" and _agent_runtime_ready(settings, llm) and not crisis
     try:
         if use_agent:
             manager = get_agent_manager(request)
@@ -2071,7 +2086,13 @@ def post_message(
             )
         else:
             user_message, assistant_message = send_message(
-                session, settings, llm, conversation, persona, payload.content
+                session,
+                settings,
+                llm,
+                conversation,
+                persona,
+                payload.content,
+                extra_addendum=extra_addendum,
             )
     except (ChatError, LLMError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -2081,6 +2102,7 @@ def post_message(
         not use_agent
         and settings.auto_memory
         and not llm.is_mock
+        and not crisis
         and persona.mode in {"companion", "coach"}
         and not pending
     ):
@@ -2108,11 +2130,21 @@ def post_message(
             )
         )
         session.commit()
+    safety_card: SafetyCardRead | None = None
+    if crisis:
+        card = crisis_card(payload.content)
+        safety_card = SafetyCardRead(**card)  # type: ignore[arg-type]
+        AuditLog(settings.home).record(
+            "crisis_support_shown",
+            conversation_id=conversation.id,
+            language=card.get("language", "en"),
+        )
     return ChatResponse(
         conversation=ConversationRead.model_validate(conversation),
         user_message=MessageRead.model_validate(user_message),
         assistant_message=MessageRead.model_validate(assistant_message),
         pending_action=_pending_action_read(pending),
+        safety=safety_card,
     )
 
 
@@ -2314,10 +2346,12 @@ def _live_generate(
             scenario = SCENARIOS.get(coach_row.scenario_id)
             if scenario is not None:
                 extra_addendum = scenario_prompt(scenario)
+        if detect_crisis(text):
+            extra_addendum = (extra_addendum + "\n\n" + crisis_addendum()).strip()
         provider_messages = build_messages(
             persona, conversation, history, settings.context_messages, extra_addendum
         )
-        reply = llm.complete(provider_messages)
+        reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
         return {
             "reply": reply,
             "language": resolve_speech_language(reply, persona.language),

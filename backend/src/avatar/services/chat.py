@@ -11,6 +11,7 @@ from avatar.config import Settings
 from avatar.models import CoachSession, Conversation, ConversationSummary, Message, Persona
 from avatar.modes import require_mode
 from avatar.services.coach import SCENARIOS, scenario_prompt
+from avatar.services.guardrails import redact_sensitive
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.openjiuwen_agent import (
     TOOLS_PROMPT,
@@ -206,6 +207,20 @@ def list_messages(session: Session, conversation_id: str) -> list[Message]:
     return list(session.scalars(stmt).all())
 
 
+def protect_for_provider(
+    settings: Settings, llm: LLMProvider, messages: list[ChatMessage]
+) -> list[ChatMessage]:
+    """Optionally redact obvious secrets before sending context to an external model provider."""
+    if not settings.redact_cloud:
+        return messages
+    if llm.is_mock or llm.name == "ollama":
+        return messages
+    return [
+        ChatMessage(role=message.role, content=redact_sensitive(message.content))
+        for message in messages
+    ]
+
+
 def send_message(
     session: Session,
     settings: Settings,
@@ -213,6 +228,7 @@ def send_message(
     conversation: Conversation,
     persona: Persona,
     content: str,
+    extra_addendum: str = "",
 ) -> tuple[Message, Message]:
     """Persist the user message, call the provider and persist the assistant reply."""
 
@@ -229,24 +245,26 @@ def send_message(
 
     history = list_messages(session, conversation.id)
     # The freshly added user message is already included in history.
-    extra_addendum = ""
+    addenda: list[str] = []
     coach_session = session.scalars(
         select(CoachSession).where(CoachSession.conversation_id == conversation.id)
     ).first()
     if coach_session is not None:
         scenario = SCENARIOS.get(coach_session.scenario_id)
         if scenario is not None:
-            extra_addendum = scenario_prompt(scenario)
+            addenda.append(scenario_prompt(scenario))
+    if extra_addendum.strip():
+        addenda.append(extra_addendum.strip())
     summary = maybe_summarize(session, settings, llm, conversation, history)
     provider_messages = build_messages(
         persona,
         conversation,
         history,
         settings.context_messages,
-        extra_addendum,
+        "\n\n".join(addenda),
         summary,
     )
-    reply = llm.complete(provider_messages)
+    reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
 
     assistant_message = Message(
         conversation_id=conversation.id,

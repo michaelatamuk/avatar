@@ -5,6 +5,29 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Wellbeing guardrails, Real talk and opt-in cloud redaction (plan J21 / J22 / J23 / C6)
+
+- **Crisis support flow (J21):** a narrow, multilingual (en/ru/zh) phrase screen detects explicit
+  self-harm/crisis messages; the reply receives a safety prompt addendum (warm brief
+  acknowledgement, no diagnosis/role-play, encourage local crisis/emergency contact), and the chat
+  response returns a localized `safety` support card (title, message + helplines: 988 US/Canada,
+  Samaritans 116 123, China 12356, Russia 112 / 8-800-2000-122, findahelpline.com) rendered in the
+  studio with an "I'm safe right now" dismiss. The event `crisis_support_shown` is logged without
+  message text; auto-memory extraction and agent tool runs are skipped for that turn. Live calls
+  add the same safety addendum to the reply prompt. The screen is a conservative keyword aid, not
+  a clinical assessment or a replacement for emergency services.
+- **Real talk / out-of-character switch (J22):** companion and coach chats have a **Real talk**
+  toggle (sent as `out_of_character: true`) that instructs the model to step out of role, speak
+  plainly as an AI, avoid guilt/exclusivity/pressure and accept a goodbye or stop request in one
+  step. The composer hint shows when Real talk is on.
+- **2-hour companion break reminder (J23):** after two hours of continuous companion/coach chat a
+  non-blocking banner suggests a break (localized en/ru/zh) with **Take a break** / **Keep going**
+  actions; no streaks or guilt mechanics.
+- **Opt-in cloud redaction (C6):** `AVATAR_REDACT_CLOUD=true` redacts obvious API keys/tokens and
+  Luhn-valid payment-card numbers from copies sent to external OpenAI-compatible providers; the
+  locally stored transcript is unchanged and mock/Ollama providers are untouched.
+- Docs/UI copy updated in README privacy section; tests in `backend/tests/test_safety.py`.
+
 ### Added — Visitor channels and `<avatar-stage>` web component (plan E1, first slice)
 
 - New `channels` and `embed_sessions` tables with owner APIs `GET/POST /api/channels`,

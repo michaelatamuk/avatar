@@ -253,6 +253,14 @@ menu.
 - **Be straight about AI.** Lip-synced videos and cloned voices are AI-generated — label them where
   people might reasonably assume otherwise. Hosted deployments should sit behind HTTPS and access
   control.
+- **Wellbeing by design.** Companion and coach chats have a **Real talk** switch for a plain,
+  out-of-character reply with no role-play or pressure, and after two hours of continuous chat a
+  gentle, non-blocking break reminder appears. Messages that explicitly mention self-harm surface a
+  localized support card with crisis lines (988, Samaritans, 12356, 112) and never auto-extract
+  memory or run tools on that turn. This is a supportive aid, not therapy or emergency care.
+- **Optional cloud redaction.** Set `AVATAR_REDACT_CLOUD=true` to strip obvious API keys/tokens and
+  payment-card numbers from the copy sent to an external model provider; your local transcript is
+  unchanged.
 
 More in [docs/security.md](docs/security.md) and [SECURITY.md](SECURITY.md).
 

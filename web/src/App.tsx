@@ -34,10 +34,35 @@ import type {
   PersonaCreateInput,
   PresenterStyle,
   RenderJob,
+  SafetyCard,
   SavedNote,
   VoiceOption,
   VoiceStatus,
 } from './types';
+
+function breakCopy(language: string): { message: string; breakLabel: string; continueLabel: string } {
+  const code = language.trim().toLowerCase().slice(0, 2);
+  if (code === 'ru') {
+    return {
+      message:
+        'Мы общаемся уже 2 часа. Я ИИ — сделай паузу и возвращайся, когда захочешь. Ничего не потеряно.',
+      breakLabel: 'Сделать перерыв',
+      continueLabel: 'Продолжить',
+    };
+  }
+  if (code === 'zh') {
+    return {
+      message: '我们已经聊了 2 个小时。我是 AI——休息一下，随时回来，什么都不会丢失。',
+      breakLabel: '休息一下',
+      continueLabel: '继续聊',
+    };
+  }
+  return {
+    message: "We've talked for 2 hours. I'm an AI — stretch, and come back whenever. Nothing is lost.",
+    breakLabel: 'Take a break',
+    continueLabel: 'Keep going',
+  };
+}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -1730,6 +1755,10 @@ function Studio() {
   const [liveOpen, setLiveOpen] = useState(false);
   const [approvalDraft, setApprovalDraft] = useState('');
   const [rememberedIds, setRememberedIds] = useState<Set<string>>(new Set());
+  const [safetyCard, setSafetyCard] = useState<SafetyCard | null>(null);
+  const [realTalk, setRealTalk] = useState(false);
+  const [breakReminder, setBreakReminder] = useState(false);
+  const [breakTimerKey, setBreakTimerKey] = useState(0);
   const [editingPersonaId, setEditingPersonaId] = useState<string | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
@@ -1940,6 +1969,19 @@ function Studio() {
       // Private browsing or storage disabled: calm mode simply won't persist across reloads.
     }
   }, [calmMode]);
+
+  useEffect(() => {
+    setSafetyCard(null);
+  }, [activeConversationId, activePersonaId]);
+
+  useEffect(() => {
+    const mode = activePersona?.mode;
+    setBreakReminder(false);
+    setRealTalk(false);
+    if (!activePersona || (mode !== 'companion' && mode !== 'coach')) return;
+    const timer = window.setTimeout(() => setBreakReminder(true), 2 * 60 * 60 * 1000);
+    return () => window.clearTimeout(timer);
+  }, [activePersonaId, activePersona?.mode, breakTimerKey]);
 
   function clearVideo() {
     if (videoFadeTimerRef.current !== null) {
@@ -2288,7 +2330,11 @@ function Studio() {
         setActiveConversationId(created.id);
         setConversations((previous) => [created, ...previous]);
       }
-      const response = await api.sendMessage(conversationId, text);
+      const response = await api.sendMessage(
+        conversationId,
+        text,
+        realTalk && (activePersona.mode === 'companion' || activePersona.mode === 'coach'),
+      );
       setMessages((previous) => [
         ...previous,
         response.user_message,
@@ -2299,6 +2345,7 @@ function Studio() {
         ...previous.filter((item) => item.id !== response.conversation.id),
       ]);
       setPendingAction(response.pending_action ?? null);
+      setSafetyCard(response.safety ?? null);
       setThinking(false);
       if (!response.pending_action) {
         void speak(response.assistant_message.content, activePersona);
@@ -2717,6 +2764,18 @@ function Studio() {
               <span aria-hidden="true">{calmMode ? '◐' : '○'}</span>
               Calm {calmMode ? 'on' : 'off'}
             </button>
+            {(activePersona?.mode === 'companion' || activePersona?.mode === 'coach') && (
+              <button
+                type="button"
+                className={`voice-toggle real-talk-toggle ${realTalk ? 'is-on' : ''}`}
+                aria-pressed={realTalk}
+                onClick={() => setRealTalk((value) => !value)}
+                title="Real talk: ask for a plain, out-of-character reply with no role-play, guilt or pressure"
+              >
+                <span aria-hidden="true">◍</span>
+                Real talk {realTalk ? 'on' : 'off'}
+              </button>
+            )}
             <span
               role="status"
               aria-live="polite"
@@ -2987,11 +3046,64 @@ function Studio() {
                       </button>
                     </div>
                     <p className="approval-note">
-                      Decisions only happen on this screen — never by voice or automatically.
+                      Decisions only happen on this screen - never by voice or automatically.
                     </p>
                   </div>
                 )}
+                {safetyCard && (
+                  <section className="safety-card" role="region" aria-label="Support resources">
+                    <p className="eyebrow">Support · You are not alone</p>
+                    <h3>{safetyCard.title}</h3>
+                    <p className="safety-message">{safetyCard.message}</p>
+                    <ul className="safety-helplines">
+                      {safetyCard.helplines.map((helpline) => (
+                        <li key={helpline.name}>
+                          <span className="helpline-region">{helpline.region}</span>
+                          <strong>{helpline.name}</strong>
+                          <span>{helpline.contact}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="safety-actions">
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => setSafetyCard(null)}
+                      >
+                        {safetyCard.decline_label}
+                      </button>
+                    </div>
+                  </section>
+                )}
               </div>
+
+              {breakReminder && activePersona && (
+                <div className="break-banner" role="status">
+                  <p>{breakCopy(activePersona.language).message}</p>
+                  <div className="break-actions">
+                    <button
+                      type="button"
+                      className="ghost-button small-button"
+                      onClick={() => {
+                        setBreakReminder(false);
+                        setBreakTimerKey((value) => value + 1);
+                      }}
+                    >
+                      {breakCopy(activePersona.language).breakLabel}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        setBreakReminder(false);
+                        setBreakTimerKey((value) => value + 1);
+                      }}
+                    >
+                      {breakCopy(activePersona.language).continueLabel}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <form
                 className="composer"
@@ -3062,6 +3174,7 @@ function Studio() {
                 </button>
               </form>
               <p className="composer-hint">
+                {realTalk ? 'Real talk is on — replies are plain and out of character. ' : ''}
                 {canRecord
                   ? 'Enter sends · Shift+Enter adds a line · mic records voice · conversations stay on this machine.'
                   : 'Enter sends · Shift+Enter adds a line · conversations stay on this machine.'}

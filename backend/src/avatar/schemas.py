@@ -104,6 +104,22 @@ class ConversationDetail(ConversationRead):
 
 class MessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
+    out_of_character: bool = False
+
+
+class HelplineRead(BaseModel):
+    region: str
+    name: str
+    contact: str
+
+
+class SafetyCardRead(BaseModel):
+    kind: Literal["crisis"] = "crisis"
+    language: str = "en"
+    title: str
+    message: str
+    decline_label: str = "I'm safe right now"
+    helplines: list[HelplineRead] = Field(default_factory=list)
 
 
 class PendingActionRead(BaseModel):
@@ -121,6 +137,7 @@ class ChatResponse(BaseModel):
     user_message: MessageRead
     assistant_message: MessageRead
     pending_action: PendingActionRead | None = None
+    safety: SafetyCardRead | None = None
 
 
 class ApprovalRequest(BaseModel):
