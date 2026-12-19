@@ -5,6 +5,13 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Single-note read endpoint
+
+- `GET /api/notes/{note_id}` returns one saved `note-*.md` file as `{id, content, created_at}`
+  with strict filename/path validation (404 for invalid names, traversal attempts or missing
+  files).
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_note_read.py`.
+
 ### Added ? Conversation rename endpoint
 
 - `PATCH /api/conversations/{id}` (`{title}`) normalizes whitespace, caps at 120 characters,

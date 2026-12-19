@@ -1848,6 +1848,23 @@ def export_audit_log(settings: Settings = Depends(get_settings)) -> Response:
     )
 
 
+@router.get("/notes/{note_id}", response_model=NoteRead)
+def get_note(note_id: str, settings: Settings = Depends(get_settings)) -> NoteRead:
+    """Read one saved note by its file name (note-*.md)."""
+    if not NOTE_FILENAME.match(note_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    directory = (settings.home / "notes").resolve()
+    candidate = (settings.home / "notes" / note_id).resolve()
+    if not candidate.is_relative_to(directory) or not candidate.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    try:
+        content = candidate.read_text(encoding="utf-8")
+        created = datetime.fromtimestamp(candidate.stat().st_mtime, UTC)
+    except OSError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found") from exc
+    return NoteRead(id=note_id, content=content.strip(), created_at=created)
+
+
 @router.get("/notes", response_model=list[NoteRead])
 def list_notes(settings: Settings = Depends(get_settings)) -> list[NoteRead]:
     directory = settings.home / "notes"
