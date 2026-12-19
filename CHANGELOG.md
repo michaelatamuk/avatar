@@ -5,6 +5,13 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Rename task-centre items
+
+- `PATCH /api/tasks/{task_id}` (`{title}`, 1?300 chars) normalizes whitespace, keeps schedule and
+  status unchanged, returns the task and audits `task_renamed` (id + length only); 422 on
+  blank/too-long titles, 404 on unknown ids.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_task_rename.py`.
+
 ### Added ? Audit export event filter
 
 - `GET /api/audit/export?event=?` downloads only matching audit entries as JSON Lines (the

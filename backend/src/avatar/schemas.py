@@ -592,6 +592,10 @@ class TaskCreate(BaseModel):
     conversation_id: str | None = Field(default=None, max_length=36)
 
 
+class TaskRename(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+
+
 class TaskRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

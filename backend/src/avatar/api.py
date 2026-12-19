@@ -171,6 +171,7 @@ from avatar.schemas import (
     SwarmStatusRead,
     TaskCreate,
     TaskRead,
+    TaskRename,
     TranscriptionRead,
     TTSRequest,
     VideoRequest,
@@ -766,6 +767,29 @@ def task_notifications(request: Request, session: Session = Depends(get_session)
         .limit(20)
     )
     return [_task_read(task) for task in session.scalars(stmt)]
+
+
+@router.patch("/tasks/{task_id}", response_model=TaskRead)
+def rename_task(
+    task_id: str,
+    payload: TaskRename,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> TaskRead:
+    """Rename a task-centre item without changing its schedule or status."""
+    task = session.get(BackgroundTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    title = " ".join(payload.title.split())
+    if not title:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Title cannot be empty"
+        )
+    task.title = title[:300]
+    session.commit()
+    session.refresh(task)
+    AuditLog(settings.home).record("task_renamed", task_id=task.id, characters=len(task.title))
+    return _task_read(task)
 
 
 @router.get("/tasks/{task_id}", response_model=TaskRead)

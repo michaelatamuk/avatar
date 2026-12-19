@@ -147,7 +147,7 @@ suggestions to the persona's type.
 - **Conversation rename.** `PATCH /api/conversations/{id}` with `{title}` renames a chat
   (normalized, 120 chars, audited).
 - **Shares API.** `GET /api/shares/{id}` reads one share link (metadata only, no secrets).
-- **Tasks API.** `GET /api/tasks/{id}` reads one task-centre item; list, create, acknowledge
+- **Tasks API.** `GET /api/tasks/{id}` reads one task-centre item, `PATCH /api/tasks/{id}` renames it; list, create, acknowledge
   and delete are available under `/api/tasks`.
 - **Notes API.** `POST /api/notes` creates a saved note, `GET /api/notes` lists them, `GET /api/notes/{id}` reads one, `PUT /api/notes/{id}` updates it and
   `DELETE /api/notes/{id}` removes it (strict `note-*.md` filenames only).
