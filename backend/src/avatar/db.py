@@ -42,11 +42,14 @@ def apply_light_migrations(engine: Engine) -> None:
     tables = set(inspector.get_table_names())
     if "channels" in tables:
         columns = {column["name"] for column in inspector.get_columns("channels")}
-        if "voice_enabled" not in columns:
-            with engine.begin() as connection:
-                connection.execute(
-                    text("ALTER TABLE channels ADD COLUMN voice_enabled BOOLEAN NOT NULL DEFAULT 0")
-                )
+        additions = {
+            "voice_enabled": "BOOLEAN NOT NULL DEFAULT 0",
+            "abilities": "TEXT NOT NULL DEFAULT '[]'",
+        }
+        for column, ddl in additions.items():
+            if column not in columns:
+                with engine.begin() as connection:
+                    connection.execute(text(f"ALTER TABLE channels ADD COLUMN {column} {ddl}"))
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

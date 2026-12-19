@@ -4,6 +4,7 @@ import type {
   AuthStatus,
   AuthUser,
   Channel,
+  ChannelAbility,
   ChatResponse,
   CoachScenario,
   CoachScorecard,
@@ -344,6 +345,7 @@ export const api = {
     welcome?: string;
     allowed_origins?: string;
     voice_enabled?: boolean;
+    abilities?: ChannelAbility[];
   }) => request<Channel>('/api/channels', { method: 'POST', ...jsonBody(input) }),
   updateChannel: (
     channelId: string,
@@ -354,6 +356,7 @@ export const api = {
       allowed_origins: string;
       active: boolean;
       voice_enabled: boolean;
+      abilities: ChannelAbility[];
     }>,
   ) => request<Channel>(`/api/channels/${channelId}`, { method: 'PATCH', ...jsonBody(patch) }),
   deleteChannel: (channelId: string) =>

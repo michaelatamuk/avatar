@@ -349,6 +349,12 @@ export interface ForgetReceipt {
   created_at: string;
 }
 
+export interface ChannelAbility {
+  name: string;
+  description: string;
+  approval_required: boolean;
+}
+
 export interface Channel {
   id: string;
   persona_id: string;
@@ -357,6 +363,7 @@ export interface Channel {
   welcome: string;
   allowed_origins: string;
   voice_enabled?: boolean;
+  abilities?: ChannelAbility[];
   token: string;
   active: boolean;
   created_at: string;

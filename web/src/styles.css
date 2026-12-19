@@ -3804,3 +3804,8 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.channel-abilities-input {
+  width: 100%;
+  min-height: 52px;
+}

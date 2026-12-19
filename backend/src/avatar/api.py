@@ -63,6 +63,7 @@ from avatar.schemas import (
     AuthStatusRead,
     AuthUserRead,
     Capabilities,
+    ChannelAbility,
     ChannelCreate,
     ChannelRead,
     ChannelUpdate,
@@ -75,6 +76,8 @@ from avatar.schemas import (
     ConversationCreate,
     ConversationDetail,
     ConversationRead,
+    EmbedAbilityCallRead,
+    EmbedAbilityRead,
     EmbedChannelInfo,
     EmbedChatRead,
     EmbedChatRequest,
@@ -940,6 +943,30 @@ async def speech_to_text(
 # --- Visitor channels and public embed widget ---------------------------------
 
 
+def _channel_abilities(channel: Channel) -> list[dict[str, Any]]:
+    try:
+        raw = json.loads(channel.abilities or "[]")
+    except ValueError:
+        return []
+    if not isinstance(raw, list):
+        return []
+    abilities: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        description = item.get("description")
+        if isinstance(name, str) and isinstance(description, str) and name and description:
+            abilities.append(
+                {
+                    "name": name,
+                    "description": description,
+                    "approval_required": bool(item.get("approval_required", True)),
+                }
+            )
+    return abilities[:10]
+
+
 def _channel_read(channel: Channel) -> ChannelRead:
     return ChannelRead(
         id=channel.id,
@@ -949,11 +976,45 @@ def _channel_read(channel: Channel) -> ChannelRead:
         welcome=channel.welcome,
         allowed_origins=channel.allowed_origins,
         voice_enabled=channel.voice_enabled,
+        abilities=[ChannelAbility(**item) for item in _channel_abilities(channel)],
         token=channel.token,
         active=channel.active,
         created_at=channel.created_at,
         embed_path="/embed.js",
     )
+
+
+ABILITY_DIRECTIVE = re.compile(
+    r"\[\[\s*avatar_ability\s*:\s*(\{.*?\})\s*\]\]", re.DOTALL | re.IGNORECASE
+)
+
+
+def _extract_ability_call(
+    reply: str, abilities: list[dict[str, Any]]
+) -> tuple[str, dict[str, Any] | None]:
+    """Strip page-ability directives from a reply; return (cleaned_text, validated_call)."""
+    allowed = {ability["name"] for ability in abilities}
+    call: dict[str, Any] | None = None
+    for match in ABILITY_DIRECTIVE.finditer(reply):
+        try:
+            data = json.loads(match.group(1))
+        except ValueError:
+            continue
+        if not isinstance(data, dict):
+            continue
+        name = data.get("name")
+        arguments = data.get("arguments", {})
+        if isinstance(name, str) and name in allowed:
+            call = {
+                "name": name,
+                "arguments": arguments if isinstance(arguments, dict) else {},
+            }
+    cleaned = ABILITY_DIRECTIVE.sub("", reply)
+    cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    if not cleaned:
+        cleaned = "One moment."
+    return cleaned, call
 
 
 def _origin_allowed(channel: Channel, origin: str | None) -> bool:
@@ -1016,6 +1077,9 @@ def create_channel(
         welcome=welcome[:400],
         allowed_origins=payload.allowed_origins.strip()[:1000],
         voice_enabled=payload.voice_enabled,
+        abilities=json.dumps(
+            [ability.model_dump() for ability in payload.abilities], ensure_ascii=False
+        ),
         token=new_channel_token(),
     )
     session.add(channel)
@@ -1036,7 +1100,9 @@ def update_channel(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found")
     updates = payload.model_dump(exclude_unset=True)
     for key, value in updates.items():
-        if isinstance(value, str):
+        if key == "abilities" and value is not None:
+            value = json.dumps(value, ensure_ascii=False)
+        elif isinstance(value, str):
             value = value.strip()
         setattr(channel, key, value)
     session.commit()
@@ -1077,6 +1143,7 @@ def embed_config(token: str, session: Session = Depends(get_session)) -> EmbedCo
         persona=EmbedPersonaInfo(name=persona.name, tagline=persona.tagline),
         mode=persona.mode,
         features=EmbedFeatures(voice=channel.voice_enabled, attachments=False, tools=False),
+        abilities=[EmbedAbilityRead(**item) for item in _channel_abilities(channel)],
     )
 
 
@@ -1134,6 +1201,17 @@ def embed_chat(
             patterns=guard.matches,
             text_sha256=text_digest(text),
         )
+    abilities = _channel_abilities(channel)
+    if abilities:
+        catalog = "; ".join(f"{item['name']} — {item['description']}" for item in abilities)
+        addendum += (
+            "\n\nPage abilities available on the website hosting this chat: "
+            f"{catalog}. If the visitor asks for one of them, you may request it by ending your "
+            'reply with exactly one directive: [[avatar_ability:{"name":"<ability name>",'
+            '"arguments":{}}]] (valid JSON, only listed ability names). The page may ask the '
+            "visitor to approve and executes it; do not claim the action already happened — say "
+            "you are asking the page to do it."
+        )
     try:
         _user_message, assistant_message = send_message(
             session,
@@ -1150,9 +1228,16 @@ def embed_chat(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY, detail="The chat provider is unavailable"
         ) from exc
+    reply_text, ability_call = _extract_ability_call(assistant_message.content, abilities)
+    if reply_text != assistant_message.content:
+        assistant_message.content = reply_text
     embed_row.last_seen_at = _now()
     session.commit()
-    return EmbedChatRead(session_id=embed_row.id, reply=assistant_message.content)
+    return EmbedChatRead(
+        session_id=embed_row.id,
+        reply=reply_text,
+        ability_call=EmbedAbilityCallRead(**ability_call) if ability_call else None,
+    )
 
 
 @router.post("/embed/{token}/speech")

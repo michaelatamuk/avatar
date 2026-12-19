@@ -237,6 +237,7 @@ class Channel(Base):
     welcome: Mapped[str] = mapped_column(String(400), default="")
     allowed_origins: Mapped[str] = mapped_column(String(1000), default="")
     voice_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    abilities: Mapped[str] = mapped_column(Text, default="[]")
     token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

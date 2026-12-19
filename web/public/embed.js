@@ -51,6 +51,17 @@
     .msg.assistant { align-self: flex-start; background: #1b1825; border: 1px solid #2c2738; border-bottom-left-radius: 5px; }
     .msg.user { align-self: flex-end; background: rgba(255, 93, 143, 0.16); border: 1px solid rgba(255, 93, 143, 0.3); border-bottom-right-radius: 5px; }
     .msg.typing { color: #92899d; font-style: italic; }
+    .ability-card { align-self: stretch; padding: 10px 11px; border-radius: 13px; border: 1px solid rgba(245, 194, 107, 0.45);
+      background: rgba(245, 194, 107, 0.1); display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .ability-card p { margin: 0; line-height: 1.4; }
+    .ability-card code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 10px; color: #f5c26b; }
+    .ability-actions { display: flex; gap: 7px; }
+    .ability-actions button { padding: 5px 10px; border-radius: 8px; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .ability-allow { border: 0; background: linear-gradient(140deg, #ff83a8, #ff5d8f); color: #1a0910; }
+    .ability-deny { border: 1px solid #443c58; background: transparent; color: #b3aabd; }
+    .ability-status { align-self: flex-start; padding: 5px 9px; border-radius: 9px; font-size: 10.5px;
+      border: 1px solid rgba(143, 227, 200, 0.3); background: rgba(143, 227, 200, 0.08); color: #8fe3c8; }
+    .ability-status.is-error { border-color: rgba(255, 139, 134, 0.4); background: rgba(255, 139, 134, 0.1); color: #ffd7d4; }
     .speak { margin-top: 6px; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(143, 227, 200, 0.3);
       background: rgba(143, 227, 200, 0.08); color: #8fe3c8; font: inherit; font-size: 10.5px; cursor: pointer; display: inline-block; }
     .speak:hover { border-color: #8fe3c8; color: #f5f0e8; }
@@ -90,6 +101,101 @@
       this._audio = null;
       this._audioUrl = null;
       this._speakText = null;
+      this._abilityHandlers = new Map();
+      this._abilityPrompt = null;
+      this._abilityStatus = null;
+    }
+
+    registerAbility(name, handler) {
+      if (typeof name === 'string' && name && typeof handler === 'function') {
+        this._abilityHandlers.set(name, handler);
+      }
+      return this;
+    }
+
+    unregisterAbility(name) {
+      this._abilityHandlers.delete(name);
+      return this;
+    }
+
+    _abilityCardHtml() {
+      const prompt = this._abilityPrompt;
+      if (!prompt) return '';
+      const ability = prompt.ability;
+      return `<div class="ability-card" role="group" aria-label="Page action approval">
+        <p><strong>Allow this page action?</strong></p>
+        <p>${escapeHtml(ability.description)} <code>${escapeHtml(ability.name)}</code></p>
+        <div class="ability-actions">
+          <button class="ability-allow" type="button">Allow once</button>
+          <button class="ability-deny" type="button">Decline</button>
+        </div>
+      </div>`;
+    }
+
+    _handleAbilityCall(call) {
+      if (!call || !call.name || !this._state.config) return;
+      const abilities = Array.isArray(this._state.config.abilities) ? this._state.config.abilities : [];
+      const ability = abilities.find((item) => item.name === call.name);
+      if (!ability) return;
+      const handler = this._abilityHandlers.get(call.name);
+      if (!handler) {
+        this._emit('avatar:ability', {
+          name: call.name,
+          arguments: call.arguments || {},
+          executed: false,
+          reason: 'no-handler',
+        });
+        return;
+      }
+      if (ability.approval_required !== false) {
+        this._abilityPrompt = { call, ability, handler };
+        this._render();
+        return;
+      }
+      void this._executeAbility({ call, ability, handler });
+    }
+
+    async _executeAbility(prompt) {
+      this._abilityPrompt = null;
+      const { call, ability, handler } = prompt;
+      try {
+        const result = await Promise.resolve(handler(call.arguments || {}));
+        this._abilityStatus = { ok: true, text: `Page action ran: ${ability.description}` };
+        this._emit('avatar:ability', {
+          name: call.name,
+          arguments: call.arguments || {},
+          approved: true,
+          executed: true,
+          ok: true,
+          result,
+        });
+      } catch (error) {
+        const message = error && error.message ? error.message : 'error';
+        this._abilityStatus = { ok: false, text: `Page action failed: ${message}` };
+        this._emit('avatar:ability', {
+          name: call.name,
+          arguments: call.arguments || {},
+          approved: true,
+          executed: true,
+          ok: false,
+          error: message,
+        });
+      }
+      this._render();
+    }
+
+    _declineAbility() {
+      const prompt = this._abilityPrompt;
+      this._abilityPrompt = null;
+      if (prompt) {
+        this._emit('avatar:ability', {
+          name: prompt.call.name,
+          arguments: prompt.call.arguments || {},
+          approved: false,
+          executed: false,
+        });
+      }
+      this._render();
     }
 
     _apiBase() {
@@ -272,6 +378,8 @@
           </header>
           <div class="messages" role="log" aria-live="polite" aria-label="Chat messages">
             ${state.loading ? '<div class="msg assistant typing">Loading…</div>' : body + typing}
+            ${this._abilityCardHtml()}
+            ${this._abilityStatus ? `<div class="ability-status ${this._abilityStatus.ok ? '' : 'is-error'}">${escapeHtml(this._abilityStatus.text)}</div>` : ''}
           </div>
           ${state.error ? `<p class="error" role="alert">${escapeHtml(state.error)}</p>` : ''}
           <form class="composer">
@@ -314,6 +422,14 @@
           if (message) this._speak(message.text, button);
         });
       });
+      const allowButton = root.querySelector('.ability-allow');
+      if (allowButton) {
+        allowButton.addEventListener('click', () => {
+          if (this._abilityPrompt) void this._executeAbility(this._abilityPrompt);
+        });
+      }
+      const denyButton = root.querySelector('.ability-deny');
+      if (denyButton) denyButton.addEventListener('click', () => this._declineAbility());
       const list = root.querySelector('.messages');
       if (list) list.scrollTop = list.scrollHeight;
       if (hadFocus && input && !this._standalone) input.focus();
@@ -343,6 +459,8 @@
       this._state.sessionId = null;
       this._state.messages = [];
       this._state.error = '';
+      this._abilityPrompt = null;
+      this._abilityStatus = null;
       this._render();
     }
 
@@ -352,6 +470,8 @@
       if (!token || !message || this._state.busy) return null;
       if (!this._state.config) return null;
       this._stopAudio();
+      this._abilityPrompt = null;
+      this._abilityStatus = null;
       this._state.messages.push({ role: 'user', text: message });
       this._state.busy = true;
       this._state.error = '';
@@ -380,8 +500,13 @@
         this._state.messages.push({ role: 'assistant', text: payload.reply });
         this._state.busy = false;
         this._render();
+        this._handleAbilityCall(payload.ability_call);
         this._emit('avatar:state', { state: 'ready' });
-        this._emit('avatar:reply', { reply: payload.reply, sessionId: payload.session_id });
+        this._emit('avatar:reply', {
+          reply: payload.reply,
+          sessionId: payload.session_id,
+          abilityCall: payload.ability_call || null,
+        });
         return payload.reply;
       } catch (error) {
         this._state.busy = false;

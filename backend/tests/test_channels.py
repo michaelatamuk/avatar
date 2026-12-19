@@ -251,6 +251,135 @@ def test_embed_voice_replies_are_opt_in(tmp_path: Path) -> None:
         assert client.delete(f"/api/channels/{voiced['id']}").status_code == 204
 
 
+class AbilityLLM:
+    name = "fake"
+    model = "fake"
+    is_mock = False
+
+    def __init__(self, reply: str) -> None:
+        self.reply = reply
+        self.calls: list[list[object]] = []
+
+    def complete(self, messages: list[object]) -> str:
+        self.calls.append(messages)
+        return self.reply
+
+
+def test_channel_abilities_validation_config_and_directive_parsing(tmp_path: Path) -> None:
+    settings = Settings(
+        home=tmp_path / "home",
+        llm_provider="mock",
+        auto_memory=False,
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        persona_id = _persona(client)
+        # Validation: name pattern, duplicates, count, description length.
+        for bad in (
+            [{"name": "Open Pricing", "description": "x"}],
+            [{"name": "open_pricing", "description": ""}],
+            [
+                {"name": "open_pricing", "description": "a"},
+                {"name": "open_pricing", "description": "b"},
+            ],
+            [{"name": f"ability_{i}", "description": "x"} for i in range(11)],
+        ):
+            response = client.post(
+                "/api/channels", json={"persona_id": persona_id, "abilities": bad}
+            )
+            assert response.status_code == 422, bad
+
+        channel = client.post(
+            "/api/channels",
+            json={
+                "persona_id": persona_id,
+                "name": "Abilities site",
+                "abilities": [
+                    {
+                        "name": "open_pricing",
+                        "description": "Open the pricing page",
+                        "approval_required": True,
+                    },
+                    {
+                        "name": "fill_contact_email",
+                        "description": "Prefill the contact email field",
+                        "approval_required": False,
+                    },
+                ],
+            },
+        ).json()
+        assert [item["name"] for item in channel["abilities"]] == [
+            "open_pricing",
+            "fill_contact_email",
+        ]
+        config = client.get(f"/api/embed/{channel['token']}/config").json()
+        assert config["abilities"] == [
+            {
+                "name": "open_pricing",
+                "description": "Open the pricing page",
+                "approval_required": True,
+            },
+            {
+                "name": "fill_contact_email",
+                "description": "Prefill the contact email field",
+                "approval_required": False,
+            },
+        ]
+
+        llm = AbilityLLM(
+            'Opening it now. [[avatar_ability:{"name":"open_pricing","arguments":{"plan":"pro"}}]]'
+        )
+        app.state.llm = llm
+        url = f"/api/embed/{channel['token']}/chat"
+        first = client.post(url, json={"message": "Show me pricing"})
+        assert first.status_code == 200
+        body = first.json()
+        assert body["reply"] == "Opening it now."
+        assert body["ability_call"] == {"name": "open_pricing", "arguments": {"plan": "pro"}}
+        system_prompt = str(llm.calls[0][0].content)  # type: ignore[attr-defined]
+        assert "Page abilities available" in system_prompt
+        assert "open_pricing — Open the pricing page" in system_prompt
+        assert "[[avatar_ability:" in system_prompt
+        # The stored transcript holds the cleaned reply, not the raw directive.
+        visitor = next(
+            c for c in client.get("/api/conversations").json() if c["title"].startswith("Visitor")
+        )
+        stored = client.get(f"/api/conversations/{visitor['id']}").json()["messages"]
+        assert "avatar_ability" not in str(stored)
+        assert stored[-1]["content"] == "Opening it now."
+
+        # Unknown ability names are stripped and never returned as a call.
+        llm.reply = 'Nope. [[avatar_ability:{"name":"delete_everything","arguments":{}}]]'
+        second = client.post(url, json={"message": "Delete everything"}).json()
+        assert second["reply"] == "Nope."
+        assert second["ability_call"] is None
+
+        # Malformed JSON / non-dict arguments are handled safely.
+        llm.reply = 'Sure [[avatar_ability:{"name":"open_pricing","arguments":"bad"}]] done'
+        third = client.post(url, json={"message": "Open pricing"}).json()
+        assert third["reply"] == "Sure  done"
+        assert third["ability_call"] == {"name": "open_pricing", "arguments": {}}
+
+        llm.reply = "Just text with [[avatar_ability:{not json}]]"
+        fourth = client.post(url, json={"message": "Hello"}).json()
+        assert fourth["ability_call"] is None
+        assert "avatar_ability" not in fourth["reply"]
+
+        # Channel without abilities does not advertise the ability protocol.
+        plain = client.post(
+            "/api/channels", json={"persona_id": persona_id, "name": "Plain"}
+        ).json()
+        assert plain["abilities"] == []
+        llm.reply = 'Hi! [[avatar_ability:{"name":"open_pricing"}]]'
+        plain_reply = client.post(
+            f"/api/embed/{plain['token']}/chat", json={"message": "Hello"}
+        ).json()
+        assert plain_reply["reply"] == "Hi!"
+        assert plain_reply["ability_call"] is None
+        assert "Page abilities" not in str(llm.calls[-1][0].content)  # type: ignore[attr-defined]
+
+
 def test_channels_require_account_when_accounts_enabled(tmp_path: Path) -> None:
     settings = Settings(
         home=tmp_path / "home",

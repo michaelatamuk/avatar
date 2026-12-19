@@ -22,6 +22,7 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
   const [welcome, setWelcome] = useState('');
   const [origins, setOrigins] = useState('');
   const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [abilitiesJson, setAbilitiesJson] = useState('');
   const [creating, setCreating] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -48,6 +49,21 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
 
   async function create(event: FormEvent) {
     event.preventDefault();
+    let abilities: { name: string; description: string; approval_required: boolean }[] = [];
+    if (abilitiesJson.trim()) {
+      try {
+        const parsed = JSON.parse(abilitiesJson) as unknown;
+        if (!Array.isArray(parsed)) throw new Error('Abilities must be a JSON array');
+        abilities = parsed.map((item) => ({
+          name: String((item as { name?: unknown }).name ?? ''),
+          description: String((item as { description?: unknown }).description ?? ''),
+          approval_required: (item as { approval_required?: unknown }).approval_required !== false,
+        }));
+      } catch (parseError) {
+        setError(`Abilities JSON: ${errorMessage(parseError)}`);
+        return;
+      }
+    }
     setCreating(true);
     setError(null);
     try {
@@ -58,11 +74,13 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
         welcome: welcome.trim(),
         allowed_origins: origins.trim(),
         voice_enabled: voiceEnabled,
+        abilities,
       });
       setChannels((previous) => [created, ...previous]);
       setTitle('');
       setWelcome('');
       setOrigins('');
+      setAbilitiesJson('');
     } catch (createError) {
       setError(errorMessage(createError));
     } finally {
@@ -153,6 +171,23 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
               <input value={origins} onChange={(event) => setOrigins(event.target.value)} maxLength={1000} placeholder="https://example.com, *.docs.example.com" />
             </label>
           </div>
+          <label className="field">
+            <span className="field-label">Page abilities (optional JSON)</span>
+            <textarea
+              className="card-json-input channel-abilities-input"
+              value={abilitiesJson}
+              onChange={(event) => setAbilitiesJson(event.target.value)}
+              rows={2}
+              maxLength={4000}
+              spellCheck={false}
+              placeholder='[{"name":"open_pricing","description":"Open the pricing page","approval_required":true}]'
+              disabled={creating}
+            />
+            <span className="field-hint">
+              The persona can ask the host page to run one of these handlers (registered with{' '}
+              <code>stage.registerAbility(name, fn)</code>); approval is required by default.
+            </span>
+          </label>
           <label className="checkbox-inline">
             <input
               type="checkbox"
@@ -189,8 +224,11 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
                     </span>
                     <p className="note-meta">
                       {channel.title || `Chat with ${persona.name}`} ·{' '}
-                      {channel.voice_enabled ? 'voice replies on' : 'text only'} · created{' '}
-                      {formatTime(channel.created_at)}
+                      {channel.voice_enabled ? 'voice replies on' : 'text only'}
+                      {channel.abilities && channel.abilities.length > 0
+                        ? ` · ${channel.abilities.length} abilities`
+                        : ''}{' '}
+                      · created {formatTime(channel.created_at)}
                     </p>
                   </div>
                   <div className="channel-actions">

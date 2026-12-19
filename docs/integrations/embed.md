@@ -95,6 +95,54 @@ Do **not** overwrite the browser `Origin` header on `/api/embed/*`: the channel'
 (`AVATAR_AUTH_MODE=accounts`) also keeps `/api/embed/*` and `/api/share/*` public without proxy
 exceptions; rate limiting still applies.
 
+## Page abilities (host-page actions)
+
+A channel can declare up to 10 **page abilities** — small actions the hosting page performs on the
+visitor's behalf (open pricing, prefill a field, start a tour). Abilities are configured as JSON on
+the channel (Studio Channels modal or `abilities` in `POST /api/channels` / `PATCH
+/api/channels/{id}`):
+
+```json
+[
+  { "name": "open_pricing", "description": "Open the pricing page", "approval_required": true }
+]
+```
+
+Names must match `^[a-z][a-z0-9_]{1,39}$`; descriptions are 1–200 chars; `approval_required`
+defaults to `true`.
+
+1. `GET /api/embed/{token}/config` includes the channel's `abilities` (name, description,
+   approval_required) — nothing else about them is exposed.
+2. When abilities exist, the embed prompt tells the model it may request one by ending its reply
+   with `[[avatar_ability:{"name":"<ability>","arguments":{...}}]]`. The backend **strips** the
+   directive from the displayed/stored reply and returns only validated calls from the channel's
+   configured list in `ability_call` (unknown names, malformed JSON and non-object arguments are
+   ignored or normalised to `{}`). The server never executes page abilities itself.
+3. The host page registers handlers on the element:
+
+   ```html
+   <avatar-stage token="CHANNEL_TOKEN"></avatar-stage>
+   <script>
+     const stage = document.querySelector('avatar-stage');
+     stage.registerAbility('open_pricing', async ({ plan }) => {
+       window.location.hash = `#pricing-${plan || 'defaults'}`;
+       return { opened: true };
+     });
+   </script>
+   ```
+
+   `registerAbility(name, handler)` / `unregisterAbility(name)` are available before or after the
+   config loads. Handlers receive the arguments object and may return a value or a Promise.
+4. If `approval_required` is true (default), the widget shows an **Allow this page action?** card
+   with **Allow once** / **Decline** buttons before calling the handler. If false, the handler runs
+   directly. Results are shown as a small status line and emitted as the `avatar:ability` event
+   (`{name, arguments, approved, executed, ok, result | error | reason}`).
+5. Only one ability is requested per reply; if no handler is registered the widget emits
+   `avatar:ability` with `executed: false, reason: "no-handler"` and does nothing else.
+
+Treat ability arguments as untrusted input inside your page handler and never expose privileged
+actions without `approval_required: true`.
+
 ## Privacy, safety and limits (v0.1)
 
 - **Text by default; voice replies opt-in:** channels start text-only. Creating or editing a

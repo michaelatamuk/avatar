@@ -461,6 +461,21 @@ class ForgetReceiptRead(BaseModel):
     created_at: datetime
 
 
+class ChannelAbility(BaseModel):
+    name: str = Field(pattern=r"^[a-z][a-z0-9_]{1,39}$")
+    description: str = Field(min_length=1, max_length=200)
+    approval_required: bool = True
+
+
+def _validate_abilities(abilities: list[ChannelAbility]) -> list[ChannelAbility]:
+    if len(abilities) > 10:
+        raise ValueError("At most 10 abilities are allowed per channel")
+    names = [ability.name for ability in abilities]
+    if len(set(names)) != len(names):
+        raise ValueError("Ability names must be unique")
+    return abilities
+
+
 class ChannelCreate(BaseModel):
     persona_id: str = Field(min_length=1, max_length=36)
     name: str = Field(default="Website chat", max_length=80)
@@ -468,6 +483,12 @@ class ChannelCreate(BaseModel):
     welcome: str = Field(default="", max_length=400)
     allowed_origins: str = Field(default="", max_length=1000)
     voice_enabled: bool = False
+    abilities: list[ChannelAbility] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _abilities_valid(self) -> ChannelCreate:
+        _validate_abilities(self.abilities)
+        return self
 
 
 class ChannelUpdate(BaseModel):
@@ -477,6 +498,13 @@ class ChannelUpdate(BaseModel):
     allowed_origins: str | None = Field(default=None, max_length=1000)
     active: bool | None = None
     voice_enabled: bool | None = None
+    abilities: list[ChannelAbility] | None = None
+
+    @model_validator(mode="after")
+    def _abilities_valid(self) -> ChannelUpdate:
+        if self.abilities is not None:
+            _validate_abilities(self.abilities)
+        return self
 
 
 class ChannelRead(BaseModel):
@@ -487,10 +515,22 @@ class ChannelRead(BaseModel):
     welcome: str
     allowed_origins: str
     voice_enabled: bool = False
+    abilities: list[ChannelAbility] = Field(default_factory=list)
     token: str
     active: bool
     created_at: datetime
     embed_path: str
+
+
+class EmbedAbilityRead(BaseModel):
+    name: str
+    description: str
+    approval_required: bool = True
+
+
+class EmbedAbilityCallRead(BaseModel):
+    name: str
+    arguments: dict[str, Any] = Field(default_factory=dict)
 
 
 class EmbedPersonaInfo(BaseModel):
@@ -516,6 +556,7 @@ class EmbedConfigRead(BaseModel):
     label: str = "AI-generated content"
     powered_by: str = "Avatar"
     features: EmbedFeatures = Field(default_factory=EmbedFeatures)
+    abilities: list[EmbedAbilityRead] = Field(default_factory=list)
 
 
 class EmbedChatRequest(BaseModel):
@@ -527,6 +568,7 @@ class EmbedChatRead(BaseModel):
     session_id: str
     reply: str
     label: str = "AI-generated content"
+    ability_call: EmbedAbilityCallRead | None = None
 
 
 class EmbedSpeechRequest(BaseModel):

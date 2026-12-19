@@ -5,6 +5,25 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Visitor-channel page abilities with approval (plan E1 / B5, first slice)
+
+- `channels.abilities` (JSON list, additive SQLite column migration): up to 10 host-page actions
+  per channel with validated slug names, descriptions and `approval_required` (default true);
+  exposed read-only via `/api/channels` and `/api/embed/{token}/config`.
+- Embed chat: when abilities exist the model prompt advertises them and allows one directive
+  `[[avatar_ability:{"name":"…","arguments":{…}}]]`; the backend strips directives from the
+  displayed/stored reply and returns only validated `ability_call` objects for configured ability
+  names (unknown names/malformed JSON ignored, non-object arguments normalised to `{}`). The
+  server never executes page abilities.
+- `<avatar-stage>` widget: `registerAbility(name, handler)` / `unregisterAbility(name)`, inline
+  **Allow this page action?** approval card (Allow once / Decline) for actions marked
+  `approval_required`, auto-run for non-approval abilities, status line and `avatar:ability`
+  event with result/error; safe error handling; `avatar:reply` now also carries `abilityCall`.
+- Studio Channels modal: "Page abilities (optional JSON)" field with validation errors and ability
+  count in the channel metadata; docs in `docs/integrations/embed.md`; tests in
+  `backend/tests/test_channels.py` (schema limits, config, directive parsing/stripping, stored
+  transcript cleanup, unknown/malformed calls, channel without abilities).
+
 ### Added — Presenter draft from a public URL or pasted notes (plan D4, first slice)
 
 - `services/web_extract.py`: hardened source fetching — only `http`/`https`, no embedded
