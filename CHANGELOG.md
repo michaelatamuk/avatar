@@ -5,6 +5,21 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Docs - Architecture map, subsystem guides, diagrams and README rewrite
+
+- New root [ARCHITECTURE.md](ARCHITECTURE.md): one-page system map, parts table with code paths,
+  text/live/render flows, design invariants, repository map and subsystem index.
+- New `docs/subsystems/` guides: Web Studio, API server, conversation engine, voice and media,
+  presenter and provenance, trust and safety, data and storage, integrations and packs, deployment
+  and operations. [docs/architecture.md](docs/architecture.md) is now a short pointer for old links.
+- Seven original SVG diagrams in light and dark variants under `docs/assets/architecture/`:
+  system overview, request lifecycle, media pipeline, live-call sequence, trust boundaries, data
+  model and deployment topology.
+- New [docs/reference.md](docs/reference.md), [docs/verification/README.md](docs/verification/README.md);
+  refreshed [docs/roadmap.md](docs/roadmap.md), [docs/security.md](docs/security.md) and
+  [docs/positioning.md](docs/positioning.md); README rebuilt around overview, architecture,
+  quick start, capability map, privacy, docs index and development.
+
 ### Added - Follow-up hardening: outcomes, wellness wiring, child safety, estate controls and accessibility (D10, F12, F13, F14, G11)
 
 - **D10 Outcome metrics** (`services/outcomes.py`, `docs/guides/outcomes.md`):

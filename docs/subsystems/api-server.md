@@ -1,0 +1,101 @@
+# API server
+
+The control plane is a FastAPI application created by `avatar.app:create_app`. It stays
+single-process and light by default; GPU speech, lip-sync and optional media engines live behind
+explicit boundaries.
+
+## App factory
+
+`create_app(settings, voice=None)` in `backend/src/avatar/app.py` does, in order:
+
+1. Ensure `AVATAR_HOME` and `media/` exist.
+2. Create the SQLite engine (WAL, foreign keys), run `Base.metadata.create_all` and additive
+   light migrations (`apply_light_migrations`).
+3. Seed built-in personas (`Nova`, `Vera`, `Atlas`, `Lyra`).
+4. Build the LLM provider and attach shared state:
+   - `app.state.llm`, `realtime_adapter`, `media_gateway`, `lipsync_pool`
+   - `app.state.voice` (`VoiceClient`), `render_queue` (`RenderQueue`), `swarm` (`SwarmBridge`)
+   - `app.state.vision`, `channel_limiter`, `task_scheduler`
+5. Install middleware and include the API router at `/api`.
+6. Register public HTML pages (`/overlay`, `/traces`, `/kiosk`, `/puppet`, `/accessibility`) and,
+   when `web/dist` exists, SPA entry routes (`/share/{token}`, `/embed/{token}`, `/verify`) plus
+   static hosting for the built studio.
+
+## Middleware and request guards
+
+| Middleware | Responsibility |
+| --- | --- |
+| `AuthMiddleware` | Chooses the auth mode. `local` keeps the studio account-free on loopback; `accounts` requires a signed-in session cookie for the Studio API. Public share/embed/verify routes and embed API paths are allowed with their own scoped tokens. |
+| `RateLimitMiddleware` | Optional per-IP sliding-window limit on `/api` (`AVATAR_RATE_LIMIT_REQUESTS`, `AVATAR_RATE_LIMIT_WINDOW_SECONDS`). 0 disables it. |
+| `EmbedCorsMiddleware` | Adds CORS handling for visitor channel tokens based on each channel's allowed origins; studio CORS comes from `AVATAR_CORS_ORIGINS`. |
+
+All request bodies are Pydantic schemas with bounded lengths. Uploads are checked for content type,
+extension and size (`AVATAR_MAX_UPLOAD_BYTES` 8 MiB, `AVATAR_MAX_AUDIO_UPLOAD_BYTES` 25 MiB).
+Files are written with generated names outside the web root. Errors are JSON `{detail: ...}` with
+400/401/403/404/409/413/415/422/503 status codes.
+
+## Route domains
+
+`backend/src/avatar/api.py` holds 324 route decorators. They are grouped by domain prefix:
+
+| Prefix | Routes | Examples |
+| --- | ---: | --- |
+| `/presenter` | 48 | scripts, draft, segments, preview, jobs, export, brand kit, drama, overlay scene, OBS, WHEP, engines |
+| `/personas` | 23 | CRUD, photo, voice sample/status, memories, knowledge documents, card import |
+| `/webrtc` | 15 | TURN credentials, connectivity check, media engine, offer/DataChannel gateway contract |
+| `/conversations` | 14 | create/read/rename/delete, messages, search, look, approvals, live WebSocket |
+| `/mcp` | 13 | connectors, tool policies, approvals, sandbox policy/approval/check |
+| `/memoir`, `/storybook` | 24 | prompts, sessions, parent voice, narration, exports, estate controls |
+| `/live` | 11 | lipsync config/capacity/idle, turn-taking config and latency metrics |
+| `/browser` | 10 | isolated browser sessions, policies, approvals, screenshots |
+| `/docent` | 10 | curator corpus, approval, ask, report, transparency, entry |
+| `/coach` | 9 | scenarios, feedback, pronunciation, read-along, mastery, warm-up, visual assist |
+| `/tabletop`, `/devices`, `/puppet`, `/roleplay`, `/tasks`, `/traces`, `/webhooks` | 7 each | campaign tools, LAN devices, human puppet, role-play, reminders, OTLP spans, signed deliveries |
+| `/channels`, `/kiosk`, `/reminiscence`, `/auth`, `/notes` | 5-6 each | visitor channels, kiosk sessions, care sessions, accounts, notes |
+| `/temporal-facts`, `/analytics`, `/audit`, `/realtime`, `/shares`, `/outcomes`, `/voice`, `/wechat`, `/china-packs`, `/compliance`, `/data`, `/health`, `/journal`, `/share`, `/swarm`, `/wellness`, `/child-safety`, `/accessibility`, `/shells` | 2-5 each | opt-in features and operational endpoints |
+
+The live OpenAPI document is available at `/api/openapi.json` and `/docs` on a running server.
+Full endpoint tables and examples are kept in the per-feature guides under `docs/guides/` and
+`docs/integrations/`.
+
+## Realtime endpoints
+
+- **WebSocket live call** - `WS /api/conversations/{id}/live` streams PCM16 16 kHz frames from the
+  browser and returns state, `reply`, `notice`, `interrupted` and `error` events. See
+  [voice-and-media.md](voice-and-media.md).
+- **SSE AG-UI bridge** - `POST /api/agui` maps a chat turn to `RUN_STARTED`,
+  `TEXT_MESSAGE_START/CONTENT/END`, `RUN_FINISHED` or `RUN_ERROR` events over
+  `text/event-stream`.
+- **NDJSON streaming TTS** - `POST /api/tts/stream` emits `start`, `chunk` and `done` JSON lines
+  with base64 WAV chunks.
+
+## Static hosting and public pages
+
+When `AVATAR_WEB_DIST` points at a built studio, FastAPI serves `index.html` for SPA routes
+(`/share/{token}`, `/embed/{token}`, `/verify`) and mounts the rest as static assets. Stand-alone
+HTML pages generated by the backend (`/overlay`, `/traces`, `/kiosk`, `/puppet`, `/accessibility`)
+are registered before the static mount and stay behind the same auth policy.
+
+## Configuration and CLI
+
+Settings come from `AVATAR_*` environment variables or `.env` (see [.env.example](../../.env.example)
+and [docs/reference.md](../reference.md)). The `avatar` CLI wraps the server and operations:
+
+```bash
+avatar serve [--host 127.0.0.1] [--port 8787] [--home PATH] [--web-dist PATH]
+avatar doctor [--json] [--no-probe]
+avatar backup [--output backup.zip] [--home PATH]
+avatar restore --from backup.zip [--home PATH] [--force]
+avatar version
+```
+
+## Operational endpoints
+
+- `GET /api/health` - liveness and provider status.
+- `GET /api/health/ready` - readiness: database, home directory and free disk space (200/503).
+- `GET /api/meta`, `GET /api/capabilities`, `GET /api/providers/presets`.
+- `GET /api/system/doctor?probe=true|false` - the same report as `avatar doctor`.
+- `GET /api/audit/verify`, `/api/audit/export`, `/api/audit/events` - audit verification, JSONL
+  export and event counts.
+- `GET/PUT /api/traces/settings`, `/api/traces/turns`, `/api/traces/stats`, `/api/traces/otlp` -
+  opt-in turn spans and local viewer data.

@@ -13,8 +13,9 @@ Talking-avatar and voice-agent products — open source and commercial — commo
 - microphone input with speech recognition, and chunked text-to-speech playback;
 - a chat transcript with memory or context summaries;
 - a studio/editor for writing scripts and exporting presenter videos;
-- real-time calls using WebRTC/WebSocket transports, turn-taking and barge-in (planned for Avatar
-  in `docs/plan.md`, not yet implemented as WebRTC);
+- real-time calls using WebRTC/WebSocket transports, turn-taking and barge-in (Avatar's current
+  interactive lane is WebSocket PCM with server endpointing and barge-in; WebRTC gateway, TURN,
+  realtime, WHEP and OBS pieces are additive contracts documented in `ARCHITECTURE.md`);
 - share links, embeds/widgets and presenter presets;
 - tool/agent integrations where consequential actions ask for human approval;
 - dark "studio" interfaces with waveforms, status pills and persona sidebars;
