@@ -75,6 +75,9 @@ class Settings(BaseSettings):
 
     # Optional privacy guardrails
     redact_cloud: bool = False  # redact API keys/card numbers before external LLM calls
+    # Moderation gate before TTS/video synthesis (severe categories + optional custom phrases)
+    moderation_enabled: bool = True
+    moderation_blocklist: str = ""
     # Host allowlist for cloud LLM / JiuwenSwarm egress (comma-separated, *.example.com ok).
     # Empty allows any configured destination; when set it acts as a kill switch.
     egress_allowlist: str = ""

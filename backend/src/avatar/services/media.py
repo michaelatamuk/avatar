@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import shutil
 from datetime import UTC, datetime
@@ -217,3 +218,35 @@ def remove_persona_media(media_root: Path, persona_id: str) -> None:
     persona_dir = media_root / "personas" / persona_id
     if persona_dir.exists():
         shutil.rmtree(persona_dir, ignore_errors=True)
+
+
+def photo_fingerprint(data: bytes) -> str | None:
+    """Compute a 64-bit difference hash (dHash) when Pillow is available; None otherwise."""
+    try:
+        import importlib
+
+        Image = importlib.import_module("PIL.Image")
+    except ImportError:  # pragma: no cover - optional dependency
+        return None
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            gray = image.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+            pixels = list(gray.getdata())
+    except Exception:
+        return None
+    if len(pixels) < 72:
+        return None
+    value = 0
+    for row in range(8):
+        for column in range(8):
+            left = pixels[row * 9 + column]
+            right = pixels[row * 9 + column + 1]
+            value = (value << 1) | (1 if left > right else 0)
+    return f"{value:016x}"
+
+
+def fingerprint_distance(first: str, second: str) -> int:
+    try:
+        return bin(int(first, 16) ^ int(second, 16)).count("1")
+    except ValueError:
+        return 64

@@ -90,6 +90,11 @@ def apply_light_migrations(engine: Engine) -> None:
                         "DEFAULT 0"
                     )
                 )
+        if "photo_fingerprint" not in columns:
+            with engine.begin() as connection:
+                connection.execute(
+                    text("ALTER TABLE personas ADD COLUMN photo_fingerprint VARCHAR(16)")
+                )
     with engine.begin() as connection:
         connection.execute(
             text(

@@ -53,6 +53,7 @@ class Persona(Base):
     voice_id: Mapped[str] = mapped_column(String(80), default="")
     voice_sample_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     photo_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    photo_fingerprint: Mapped[str | None] = mapped_column(String(16), nullable=True)
     knowledge_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     is_preset: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

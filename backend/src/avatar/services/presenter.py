@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from avatar.config import Settings
 from avatar.models import Persona, RenderJob
 from avatar.services.media import PHOTO_CONTENT_TYPES, read_persona_voice
+from avatar.services.moderation import moderate_text, record_moderation_blocked
 from avatar.services.provenance import build_persona_manifest, embed_manifest_in_mp4
 from avatar.services.watermark import (
     embed_wav_watermark,
@@ -169,6 +170,16 @@ def render_persona_video(
     cleaned = text.strip()
     if not cleaned:
         raise PresenterError("Text cannot be empty")
+    moderation = moderate_text(cleaned, settings)
+    if not moderation.allowed:
+        record_moderation_blocked(
+            settings,
+            moderation,
+            source="video_render",
+            text=cleaned,
+            persona_id=persona.id,
+        )
+        raise PresenterError(moderation.detail)
     speech_language = resolve_speech_language(cleaned, language)
     photo_bytes = photo_path.read_bytes()
     photo_type = PHOTO_CONTENT_TYPES.get(photo_path.suffix.lower(), "image/png")

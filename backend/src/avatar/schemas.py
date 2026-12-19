@@ -47,6 +47,7 @@ class PersonaRead(BaseModel):
     photo_url: str | None = None
     voice_ready: bool = False
     knowledge_enabled: bool = False
+    likeness_warning: str | None = None
     is_preset: bool = False
     created_at: datetime
     updated_at: datetime

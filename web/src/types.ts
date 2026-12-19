@@ -17,6 +17,7 @@ export interface Persona {
   photo_url: string | null;
   voice_ready?: boolean;
   knowledge_enabled?: boolean;
+  likeness_warning?: string | null;
   is_preset: boolean;
   created_at: string;
   updated_at: string;

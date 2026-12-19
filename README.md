@@ -104,6 +104,11 @@ suggestions to the persona's type.
   metadata box (C2PA-shaped assertions included). Upload an Avatar MP4 or WAV to the public
   **`/verify`** page to check the manifest signature, media hash or registered watermark token;
   Presenter cards also offer a **Manifest** download.
+- **Guardrails before a voice speaks.** Severe text categories and an optional custom phrase
+  blocklist are checked before TTS, embed speech, live-call audio and Presenter/video renders;
+  blocked live-call replies stay as text with a notice, and audit events store only category,
+  length and hash. Uploading a portrait that closely matches another persona's photo shows a
+  dismissible likeness-permission warning.
 - **Guided first run.** A four-step tour opens once on a fresh browser — pick a persona/mode,
   review photo and voice-consent basics, optionally test mic/camera permissions (nothing is
   recorded) and send a starter prompt for a first reply. Replay it any time from **Tour** in the

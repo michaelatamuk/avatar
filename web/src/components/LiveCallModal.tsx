@@ -322,6 +322,11 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
         ]);
         bargeRef.current = false;
         onTurnSaved?.();
+        if (payload.moderated === true) {
+          setError('This reply cannot be spoken under the current moderation policy.');
+          setPhase('listening');
+          return;
+        }
         const audioData = typeof payload.audio === 'string' ? payload.audio : null;
         if (audioData) {
           const bytes = Uint8Array.from(atob(audioData), (char) => char.charCodeAt(0));

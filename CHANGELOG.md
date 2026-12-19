@@ -5,6 +5,29 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Moderation gate before speech/video and duplicate-likeness photo warning (plan F4, first slice)
+
+- `services/moderation.py`: deterministic high-precision moderation gate run before TTS and
+  video synthesis — blocks sexual content involving minors (minor + sexual terms in one
+  sentence), self-harm encouragement, dangerous weapon/drug instructions, adult sexual-violence
+  descriptions and an operator-defined custom blocklist (`AVATAR_MODERATION_BLOCKLIST`,
+  comma/newline-separated phrases); can be disabled with `AVATAR_MODERATION_ENABLED=false`.
+  Audit `moderation_blocked` stores only source, category, length and SHA-256, never the matched
+  text.
+- Gates applied at `/api/tts` (422), `/api/embed/{token}/speech` (422), Presenter job creation
+  and batch (`_queue_job`, 422), `render_persona_video` (400 for persona video replies and
+  failed job guard) and live-call TTS (reply text kept, audio skipped, `moderated: true` in the
+  WS payload; live captions show a moderation notice instead of playing audio).
+- Duplicate-likeness warning: new additive `personas.photo_fingerprint` column + dHash via
+  Pillow (`pillow` added to runtime deps; degrades gracefully when unavailable). On photo
+  upload, existing persona portraits within Hamming distance ≤ 6 trigger
+  `likeness_warning` in the response and metadata-only audit `photo_likeness_warning`; Studio
+  shows a dismissible banner with the warning.
+- Docs/tests: CHANGELOG/README/`.env.example`; tests in `backend/tests/test_moderation.py`
+  (policy categories, allowed text, custom blocklist, disable toggle, TTS/embed/Presenter/job/
+  video gates + audit privacy, live-call skip-audio behavior, identical/different portrait
+  duplicates and audit).
+
 ### Added — Live-call preflight tester and audio-resilience for app switches (plan A12/A13, first slice)
 
 - Backend: `GET /api/live/transport` reports the WebSocket PCM transport details (mode, 16 kHz

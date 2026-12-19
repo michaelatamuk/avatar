@@ -2451,6 +2451,7 @@ function Studio() {
     }
   });
   const [notifications, setNotifications] = useState<BackgroundTask[]>([]);
+  const [likenessNotice, setLikenessNotice] = useState<string | null>(null);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
   const [liveOpen, setLiveOpen] = useState(false);
@@ -3082,6 +3083,9 @@ function Studio() {
     setPersonas((previous) =>
       previous.map((item) => (item.id === persona.id ? persona : item)),
     );
+    if (persona.likeness_warning) {
+      setLikenessNotice(persona.likeness_warning);
+    }
   }
 
   function handlePersonaDeleted(personaId: string) {
@@ -3802,6 +3806,19 @@ function Studio() {
                 </button>
               </div>
             ))}
+          </div>
+        )}
+
+        {likenessNotice && (
+          <div className="likeness-banner" role="status">
+            <span>{likenessNotice}</span>
+            <button
+              type="button"
+              onClick={() => setLikenessNotice(null)}
+              aria-label="Dismiss likeness warning"
+            >
+              ✕
+            </button>
           </div>
         )}
 

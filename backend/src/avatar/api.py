@@ -277,6 +277,8 @@ from avatar.services.media import (
     VOICE_ATTESTATION_TEXT,
     VOICE_CONSENT_SCOPES,
     MediaError,
+    fingerprint_distance,
+    photo_fingerprint,
     read_persona_voice,
     read_voice_meta,
     read_voice_upload,
@@ -290,6 +292,10 @@ from avatar.services.memory import (
     provenance_for,
     record_provenance,
     source_excerpt,
+)
+from avatar.services.moderation import (
+    moderate_text,
+    record_moderation_blocked,
 )
 from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
 from avatar.services.persona_cards import (
@@ -427,7 +433,7 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def serialize_persona(persona: Persona) -> PersonaRead:
+def serialize_persona(persona: Persona, likeness_warning: str | None = None) -> PersonaRead:
     photo_url = None
     if persona.photo_path:
         stamp = int(persona.updated_at.timestamp()) if persona.updated_at else 0
@@ -443,6 +449,7 @@ def serialize_persona(persona: Persona) -> PersonaRead:
         photo_url=photo_url,
         voice_ready=bool(persona.voice_sample_path),
         knowledge_enabled=bool(persona.knowledge_enabled),
+        likeness_warning=likeness_warning,
         is_preset=persona.is_preset,
         created_at=persona.created_at,
         updated_at=persona.updated_at,
@@ -1611,6 +1618,18 @@ def text_to_speech(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
         )
+    moderation = moderate_text(text, settings)
+    if not moderation.allowed:
+        record_moderation_blocked(
+            settings,
+            moderation,
+            source="tts",
+            text=text,
+            persona_id=payload.persona_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail
+        )
     reference_audio: tuple[str, bytes, str] | None = None
     reference_text = ""
     effective_voice = payload.voice_id
@@ -2034,7 +2053,7 @@ def persona_video(
     except PresenterError as exc:
         session.rollback()
         message = str(exc)
-        if "photo" in message.lower():
+        if "photo" in message.lower() or "spoken" in message.lower():
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message) from exc
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message
@@ -2464,6 +2483,18 @@ def embed_speech(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
         )
     persona = _get_persona(session, channel.persona_id)
+    moderation = moderate_text(text, settings)
+    if not moderation.allowed:
+        record_moderation_blocked(
+            settings,
+            moderation,
+            source="embed_speech",
+            text=text,
+            persona_id=persona.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail
+        )
     reference_audio: tuple[str, bytes, str] | None = None
     reference_text = ""
     effective_voice = persona.voice_id.strip() if persona.voice_id.strip() else "default"
@@ -2551,6 +2582,7 @@ def _job_read(job: RenderJob) -> RenderJobRead:
 
 def _queue_job(
     session: Session,
+    settings: Settings,
     persona: Persona,
     title: str,
     script: str,
@@ -2569,6 +2601,18 @@ def _queue_job(
     if not cleaned:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
+        )
+    moderation = moderate_text(cleaned, settings)
+    if not moderation.allowed:
+        record_moderation_blocked(
+            settings,
+            moderation,
+            source="presenter_job",
+            text=cleaned,
+            persona_id=persona.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail
         )
     job = RenderJob(
         persona_id=persona.id,
@@ -2590,10 +2634,12 @@ def create_presenter_job(
     payload: PresenterJobCreate,
     request: Request,
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> RenderJobRead:
     persona = _get_persona(session, payload.persona_id)
     job = _queue_job(
         session,
+        settings,
         persona,
         payload.title,
         payload.script,
@@ -2619,11 +2665,13 @@ def create_presenter_batch(
     payload: PresenterBatchCreate,
     request: Request,
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> list[RenderJobRead]:
     persona = _get_persona(session, payload.persona_id)
     jobs = [
         _queue_job(
             session,
+            settings,
             persona,
             item.title,
             item.script,
@@ -3360,11 +3408,38 @@ async def upload_persona_photo(
         )
     except MediaError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    warning: str | None = None
+    fingerprint: str | None = None
+    try:
+        fingerprint = photo_fingerprint((settings.media_root / relative).read_bytes())
+    except OSError:
+        fingerprint = None
+    if fingerprint:
+        others = session.scalars(
+            select(Persona).where(Persona.id != persona.id, Persona.photo_fingerprint.is_not(None))
+        ).all()
+        for other in others:
+            if not other.photo_fingerprint:
+                continue
+            distance = fingerprint_distance(fingerprint, other.photo_fingerprint)
+            if distance <= 6:
+                warning = (
+                    f"This photo looks very similar to the portrait used by {other.name}. "
+                    "Please make sure you have the right to use this person's likeness."
+                )
+                AuditLog(settings.home).record(
+                    "photo_likeness_warning",
+                    persona_id=persona.id,
+                    similar_persona_id=other.id,
+                    distance=distance,
+                )
+                break
     persona.photo_path = relative
+    persona.photo_fingerprint = fingerprint
     persona.updated_at = _now()
     session.commit()
     session.refresh(persona)
-    return serialize_persona(persona)
+    return serialize_persona(persona, likeness_warning=warning)
 
 
 @router.post("/personas/{persona_id}/voice", response_model=PersonaRead)
@@ -5006,26 +5081,39 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                 return
             reply_text = str(result["reply"])
             audio_b64: str | None = None
-            try:
-                audio = await run_in_threadpool(
-                    voice.synthesize,
-                    reply_text,
-                    language=str(result["language"]),
-                    voice_id=effective_voice,
-                    reference_audio=reference_audio,
-                    reference_text=reference_text,
-                    instruct=str(result.get("instruct", "")),
+            moderated = False
+            moderation = moderate_text(reply_text, settings)
+            if not moderation.allowed:
+                moderated = True
+                record_moderation_blocked(
+                    settings,
+                    moderation,
+                    source="live_call",
+                    text=reply_text,
+                    persona_id=persona_id_live,
+                    conversation_id=conversation_id,
                 )
-                audio = await run_in_threadpool(
-                    _live_watermark_audio,
-                    session_factory,
-                    audio,
-                    persona_id_live,
-                    conversation_id,
-                )
-                audio_b64 = base64.b64encode(audio).decode("ascii")
-            except VoiceUnavailable:
-                audio_b64 = None
+            else:
+                try:
+                    audio = await run_in_threadpool(
+                        voice.synthesize,
+                        reply_text,
+                        language=str(result["language"]),
+                        voice_id=effective_voice,
+                        reference_audio=reference_audio,
+                        reference_text=reference_text,
+                        instruct=str(result.get("instruct", "")),
+                    )
+                    audio = await run_in_threadpool(
+                        _live_watermark_audio,
+                        session_factory,
+                        audio,
+                        persona_id_live,
+                        conversation_id,
+                    )
+                    audio_b64 = base64.b64encode(audio).decode("ascii")
+                except VoiceUnavailable:
+                    audio_b64 = None
             if turn["cancelled"] or state["turn"] is not turn:
                 return
             persisted = await run_in_threadpool(
@@ -5046,6 +5134,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                     "intensity": result["intensity"],
                     "gesture": result["gesture"],
                     "pause_ms": result["pause_ms"],
+                    "moderated": moderated,
                     "user_message": persisted["user_message"],
                     "assistant_message": persisted["assistant_message"],
                 }
