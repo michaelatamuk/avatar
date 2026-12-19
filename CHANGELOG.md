@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Presenter jobs summary endpoint
+
+- `GET /api/presenter/jobs/summary` returns counts of render jobs by status (`total`, `queued`,
+  `rendering`, `ready`, `failed`), declared before `/presenter/jobs/{job_id}`.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_presenter_jobs_summary.py`.
+
 ### Added ? Doctor report endpoint
 
 - `GET /api/system/doctor?probe=false` exposes the existing `avatar doctor` report (configuration,

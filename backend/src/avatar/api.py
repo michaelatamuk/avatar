@@ -3617,6 +3617,20 @@ def list_presenter_jobs(
     return [_job_read(job) for job in session.scalars(stmt)]
 
 
+@router.get("/presenter/jobs/summary")
+def presenter_jobs_summary(session: Session = Depends(get_session)) -> dict[str, int]:
+    """Count Presenter render jobs by status."""
+    rows = session.execute(select(RenderJob.status, func.count()).group_by(RenderJob.status)).all()
+    counts = {str(status): int(count) for status, count in rows}
+    return {
+        "total": sum(counts.values()),
+        "queued": counts.get("queued", 0),
+        "rendering": counts.get("rendering", 0),
+        "ready": counts.get("ready", 0),
+        "failed": counts.get("failed", 0),
+    }
+
+
 @router.get("/presenter/jobs/{job_id}", response_model=RenderJobRead)
 def get_presenter_job(job_id: str, session: Session = Depends(get_session)) -> RenderJobRead:
     job = session.get(RenderJob, job_id)
