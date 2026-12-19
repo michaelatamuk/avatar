@@ -76,10 +76,10 @@ suggestions to the persona's type.
   speaks cancels the turn (barge-in). Each finished turn is saved to the conversation; interrupted
   turns leave no trace.
 - **Presenter studio.** Start from the latest reply or a rough brief, rewrite it into a short
-  speakable script with **✦ Polish with AI** in seven styles, **draft it from a public URL or
-  pasted notes**, **translate/dub it into 19 languages with an optional glossary**, download
-  SRT/VTT subtitles, render, preview and download the MP4 — or queue single clips and batches for
-  background rendering.
+  speakable script with **✦ Polish with AI** in seven styles, **draft it from a public URL, a
+  PDF/PPTX upload, or pasted notes**, **translate/dub it into 19 languages with an optional
+  glossary**, download SRT/VTT subtitles, render, preview and download the MP4 — or queue single
+  clips and batches for background rendering.
 - **Practice & feedback.** Five coach scenarios (café order, directions, job interview, hard
   conversation, pitch) stay in role, then give a rubric scorecard with quotes from what you said
   and a progress history.

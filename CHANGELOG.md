@@ -5,6 +5,30 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Presenter drafts from uploaded PDF and PPTX files (plan D4, second slice)
+
+- New `services/doc_extract.py` (pure standard library): extracts readable text from text-based
+  PDFs (balanced literal strings, escapes, hex strings, `Tj`/`TJ`/`'`/`"` operators, newlines on
+  `Td`/`TD`/`T*`/`ET`/`Tm`, `FlateDecode` or uncompressed content streams, `/Title` metadata) and
+  PPTX presentations (slide XML text in numeric slide order). Bounds: 10 MB upload, 6,000 source
+  characters, 80 slides, 600 PDF streams, 2,000 ZIP entries / 40 MB uncompressed to reject zip
+  bombs. Encrypted PDFs, image-only/scanned PDFs (needs OCR), empty and malformed files return
+  user-facing errors.
+- `POST /api/presenter/from-file` (multipart: `file`, `persona_id`, `style`): validates PDF/PPTX
+  type (415 for unsupported), reads at most 10 MB (413), extracts text locally, then reuses the
+  same untrusted-source pipeline as URL/notes drafts (`<source_material>` wrapping, prompt
+  injection guard + `INJECTION_ADDENDUM`, persona/style instructions, 502 on LLM failure, 422 on
+  empty text). Audit `presenter_source_imported` now records `kind` (`url`/`text`/`pdf`/`pptx`)
+  plus `file_kind`/`bytes` for uploads; flagged sources also record `kind` on
+  `injection_detected`; no document text is written to audit logs.
+- Presenter modal: new **Draft from a PDF or PPTX** row with file input (`.pdf`, `.pptx`) and
+  **Draft from file** button; replaces the script and clears any language override, with errors
+  shown inline.
+- Docs/tests: CHANGELOG/README; tests in `backend/tests/test_presenter_file.py` (compressed and
+  plain PDF, title fallback, encrypted/scanned/invalid/oversized rejection, numeric PPTX slide
+  ordering, zip-bomb/slide/empty limits, API draft for PDF and PPTX, injection flagging, type /
+  persona / size / LLM error handling).
+
 ### Added — Layered export provenance kit: burned-in label, audio watermark, signed manifest and public verifier (plan F10, first slice)
 
 - **Burned-in visible label (worker):** `MuseTalkLipsync` overlays the configured label

@@ -1539,6 +1539,7 @@ function PresenterModal({
   const [glossary, setGlossary] = useState('');
   const [translating, setTranslating] = useState(false);
   const [sourceInput, setSourceInput] = useState('');
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [sourcing, setSourcing] = useState(false);
   const [scriptLanguage, setScriptLanguage] = useState<string | null>(null);
   const [subtitleBusy, setSubtitleBusy] = useState<'srt' | 'vtt' | null>(null);
@@ -1620,6 +1621,28 @@ function PresenterModal({
       setScript(result.script.slice(0, 2000));
       setScriptLanguage(null);
       setSourceInput('');
+    } catch (sourceError) {
+      setError(errorMessage(sourceError));
+    } finally {
+      setSourcing(false);
+    }
+  }
+
+  function handleSourceFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setSourceFile(file);
+    setError(null);
+  }
+
+  async function draftFromFile() {
+    if (!sourceFile || sourcing) return;
+    setSourcing(true);
+    setError(null);
+    try {
+      const result = await api.presenterFromFile(persona.id, sourceFile, styleId);
+      setScript(result.script.slice(0, 2000));
+      setScriptLanguage(null);
+      setSourceFile(null);
     } catch (sourceError) {
       setError(errorMessage(sourceError));
     } finally {
@@ -1828,6 +1851,31 @@ function PresenterModal({
             title="Fetch a public HTML/plain-text page (private/local networks are blocked) or use pasted notes, then draft a speakable script. Source text is treated as untrusted."
           >
             {sourcing ? 'Reading source…' : 'Draft from source'}
+          </button>
+        </div>
+
+        <div className="presenter-source-row presenter-file-row" aria-label="Draft from a PDF or PPTX">
+          <label className="field">
+            <span className="field-label">Draft from a PDF or PPTX</span>
+            <input
+              type="file"
+              accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              onChange={handleSourceFile}
+              disabled={sourcing || generating || translating}
+            />
+            <span className="field-hint">
+              Text is extracted locally (scanned PDFs need OCR and are rejected); the source is
+              treated as untrusted and only key points become the script.
+            </span>
+          </label>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => void draftFromFile()}
+            disabled={!sourceFile || sourcing || generating || translating}
+            title="Upload a text PDF or PPTX presentation (up to 10 MB), extract its text locally and draft a speakable script."
+          >
+            {sourcing ? 'Reading file…' : 'Draft from file'}
           </button>
         </div>
 
