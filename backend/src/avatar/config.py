@@ -60,6 +60,9 @@ class Settings(BaseSettings):
 
     # Optional privacy guardrails
     redact_cloud: bool = False  # redact API keys/card numbers before external LLM calls
+    # Host allowlist for cloud LLM / JiuwenSwarm egress (comma-separated, *.example.com ok).
+    # Empty allows any configured destination; when set it acts as a kill switch.
+    egress_allowlist: str = ""
 
     # Optional accounts for hosted deployments. "local" keeps the studio account-free.
     auth_mode: str = "local"

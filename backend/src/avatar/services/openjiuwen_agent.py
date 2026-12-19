@@ -21,6 +21,7 @@ from typing import Any
 
 from avatar.config import Settings
 from avatar.services.audit import AuditLog
+from avatar.services.injection_guard import guard_tool_payload
 from avatar.services.policy import (
     TOOL_POLICIES,
     PolicyError,
@@ -183,6 +184,10 @@ class OpenJiuwenManager:
         )
         return {"success": True, "file": path.name, "characters": len(text)}
 
+    def guard_tool_output(self, tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Scan tool output for prompt-injection patterns and wrap flagged text as untrusted."""
+        return guard_tool_payload(tool_name, payload, self.audit)
+
     async def _ensure_runner_started(self) -> None:
         if self._runner_started:
             return
@@ -243,11 +248,14 @@ class OpenJiuwenManager:
                 self, inputs: Any, session: Any = None, **kwargs: Any
             ) -> dict[str, Any]:
                 now = datetime.now().astimezone()
-                return {
-                    "success": True,
-                    "local_time": now.isoformat(timespec="seconds"),
-                    "timezone": now.tzname() or "local",
-                }
+                return manager.guard_tool_output(
+                    "get_current_time",
+                    {
+                        "success": True,
+                        "local_time": now.isoformat(timespec="seconds"),
+                        "timezone": now.tzname() or "local",
+                    },
+                )
 
             async def stream(self, inputs: Any, **kwargs: Any) -> Any:
                 yield await self.invoke(inputs, **kwargs)
@@ -279,7 +287,7 @@ class OpenJiuwenManager:
                 self, inputs: Any, session: Any = None, **kwargs: Any
             ) -> dict[str, Any]:
                 note = inputs.get("note", "") if isinstance(inputs, dict) else str(inputs)
-                return manager._write_note(str(note))
+                return manager.guard_tool_output("save_note", manager._write_note(str(note)))
 
             async def stream(self, inputs: Any, **kwargs: Any) -> Any:
                 yield await self.invoke(inputs, **kwargs)

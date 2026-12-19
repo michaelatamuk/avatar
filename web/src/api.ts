@@ -11,6 +11,7 @@ import type {
   CoachSessionStart,
   Conversation,
   ConversationDetail,
+  EgressPolicy,
   Memory,
   Meta,
   Persona,
@@ -160,6 +161,7 @@ export const api = {
   deleteConversation: (conversationId: string) =>
     request<void>(`/api/conversations/${conversationId}`, { method: 'DELETE' }),
   audit: (limit = 100) => request<AuditEntry[]>(`/api/audit?limit=${limit}`),
+  egressPolicy: () => request<EgressPolicy>('/api/egress/policy'),
   notes: () => request<SavedNote[]>('/api/notes'),
   deleteNote: (noteId: string) =>
     request<void>(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' }),

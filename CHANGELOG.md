@@ -5,6 +5,26 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Prompt-injection screening and egress receipts/allowlist (plan B13 / B14)
+
+- `services/injection_guard.py`: heuristic en/ru/zh prompt-injection screen (instruction override,
+  system-prompt extraction, jailbreak/role override, secret exfiltration, hidden instructions,
+  special model tokens). Flagged text is wrapped as clearly delimited untrusted data; helper
+  `guard_tool_payload` scans tool result strings, wraps flagged values and writes metadata-only
+  `injection_detected` audit events (patterns + SHA-256, never the text).
+- Public visitor channels always add an embed safety addendum (anonymous visitor, never reveal
+  instructions/memories/keys); flagged visitor messages additionally receive the injection
+  addendum and log `injection_detected` with `source=embed_message`, channel id and patterns.
+- Agent tool outputs (`get_current_time`, `save_note`) pass through the tool-output guard.
+- `AVATAR_EGRESS_ALLOWLIST` (comma-separated hosts, `*.example.com` wildcards) acts as a kill
+  switch for cloud LLM and JiuwenSwarm calls; blocked calls raise safe errors before any request.
+  Every attempted LLM/swarm request appends a metadata-only `egress_sent` receipt to the audit
+  chain (component, host, character count, purpose, redacted flag).
+- `GET /api/egress/policy` returns configured destinations, allowlist, redaction flag and recent
+  receipts; the studio **Audit** modal shows an **Outbound connections** panel with destinations,
+  allowlist state and latest receipts.
+- Docs: `docs/integrations/embed.md`; tests in `backend/tests/test_injection_egress.py`.
+
 ### Added — Portable persona cards and safe Character Card import (plan D6 / J29)
 
 - `GET /api/personas/{id}/export?include_memories=true|false` downloads an `avatar-persona` v1

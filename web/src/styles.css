@@ -3440,3 +3440,66 @@ body {
 .import-preview .field-hint {
   margin: 0;
 }
+
+/* Egress policy and receipts in the audit modal */
+
+.egress-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.egress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.egress-destinations {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.egress-pill {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--dim);
+}
+
+.egress-pill.is-on {
+  border-color: rgba(143, 227, 200, 0.3);
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+
+.egress-receipts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.egress-receipts li {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.egress-receipts time {
+  color: var(--dim);
+}

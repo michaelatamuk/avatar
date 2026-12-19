@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 
 from avatar.config import Settings
+from avatar.services.egress import egress_allowed, record_egress
 
 
 class SwarmError(RuntimeError):
@@ -51,6 +52,7 @@ class SwarmBridge:
         settings: Settings,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
+        self._settings = settings
         self._url = settings.swarm_url.strip().rstrip("/")
         self._token = settings.swarm_token.strip()
         self._model = settings.swarm_model.strip() or "default"
@@ -107,9 +109,18 @@ class SwarmBridge:
     ) -> dict[str, Any]:
         if not self.configured:
             raise SwarmError("JiuwenSwarm bridge is not configured")
+        if not egress_allowed(self._settings, self._url):
+            raise SwarmError("JiuwenSwarm request blocked by outbound egress allowlist")
         text = message.strip()
         if not text:
             raise SwarmError("Message cannot be empty")
+        record_egress(
+            self._settings,
+            "swarm",
+            self._url,
+            characters=len(text),
+            purpose="chat",
+        )
         messages: list[dict[str, str]] = []
         if system_prompt.strip():
             messages.append({"role": "system", "content": system_prompt.strip()})

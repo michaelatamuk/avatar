@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { formatTime } from '../format';
-import type { AuditEntry } from '../types';
+import type { AuditEntry, EgressPolicy } from '../types';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -18,6 +18,7 @@ const EVENT_LABELS: Record<string, string> = {
 
 export function AuditModal({ onClose }: { onClose: () => void }) {
   const [entries, setEntries] = useState<AuditEntry[]>([]);
+  const [egress, setEgress] = useState<EgressPolicy | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,7 +26,12 @@ export function AuditModal({ onClose }: { onClose: () => void }) {
     setLoading(true);
     setError(null);
     try {
-      setEntries(await api.audit(150));
+      const [auditEntries, egressPolicy] = await Promise.all([
+        api.audit(150),
+        api.egressPolicy().catch(() => null),
+      ]);
+      setEntries(auditEntries);
+      setEgress(egressPolicy);
     } catch (loadError) {
       setError(errorMessage(loadError));
     } finally {
@@ -83,6 +89,43 @@ export function AuditModal({ onClose }: { onClose: () => void }) {
           <p className="form-error" role="alert">
             {error}
           </p>
+        )}
+        {egress && (
+          <section className="egress-panel" aria-label="Outbound connections">
+            <div className="egress-head">
+              <span className="field-label">Outbound connections</span>
+              <span className="note-meta">
+                {egress.enabled
+                  ? `Allowlist active: ${egress.allowlist.join(', ')}`
+                  : 'Allowlist off — only configured destinations are used'}
+                {egress.redact_cloud ? ' · cloud redaction on' : ''}
+              </span>
+            </div>
+            <div className="egress-destinations">
+              {egress.destinations.map((item) => (
+                <span
+                  key={item.component}
+                  className={`egress-pill ${item.configured ? 'is-on' : ''}`}
+                  title={item.provider}
+                >
+                  {item.component}: {item.configured ? item.host || item.provider : 'off'}
+                </span>
+              ))}
+            </div>
+            {egress.receipts.length > 0 && (
+              <ul className="egress-receipts">
+                {egress.receipts.slice(0, 4).map((receipt, index) => (
+                  <li key={`${receipt.ts}-${index}`}>
+                    <time dateTime={receipt.ts}>{formatTime(receipt.ts)}</time>
+                    <span>
+                      {receipt.component} → {receipt.host} · {receipt.characters} chars
+                      {receipt.redacted ? ' · redacted' : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         )}
         {loading && entries.length === 0 ? (
           <p className="field-hint">Loading audit log…</p>

@@ -149,11 +149,18 @@ from avatar.services.coach import (
     scenario_prompt,
     scenario_to_dict,
 )
+from avatar.services.egress import policy_snapshot
 from avatar.services.guardrails import (
     crisis_addendum,
     crisis_card,
     detect_crisis,
     real_talk_addendum,
+)
+from avatar.services.injection_guard import (
+    EMBED_SAFETY_ADDENDUM,
+    INJECTION_ADDENDUM,
+    scan_text,
+    text_digest,
 )
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.media import (
@@ -435,6 +442,15 @@ def auth_me(
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not signed in")
     return _auth_user_read(user)
+
+
+@router.get("/egress/policy")
+def egress_policy(
+    limit: int = Query(default=50, ge=1, le=200),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Configured outbound destinations, host allowlist and recent metadata-only egress receipts."""
+    return policy_snapshot(settings, limit)
 
 
 @router.get("/swarm/status", response_model=SwarmStatusRead)
@@ -948,9 +964,26 @@ def embed_chat(
         session.commit()
         session.refresh(embed_row)
         session.refresh(conversation)
+    guard = scan_text(text)
+    addendum = EMBED_SAFETY_ADDENDUM
+    if guard.flagged:
+        addendum += "\n\n" + INJECTION_ADDENDUM
+        AuditLog(settings.home).record(
+            "injection_detected",
+            source="embed_message",
+            channel_id=channel.id,
+            patterns=guard.matches,
+            text_sha256=text_digest(text),
+        )
     try:
         _user_message, assistant_message = send_message(
-            session, settings, llm, conversation, persona, text
+            session,
+            settings,
+            llm,
+            conversation,
+            persona,
+            text,
+            extra_addendum=addendum,
         )
     except ChatError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

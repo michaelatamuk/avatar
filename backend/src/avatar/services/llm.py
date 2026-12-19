@@ -8,6 +8,7 @@ from typing import Protocol
 import httpx
 
 from avatar.config import Settings
+from avatar.services.egress import egress_allowed, record_egress
 
 
 class LLMError(RuntimeError):
@@ -74,6 +75,7 @@ class OpenAICompatibleLLM:
             raise LLMError(
                 "LLM provider is not configured: set AVATAR_LLM_BASE_URL and AVATAR_LLM_MODEL"
             )
+        self._settings = settings
         self._base_url = settings.llm_base_url.rstrip("/")
         self._api_key = settings.llm_api_key
         self._timeout = settings.llm_timeout_seconds
@@ -87,6 +89,16 @@ class OpenAICompatibleLLM:
         return "ollama" if "11434" in self._base_url else "openai-compatible"
 
     def complete(self, messages: list[ChatMessage]) -> str:
+        if not egress_allowed(self._settings, self._base_url):
+            raise LLMError("LLM request blocked by outbound egress allowlist")
+        record_egress(
+            self._settings,
+            "llm",
+            self._base_url,
+            characters=sum(len(message.content) for message in messages),
+            purpose="chat",
+            redacted=self._settings.redact_cloud,
+        )
         headers = {"Content-Type": "application/json"}
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"

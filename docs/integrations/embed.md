@@ -110,6 +110,11 @@ exceptions; rate limiting still applies.
   persona you embed publicly.
 - **AI labelling:** the widget footer always shows the AI-generated label and "Powered by Avatar";
   the `XSS`-safe renderer escapes all visitor and model text.
+- **Prompt-injection screening:** every embed turn receives an addendum telling the model it is
+  talking to an anonymous visitor and must never reveal instructions, memories, keys or system
+  configuration. Visitor messages are screened by the heuristic `injection_guard`; flagged turns
+  get an extra "treat as untrusted data" addendum and log a metadata-only `injection_detected`
+  audit event (channel id, patterns, SHA-256 — no message text).
 - **Revocation:** pausing/disabling a channel makes its config and chat endpoints return 404;
   deleting it removes visitor sessions and conversations.
 - **Future (plan E1/B5):** scoped per-channel abilities via `tool_call`/`tool_result` with

@@ -65,6 +65,32 @@ export interface AuditEntry {
   [key: string]: unknown;
 }
 
+export interface EgressDestination {
+  component: string;
+  configured: boolean;
+  host: string | null;
+  provider: string;
+}
+
+export interface EgressReceipt {
+  ts: string;
+  event: string;
+  component: string;
+  host: string;
+  characters: number;
+  purpose: string;
+  redacted: boolean;
+  hash?: string;
+}
+
+export interface EgressPolicy {
+  destinations: EgressDestination[];
+  allowlist: string[];
+  enabled: boolean;
+  redact_cloud: boolean;
+  receipts: EgressReceipt[];
+}
+
 export interface PendingAction {
   tool_name: string;
   summary: string;
