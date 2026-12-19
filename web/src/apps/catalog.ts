@@ -39,7 +39,7 @@ export const APP_CATEGORIES: AppCategory[] = [
     id: 'visual',
     title: 'Visual',
     description: 'Pictures from prompts, edits and restoration.',
-    plannedModes: ['Edit', 'Enhance', 'Cutout', 'Restyle'],
+    plannedModes: ['Edit', 'Cutout', 'Restyle'],
   },
   {
     id: 'motion',
@@ -57,7 +57,7 @@ export const APP_CATEGORIES: AppCategory[] = [
     id: 'audio',
     title: 'Audio & music',
     description: 'Songs, sound and voice performance.',
-    plannedModes: ['Sound', 'Clean', 'Revoice'],
+    plannedModes: ['Clean', 'Revoice'],
   },
   {
     id: 'identity',
@@ -146,6 +146,17 @@ export const APP_CATALOG: AppCatalogEntry[] = [
     cta: 'Open Sing',
   },
   {
+    id: 'sound',
+    title: 'Sound',
+    description: 'Describe a sound or pick a preset — rain, footsteps, chimes or a room hum — as a local clip.',
+    to: ROUTES.sound,
+    icon: 'wave',
+    category: 'audio',
+    keywords: 'sound effects sfx ambience rain wind footsteps chime audio',
+    labelKey: 'nav.sound',
+    cta: 'Open Sound',
+  },
+  {
     id: 'personas',
     title: 'Personas & Casting Room',
     description: 'Set a character’s photo, voice, memory and roles once; reuse it everywhere.',
@@ -178,6 +189,7 @@ export function appIdForPath(pathname: string): string | null {
   if (path === ROUTES.animate || path.startsWith('/animate/')) return 'animate';
   if (path === ROUTES.look || path.startsWith('/look/')) return 'look';
   if (path === ROUTES.sing || path.startsWith('/sing/')) return 'sing';
+  if (path === ROUTES.sound || path.startsWith('/sound/')) return 'sound';
   if (path === '/personas' || path.startsWith('/personas/')) return 'personas';
   return null;
 }

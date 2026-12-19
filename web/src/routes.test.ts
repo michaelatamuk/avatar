@@ -33,6 +33,9 @@ describe('routes', () => {
     expect(isAppRoute('/animate')).toBe(true);
     expect(isAppRoute('/look')).toBe(true);
     expect(isAppRoute('/sing')).toBe(true);
+    expect(isAppRoute('/sound')).toBe(true);
+    expect(isAppRoute('/enhance')).toBe(true);
+    expect(isAppRoute('/cutout')).toBe(true);
     expect(isAppRoute('/personas/p1/memory')).toBe(true);
     expect(isAppRoute('/studio')).toBe(true);
     expect(isAppRoute('/share/token')).toBe(false);

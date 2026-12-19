@@ -18,6 +18,9 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Animate local clips](animate.md) - local-only image-to-video, motion presets, worker models and `/v1/animate`.
 - [Look local vision](look.md) - local-only image understanding, loopback vision endpoints and `/v1/vision`.
 - [Sing local songs](sing.md) - local-only song generation, ACE-Step worker model, local demo melody and `/v1/sing`.
+- [Sound local effects](sound.md) - local-only sound effects and ambience, text-to-audio worker model, built-in synth and `/v1/sound`.
+- [Enhance local photos](enhance.md) - local upscaling and restore pass, Pillow fallback, diffusers upscaler worker and `/v1/enhance`.
+- [Cutout local background removal](cutout.md) - local transparent PNG cutouts, Pillow fallback for plain backdrops and `rembg` worker `/v1/cutout`.
 - [Avatar engines](avatar-engines.md) - default MuseTalk, optional external HTTP adapter, fallback.
 - [Media engine option](media-engine.md) - native beta option, OpenH264 caveat, jitter/pacing scoring.
 

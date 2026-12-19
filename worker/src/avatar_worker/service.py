@@ -13,8 +13,11 @@ from avatar_worker.engines import (
     VOICE_PRESETS,
     AnimateEngine,
     EngineError,
+    CutoutEngine,
+    EnhanceEngine,
     ImageEngine,
     SingEngine,
+    SoundEngine,
     STTEngine,
     Transcript,
     TTSEngine,
@@ -47,6 +50,9 @@ class WorkerService:
         animate_engine: AnimateEngine | None = None,
         vision_engine: VisionEngine | None = None,
         sing_engine: SingEngine | None = None,
+        sound_engine: SoundEngine | None = None,
+        enhance_engine: EnhanceEngine | None = None,
+        cutout_engine: CutoutEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -84,6 +90,21 @@ class WorkerService:
             state="ready" if sing_engine is not None else "not_loaded",
             model=getattr(sing_engine, "model_name", settings.sing_model),
         )
+        self._sound_engine: SoundEngine | None = sound_engine
+        self._sound_state = _EngineSlot(
+            state="ready" if sound_engine is not None else "not_loaded",
+            model=getattr(sound_engine, "model_name", settings.sound_model),
+        )
+        self._enhance_engine: EnhanceEngine | None = enhance_engine
+        self._enhance_state = _EngineSlot(
+            state="ready" if enhance_engine is not None else "not_loaded",
+            model=getattr(enhance_engine, "model_name", settings.enhance_model),
+        )
+        self._cutout_engine: CutoutEngine | None = cutout_engine
+        self._cutout_state = _EngineSlot(
+            state="ready" if cutout_engine is not None else "not_loaded",
+            model=getattr(cutout_engine, "model_name", settings.cutout_model),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -106,6 +127,21 @@ class WorkerService:
         if self._sing_engine is None:
             self._sing_engine = SingEngine(self.settings)
         return self._sing_engine
+
+    def _get_sound_engine(self) -> SoundEngine:
+        if self._sound_engine is None:
+            self._sound_engine = SoundEngine(self.settings)
+        return self._sound_engine
+
+    def _get_enhance_engine(self) -> EnhanceEngine:
+        if self._enhance_engine is None:
+            self._enhance_engine = EnhanceEngine(self.settings)
+        return self._enhance_engine
+
+    def _get_cutout_engine(self) -> CutoutEngine:
+        if self._cutout_engine is None:
+            self._cutout_engine = CutoutEngine(self.settings)
+        return self._cutout_engine
 
     def _get_lipsync(self) -> MuseTalkLipsync:
         if self._lipsync is None:
@@ -147,6 +183,9 @@ class WorkerService:
             "animate": self._get_animate_engine().available(),
             "vision": self._get_vision_engine().available(),
             "sing": self._get_sing_engine().available(),
+            "sound": self._get_sound_engine().available(),
+            "enhance": self._get_enhance_engine().available(),
+            "cutout": self._get_cutout_engine().available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -191,6 +230,24 @@ class WorkerService:
                     backend=self.settings.sing_backend,
                     model=self._sing_state.model,
                     error=self._sing_state.error,
+                ),
+                "sound": ModelStatus(
+                    state=self._sound_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.sound_backend,
+                    model=self._sound_state.model,
+                    error=self._sound_state.error,
+                ),
+                "enhance": ModelStatus(
+                    state=self._enhance_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.enhance_backend,
+                    model=self._enhance_state.model,
+                    error=self._enhance_state.error,
+                ),
+                "cutout": ModelStatus(
+                    state=self._cutout_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.cutout_backend,
+                    model=self._cutout_state.model,
+                    error=self._cutout_state.error,
                 ),
             },
         )
@@ -372,6 +429,63 @@ class WorkerService:
         self._sing_state.state = "ready"
         self._sing_state.error = None
         return audio
+
+    def generate_sound(self, prompt: str, duration: int = 5, seed: int | None = None) -> bytes:
+        engine = self._get_sound_engine()
+        if not engine.available():
+            raise WorkerError("Sound generation is not available on this worker")
+        self._sound_state.state = "loading"
+        try:
+            audio = engine.generate(prompt, duration=duration, seed=seed)
+        except EngineError as exc:
+            self._sound_state.state = "error"
+            self._sound_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._sound_state.state = "error"
+            self._sound_state.error = exc.__class__.__name__
+            raise WorkerError(f"Sound generation failed: {exc.__class__.__name__}") from exc
+        self._sound_state.state = "ready"
+        self._sound_state.error = None
+        return audio
+
+    def enhance_image(self, image_bytes: bytes, mode: str = "upscale2") -> bytes:
+        engine = self._get_enhance_engine()
+        if not engine.available():
+            raise WorkerError("Enhancement is not available on this worker")
+        self._enhance_state.state = "loading"
+        try:
+            result = engine.generate(image_bytes, mode=mode)
+        except EngineError as exc:
+            self._enhance_state.state = "error"
+            self._enhance_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._enhance_state.state = "error"
+            self._enhance_state.error = exc.__class__.__name__
+            raise WorkerError(f"Enhancement failed: {exc.__class__.__name__}") from exc
+        self._enhance_state.state = "ready"
+        self._enhance_state.error = None
+        return result
+
+    def cutout_image(self, image_bytes: bytes) -> bytes:
+        engine = self._get_cutout_engine()
+        if not engine.available():
+            raise WorkerError("Cutout is not available on this worker")
+        self._cutout_state.state = "loading"
+        try:
+            result = engine.generate(image_bytes)
+        except EngineError as exc:
+            self._cutout_state.state = "error"
+            self._cutout_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._cutout_state.state = "error"
+            self._cutout_state.error = exc.__class__.__name__
+            raise WorkerError(f"Cutout failed: {exc.__class__.__name__}") from exc
+        self._cutout_state.state = "ready"
+        self._cutout_state.error = None
+        return result
 
     def transcribe(self, audio_path: Path) -> Transcript:
         self._ensure_engines()

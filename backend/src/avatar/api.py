@@ -139,6 +139,7 @@ from avatar.schemas import (
     PodcastEpisodeCreate,
     PodcastTurnCreate,
     SingSongCreate,
+    SoundClipCreate,
     DramaEpisodesRequest,
     EmbedAbilityCallRead,
     EmbedAbilityRead,
@@ -478,6 +479,31 @@ from avatar.services.look import (
     image_path as look_image_path,
     list_sessions as list_look_sessions,
     look_info,
+)
+from avatar.services.cutout import (
+    delete_image as delete_cutout_image,
+    generate_image as generate_cutout_image,
+    image_path as cutout_image_path,
+    list_images as cutout_list_images,
+    list_modes as cutout_list_modes,
+    worker_status as cutout_worker_status,
+)
+from avatar.services.enhance import (
+    delete_image as delete_enhance_image,
+    generate_image as generate_enhance_image,
+    image_path as enhance_image_path,
+    list_images as enhance_list_images,
+    list_modes as enhance_list_modes,
+    worker_status as enhance_worker_status,
+)
+from avatar.services.sound import (
+    ALLOWED_DURATIONS as SOUND_DURATIONS,
+    audio_path as sound_audio_path,
+    create_clip as sound_create_clip,
+    delete_clip as delete_sound_clip,
+    list_clips as sound_list_clips,
+    list_presets as sound_list_presets,
+    worker_status as sound_worker_status,
 )
 from avatar.services.sing import (
     audio_path as sing_audio_path,
@@ -11265,6 +11291,235 @@ def live_transport() -> dict[str, Any]:
             "this transport."
         ),
     }
+
+
+# ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/sound/presets")
+def sound_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {
+        "presets": sound_list_presets(),
+        "durations": SOUND_DURATIONS,
+        "label": "AI-generated",
+        "local_only": True,
+        "worker": sound_worker_status(settings),
+        "note": (
+            "Sound runs only on this machine: a local audio worker when available, otherwise "
+            "the built-in local synthesizer. No cloud audio service is called."
+        ),
+    }
+
+
+@router.get("/sound/clips")
+def sound_clips(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"clips": sound_list_clips(settings)}
+
+
+@router.post("/sound/clips", status_code=status.HTTP_201_CREATED)
+def sound_clip_create(
+    payload: SoundClipCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return sound_create_clip(
+            settings,
+            title=payload.title,
+            prompt=payload.prompt,
+            preset=payload.preset,
+            duration=payload.duration,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/sound/clips/{clip_id}")
+def sound_clip_file(clip_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    try:
+        path = sound_audio_path(settings, clip_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Sound clip not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.delete("/sound/clips/{clip_id}", status_code=status.HTTP_204_NO_CONTENT)
+def sound_clip_delete(clip_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_sound_clip(settings, clip_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Sound clip not found"
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------- Enhance (local upscale/restore)
+
+
+@router.get("/enhance/presets")
+def enhance_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {
+        "modes": enhance_list_modes(),
+        "label": "AI-assisted edit",
+        "local_only": True,
+        "worker": enhance_worker_status(settings),
+        "note": (
+            "Enhance runs only on this machine: a local image worker when available, otherwise "
+            "built-in Pillow upscaling and sharpening. No cloud image service is called."
+        ),
+    }
+
+
+@router.get("/enhance/images")
+def enhance_images(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"images": enhance_list_images(settings)}
+
+
+@router.post("/enhance/images", status_code=status.HTTP_201_CREATED)
+async def enhance_image_create(
+    image: UploadFile = File(...),
+    mode: str = Form(default="upscale2"),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    content_type = (image.content_type or "").lower()
+    if content_type and content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Picture must be JPEG, PNG or WebP",
+        )
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Picture is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
+    try:
+        return await run_in_threadpool(
+            generate_enhance_image, settings, image_bytes=data, mode=mode
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/enhance/images/{image_id}")
+def enhance_image_file(image_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    try:
+        path = enhance_image_path(settings, image_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
+    return FileResponse(
+        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.get("/enhance/images/{image_id}/original")
+def enhance_image_original(
+    image_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = enhance_image_path(settings, image_id, original=True)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
+    return FileResponse(
+        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.delete("/enhance/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
+def enhance_image_delete(image_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_enhance_image(settings, image_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------- Cutout (local background removal)
+
+
+@router.get("/cutout/info")
+def cutout_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {
+        "modes": cutout_list_modes(),
+        "label": "AI-assisted edit",
+        "local_only": True,
+        "worker": cutout_worker_status(settings),
+        "note": (
+            "Cutout runs only on this machine: a local segmentation worker when available, "
+            "otherwise a built-in Pillow cutout for uniform backgrounds. No cloud image service "
+            "is called."
+        ),
+    }
+
+
+@router.get("/cutout/images")
+def cutout_images(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"images": cutout_list_images(settings)}
+
+
+@router.post("/cutout/images", status_code=status.HTTP_201_CREATED)
+async def cutout_image_create(
+    image: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    content_type = (image.content_type or "").lower()
+    if content_type and content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Picture must be JPEG, PNG or WebP",
+        )
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Picture is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
+    try:
+        return await run_in_threadpool(generate_cutout_image, settings, image_bytes=data)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/cutout/images/{image_id}")
+def cutout_image_file(image_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    try:
+        path = cutout_image_path(settings, image_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
+    return FileResponse(
+        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.get("/cutout/images/{image_id}/original")
+def cutout_image_original(
+    image_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = cutout_image_path(settings, image_id, original=True)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
+    return FileResponse(
+        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.delete("/cutout/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
+def cutout_image_delete(image_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_cutout_image(settings, image_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ---------------------------------------------------------------- Sing (local songs)

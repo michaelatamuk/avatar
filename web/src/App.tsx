@@ -20,6 +20,9 @@ import { ImagineStudio } from './views/imagine/ImagineStudio';
 import { AnimateStudio } from './views/animate/AnimateStudio';
 import { LookStudio } from './views/look/LookStudio';
 import { SingStudio } from './views/sing/SingStudio';
+import { SoundStudio } from './views/sound/SoundStudio';
+import { EnhanceTool } from './views/tools/EnhanceTool';
+import { CutoutTool } from './views/tools/CutoutTool';
 import { StartView } from './views/start/StartView';
 import { LabsLayout } from './views/labs/LabsLayout';
 import { LibraryView } from './views/library/LibraryView';
@@ -140,6 +143,9 @@ export default function App() {
         <Route path="/animate" element={<AnimateStudio />} />
         <Route path="/look" element={<LookStudio />} />
         <Route path="/sing" element={<SingStudio />} />
+        <Route path="/sound" element={<SoundStudio />} />
+        <Route path="/enhance" element={<EnhanceTool />} />
+        <Route path="/cutout" element={<CutoutTool />} />
         <Route path="/present" element={<PresentHome />} />
         <Route path="/present/quick" element={<QuickClipStudio />} />
         <Route path="/present/new" element={<PresentStudio />} />

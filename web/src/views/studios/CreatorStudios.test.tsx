@@ -23,6 +23,8 @@ describe('Other tools', () => {
     expect(screen.getByRole('link', { name: 'Open Curator Docent' })).toHaveAttribute('href', '/studios/docent');
     expect(screen.getByRole('link', { name: 'Open session runner' })).toHaveAttribute('href', '/studios/care');
     expect(screen.getByRole('link', { name: 'Open Ask' })).toHaveAttribute('href', '/ask');
+    expect(screen.getByRole('link', { name: 'Open Enhance' })).toHaveAttribute('href', '/enhance');
+    expect(screen.getByRole('link', { name: 'Open Cutout' })).toHaveAttribute('href', '/cutout');
     expect(screen.getByRole('link', { name: 'Open Library' })).toHaveAttribute('href', '/library');
     expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/settings');
     expect(screen.getByRole('link', { name: /Labs & API/ })).toHaveAttribute('href', '/labs');

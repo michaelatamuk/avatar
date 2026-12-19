@@ -136,6 +136,9 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     expect(titleForPath('/animate')).toBe('Animate');
     expect(titleForPath('/look')).toBe('Look');
     expect(titleForPath('/sing')).toBe('Sing');
+    expect(titleForPath('/sound')).toBe('Sound');
+    expect(titleForPath('/enhance')).toBe('Enhance');
+    expect(titleForPath('/cutout')).toBe('Cutout');
     expect(titleForPath('/present/new')).toBe('Present');
     expect(titleForPath('/ask/t/1')).toBe('Ask');
     expect(titleForPath('/personas/p1/memory')).toBe('Persona');

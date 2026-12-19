@@ -30,6 +30,24 @@ const OTHER_TOOLS = [
     actionKey: 'tools.openAsk',
   },
   {
+    id: 'enhance',
+    to: '/enhance',
+    eyebrow: 'Enhance',
+    title: 'Upscale and sharpen photos',
+    description:
+      'Upscale a photo ×2 or ×4 or give it a gentle restore pass, with a before/after preview and PNG download — all on this machine.',
+    actionKey: 'tools.openEnhance',
+  },
+  {
+    id: 'cutout',
+    to: '/cutout',
+    eyebrow: 'Cutout',
+    title: 'Remove a plain background',
+    description:
+      'Make the background transparent and download a PNG. The built-in cutout handles plain backdrops; a local worker handles complex photos.',
+    actionKey: 'tools.openCutout',
+  },
+  {
     id: 'library',
     to: '/library',
     eyebrow: 'Library',

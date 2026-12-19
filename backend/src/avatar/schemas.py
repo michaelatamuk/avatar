@@ -1710,3 +1710,10 @@ class SingSongCreate(BaseModel):
     voice: str = Field(default="any", max_length=24)
     lyrics: str = Field(min_length=1, max_length=1200)
     persona_id: str = Field(default="", max_length=80)
+
+
+class SoundClipCreate(BaseModel):
+    title: str = Field(default="", max_length=120)
+    prompt: str = Field(default="", max_length=400)
+    preset: str = Field(default="", max_length=40)
+    duration: int = Field(default=5, ge=1, le=30)

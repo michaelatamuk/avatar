@@ -61,6 +61,22 @@ class WorkerSettings(BaseSettings):
     sing_steps: int = 0  # 0 = auto (30)
     sing_max_duration: int = 90
 
+    # Optional local sound effects (Sound app): diffusers text-to-audio, no cloud APIs.
+    sound_backend: str = "diffusers"
+    sound_model: str = "stabilityai/stable-audio-open-1.0"
+    sound_steps: int = 0
+    sound_max_duration: int = 30
+
+    # Optional local enhancement (Enhance tool): diffusers upscaler, no cloud APIs.
+    enhance_backend: str = "diffusers"
+    enhance_model: str = "stabilityai/stable-diffusion-x4-upscaler"
+    enhance_steps: int = 20
+    enhance_max_side: int = 2048
+
+    # Optional local background removal (Cutout tool): rembg, no cloud APIs.
+    cutout_backend: str = "rembg"
+    cutout_model: str = "u2net"
+
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False

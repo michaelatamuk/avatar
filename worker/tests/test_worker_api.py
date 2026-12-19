@@ -20,6 +20,9 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["capabilities"]["animate"] is True
     assert body["capabilities"]["vision"] is True
     assert body["capabilities"]["sing"] is True
+    assert body["capabilities"]["sound"] is True
+    assert body["capabilities"]["enhance"] is True
+    assert body["capabilities"]["cutout"] is True
     assert body["models"]["stt"]["state"] == "ready"
     assert body["models"]["tts"]["state"] == "ready"
     assert body["models"]["image"]["state"] == "ready"
@@ -30,6 +33,12 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["models"]["vision"]["model"] == "fake-vision"
     assert body["models"]["sing"]["state"] == "ready"
     assert body["models"]["sing"]["model"] == "fake-sing"
+    assert body["models"]["sound"]["state"] == "ready"
+    assert body["models"]["sound"]["model"] == "fake-sound"
+    assert body["models"]["enhance"]["state"] == "ready"
+    assert body["models"]["enhance"]["model"] == "fake-enhance"
+    assert body["models"]["cutout"]["state"] == "ready"
+    assert body["models"]["cutout"]["model"] == "fake-cutout"
 
 
 def test_voices_lists_qwen3_presets(client: TestClient) -> None:
@@ -583,3 +592,89 @@ def test_sing_validation_limits() -> None:
         client.post("/v1/sing", data={"lyrics": "la la", "duration": "500"}).status_code == 422
     )
     assert client.post("/v1/sing", data={}).status_code == 422
+
+
+def test_sound_generates_and_forwards_prompt() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/sound",
+        data={"prompt": "  rain on a tin roof  ", "duration": "7", "seed": "3"},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/wav"
+    assert response.content == b"RIFFfake-sound-wav"
+    calls = client.app.state.service._sound_engine.calls
+    assert calls[0]["prompt"] == "rain on a tin roof"
+    assert calls[0]["duration"] == 7
+    assert calls[0]["seed"] == 3
+
+
+def test_sound_validation_limits() -> None:
+    client, _, _ = make_client()
+    assert client.post("/v1/sound", data={"prompt": "   "}).status_code == 422
+    assert client.post("/v1/sound", data={"prompt": "x" * 601}).status_code == 422
+    assert client.post("/v1/sound", data={"prompt": "rain", "duration": "0"}).status_code == 422
+    assert client.post("/v1/sound", data={"prompt": "rain", "duration": "99"}).status_code == 422
+
+
+def test_enhance_and_cutout_forward_images() -> None:
+    client, _, _ = make_client()
+    enhanced = client.post(
+        "/v1/enhance",
+        data={"mode": "upscale4"},
+        files={"image": ("photo.png", b"fake-png", "image/png")},
+    )
+    assert enhanced.status_code == 200
+    assert enhanced.headers["content-type"] == "image/png"
+    assert enhanced.content == b"\x89PNGfake-enhance"
+    calls = client.app.state.service._enhance_engine.calls
+    assert calls[0] == {"image_bytes": b"fake-png", "mode": "upscale4"}
+
+    cut = client.post(
+        "/v1/cutout",
+        files={"image": ("photo.png", b"fake-png", "image/png")},
+    )
+    assert cut.status_code == 200
+    assert cut.headers["content-type"] == "image/png"
+    assert cut.content == b"\x89PNGfake-cutout"
+    assert client.app.state.service._cutout_engine.calls == [b"fake-png"]
+
+
+def test_enhance_and_cutout_validation() -> None:
+    client, _, _ = make_client(max_audio_bytes=8)
+    assert (
+        client.post(
+            "/v1/enhance",
+            data={"mode": "oil"},
+            files={"image": ("photo.png", b"ok", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v1/enhance",
+            files={"image": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/v1/enhance",
+            files={"image": ("photo.png", b"0123456789", "image/png")},
+        ).status_code
+        == 413
+    )
+    assert (
+        client.post(
+            "/v1/cutout",
+            files={"image": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/v1/cutout",
+            files={"image": ("photo.png", b"0123456789", "image/png")},
+        ).status_code
+        == 413
+    )

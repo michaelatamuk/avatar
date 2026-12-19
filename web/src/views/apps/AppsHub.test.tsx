@@ -33,12 +33,15 @@ describe('Apps hub', () => {
       '/animate',
       '/look',
       '/sing',
+      '/sound',
       '/personas/new',
     ]) {
       expect(hrefs).toContain(href);
     }
-    expect(screen.getByText(/Later in this group: Edit · Enhance · Cutout · Restyle/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /All apps/ })).toHaveTextContent('All apps 9');
+    expect(screen.getByText(/Later in this group: Edit · Cutout · Restyle/)).toBeInTheDocument();
     expect(screen.getByText(/Later in this group: Mirror · Gesture · Sculpt · Capture/)).toBeInTheDocument();
+    expect(screen.getByText(/Later in this group: Clean · Revoice/)).toBeInTheDocument();
   });
 
   it('filters by category and search through URL state', async () => {

@@ -111,6 +111,45 @@ class FakeSing:
         return b"RIFFfake-song-wav"
 
 
+@dataclass
+class FakeSound:
+    model_name: str = "fake-sound"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, prompt: str, **kwargs: Any) -> bytes:
+        self.calls.append({"prompt": prompt, **kwargs})
+        return b"RIFFfake-sound-wav"
+
+
+@dataclass
+class FakeEnhance:
+    model_name: str = "fake-enhance"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, image_bytes: bytes, mode: str = "upscale2") -> bytes:
+        self.calls.append({"image_bytes": image_bytes, "mode": mode})
+        return b"\x89PNGfake-enhance"
+
+
+@dataclass
+class FakeCutout:
+    model_name: str = "fake-cutout"
+    calls: list[bytes] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, image_bytes: bytes) -> bytes:
+        self.calls.append(image_bytes)
+        return b"\x89PNGfake-cutout"
+
+
 def make_client(
     token: str = "",
     max_audio_bytes: int = 1024 * 1024,
@@ -121,6 +160,9 @@ def make_client(
     animate: FakeAnimate | None = None,
     vision: FakeVision | None = None,
     sing: FakeSing | None = None,
+    sound: FakeSound | None = None,
+    enhance: FakeEnhance | None = None,
+    cutout: FakeCutout | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
     settings = WorkerSettings(
         token=token,
@@ -139,6 +181,9 @@ def make_client(
         animate_engine=animate or FakeAnimate(),
         vision_engine=vision or FakeVision(),
         sing_engine=sing or FakeSing(),
+        sound_engine=sound or FakeSound(),
+        enhance_engine=enhance or FakeEnhance(),
+        cutout_engine=cutout or FakeCutout(),
     )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 

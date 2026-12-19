@@ -12,7 +12,7 @@ acceptance checks.
 
 ## What is already built
 
-### Avatar Apps (8)
+### Avatar Apps (9)
 
 | App | Route | Model family | Local-only behaviour |
 | --- | --- | --- | --- |
@@ -22,6 +22,7 @@ acceptance checks.
 | Animate | `/animate` | Diffusers image-to-video | Loopback worker `/v1/animate`; built-in Pillow + ffmpeg MP4 (GIF without ffmpeg) |
 | Look | `/look` | Vision-language (VLM) | Persona-first; worker `/v1/vision`, loopback vision endpoint, built-in Pillow inspector |
 | Sing | `/sing` | Music generation (ACE-Step) | Loopback worker `/v1/sing`; built-in local synth melody WAV; lip-sync clip via MuseTalk |
+| Sound | `/sound` | Text-to-audio / sound effects | Loopback worker `/v1/sound`; built-in deterministic local synthesizer WAV |
 | Present | `/present` | TTS + lip-sync + render queue | Local worker or preview fallback; signed provenance |
 | Personas & Casting Room | `/personas/...` | Identity layer (photo, voice, memory, roles) | Local SQLite/media |
 
@@ -30,22 +31,38 @@ acceptance checks.
 Practice Studio, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio,
 Podcast / Interview Studio (`/studios/...`).
 
-### Other tools (5)
+### Other tools (7)
 
-Curator Docent, Care sessions, Ask, Library, Settings & Labs (`/tools`). They do not use a
-persona, face or voice; they share local storage, LLM, search, shares, trust and settings.
+Curator Docent, Care sessions, Ask, Enhance, Cutout, Library, Settings & Labs (`/tools`). They do
+not use a persona, face or voice; they share local storage, LLM, search, shares, trust and
+settings. Enhance (`/enhance`) and Cutout (`/cutout`) run Pillow fallbacks offline and use optional
+local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
+
+### Build progress
+
+- Navigation slice batch (done): `/apps` hub with search, category filters, pinned Quick apps
+  (max 4) and Recently used; compact sidebar `Home · Apps · Studios · Other tools` + Quick apps;
+  reduced Home app shelf; 5-item mobile bottom nav with Search; command palette indexes apps and
+  studios; Studios shelf grouped into five categories with search/filter and available/planned
+  status (6 available, 20 planned).
+- Sound app (done, Wave 1 slice): backend/worker/UI/tests/guides + built-in synth; `/sound` added
+  to `/apps` (9 apps).
+- Enhance and Cutout tools (done, Wave 1/2 helper slices): `/enhance` and `/cutout` other-tool pages,
+  worker endpoints, Pillow fallbacks, tests and guides.
 
 ### Shared local-worker foundation
 
 - `backend/src/avatar/services/local_worker.py`: loopback-only worker URL check, token headers,
-  `/health` capability lookup (`image`, `animate`, `vision`, `sing`, ...).
+  `/health` capability lookup (`image`, `animate`, `vision`, `sing`, `sound`, `enhance`, `cutout`).
 - Guard rule: a non-loopback `AVATAR_WORKER_URL` is ignored and reported in each app's info/presets
   response. New abilities must follow the same rule.
 - Every new generated artifact is labelled **AI-generated** in the UI; where applicable the label
   is burned into pixels/frames and embedded in file metadata.
 - Worker: `worker/src/avatar_worker/` exposes `/v1/tts`, `/v1/stt`, `/v1/lipsync`, `/v1/image`,
-  `/v1/animate`, `/v1/vision`, `/v1/sing`; capabilities and models are reported by `/health`.
-- Guides: `docs/guides/imagine.md`, `animate.md`, `look.md`, `sing.md`.
+  `/v1/animate`, `/v1/vision`, `/v1/sing`, `/v1/sound`, `/v1/enhance`, `/v1/cutout`;
+  capabilities and models are reported by `/health`.
+- Guides: `docs/guides/imagine.md`, `animate.md`, `look.md`, `sing.md`, `sound.md`, `enhance.md`,
+  `cutout.md`.
 - Look is persona-first: the user picks "Who is looking?", persona name/role/tone are passed to
   the vision model, the answer is spoken in that persona's voice and the video reply uses the same
   persona.

@@ -498,6 +498,98 @@ def create_app(
             ) from exc
         return Response(content=wav, media_type="audio/wav")
 
+    @app.post("/v1/sound", dependencies=[Depends(verify_token)])
+    async def sound(
+        prompt: str = Form(...),
+        duration: int = Form(default=5),
+        seed: int | None = Form(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        cleaned = " ".join(prompt.split())
+        if not cleaned:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty"
+            )
+        if len(cleaned) > 600:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Prompt is longer than 600 characters",
+            )
+        if duration < 1 or duration > settings.sound_max_duration:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid sound duration"
+            )
+        try:
+            wav = svc.generate_sound(cleaned, duration=duration, seed=seed)
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=wav, media_type="audio/wav")
+
+    @app.post("/v1/enhance", dependencies=[Depends(verify_token)])
+    async def enhance(
+        image: UploadFile = File(...),
+        mode: str = Form(default="upscale2"),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        if mode not in {"upscale2", "upscale4", "restore"}:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown enhance mode"
+            )
+        content_type = (image.content_type or "").lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Picture must be JPEG, PNG or WebP",
+            )
+        data = await image.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Picture is too large",
+            )
+        if not data:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
+            )
+        try:
+            result = svc.enhance_image(data, mode=mode)
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=result, media_type="image/png")
+
+    @app.post("/v1/cutout", dependencies=[Depends(verify_token)])
+    async def cutout(
+        image: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        content_type = (image.content_type or "").lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Picture must be JPEG, PNG or WebP",
+            )
+        data = await image.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Picture is too large",
+            )
+        if not data:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
+            )
+        try:
+            result = svc.cutout_image(data)
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=result, media_type="image/png")
+
     return app
 
 

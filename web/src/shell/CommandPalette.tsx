@@ -134,6 +134,27 @@ export function CommandPalette({
         run: go(ROUTES.sing),
       },
       {
+        id: 'nav-sound',
+        label: 'Go to Sound',
+        hint: 'App · Audio & music',
+        keywords: 'sound effects sfx ambience rain wind footsteps chime',
+        run: go(ROUTES.sound),
+      },
+      {
+        id: 'tool-enhance',
+        label: 'Open Enhance',
+        hint: 'Other tool · Visual',
+        keywords: 'upscale restore sharpen photo enhance',
+        run: go(ROUTES.enhance),
+      },
+      {
+        id: 'tool-cutout',
+        label: 'Open Cutout',
+        hint: 'Other tool · Visual',
+        keywords: 'background remove cutout transparent png',
+        run: go(ROUTES.cutout),
+      },
+      {
         id: 'nav-present',
         label: 'Go to Present',
         hint: 'Navigate',

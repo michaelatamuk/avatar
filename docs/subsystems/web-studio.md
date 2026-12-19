@@ -145,7 +145,7 @@ inside the tap gesture, then reused for the first synthesized chunk.
 - `main.tsx` wraps `App` in `BrowserRouter`. `App` uses a route table from `routes.ts`:
   public routes (`/verify`, `/share/:token`, `/embed/:token`) render outside any shell; migrated
   routes (`/`, `/welcome`, `/login`, `/register`, `/personas/new`, `/personas/:id/:tab?`,
-  `/practice`, `/practice/s/:id`, `/practice/s/:id/review`, `/imagine`, `/animate`, `/look`, `/sing`) render the new views inside
+  `/apps`, `/practice`, `/practice/s/:id`, `/practice/s/:id/review`, `/imagine`, `/animate`, `/look`, `/sing`, `/sound`, `/enhance`, `/cutout`) render the new views inside
   `AppProviders` + `AppShell`; `/present`, `/present/new`, `/present/:clipId`, `/ask`,
   `/ask/t/:threadId`, `/studios`, `/studios/:studioId?`, `/library`, `/settings/:section?`, `/labs`
   and `/chat` still render the legacy Studio shell and will be replaced view by view in later

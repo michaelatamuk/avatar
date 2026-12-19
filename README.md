@@ -19,7 +19,7 @@ Open Avatar and you land on one simple thing: **upload a photo → type one line
 talking clip** in about a minute. No setup, no script editor, no sidebar.
 
 That is what Avatar is about: characters with a face, a voice, a memory and a personality —
-talking clips, spoken chat, video replies, local pictures, moving portraits, visual answers and sung songs. Alongside **Avatar Apps** live **Avatar Studios** —
+talking clips, spoken chat, video replies, local pictures, moving portraits, visual answers, sung songs and local sound clips. Alongside **Avatar Apps** live **Avatar Studios** —
 workflows that reuse Avatar's persona, voice or chat engine.
 
 <p align="center">
@@ -32,7 +32,7 @@ workflows that reuse Avatar's persona, voice or chat engine.
 
 ## Avatar Apps
 
-The everyday character apps — a face, a voice, a memory, a local image canvas, animation, eyes and a stage for songs you can see and hear.
+The everyday character apps — a face, a voice, a memory, a local image canvas, animation, eyes, a stage for songs and a sound booth you can see and hear.
 
 | # | App | Scenario |
 | --- | --- | --- |
@@ -42,8 +42,9 @@ The everyday character apps — a face, a voice, a memory, a local image canvas,
 | 4 | **Animate** | You want your photo to move without speech → pick a motion (Alive, Nod, Smile, Look around or Cinematic push-in), choose a persona photo or upload your own; a local image-to-video model or the built-in local renderer makes a short silent clip or living-portrait loop with an AI-generated label. |
 | 5 | **Look** | You want your persona to understand a picture → choose who is looking, show a photo (their own or an upload) and ask a question; the local vision model, a loopback vision endpoint or the built-in local inspector answers in that persona's character, you hear the answer in their voice, and a video reply uses the same character. |
 | 6 | **Sing** | You want your persona to sing a song → write a few lines, pick a style (Pop, Ballad, Anthem, Lullaby, Folk or Synthwave) and vocals; a local music model or the built-in local synth melody makes a track with an AI-generated label that you can play, download and turn into a lip-synced clip with a persona. |
-| 7 | **Present** | You want a video with a talking presenter without filming yourself → paste a script, choose a persona, voice and format; you get a captioned video you can download, share by link or export with signed provenance. |
-| 8 | **Personas & Casting Room** | You want a character that looks, sounds and remembers the way you need → set its photo, voice, memory and roles once; the same persona works across every Avatar mode. |
+| 7 | **Sound** | You want a sound under a scene → pick a preset (rain, wind, footsteps, chimes, room hum, celebration) or describe what should be heard; a local audio model or the built-in local synthesizer makes a short clip with an AI-generated label that you can play and download as WAV. |
+| 8 | **Present** | You want a video with a talking presenter without filming yourself → paste a script, choose a persona, voice and format; you get a captioned video you can download, share by link or export with signed provenance. |
+| 9 | **Personas & Casting Room** | You want a character that looks, sounds and remembers the way you need → set its photo, voice, memory and roles once; the same persona works across every Avatar mode. |
 
 <p align="center">
   <img src="docs/assets/readme/04-home.jpg" alt="Studio Home with the active persona and job cards" width="49%" />
@@ -90,6 +91,11 @@ The everyday character apps — a face, a voice, a memory, a local image canvas,
   renders a WAV track offline. Every song is labelled AI-generated, and a non-local worker URL is
   ignored — no cloud music service is called. A persona with a photo can turn the track into a
   lip-synced clip when the local lip-sync worker is available. See [docs/guides/sing.md](docs/guides/sing.md).
+- **Sound:** local sound effects and ambience. The optional GPU worker runs a diffusers text-to-audio
+  model (Stable Audio Open by default); without the worker, the built-in local synthesizer renders
+  rain, wind, footsteps, chimes, a room hum or a celebration offline. Every clip is labelled
+  AI-generated, and a non-local worker URL is ignored — no cloud audio service is called. See
+  [docs/guides/sound.md](docs/guides/sound.md).
 - **Trust:** AI-generated labels, watermarks, AIGC metadata and signed provenance on generated
   media; approval cards for tools and actions; a public verify page checks exports. Real recordings
   and synthetic media are always labelled separately.
@@ -101,12 +107,12 @@ on their own shelf.
 
 | # | Studio | Scenario |
 | --- | --- | --- |
-| 9 | **Practice Studio** | You have an interview, presentation or hard conversation coming up → rehearse it with a coach and get scores by criterion, a practice plan and your next exercise. |
-| 10 | **Storybook Studio** | You want your child to hear bedtime stories in your voice even when you are not there → record about one minute of your speech once, and every story you create is narrated in that voice with highlighted words. |
-| 11 | **Memoir Studio** | You want to preserve family memories → record or type a story and add photos; you get a book chapter you can share with family by a read-only link or export as a book or audiobook pack. |
-| 12 | **Dub Studio** | You have a video in one language and want to reach people in another → paste the script, pick the target language and a voice; you get a translated dub script you can hear and edit, or render as a talking-head video with a persona. |
-| 13 | **Lesson Studio** | You need to learn or explain a topic quickly → give Lesson Studio a topic and optional notes; it builds a short lesson with a summary, key points and a quick quiz, ready to listen to or render as a video. |
-| 14 | **Podcast / Interview Studio** | You want to record an interview or podcast but have no host → a persona asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas. |
+| 10 | **Practice Studio** | You have an interview, presentation or hard conversation coming up → rehearse it with a coach and get scores by criterion, a practice plan and your next exercise. |
+| 11 | **Storybook Studio** | You want your child to hear bedtime stories in your voice even when you are not there → record about one minute of your speech once, and every story you create is narrated in that voice with highlighted words. |
+| 12 | **Memoir Studio** | You want to preserve family memories → record or type a story and add photos; you get a book chapter you can share with family by a read-only link or export as a book or audiobook pack. |
+| 13 | **Dub Studio** | You have a video in one language and want to reach people in another → paste the script, pick the target language and a voice; you get a translated dub script you can hear and edit, or render as a talking-head video with a persona. |
+| 14 | **Lesson Studio** | You need to learn or explain a topic quickly → give Lesson Studio a topic and optional notes; it builds a short lesson with a summary, key points and a quick quiz, ready to listen to or render as a video. |
+| 15 | **Podcast / Interview Studio** | You want to record an interview or podcast but have no host → a persona asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas. |
 
 <p align="center">
   <img src="docs/assets/readme/studio-practice-review.jpg" alt="Practice review: That was strong, 4.1 / 5, evidence quotes, confidence and reflection" width="32%" />
@@ -122,11 +128,13 @@ rules.
 
 | # | Tool | Scenario |
 | --- | --- | --- |
-| 15 | **Curator Docent** | You run a museum or a venue and want guests to get answers on their own → you review and approve the facts the guide is allowed to use and put a QR code at the entrance; a guest scans it or walks up to a tablet, asks a question, and gets an answer only from the material you approved, with its source and an AI label. |
-| 16 | **Care sessions** | You work in a care home or in care and want a calm activity with a resident → pick a topic such as childhood or family, and the app suggests questions; you can also bring a photo or a song, sit and talk together, and at the end get a short note for the next carer — the camera never records, and the conversation is not saved unless you choose to. |
-| 17 | **Ask** | You have documents you need answers from → upload TXT, Markdown, PDF or PPTX files and ask questions; get grounded answers with clickable citations, sources, notes and reminders. |
-| 18 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
-| 19 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
+| 16 | **Curator Docent** | You run a museum or a venue and want guests to get answers on their own → you review and approve the facts the guide is allowed to use and put a QR code at the entrance; a guest scans it or walks up to a tablet, asks a question, and gets an answer only from the material you approved, with its source and an AI label. |
+| 17 | **Care sessions** | You work in a care home or in care and want a calm activity with a resident → pick a topic such as childhood or family, and the app suggests questions; you can also bring a photo or a song, sit and talk together, and at the end get a short note for the next carer — the camera never records, and the conversation is not saved unless you choose to. |
+| 18 | **Ask** | You have documents you need answers from → upload TXT, Markdown, PDF or PPTX files and ask questions; get grounded answers with clickable citations, sources, notes and reminders. |
+| 19 | **Enhance** | You want an old or small photo sharper → upload it and pick Upscale ×2, Upscale ×4 or Sharpen & restore; the built-in Pillow pass or a local worker model gives a before/after preview and a PNG download — no cloud image service. |
+| 20 | **Cutout** | You want a transparent PNG of a person or object → upload a photo and remove the background; the built-in Pillow cutout handles plain backdrops and a local worker handles complex photos. |
+| 21 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
+| 22 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
 
 ### Shared interfaces
 
@@ -137,8 +145,8 @@ visitor kiosk and docent pages, stream overlay and export verification.
 
 <p align="center">
   <picture>
-    <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg?v=11">
-    <img src="docs/assets/architecture/avatar-architecture.svg?v=11" alt="Avatar architecture: Avatar Studio → Avatar API control plane on this machine → ~/.avatar; Avatar Apps (Photo Clip, Talk & Play, Imagine, Animate, Look, Sing, Personas & Casting, Present); Avatar Studios (Practice Studio, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio, Podcast / Interview Studio); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Photo clip & render, Coach & feedback, Knowledge & search, Studio & tool packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); Imagine local image generation (optional diffusers worker or built-in local renderer, no cloud image service); Animate local image-to-video (optional diffusers worker or built-in Pillow + ffmpeg renderer); Look local vision (optional worker vision model, loopback vision endpoint or built-in local inspector); Sing local songs (optional diffusers ACE-Step worker or built-in local synth melody, no cloud music service); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
+    <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg?v=12">
+    <img src="docs/assets/architecture/avatar-architecture.svg?v=12" alt="Avatar architecture: Avatar Studio → Avatar API control plane on this machine → ~/.avatar; Avatar Apps (Photo Clip, Talk & Play, Imagine, Animate, Look, Sing, Sound, Personas & Casting, Present); Avatar Studios (Practice Studio, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio, Podcast / Interview Studio); Other tools (Curator Docent, Care sessions, Ask, Enhance, Cutout, Library, Settings & Labs); API services (Chat & memory, Voice & video, Photo clip & render, Coach & feedback, Knowledge & search, Studio & tool packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); Imagine local image generation (optional diffusers worker or built-in local renderer, no cloud image service); Animate local image-to-video (optional diffusers worker or built-in Pillow + ffmpeg renderer); Look local vision (optional worker vision model, loopback vision endpoint or built-in local inspector); Sing local songs (optional diffusers ACE-Step worker or built-in local synth melody, no cloud music service); Sound local clips (optional diffusers audio worker or built-in local synthesizer); Enhance & Cutout local edits (built-in Pillow or local worker, no cloud image service); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
   </picture>
 </p>
 
@@ -204,6 +212,8 @@ $env:AVATAR_LLM_MODEL    = "qwen2.5:7b"
 | **+ Animation** | GPU worker `video` extra (`diffusers`, `torch`, `imageio-ffmpeg`; LTX-Video ~8 GB or Wan / SVD weights) | Animate image-to-video clips (the built-in Pillow + ffmpeg renderer works offline, GIF without ffmpeg) |
 | **+ Vision (Look)** | GPU worker `vision` extra (`transformers`, `torch`, `torchvision`; Qwen2.5-VL-3B ~6–8 GB) or a local Ollama / llama.cpp vision endpoint | Real image questions and reading in Look (the built-in local inspector works offline) |
 | **+ Singing** | GPU worker `sing` extra (`diffusers`, `torch`, `torchaudio`; ACE-Step ~8–12 GB VRAM) | Real sung vocals in Sing (the built-in local synth melody works offline; lip-sync clips need MuseTalk) |
+| **+ Sound** | GPU worker `sound` extra (`diffusers`, `torch`, `soundfile`; Stable Audio Open ~6–8 GB VRAM) | Text-to-audio effects and ambience in Sound (the built-in local synthesizer works offline) |
+| **+ Enhance / Cutout** | GPU worker `enhance` extra (`diffusers` upscaler) and `cutout` extra (`rembg`) | Neural upscaling/restoration and complex-photo background removal (Pillow upscale/cutout fallbacks work offline) |
 | **+ Assistant tools** | Backend `agent` extra + OpenAI-compatible model | openJiuwen ReActAgent tools with on-screen approval cards |
 | **Everything in Docker** | Docker Compose | API + built studio on `127.0.0.1:8787`; optional GPU worker profile |
 
@@ -240,6 +250,14 @@ with `AVATAR_WORKER_SING_MODEL` (default `ACE-Step/ACE-Step-v1-3.5B`, ~8–12 GB
 worker, Sing renders a deterministic local synth melody so the app works offline. See
 [docs/guides/sing.md](docs/guides/sing.md).
 
+Sound is included in `.[all]` (or `pip install -e ".[sound]"`). The worker serves `POST /v1/sound`
+with `AVATAR_WORKER_SOUND_MODEL` (default `stabilityai/stable-audio-open-1.0`). Without the worker,
+Sound uses the built-in local synthesizer. See [docs/guides/sound.md](docs/guides/sound.md).
+
+Enhance and Cutout work offline with Pillow. The worker extras `.[enhance]` (diffusers upscaler)
+and `.[cutout]` (`rembg`) expose `POST /v1/enhance` and `POST /v1/cutout` for neural results; see
+[docs/guides/enhance.md](docs/guides/enhance.md) and [docs/guides/cutout.md](docs/guides/cutout.md).
+
 See [docs/guides/README.md](docs/guides/README.md) for the video renderer setup, Docker, packaging
 and the full guide index.
 
@@ -251,6 +269,9 @@ and the full guide index.
 - [docs/guides/animate.md](docs/guides/animate.md) — local-only image-to-video, motion presets and worker models.
 - [docs/guides/look.md](docs/guides/look.md) — local-only image understanding, loopback vision endpoints and the local inspector.
 - [docs/guides/sing.md](docs/guides/sing.md) — local-only songs, ACE-Step worker model, demo melody and lip-sync clips.
+- [docs/guides/sound.md](docs/guides/sound.md) — local-only sound effects and ambience, worker model and built-in synth.
+- [docs/guides/enhance.md](docs/guides/enhance.md) — local upscaling/restore, Pillow fallback and worker upscaler.
+- [docs/guides/cutout.md](docs/guides/cutout.md) — local background removal, Pillow fallback and rembg worker.
 - [docs/subsystems/web-studio.md](docs/subsystems/web-studio.md) — the Living Studio shell, themes,
   bundle budget and accessibility.
 - [docs/architecture.md](docs/architecture.md) — architecture walkthrough.

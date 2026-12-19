@@ -1014,6 +1014,249 @@ class SingEngine:
                 raise EngineError(f"Singing failed: {exc.__class__.__name__}") from exc
 
 
+class SoundEngine:
+    """Optional local text-to-audio engine backed by diffusers (no cloud calls)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.sound_model
+        self._pipe: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.sound_backend.strip().lower()
+        return backend not in {"", "none", "disabled"} and bool(self.model_name.strip())
+
+    def load(self) -> None:
+        try:
+            import diffusers  # noqa: F401
+            import torch  # noqa: F401
+        except ImportError as exc:  # pragma: no cover - requires sound extra
+            raise EngineError(
+                "Sound generation is not installed: add the worker 'sound' extra (diffusers, torch)"
+            ) from exc
+        try:
+            import diffusers
+            import torch
+
+            dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
+            pipeline_cls = getattr(diffusers, "StableAudioPipeline", None)
+            if pipeline_cls is not None:
+                try:
+                    pipe = pipeline_cls.from_pretrained(self.model_name, torch_dtype=dtype)
+                except Exception:
+                    pipe = diffusers.DiffusionPipeline.from_pretrained(
+                        self.model_name, torch_dtype=dtype
+                    )
+            else:
+                pipe = diffusers.DiffusionPipeline.from_pretrained(
+                    self.model_name, torch_dtype=dtype
+                )
+            self._pipe = pipe.to(self.device)
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load audio model: {exc.__class__.__name__}") from exc
+
+    def generate(self, prompt: str, duration: int = 5, seed: int | None = None) -> bytes:
+        if not self.available():
+            raise EngineError("Sound generation is disabled on this worker")
+        with self._lock:
+            if self._pipe is None:
+                self.load()
+            try:
+                import torch
+
+                signature = inspect.signature(self._pipe.__call__)
+                params = signature.parameters
+                accepts_kwargs = any(
+                    param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
+                )
+
+                def accepts(name: str) -> bool:
+                    return name in params or accepts_kwargs
+
+                kwargs: dict[str, Any] = {}
+                if accepts("prompt"):
+                    kwargs["prompt"] = prompt
+                for duration_name in ("audio_length_in_s", "duration", "seconds"):
+                    if duration_name in params:
+                        kwargs[duration_name] = float(duration)
+                        break
+                if "num_inference_steps" in params:
+                    kwargs["num_inference_steps"] = int(self.settings.sound_steps or 30)
+                if "generator" in params and seed is not None:
+                    kwargs["generator"] = torch.Generator(device=self.device).manual_seed(
+                        int(seed)
+                    )
+                result = self._pipe(**kwargs)
+                audio: Any = None
+                for attribute in ("audios", "audio"):
+                    value = getattr(result, attribute, None)
+                    if value is not None:
+                        audio = value
+                        break
+                if audio is None and isinstance(result, (list, tuple)) and result:
+                    audio = result[0]
+                if audio is None:
+                    raise EngineError("Audio model returned no audio")
+                if isinstance(audio, (list, tuple)) and len(audio) == 1:
+                    audio = audio[0]
+                sample_rate = int(
+                    getattr(self._pipe, "sampling_rate", 0)
+                    or getattr(self._pipe, "sample_rate", 0)
+                    or 44100
+                )
+                return SingEngine._wav_from_audio(audio, sample_rate)
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Sound generation failed: {exc.__class__.__name__}") from exc
+
+
+class EnhanceEngine:
+    """Optional local upscaling/restoration engine backed by diffusers (no cloud calls)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.enhance_model
+        self._pipe: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.enhance_backend.strip().lower()
+        return backend not in {"", "none", "disabled"} and bool(self.model_name.strip())
+
+    def load(self) -> None:
+        try:
+            import diffusers  # noqa: F401
+            import torch  # noqa: F401
+        except ImportError as exc:  # pragma: no cover - requires enhance extra
+            raise EngineError(
+                "Enhancement is not installed: add the worker 'enhance' extra (diffusers, torch)"
+            ) from exc
+        try:
+            import diffusers
+            import torch
+
+            dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
+            pipeline_cls = getattr(diffusers, "StableDiffusionUpscalePipeline", None)
+            if pipeline_cls is not None:
+                try:
+                    pipe = pipeline_cls.from_pretrained(self.model_name, torch_dtype=dtype)
+                except Exception:
+                    pipe = diffusers.DiffusionPipeline.from_pretrained(
+                        self.model_name, torch_dtype=dtype
+                    )
+            else:
+                pipe = diffusers.DiffusionPipeline.from_pretrained(
+                    self.model_name, torch_dtype=dtype
+                )
+            self._pipe = pipe.to(self.device)
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load enhance model: {exc.__class__.__name__}") from exc
+
+    def generate(self, image_bytes: bytes, mode: str = "upscale2") -> bytes:
+        if not self.available():
+            raise EngineError("Enhancement is disabled on this worker")
+        with self._lock:
+            if self._pipe is None:
+                self.load()
+            try:
+                from PIL import Image as PILImage
+
+                try:
+                    with PILImage.open(io.BytesIO(image_bytes)) as source:
+                        original = source.convert("RGB")
+                except Exception as exc:
+                    raise EngineError("Picture is not a valid image") from exc
+                signature = inspect.signature(self._pipe.__call__)
+                params = signature.parameters
+                accepts_kwargs = any(
+                    param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
+                )
+
+                def accepts(name: str) -> bool:
+                    return name in params or accepts_kwargs
+
+                kwargs: dict[str, Any] = {"image": original}
+                if accepts("prompt"):
+                    kwargs["prompt"] = "high quality detailed photo, sharp focus"
+                if "num_inference_steps" in params:
+                    kwargs["num_inference_steps"] = int(self.settings.enhance_steps or 20)
+                if "guidance_scale" in params:
+                    kwargs["guidance_scale"] = 7.5
+                result = self._pipe(**kwargs)
+                images = getattr(result, "images", None)
+                if not images:
+                    raise EngineError("Enhance model returned no image")
+                output = images[0].convert("RGB")
+                width, height = original.size
+                if mode == "restore":
+                    target = (width, height)
+                elif mode == "upscale4":
+                    target = (width * 4, height * 4)
+                else:
+                    target = (width * 2, height * 2)
+                max_side = int(self.settings.enhance_max_side)
+                if max_side > 0 and max(target) > max_side:
+                    scale = max_side / max(target)
+                    target = (max(1, int(target[0] * scale)), max(1, int(target[1] * scale)))
+                if output.size != target:
+                    output = output.resize(target, PILImage.Resampling.LANCZOS)
+                buffer = io.BytesIO()
+                output.save(buffer, format="PNG")
+                return buffer.getvalue()
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Enhancement failed: {exc.__class__.__name__}") from exc
+
+
+class CutoutEngine:
+    """Optional local background-removal engine backed by rembg (no cloud calls)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.model_name = settings.cutout_model
+        self._session: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.cutout_backend.strip().lower()
+        return backend not in {"", "none", "disabled"}
+
+    def load(self) -> None:
+        try:
+            import rembg
+        except ImportError as exc:  # pragma: no cover - requires cutout extra
+            raise EngineError(
+                "Cutout is not installed: add the worker 'cutout' extra (rembg)"
+            ) from exc
+        try:
+            self._session = rembg.new_session(self.model_name)
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load cutout model: {exc.__class__.__name__}") from exc
+
+    def generate(self, image_bytes: bytes) -> bytes:
+        if not self.available():
+            raise EngineError("Cutout is disabled on this worker")
+        with self._lock:
+            if self._session is None:
+                self.load()
+            try:
+                import rembg
+
+                cut = rembg.remove(image_bytes, session=self._session)
+                if not isinstance(cut, (bytes, bytearray)) or not cut:
+                    raise EngineError("Cutout model returned no image")
+                return bytes(cut)
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Cutout failed: {exc.__class__.__name__}") from exc
+
+
 def build_stt(settings: WorkerSettings) -> STTEngine | None:
     backend = settings.stt_backend.strip().lower()
     if backend in {"", "none", "disabled"}:
