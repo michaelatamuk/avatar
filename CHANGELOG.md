@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Conversation summary read endpoint
+
+- `GET /api/conversations/{id}/summary` returns the stored rolling summary, message count and
+  update time (empty summary/count 0/`updated_at: null` when none yet), 404 for unknown chats.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_conversation_summary.py`.
+
 ### Changed ? Single-memory delete audit metadata
 
 - The existing `DELETE /api/personas/{persona_id}/memories/{memory_id}` now records the deleted

@@ -146,6 +146,7 @@ suggestions to the persona's type.
   database, a writable home directory and free disk space for orchestrators (200 / 503).
 - **Message API.** `GET /api/conversations/{id}/messages/{message_id}` reads one message scoped
   to its conversation.
+- **Conversation summary.** `GET /api/conversations/{id}/summary` reads the rolling summary.
 - **Conversation rename.** `PATCH /api/conversations/{id}` with `{title}` renames a chat
   (normalized, 120 chars, audited).
 - **Webhooks API.** `GET /api/webhooks/{id}` reads one endpoint (secret excluded).

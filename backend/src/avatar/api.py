@@ -5667,6 +5667,21 @@ def get_conversation_message(
     return message
 
 
+@router.get("/conversations/{conversation_id}/summary")
+def get_conversation_summary(
+    conversation_id: str, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """Return the rolling summary stored for a conversation (empty when none yet)."""
+    _get_conversation(session, conversation_id)
+    row = session.get(ConversationSummary, conversation_id)
+    return {
+        "conversation_id": conversation_id,
+        "summary": row.summary if row is not None else "",
+        "message_count": row.message_count if row is not None else 0,
+        "updated_at": row.updated_at.isoformat() if row is not None else None,
+    }
+
+
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_conversation(
     conversation_id: str,
