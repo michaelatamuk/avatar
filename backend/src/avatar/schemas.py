@@ -299,6 +299,16 @@ class PresenterExportRequest(BaseModel):
     include_video: bool = True
 
 
+class AguiRunInput(BaseModel):
+    threadId: str = Field(default="", max_length=100)
+    runId: str = Field(default="", max_length=100)
+    messages: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
+    forwardedProps: dict[str, Any] = Field(default_factory=dict)
+    state: dict[str, Any] | None = None
+    context: list[dict[str, Any]] = Field(default_factory=list)
+    tools: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class ComplianceUpdate(BaseModel):
     profile: Literal["standard", "cn_gb45438"] = "standard"
 

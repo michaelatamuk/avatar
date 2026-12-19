@@ -37,7 +37,7 @@ from fastapi import (
     WebSocketDisconnect,
     status,
 )
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.concurrency import run_in_threadpool
@@ -72,6 +72,7 @@ from avatar.models import (
 )
 from avatar.modes import MODES
 from avatar.schemas import (
+    AguiRunInput,
     AnalyticsSettingUpdate,
     ApprovalRequest,
     ApprovalResponse,
@@ -178,6 +179,12 @@ from avatar.schemas import (
     WebhookEndpointUpdate,
     WebhookSecretRead,
     WellbeingSettingsUpdate,
+)
+from avatar.services.agui import (
+    agui_error_events,
+    agui_run_events,
+    encode_sse,
+    extract_user_text,
 )
 from avatar.services.aigc import (
     AIGC_LABEL_GENERATED,
@@ -1020,6 +1027,76 @@ def update_wellbeing_settings(
         has_emergency_contact=bool(saved.emergency_contact),
     )
     return wellbeing_snapshot(session)
+
+
+# --- AG-UI 1.0 event bridge (B10) ----------------------------------------------
+
+
+def _agui_stream(events: list[dict[str, Any]]) -> StreamingResponse:
+    def body() -> Any:
+        for event in events:
+            yield encode_sse(event)
+
+    return StreamingResponse(
+        body(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.post("/agui")
+def agui_run(
+    payload: AguiRunInput,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> StreamingResponse:
+    """AG-UI-compatible SSE bridge: one text chat turn as AG-UI lifecycle events."""
+    thread_id = payload.threadId.strip()[:100] or str(uuid.uuid4())
+    run_id = payload.runId.strip()[:100] or str(uuid.uuid4())
+    persona_id = str(payload.forwardedProps.get("persona_id") or "").strip()
+    persona: Persona | None
+    if persona_id:
+        persona = _get_persona(session, persona_id)
+    else:
+        persona = session.scalars(select(Persona).order_by(Persona.created_at)).first()
+    if persona is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No persona available")
+    user_text = extract_user_text(payload.messages)
+    if not user_text:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="An AG-UI run needs a non-empty user message",
+        )
+    if len(user_text) > settings.max_message_chars:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message is too long"
+        )
+    conversation = Conversation(
+        persona_id=persona.id, mode=persona.mode, title="AG-UI session"[:120]
+    )
+    session.add(conversation)
+    session.commit()
+    session.refresh(conversation)
+    message_id = str(uuid.uuid4())
+    try:
+        _user_message, assistant_message = send_message(
+            session, settings, llm, conversation, persona, user_text
+        )
+    except (LLMError, ChatError):
+        session.delete(conversation)
+        session.commit()
+        return _agui_stream(
+            agui_error_events(
+                thread_id=thread_id,
+                run_id=run_id,
+                message="The chat provider is unavailable",
+            )
+        )
+    reply_text, _ability_call = _extract_ability_call(assistant_message.content, [])
+    return _agui_stream(
+        agui_run_events(thread_id=thread_id, run_id=run_id, message_id=message_id, text=reply_text)
+    )
 
 
 # --- China GB 45438-2025 labelling profile (F9) ---------------------------------

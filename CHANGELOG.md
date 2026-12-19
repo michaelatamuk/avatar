@@ -5,6 +5,23 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — AG-UI 1.0 event bridge (plan B10, first slice)
+
+- New `services/agui.py`: AG-UI event helpers (`RUN_STARTED`, `TEXT_MESSAGE_START`,
+  `TEXT_MESSAGE_CONTENT`, `TEXT_MESSAGE_END`, `RUN_FINISHED`, `RUN_ERROR`), SSE encoder and
+  latest-user-message extraction for plain string or content-part messages.
+- `POST /api/agui` accepts an AG-UI-shaped run input (`threadId`, `runId`, `messages`,
+  `forwardedProps.persona_id` optional — defaults to the first persona) and streams
+  `text/event-stream` lifecycle events with `Cache-Control: no-cache` /
+  `X-Accel-Buffering: no`. The turn runs through the normal chat pipeline, persists the
+  conversation (`AG-UI session`, user + assistant messages) and strips any page-ability
+  directives. Validation: 422 for missing/empty user message or too-long text, 404 for unknown
+  persona; provider failures stream `RUN_STARTED` + `RUN_ERROR` and remove the empty
+  conversation.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_agui_bridge.py` (event helpers and
+  content parts, SSE lifecycle + persistence, default ids/persona, validation, provider-error
+  stream and cleanup).
+
 ### Added — China compliance pack: bilingual voice consent and guardian/emergency contacts (plan F6, first slice)
 
 - Voice-clone attestation (`VOICE_ATTESTATION_TEXT`) is now bilingual (English + 简体中文) and

@@ -142,6 +142,9 @@ suggestions to the persona's type.
   `render.completed`, `reminder.due` and `share.viewed`; deliveries are CloudEvents 1.0 envelopes
   signed with Standard Webhooks-style HMAC headers, retried once on 5xx/network errors, logged
   locally and SSRF-guarded. The machine-readable API description lives at `/api/openapi.json`.
+- **Integrations.** Signed webhooks with retries and the OpenAPI description live at
+  `/api/openapi.json`; an **AG-UI 1.0-compatible SSE bridge** at `POST /api/agui` maps one chat
+  turn to `RUN_STARTED → TEXT_MESSAGE_* → RUN_FINISHED` events for external agent UIs.
 - **Local analytics you switch on (zero telemetry by default).** The **Analytics** panel counts
   share-page views, embed opens and visitor questions plus live-call minutes, shows top
   questions and per-persona totals, exports CSV and clears all local events. Off by default;
