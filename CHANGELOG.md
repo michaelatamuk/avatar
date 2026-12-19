@@ -55,7 +55,15 @@ project uses Semantic Versioning.
   device, and as a standalone `/settings/models` page. Backend egress destinations now include the
   exact `endpoint` alongside the host; copy lint guards against raw provider ids in user copy.
 - **Plan progress:** all 60 Phase 0 slices are checked; Phase 1 slices P1-01…P1-16 checked
-  (76 of 242 total).
+  (76 of 255 total).
+- **Plan completion for persona-vs-job separation:** the execution plan now has 36 epics / 255
+  slices after adding explicit UI (`P1-91…P1-94`) and backend (`P2-70…P2-78`) workstreams so "one
+  persona, many jobs" is real: shared `PersonaPicker` with mandatory role labels, starter-template
+  framing for Nova/Vera/Atlas/Lyra, persona jobs/capabilities settings, a workspace/capability
+  resolver that replaces `persona.mode` gating for openJiuwen tools, coach rubrics, Presenter and
+  Ask, a persona-template catalog, migration/compatibility and a persona × job regression matrix.
+  The design document principles, Persona workspace, migration map, roadmap and decisions were
+  updated to match.
 
 ### Studio redesign 2026 - Phase 0 onboarding, empty states, Presenter draft mode and mobile sheets (17 more slices)
 
@@ -122,7 +130,7 @@ project uses Semantic Versioning.
   map from current modals/components, phased roadmap with checkboxes, risks, success metrics and
   copy/messaging rules. Linked from README, roadmap and `docs/design/README.md`.
 - Added [docs/design/studio-redesign-2026-execution.md](docs/design/studio-redesign-2026-execution.md):
-  executable slice plan expanding the 34 roadmap epics into granular checkboxes (`P0-*`–`P3-*`)
+  executable slice plan expanding the roadmap epics (now 36) into granular checkboxes (`P0-*`–`P3-*`)
   with global definition of done, verification commands and traceability matrix.
 
 ### Docs - Architecture map, subsystem guides, diagrams and README rewrite

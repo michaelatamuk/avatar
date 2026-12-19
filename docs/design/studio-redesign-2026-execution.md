@@ -4,7 +4,7 @@ Companion to [`studio-redesign-2026.md`](studio-redesign-2026.md). The design do
 critique, audience map, journeys, IA and visual language; this file is the **execution
 breakdown** — one checkbox per shippable slice, with IDs and exit gates.
 
-The design document's roadmap section lists 34 phase-level epics. This plan expands them into
+The design document's roadmap section lists 36 phase-level epics. This plan expands them into
 small slices (roughly one PR / 2–8 hours each) so progress is visible and each slice can be
 verified on its own. Canonical tracking lives here; the epic list stays in the design document.
 
@@ -292,6 +292,17 @@ stays reachable.
 - [ ] **P1-89** Full verification: Vitest, Playwright desktop+mobile for Home/Persona/Practice/Present/Ask/Library/Settings/Labs, full backend pytest, originality, link check.
 - [ ] **P1-90** Docs update (`web-studio.md`, subsystem diagram if needed, README flow screenshots), CHANGELOG; commit/push.
 
+### 1L Persona-vs-job separation — UI and contract follow-ups
+
+These slices close the gap between the product rule "one persona, many jobs" and today's fused
+`persona.mode`. Run them alongside the Phase 1 views and re-run the P1-89 gate after this
+workstream; the backend capability resolver is in 2I.
+
+- [ ] **P1-91** Shared `PersonaPicker` ("Who's helping?") under `web/src/shell/`: shows avatar, name, mandatory role label (`Vera · Speaking coach`) and a one-click switch; switching persona stays in the current workspace/job and preserves the current draft. Used in Practice, Present, Ask and Talk room headers (replacing ad-hoc pickers from P1-45/P1-56); keyboard and mobile tests.
+- [ ] **P1-92** Add `personaRoleLabel(persona)` helper (backend `role_label`/purpose template, fallback mapping for legacy presets) and roll out `Name · Role` everywhere a persona is shown or selected: Sidebar, MobileTopBar, Home, Welcome/EmptyConversation, Practice/Present/Ask/Talk headers, CommandPalette and share labels; add copy/a11y test that persona controls never show a bare name without role.
+- [ ] **P1-93** Starter-template framing: extend presets/purpose catalog with template metadata (`role_label`, `purpose`, `default_jobs`, suggested voice/look); label Nova/Vera/Atlas/Lyra as starter templates in create/import surfaces; `CreatePersonaView` (P1-41) maps purpose → purpose + default job set instead of a visible "mode" radio; rename/personalise flow; mapping tests.
+- [ ] **P1-94** Persona jobs & capabilities settings UI: in `PersonaView` Settings (P1-39) replace the visible "mode" selector with **"What can this persona help with?"** toggles for Practice / Present / Ask / Talk / Tools (approval-gated assistant actions), with plain-language descriptions and defaults; Advanced disclosure shows legacy compatibility mode; save/load capabilities with graceful fallback when the API is absent; tests include one persona with all jobs enabled.
+
 ---
 
 ## Phase 2 — Purpose loops and hero Studios (target: ~10–14 weeks)
@@ -392,6 +403,23 @@ system lands; Memoir Studio becomes the first complete vertical Studio.
 - [ ] **P2-68** Full verification (backend, FE unit, Playwright, originality, links); document local-only/opt-in measurement plan for Weekly Completed Outcomes (no telemetry added).
 - [ ] **P2-69** Docs: update subsystem guides (web studio, knowledge sources, coach plans, presenter projects/shows, memoir), README screenshots/flow, CHANGELOG; commit/push.
 
+### 2I Persona-vs-job separation — backend capability resolution
+
+Outcome: a persona's enabled jobs/capabilities and the active workspace decide runtime, tools,
+rubrics and Presenter behaviour; `persona.mode` is only a legacy default/preset field. Any
+persona (Vera, Lyra, Atlas, Nova or custom) can use any enabled job without creating a second
+persona, while existing clients and stored data keep working.
+
+- [ ] **P2-70** Backend: add persona role/purpose/job capability fields (`role_label`, `purpose`, `enabled_jobs` or equivalent JSON/columns for practice/present/ask/talk, `tools_enabled`) with migration/defaults derived from legacy `mode` for existing rows and presets; update schemas and persona CRUD responses while keeping `mode` backward-compatible; tests.
+- [ ] **P2-71** Backend: introduce workspace/job-aware turn context and capability resolver. `POST /api/conversations/{id}/messages` selects openJiuwen vs direct using the active workspace/job + persona jobs/tools capability (not `persona.mode`) plus runtime/mock/crisis conditions; clients that send no workspace keep today's default mapping (e.g. legacy assistant + tools → openJiuwen); tests across all persona modes and jobs.
+- [ ] **P2-72** Backend: Practice/coach endpoints (scenarios, sessions, feedback, warmup, mastery record) accept any persona with Practice capability; scenario/rubric prompts and coach addenda are driven by Practice workspace context instead of `persona.mode`; tests for Vera/Lyra/Nova/Atlas-style personas plus legacy-mode fallback.
+- [ ] **P2-73** Backend: Presenter endpoints (draft, from-source/file/audio, translate, segments, preview, jobs, scripts, brand) accept any persona with Present capability and apply presenter context regardless of legacy `persona.mode`; tests with coach/companion/assistant personas and backward compatibility.
+- [ ] **P2-74** Backend: Ask/knowledge + tools in workspace context: knowledge addendum, citations and the openJiuwen tool-approval path work for any persona with Ask/Tools capability in Ask/Task workspaces; tests for a grounded answer plus on-screen approval with a non-assistant legacy mode and with an assistant persona.
+- [ ] **P2-75** Backend: starter-template catalog endpoint (`/api/persona-templates` or meta extension) returning Nova/Vera/Atlas/Lyra as templates with role labels, purpose, default job set, suggested look/voice and starter prompt; applying a template creates/configures a persona jobs/capabilities; mark `mode` as legacy preset/Advanced only; tests.
+- [ ] **P2-76** FE: wire `PersonaPicker` + job/capability checks into Practice/Present/Ask/Talk rooms; when the chosen persona lacks the current job, show a one-click **"Enable Practice for Vera"** (or choose another persona) instead of hiding the workspace; switching persona keeps that persona's voice/memory and the current draft; tests.
+- [ ] **P2-77** Regression matrix: persona × job tests (Vera/Lyra/Atlas/Nova/custom) on desktop + mobile verifying every enabled job works, a disabled job shows the enable path, openJiuwen tool approvals remain on-screen, and the same persona's memory/voice persists across Practice/Present/Ask; axe check; no bare persona names.
+- [ ] **P2-78** Backend/FE compatibility: persona export/import cards include role_label/purpose/jobs/capabilities with legacy fallback; existing presets and custom personas migrate cleanly; old API clients/responses remain valid; tests and docs.
+
 ---
 
 ## Phase 3 — Larger bets (target: 3–6 months, prioritized by validation)
@@ -439,7 +467,11 @@ backstage, ecosystem and packaging — without bloating the primary navigation.
 
 ---
 
-## Traceability: 34 epics → slice IDs
+## Traceability: 36 epics → slice IDs
+
+Total slices: 255 (`P0` 60 · `P1` 94 · `P2` 78 · `P3` 23). The two persona-vs-job separation epics
+(#35–#36) were added after 76 slices were complete to make "one persona, many jobs" explicit in
+both UI and backend contracts.
 
 | # | Design-doc epic (section 8) | Slices |
 | --- | --- | --- |
@@ -477,6 +509,8 @@ backstage, ecosystem and packaging — without bloating the primary navigation.
 | 32 | Persona templates/sharing | P3-18 |
 | 33 | Desktop/mobile shell polish | P3-19…P3-20 |
 | 34 | Intl/compliance + audit + final review | P3-21…P3-23 |
+| 35 | Persona-vs-job separation — UI contract | P1-91…P1-94 |
+| 36 | Persona-vs-job separation — backend capability resolution | P2-70…P2-78 |
 
 Phase 0 QA slices P0-01…P0-05 and release gate P0-59…P0-60 are enabling/verification work not tied
 to a single design-doc epic.

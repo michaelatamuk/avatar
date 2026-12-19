@@ -358,7 +358,11 @@ Practice can graduate if validated. Metrics: 2+ session campaigns, etc., but not
 
 1. **Outcome before capability.** Primary screens answer "What do you want to make happen?", not
    "Which subsystem?".
-2. **One persona, many jobs.** Persona purpose templates; mode is an Advanced setting.
+2. **One persona, many jobs.** Persona purpose templates only set defaults. The persona's enabled
+   jobs and capabilities (Practice, Present, Ask, Talk, Tools) live in Persona Settings, and every
+   workspace resolves runtime, tools, rubrics and Presenter behaviour from the active job +
+   persona capabilities — never from the legacy `persona.mode`. `mode` remains only a
+   backward-compatible preset shown under Advanced.
 3. **Presence follows the reply.** Face is the reward when speaking/rendering; compact when
    listening; absent when text is faster; never blocks composer.
 4. **Trust where the decision is.** Consent at capture, memory proposal after, approval at action,
@@ -468,11 +472,19 @@ Settings**.
 - **Memory:** "Things Vera remembers" cards with quote/date/Edit/Forget; proposals "Waiting for
   your OK" on top; add something manually; reachable as drawer from Talk/Ask/Practice.
 - **Knowledge:** documents, indexing states, "Use when Vera answers" toggle, source passages.
-- **Settings:** name/role/tagline/language; Advanced disclosure with capability set (mode), raw
-  instructions, export/delete persona.
+- **Settings:** name/role label/tagline/language/purpose; **"What can this persona help with?"**
+  job/capability toggles (Practice, Present, Ask, Talk, Tools — approval-gated assistant actions)
+  with defaults derived from the purpose template; Advanced disclosure shows legacy compatibility
+  mode, raw instructions, export/delete persona.
 - **Create persona:** purpose gallery (Speaking coach, Course presenter, Document guide,
   Companion, Family interviewer, Venue docent, Storybook narrator, Start from scratch) → sensible
-  defaults and first value flow; mode/system prompt under Advanced.
+  defaults for role label, purpose, job set, look/voice and first value flow; `mode`/system prompt
+  stay under Advanced. Built-in Nova/Vera/Atlas/Lyra are presented as starter templates (name +
+  role label), not four mandatory products.
+- **Who's helping?** Every job workspace has a shared `PersonaPicker` showing avatar +
+  `Name · Role`; switching persona keeps the current job and draft. A persona can use any enabled
+  job; if the current persona lacks it, the UI offers one-click "Enable <job> for <name>" instead
+  of hiding the job or persona.
 
 ### 6.5 Practice — home, room, review
 
@@ -713,7 +725,8 @@ up video renderer. Demo notice on first mock reply with connect CTA.
 | `PresenterModal` | Full-page `PresentStudio` + `PresentHome` + `ClipResult` | Rewrite/recompose; keep API calls; templates, stepper, sticky actions, disclosures, result cards in Library. |
 | Presenter scripts/queue | Present → Shows; Library → Clips | Promote; queue becomes background status. |
 | `CreatePersonaModal` | `/personas/new` purpose gallery + short wizard | Redesign; purpose templates first; mode/prompt under Advanced. |
-| `PersonaEditorModal` | `/personas/:id` tabs | Split into Look & voice, Memory, Knowledge, Practice plan, Settings/Advanced. |
+| `PersonaEditorModal` | `/personas/:id` tabs | Split into Look & voice, Memory, Knowledge, Practice plan, Settings/Advanced; job/capability toggles replace the visible "mode" radio. |
+| `persona.mode` capability gating (backend) | Persona jobs/capabilities + workspace context | Runtime (openJiuwen vs direct), tools, coach rubrics and Presenter behaviour resolve from the active job + persona enabled jobs/tools, not `persona.mode`; legacy `mode` only supplies defaults and stays in Advanced. Built-in Nova/Vera/Atlas/Lyra become starter templates with role labels. |
 | `NotesModal` | Library → Notes; Ask "Save note" | Replace; remove `save_note`/path copy; show source/provenance. |
 | `TasksModal` | Library → Reminders; Home due when relevant | Relocate; natural-language reminder approval + manual fallback. |
 | `CoachFeedbackModal` | Practice → Review | Inline/route; auto-offer at session end; wire mastery/outcomes endpoints. |
@@ -742,7 +755,7 @@ up video renderer. Demo notice on first mock reply with connect CTA.
 
 ## 8. Implementation roadmap
 
-This section is the epic-level roadmap (34 epics). Each epic is expanded into small, tracked,
+This section is the epic-level roadmap (36 epics). Each epic is expanded into small, tracked,
 independently verifiable slices in
 [`studio-redesign-2026-execution.md`](studio-redesign-2026-execution.md); that file is the
 canonical progress checklist.
@@ -788,6 +801,10 @@ canonical progress checklist.
 - [ ] Build `HomeView` launchpad with Continue card and 3 job cards; setup checklist from
   `/api/meta` + `/api/voice/status`; demo banner.
 - [ ] Build `PersonaView` tabs from `PersonaEditorModal`; shared Memory drawer.
+- [ ] **Persona-vs-job separation — UI:** shared `PersonaPicker` ("Who's helping?") with mandatory
+  `Name · Role` labels in every workspace; starter-template framing for Nova/Vera/Atlas/Lyra;
+  job/capability toggles (Practice, Present, Ask, Talk, Tools) in Persona Settings replacing the
+  visible mode selector (execution plan `P1-91…P1-94`).
 - [ ] Build `PracticeHome` (goal cards, scenario plan, recent sessions) and `PracticeRoom` +
   `ReviewView` (existing conversation + feedback logic); add client methods for mastery/warmup/
   outcomes as needed.
@@ -804,6 +821,11 @@ canonical progress checklist.
 
 ### Phase 2 — Purpose loops and hero Studios (6–12 weeks)
 
+- [ ] **Persona-vs-job separation — backend:** persona role/purpose/jobs/tools capability model
+  with migration from legacy `mode`; workspace-aware resolver makes openJiuwen runtime/tools,
+  coach rubrics, Presenter and Ask paths available by enabled job instead of `persona.mode`;
+  template catalog; export/import compatibility; persona × job regression matrix (execution plan
+  `P2-70…P2-78`).
 - [ ] **Practice v2:** practice-plan API (goal, focus areas, 7 sessions, status) + next-drill
   suggestion; plan card on Home/Practice; progress chart; post-session reflection; inline
   memory proposals; cross-link "Turn this answer into a clip script"; wire mastery/outcomes/
@@ -1058,7 +1080,7 @@ feedback, a rendered labelled clip, a cited Ask answer, or a saved memoir/story 
 
 ---
 
-## 12. Ten decisions that make this real
+## 12. Eleven decisions that make this real
 
 1. Pick the coach/educator/creator as primary ICP and stop designing the front door for tinkerers.
 2. Delete the header toolbar on day one.
@@ -1073,6 +1095,10 @@ feedback, a rendered labelled clip, a cited Ask answer, or a saved memoir/story 
    not a toolbox.
 10. Replace the night-console aesthetic with Daylight Studio — editorial type, warm paper, one
     accent, consistent icons, calm motion, mobile-first rooms.
+11. Make capability resolution job-based, not mode-based: personas have role labels, purposes and
+    enabled jobs/tools; the workspace selects openJiuwen/tools, coach rubrics, Presenter or Ask
+    behaviour, while legacy `mode` survives only as an Advanced preset. Nova/Vera/Atlas/Lyra are
+    starter templates, never a four-way decision at the front door.
 
 ---
 
