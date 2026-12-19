@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Conversation messages list endpoint
+
+- `GET /api/conversations/{conversation_id}/messages` returns all messages of a conversation in
+  chronological order (404 for unknown chats).
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_message_list.py`.
+
 ### Added ? Single knowledge document read
 
 - `GET /api/personas/{persona_id}/knowledge/{document_id}` returns one document's metadata

@@ -5669,6 +5669,15 @@ def get_conversation(
     )
 
 
+@router.get("/conversations/{conversation_id}/messages", response_model=list[MessageRead])
+def list_conversation_messages(
+    conversation_id: str, session: Session = Depends(get_session)
+) -> list[Message]:
+    """List all messages of one conversation in chronological order."""
+    _get_conversation(session, conversation_id)
+    return list_messages(session, conversation_id)
+
+
 @router.get("/conversations/{conversation_id}/messages/{message_id}", response_model=MessageRead)
 def get_conversation_message(
     conversation_id: str,
