@@ -39,7 +39,7 @@ from fastapi import (
     WebSocketDisconnect,
     status,
 )
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.concurrency import run_in_threadpool
@@ -98,6 +98,7 @@ from avatar.schemas import (
     ConversationDetail,
     ConversationRead,
     ConversationRename,
+    DramaEpisodesRequest,
     EmbedAbilityCallRead,
     EmbedAbilityRead,
     EmbedChannelInfo,
@@ -125,6 +126,7 @@ from avatar.schemas import (
     McpConnectorUpdate,
     McpToolPolicy,
     McpToolRead,
+    MemoirSettingsUpdate,
     MemoryCandidateAccept,
     MemoryCandidateRead,
     MemoryCreate,
@@ -164,6 +166,7 @@ from avatar.schemas import (
     PresenterTranslateRead,
     PresenterTranslateRequest,
     ProviderInfo,
+    ReminiscenceSettingsUpdate,
     RenderJobRead,
     SafetyCardRead,
     ShareConversationRead,
@@ -183,6 +186,7 @@ from avatar.schemas import (
     VoiceOption,
     VoicesRead,
     VoiceStatus,
+    VoiceStyleCheckRequest,
     WebhookDeliveryRead,
     WebhookEndpointCreate,
     WebhookEndpointCreated,
@@ -285,6 +289,8 @@ from avatar.services.doc_extract import (
     extract_document,
 )
 from avatar.services.doctor import run_doctor
+from avatar.services.drama import build_episodes as build_drama_episodes
+from avatar.services.drama import list_templates as list_drama_templates
 from avatar.services.egress import policy_snapshot
 from avatar.services.embeddings import embedding_status
 from avatar.services.guardrails import (
@@ -359,6 +365,15 @@ from avatar.services.media import (
     save_persona_photo,
     save_persona_voice,
 )
+from avatar.services.memoir import audio_path as memoir_audio_path
+from avatar.services.memoir import create_session as create_memoir_session
+from avatar.services.memoir import delete_session as delete_memoir_session
+from avatar.services.memoir import export_book as export_memoir_book
+from avatar.services.memoir import get_session as get_memoir_session
+from avatar.services.memoir import get_settings as get_memoir_settings
+from avatar.services.memoir import list_sessions as list_memoir_sessions
+from avatar.services.memoir import update_settings as update_memoir_settings
+from avatar.services.memoir import weekly_prompts as memoir_weekly_prompts
 from avatar.services.memory import (
     accept_candidate,
     provenance_for,
@@ -369,6 +384,7 @@ from avatar.services.moderation import (
     moderate_text,
     record_moderation_blocked,
 )
+from avatar.services.obs_overlay import build_obs_scene_collection
 from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
 from avatar.services.persona_cards import (
     PersonaCardError,
@@ -401,6 +417,12 @@ from avatar.services.provenance import (
     embed_manifest_in_mp4,
     verify_mp4_provenance,
 )
+from avatar.services.reminiscence import get_settings as get_reminiscence_settings
+from avatar.services.reminiscence import get_stats as get_reminiscence_stats
+from avatar.services.reminiscence import list_sessions as list_reminiscence_sessions
+from avatar.services.reminiscence import list_themes as list_reminiscence_themes
+from avatar.services.reminiscence import run_session as run_reminiscence_session
+from avatar.services.reminiscence import update_settings as update_reminiscence_settings
 from avatar.services.shares import (
     hash_password,
     new_channel_token,
@@ -416,6 +438,7 @@ from avatar.services.vision import (
     VisionUnavailable,
 )
 from avatar.services.voice import VoiceClient, VoiceUnavailable
+from avatar.services.voice_qa import analyze_wav, check_voice_style
 from avatar.services.watermark import (
     extract_wav_watermark,
     record_watermark,
@@ -3274,6 +3297,440 @@ async def coach_visual_assist(
         ) from exc
     AuditLog(settings.home).record("visual_assist", bytes=len(data), prompt_chars=len(prompt))
     return {"question": prompt, "answer": answer}
+
+
+@router.post("/voice/qa")
+async def voice_qa(
+    audio: UploadFile = File(...),
+    transcript: str = Form(default="", max_length=4000),
+    rtf: float | None = Form(default=None, ge=0, le=100),
+    first_audio_ms: float | None = Form(default=None, ge=0, le=600000),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Objective voice QA on a PCM WAV upload with loudness, SNR, RTF and prosody checks."""
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    allowed = {"", "audio/wav", "audio/x-wav", "audio/wave", "application/octet-stream"}
+    if content_type not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Voice QA requires a PCM WAV upload",
+        )
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio upload is empty")
+    try:
+        report = analyze_wav(data, transcript=transcript, rtf=rtf, first_audio_ms=first_audio_ms)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "voice_qa",
+        duration_seconds=report["duration_seconds"],
+        snr_db=report["snr_db"],
+        estimated_mos=report["estimated_mos"],
+        rtf_ok=report["rtf"]["status"],
+        first_audio_ok=report["first_audio_ms"]["status"],
+        prosody_allowed=report["prosody_guard"]["allowed"],
+    )
+    return report
+
+
+@router.post("/voice/style-check")
+def voice_style_check(payload: VoiceStyleCheckRequest) -> dict[str, Any]:
+    """Reject pleading, crying, guilt-coded or coercive speaking styles."""
+    try:
+        return check_voice_style(payload.text, payload.style)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/memoir/prompts")
+def memoir_prompts(
+    week: str | None = Query(default=None, max_length=12),
+) -> dict[str, Any]:
+    """Return the weekly Memoir Studio prompt and the rotating prompt pool."""
+    try:
+        return memoir_weekly_prompts(week)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/memoir/settings")
+def memoir_settings(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_memoir_settings(settings)
+
+
+@router.put("/memoir/settings")
+def memoir_settings_update(
+    payload: MemoirSettingsUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    changes = payload.model_dump(exclude_none=True)
+    mapped: dict[str, Any] = {
+        "synthetic_answers_consent": changes.get("synthetic_answers_consent"),
+        "retention_years": changes.get("retention_years"),
+        "executor": {
+            "name": changes.get("executor_name"),
+            "relationship": changes.get("executor_relationship"),
+            "contact": changes.get("executor_contact"),
+            "authority_confirmed": changes.get("executor_authority_confirmed"),
+        },
+        "next_of_kin": {
+            "name": changes.get("next_of_kin_name"),
+            "relationship": changes.get("next_of_kin_relationship"),
+            "contact": changes.get("next_of_kin_contact"),
+        },
+    }
+    update_payload: dict[str, Any] = {}
+    if mapped["synthetic_answers_consent"] is not None:
+        update_payload["synthetic_answers_consent"] = mapped["synthetic_answers_consent"]
+    if mapped["retention_years"] is not None:
+        update_payload["retention_years"] = mapped["retention_years"]
+    if any(value is not None for value in mapped["executor"].values()):
+        update_payload.update(
+            {
+                f"executor_{key}": value
+                for key, value in mapped["executor"].items()
+                if value is not None
+            }
+        )
+    if any(value is not None for value in mapped["next_of_kin"].values()):
+        update_payload.update(
+            {
+                f"next_of_kin_{key}": value
+                for key, value in mapped["next_of_kin"].items()
+                if value is not None
+            }
+        )
+    try:
+        updated = update_memoir_settings(settings, update_payload)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "memoir_settings",
+        synthetic_answers_consent=updated["synthetic_answers_consent"],
+        executor_configured=bool(updated["executor"]["name"]),
+        next_of_kin_configured=bool(updated["next_of_kin"]["name"]),
+    )
+    return updated
+
+
+@router.post("/memoir/sessions", status_code=status.HTTP_201_CREATED)
+async def memoir_session_create(
+    prompt: str = Form(..., min_length=1, max_length=300),
+    transcript: str = Form(default="", max_length=4000),
+    story: str = Form(default="", max_length=4000),
+    audio: UploadFile | None = File(default=None),
+    photos: list[UploadFile] | None = File(default=None),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Store a memoir answer with its real recording and photos (synthetic answers off)."""
+    audio_payload: tuple[str, str, bytes] | None = None
+    if audio is not None and audio.filename:
+        content_type = (audio.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Unsupported audio type",
+            )
+        data = await audio.read(settings.max_audio_upload_bytes + 1)
+        if len(data) > settings.max_audio_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Audio upload is too large",
+            )
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+        audio_payload = (audio.filename or "recording.wav", content_type or "audio/wav", data)
+    photo_payloads: list[tuple[str, str, bytes]] = []
+    for photo in photos or []:
+        if not photo.filename:
+            continue
+        content_type = (photo.content_type or "").split(";")[0].strip().lower()
+        if content_type not in ALLOWED_IMAGE_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Photos must be JPEG, PNG or WebP files",
+            )
+        data = await photo.read(settings.max_upload_bytes + 1)
+        if len(data) > settings.max_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Photo is larger than the allowed limit",
+            )
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Photo is empty")
+        photo_payloads.append((photo.filename or "photo.jpg", content_type, data))
+    try:
+        record = create_memoir_session(
+            settings,
+            prompt=prompt,
+            transcript=transcript,
+            story=story,
+            audio=audio_payload,
+            photos=photo_payloads,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "memoir_session",
+        session_id=record["id"],
+        has_audio=record["has_audio"],
+        photos=len(record["photos"]),
+        synthetic_answers=False,
+    )
+    return record
+
+
+@router.get("/memoir/sessions")
+def memoir_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"sessions": list_memoir_sessions(settings)}
+
+
+@router.get("/memoir/sessions/{session_id}")
+def memoir_session_read(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    record = get_memoir_session(settings, session_id)
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found"
+        )
+    return record
+
+
+@router.delete("/memoir/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def memoir_session_delete(session_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_memoir_session(settings, session_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found"
+        )
+    AuditLog(settings.home).record("memoir_session_deleted", session_id=session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/memoir/sessions/{session_id}/audio")
+def memoir_session_audio(
+    session_id: str,
+    synthetic: bool = Query(default=False),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    record = get_memoir_session(settings, session_id)
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found"
+        )
+    if synthetic:
+        profile = get_memoir_settings(settings)
+        if not profile["synthetic_answers_consent"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Synthetic answers are off; the real recording is the default",
+            )
+        return JSONResponse(
+            {
+                "mode": "synthetic",
+                "session_id": session_id,
+                "note": "Label generated answers separately from the real recording.",
+            }
+        )
+    path = memoir_audio_path(settings, record)
+    if path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="This session has no real recording"
+        )
+    return FileResponse(
+        path,
+        media_type=record.get("audio_content_type") or "audio/wav",
+        filename=str(record.get("audio_filename") or "recording.wav"),
+        headers={"X-Avatar-Memoir-Mode": "real-recording"},
+    )
+
+
+@router.get("/memoir/export")
+def memoir_export(
+    format: str = Query(default="zip", max_length=16),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Export the memoir as markdown, HTML, JSON, PDF or an audiobook ZIP pack."""
+    try:
+        content, media_type, filename = export_memoir_book(settings, format)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("memoir_export", format=format.lower(), bytes=len(content))
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/reminiscence/themes")
+def reminiscence_themes() -> dict[str, Any]:
+    return {"themes": list_reminiscence_themes()}
+
+
+@router.get("/reminiscence/settings")
+def reminiscence_settings(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_reminiscence_settings(settings)
+
+
+@router.put("/reminiscence/settings")
+def reminiscence_settings_update(
+    payload: ReminiscenceSettingsUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    updated = update_reminiscence_settings(settings, payload.model_dump(exclude_none=True))
+    AuditLog(settings.home).record(
+        "reminiscence_settings",
+        transcript_retention=updated["transcript_retention"],
+    )
+    return updated
+
+
+@router.post("/reminiscence/sessions", status_code=status.HTTP_201_CREATED)
+async def reminiscence_session_create(
+    theme: str = Form(..., min_length=1, max_length=40),
+    staff_name: str = Form(default="", max_length=120),
+    transcript: str = Form(default="", max_length=4000),
+    music_title: str = Form(default="", max_length=120),
+    camera_recording: bool = Form(default=False),
+    photo: UploadFile | None = File(default=None),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Staff-facilitated session: no camera recording, usage stats only by default."""
+    if camera_recording:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Camera recording is not supported in reminiscence sessions",
+        )
+    photo_payload: tuple[str, bytes] | None = None
+    if photo is not None and photo.filename:
+        content_type = (photo.content_type or "").split(";")[0].strip().lower()
+        if content_type not in ALLOWED_IMAGE_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Photo must be a JPEG, PNG or WebP file",
+            )
+        data = await photo.read(settings.max_upload_bytes + 1)
+        if len(data) > settings.max_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Photo is larger than the allowed limit",
+            )
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Photo is empty")
+        photo_payload = (content_type, data)
+    try:
+        result = run_reminiscence_session(
+            settings,
+            theme=theme,
+            staff_name=staff_name,
+            transcript=transcript,
+            music_title=music_title,
+            photo=photo_payload,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "reminiscence_session",
+        session_id=result["id"],
+        theme=result["theme"],
+        transcript_retained=result["transcript_retained"],
+        photo_present=result["photo_present"],
+        camera_recording=False,
+    )
+    return result
+
+
+@router.get("/reminiscence/sessions")
+def reminiscence_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"sessions": list_reminiscence_sessions(settings)}
+
+
+@router.get("/reminiscence/stats")
+def reminiscence_stats(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_reminiscence_stats(settings)
+
+
+@router.get("/presenter/drama/templates")
+def presenter_drama_templates() -> dict[str, Any]:
+    return {"templates": list_drama_templates(), "format": "9:16"}
+
+
+@router.post("/presenter/drama/episodes")
+def presenter_drama_episodes(
+    payload: DramaEpisodesRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Plan batch 9:16 hook -> turn -> reveal dialogue episodes with baked AI labels."""
+    try:
+        plan = build_drama_episodes(
+            template=payload.template,
+            topic=payload.topic,
+            language=payload.language,
+            personas=payload.personas,
+            episodes=payload.episodes,
+            series_title=payload.series_title,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "drama_plan",
+        template=plan["template"],
+        episodes=plan["episode_count"],
+        is_drill=plan["is_drill"],
+        topic_characters=len(plan["topic"]),
+    )
+    return plan
+
+
+@router.get("/presenter/overlay-scene")
+def presenter_overlay_scene(
+    studio_url: str = Query(..., min_length=8, max_length=300),
+    persona_name: str = Query(default="Avatar", max_length=60),
+    label: str = Query(default="AI-generated", max_length=40),
+    width: int = Query(default=1080, ge=320, le=3840),
+    height: int = Query(default=1920, ge=320, le=3840),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Build an importable OBS scene collection with a transparent labelled overlay."""
+    try:
+        result = build_obs_scene_collection(
+            studio_url=studio_url,
+            persona_name=persona_name,
+            label=label,
+            width=width,
+            height=height,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "overlay_scene", width=width, height=height, label=result["ai_label"]
+    )
+    return result
 
 
 # --- Visitor channels and public embed widget ---------------------------------

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from avatar import APP_NAME, __version__
@@ -15,6 +15,7 @@ from avatar.middleware import AuthMiddleware, EmbedCorsMiddleware, RateLimitMidd
 from avatar.presets import seed_presets
 from avatar.services.channel_limits import ChannelLimiter
 from avatar.services.llm import build_llm
+from avatar.services.obs_overlay import overlay_html
 from avatar.services.presenter import RenderQueue
 from avatar.services.swarm_bridge import SwarmBridge
 from avatar.services.tasks import TaskScheduler
@@ -70,6 +71,11 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     @app.get("/api/openapi.json", include_in_schema=False)
     def api_openapi() -> JSONResponse:
         return JSONResponse(app.openapi())
+
+    @app.get("/overlay", include_in_schema=False)
+    @app.get("/overlay/", include_in_schema=False)
+    def overlay_page() -> HTMLResponse:
+        return HTMLResponse(overlay_html())
 
     if settings.web_dist is not None and settings.web_dist.is_dir():
         index_file = settings.web_dist / "index.html"

@@ -112,6 +112,21 @@ suggestions to the persona's type.
   retrieval, with automatic FTS-only fallback. Retrieved excerpts are cited by file name,
   screened for prompt injection, never sent to visitor embeds, and removed per document or
   through the Privacy **Knowledge documents** forget scope.
+- **Memoir Studio, reminiscence and story packs.** `GET /api/memoir/prompts` rotates a year of
+  weekly interviewer prompts; `POST /api/memoir/sessions` keeps the real recording, transcript,
+  photos and consent vault (`synthetic_answers_consent` off by default, executor/next-of-kin rules
+  with confirmed authority). Export a memoir book as Markdown, HTML, JSON, PDF or an audiobook
+  `.zip` (recordings, photos, playlist, book) and play the real recording unless explicit
+  synthetic-answer consent is on. Care-home **reminiscence sessions** are staff-facilitated, reject
+  camera recording, keep usage stats only by default and return a staff handoff card; transcript
+  retention is an explicit staff opt-in. **Drama pack** endpoints plan batch 9:16 hook → turn →
+  reveal episodes with baked AI labels (anti-fraud drill, museum teaser, language micro-drama),
+  and `/api/presenter/overlay-scene` plus the transparent `/overlay` page give an OBS
+  virtual-camera scene and labelled lower-third (see `docs/guides/obs-virtual-camera.md`).
+- **Voice QA and prosody guard.** `POST /api/voice/qa` measures a PCM WAV clip (duration, RMS/peak,
+  clipping, noise floor, SNR, silence, speaking rate, normalization gain, RTF and first-audio
+  targets) with a heuristic MOS estimate, and flags pleading, crying, guilt-coded or coercive
+  phrasing; `POST /api/voice/style-check` rejects those speaking styles before synthesis.
 - **Marked, signed exports.** Every rendered clip carries a burned-in **AI-generated content**
   badge, a spread-spectrum audio watermark and a signed provenance manifest embedded in an MP4
   metadata box (C2PA-shaped assertions included). MP4, PNG and WAV exports also carry the

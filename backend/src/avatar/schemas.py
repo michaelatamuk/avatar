@@ -1060,3 +1060,34 @@ class WellbeingSettingsUpdate(BaseModel):
         if (self.quiet_start is None) != (self.quiet_end is None):
             raise ValueError("Provide both quiet_start and quiet_end")
         return self
+
+
+class VoiceStyleCheckRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    style: str = Field(default="neutral", max_length=40)
+
+
+class MemoirSettingsUpdate(BaseModel):
+    synthetic_answers_consent: bool | None = None
+    executor_name: str | None = Field(default=None, max_length=160)
+    executor_relationship: str | None = Field(default=None, max_length=160)
+    executor_contact: str | None = Field(default=None, max_length=160)
+    executor_authority_confirmed: bool | None = None
+    next_of_kin_name: str | None = Field(default=None, max_length=160)
+    next_of_kin_relationship: str | None = Field(default=None, max_length=160)
+    next_of_kin_contact: str | None = Field(default=None, max_length=160)
+    retention_years: int | None = Field(default=None, ge=1, le=100)
+
+
+class ReminiscenceSettingsUpdate(BaseModel):
+    transcript_retention: bool | None = None
+    staff_name: str | None = Field(default=None, max_length=120)
+
+
+class DramaEpisodesRequest(BaseModel):
+    template: str = Field(default="hook-turn-reveal", max_length=40)
+    topic: str = Field(min_length=1, max_length=300)
+    language: str = Field(default="en", max_length=16)
+    personas: list[str] | None = None
+    episodes: int = Field(default=1, ge=1, le=10)
+    series_title: str | None = Field(default=None, max_length=120)

@@ -5,6 +5,30 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added - Memoir Studio, reminiscence companion, drama pack, voice QA and OBS overlay (L1, L3, P2, J14, E7)
+
+- **L1 Memoir Studio** (`services/memoir.py`): 52 weekly prompts (`GET /api/memoir/prompts`), local
+  session store with real recording/transcript/photos (`POST/GET/DELETE /api/memoir/sessions`),
+  consent vault (`GET/PUT /api/memoir/settings`): real recording is the family default, synthetic
+  answers off until explicit consent, executor access requires confirmed authority plus name and
+  contact; exports `md|html|json|pdf|zip` including audiobook pack with playlist, PDF book, audio
+  and photos.
+- **L3 Reminiscence companion** (`services/reminiscence.py`): staff-facilitated themes and prompts,
+  camera recording rejected, usage stats only and transcripts discarded by default, explicit staff
+  opt-in retention, staff handoff card, `/api/reminiscence/themes|settings|sessions|stats`.
+- **P2 Short-form dialogue drama pack** (`services/drama.py`): templates and batch 9:16 episodes
+  (hook → turn → reveal) with baked AI labels, spoken disclosure and safety text for anti-fraud
+  drills, museum teasers and language micro-dramas; rejects OTP/password topics.
+- **J14 Voice QA + anti-manipulation prosody** (`services/voice_qa.py`): `POST /api/voice/qa`
+  measures loudness, clipping, SNR, silence, speaking rate, normalization gain, RTF and first-audio
+  targets with a documented heuristic MOS estimate; `POST /api/voice/style-check` bans pleading,
+  crying, guilt-coded and coercive phrasing/styles.
+- **E7 OBS overlay and scene** (`services/obs_overlay.py`): transparent `/overlay` lower-third page
+  with baked AI label and `postMessage` updates; `GET /api/presenter/overlay-scene` returns an
+  importable OBS scene collection plus guide (`docs/guides/obs-virtual-camera.md`).
+- Tests: `backend/tests/test_voice_memoir_slice.py`; also fixed the endpointing corpus test helper
+  lists so the earlier language-mix slice suite is fully green.
+
 ### Fixed - Mobile composer layout and visible voice toggle
 
 - On narrow screens the composer now puts the message field on its own full-width row and collapses Look, Check setup and Live call to compact icon buttons, so the textarea is no longer squeezed to a sliver.

@@ -187,7 +187,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **E5 · P1 · S — Local analytics (opt-in).** Views, completion, CTA clicks, call minutes,
   drop-off, top questions; CSV; zero telemetry by default.
 - [x] **E6 · P2 · M/L — White-label kiosk / interactive training / SCORM/xAPI / webhooks / n8n.**
-- [ ] **E7 · P2 · M — OBS/virtual-camera guide and overlay scene.**
+- [x] **E7 · P2 · M — OBS/virtual-camera guide and overlay scene.**
 
 ### F. Trust, safety, consent, provenance and compliance
 
@@ -469,7 +469,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 - [x] **J13 · P1 · M — Realism ladder per persona**: photo lip-sync / still portrait + voice / text-only;
   calm neutral expression on sensitive topics; no auto-enhanced smiles on crisis/sad turns.
-- [ ] **J14 · P1 · S — Voice QA and anti-manipulation prosody**: MOS (ITU-T P.800), P.835, UTMOS/NISQA,
+- [x] **J14 · P1 · S — Voice QA and anti-manipulation prosody**: MOS (ITU-T P.800), P.835, UTMOS/NISQA,
   loudness normalization; ban pleading/crying/guilt-coded styles; measure RTF and first-audio.
 - [x] **J15 · P1 · S — “Gentle honesty” style**: persona instruction to disagree kindly, avoid sycophancy
   and “I need you” language; evaluated on a conflict/advice test set.
@@ -607,14 +607,14 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### L. Legacy, family and children
 
-- [ ] **L1 · P1 · M — Legacy / Memoir Studio**: weekly prompts with the avatar as interviewer; keep raw
+- [x] **L1 · P1 · M — Legacy / Memoir Studio**: weekly prompts with the avatar as interviewer; keep raw
   recording, transcript and photos; family hears the real recording by default; opt-in “synthetic
   answers” consent off by default; executor/next-of-kin rules in the consent vault; export audiobook,
   ebook or PDF.
 - [ ] **L2 · P2 · M — Parent-voice storybook**: parent records ~1 minute; local clone narrates new themed
   stories with word highlighting; theme/value bans; audio/PDF export; illustrated child avatar, never a
   cloned child face.
-- [ ] **L3 · P2 · S — Reminiscence companion for care homes**: staff-facilitated photo, music and
+- [x] **L3 · P2 · S — Reminiscence companion for care homes**: staff-facilitated photo, music and
   life-review sessions; no camera recording and no transcript retention by default (usage stats only);
   clear handoff to staff.
 - [ ] **L4 · P2 · L — Local companion-device bridge**: LAN API for plush toys, desk robots and ESP32
@@ -657,7 +657,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **P1 · P1 · M — Curator Docent Pack**: curator-approved corpus, staff-visible citations,
   fictional-character label (never real staff or real people), QR/NFC entry, offline LAN, “top visitor
   questions” report, exportable ATRS-style transparency record.
-- [ ] **P2 · P2 · M — Short-form dialogue drama pack**: 9:16 two/three-persona scenes, hook→turn→reveal
+- [x] **P2 · P2 · M — Short-form dialogue drama pack**: 9:16 two/three-persona scenes, hook→turn→reveal
   templates, batch episodes with baked AI labels; anti-fraud drills, museum teasers, language
   micro-dramas.
 - [ ] **P3 · P2 · M — Local tabletop RPG game-master / NPC mode**: openJiuwen tools for dice, inventory

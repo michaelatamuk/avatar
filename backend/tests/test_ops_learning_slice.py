@@ -84,11 +84,11 @@ def test_sync_slo_and_endpointing_corpus(tmp_path: Path) -> None:
 
     detector = EndpointDetector(threshold=450, silence_ms=100, min_speech_ms=60, frame_ms=20)
     # Short blip is discarded as noise.
-    states = [detector.push(800)] * 2 + [detector.push(0)] * 5
+    states = [detector.push(800) for _ in range(2)] + [detector.push(0) for _ in range(5)]
     assert states[-1] == "idle" and detector.speech_started is False
     # Normal utterance: speech then 100 ms silence ends it.
     detector.reset()
-    uttered = [detector.push(900)] * 5 + [detector.push(10)] * 5
+    uttered = [detector.push(900) for _ in range(5)] + [detector.push(10) for _ in range(5)]
     assert uttered.count("end") == 1 and uttered[-1] == "end"
     # Long continuous speech hits the 15 s cap.
     cap = EndpointDetector(threshold=100, silence_ms=500, max_utterance_ms=100, frame_ms=20)
@@ -96,7 +96,11 @@ def test_sync_slo_and_endpointing_corpus(tmp_path: Path) -> None:
     assert frames[-1] == "end" and cap.speech_started is False
     # List-like pauses shorter than silence window keep the utterance open.
     train = EndpointDetector(threshold=450, silence_ms=200, min_speech_ms=60, frame_ms=20)
-    seq = [train.push(900)] * 3 + [train.push(0)] * 5 + [train.push(900)] * 3
+    seq = (
+        [train.push(900) for _ in range(3)]
+        + [train.push(0) for _ in range(5)]
+        + [train.push(900) for _ in range(3)]
+    )
     assert "end" not in seq and train.speech_started is True
 
 
