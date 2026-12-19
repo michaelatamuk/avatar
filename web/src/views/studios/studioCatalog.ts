@@ -255,11 +255,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'tabletop',
     title: 'Game Master / Tabletop Studio',
+    headline: 'Run a local tabletop campaign',
     description:
-      'Run a tabletop campaign with a persona host, NPC cast, illustrated scenes, ambience and session recaps.',
+      'Keep a campaign with NPC cast, local dice rolls, shared inventory and session notes — stored on this machine with no per-line cloud calls.',
     category: 'stage-play',
-    status: 'planned',
-    keywords: 'tabletop game master rpg campaign dice roleplay',
+    status: 'available',
+    to: '/studios/tabletop',
+    actionKey: 'studios.openTabletop',
+    keywords: 'tabletop game master rpg campaign dice roleplay inventory notes',
   },
   {
     id: 'puppet',

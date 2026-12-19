@@ -981,3 +981,130 @@
   border-color: var(--ds-accent);
   background: var(--ds-accent-soft);
 }
+
+/* Tabletop Studio */
+
+.tt-grid {
+  align-items: start;
+}
+
+.tt-list-label {
+  margin-top: 16px;
+}
+
+.tt-npc-picker {
+  display: grid;
+  gap: 6px;
+}
+
+.tt-npc-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--ds-line);
+  border-radius: 10px;
+  background: var(--ds-surface);
+  cursor: pointer;
+}
+
+.tt-npc-check span {
+  display: grid;
+}
+
+.tt-npc-check small {
+  color: var(--ds-ink-secondary);
+  font-size: 11.5px;
+}
+
+.tt-roll-result {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ds-accent-soft);
+  border: 1px solid var(--ds-accent);
+  font-weight: 700;
+}
+
+.tt-log ul,
+.tt-inventory,
+.tt-notes {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.tt-log li,
+.tt-inventory li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--ds-subtle);
+  font-size: 12.5px;
+}
+
+.tt-inventory small,
+.tt-notes small {
+  color: var(--ds-ink-secondary);
+}
+
+.tt-inline {
+  display: grid;
+  grid-template-columns: 0.8fr 1.6fr 0.6fr;
+  gap: 8px;
+}
+
+.tt-inline .field {
+  margin: 0;
+}
+
+.tt-cast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.tt-cast-card {
+  border: 1px solid var(--ds-line);
+  border-radius: 14px;
+  background: var(--ds-surface);
+  padding: 12px;
+}
+
+.tt-cast-card h3 {
+  margin: 4px 0 6px;
+}
+
+.tt-cast-card p {
+  margin: 4px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.tt-notes {
+  margin-top: 12px;
+}
+
+.tt-notes li {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--ds-subtle);
+}
+
+.tt-notes p {
+  margin: 4px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 640px) {
+  .tt-inline {
+    grid-template-columns: 1fr;
+  }
+}

@@ -51,3 +51,4 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Enhance](enhance.md) and [Cutout](cutout.md) - local photo tools with Pillow fallbacks and worker endpoints.
 - [Music Video Studio](music-video.md) - local scene boards for Sing songs, scene images via Imagine, motion-aware GIF/MP4 preview and JSON bundle export.
 - [Clean](clean.md) - local audio denoise and basic stereo vocal/instrumental separation with WAV output.
+- [Tabletop Studio](tabletop.md) - local tabletop campaigns with NPC cast, dice, inventory and session notes.

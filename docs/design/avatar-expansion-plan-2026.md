@@ -44,7 +44,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   (max 4) and Recently used; compact sidebar `Home · Apps · Studios · Other tools` + Quick apps;
   reduced Home app shelf; 5-item mobile bottom nav with Search; command palette indexes apps and
   studios; Studios shelf grouped into five categories with search/filter and available/planned
-  status (7 available, 19 planned).
+  status (8 available, 18 planned).
 - Sound app (done, Wave 1 slice): backend/worker/UI/tests/guides + built-in synth; `/sound` added
   to `/apps` (9 apps).
 - Enhance and Cutout tools (done, Wave 1/2 helper slices): `/enhance` and `/cutout` other-tool pages,
@@ -61,6 +61,8 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   ffmpeg is available, labelled `AI-generated`, with honest placeholder-card note. Talking-head
   lip-sync remains. Clean tool (done, A4 basic slice): `/clean` under Other tools with local WAV
   denoise and center-channel stereo vocal/instrumental separation via `/api/clean/clips`.
+- Game Master / Tabletop Studio (`/studios/tabletop`, done, S4 UI slice): full studio page over
+  the existing local tabletop backend (campaigns, NPC presets, dice rolls, inventory, notes).
 
 ### Shared local-worker foundation
 
@@ -87,7 +89,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   cards plus quick links and a Studios band instead of a card wall; the mobile bottom nav has five
   items (Home, Apps, Studios, Other tools, Search); `Ctrl+K` indexes apps, studios and categories.
   The Studios shelf is grouped into five categories with search/filter URL state, available vs
-  planned status (7 available, 19 planned) and an honest "Planned studio" badge.
+  planned status (8 available, 18 planned) and an honest "Planned studio" badge.
 
 ## Product rules for every new ability
 

@@ -1,0 +1,152 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+import { TabletopStudio } from './TabletopStudio';
+
+let fetchMock: FetchMock | null = null;
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const npcs = [
+  {
+    id: 'innkeeper',
+    name: 'Mara the Innkeeper',
+    role: 'Innkeeper',
+    traits: ['warm', 'gossipy'],
+    hook: 'Knows every rumour in the village.',
+    voice_hint: 'Chatty and practical.',
+  },
+  {
+    id: 'guard-captain',
+    name: 'Captain Orin',
+    role: 'Guard captain',
+    traits: ['stern', 'fair'],
+    hook: ' Needs help with an unofficial problem.',
+    voice_hint: 'Short sentences.',
+  },
+];
+
+describe('Tabletop Studio', () => {
+  it('creates a campaign and runs dice, inventory and notes locally', async () => {
+    const state: Record<string, unknown> = {
+      id: 'campaign-1',
+      name: 'The Lantern Road',
+      created_at: NOW,
+      npcs: [{ id: 'innkeeper', name: 'Mara the Innkeeper', role: 'Innkeeper' }],
+      inventory: [] as Record<string, unknown>[],
+      notes: [] as Record<string, unknown>[],
+      log: [] as Record<string, unknown>[],
+      rules: 'local dice, shared inventory and campaign notes; no per-line cloud calls',
+    };
+    let createBody: Record<string, unknown> | null = null;
+    let rollBody: Record<string, unknown> | null = null;
+    let invBody: Record<string, unknown> | null = null;
+    let noteBody: Record<string, unknown> | null = null;
+
+    fetchMock = installFetchMock([
+      { path: '/api/tabletop/npcs', body: { npcs, rules: 'local-first' } },
+      { path: '/api/tabletop/campaigns', body: { campaigns: [] } },
+      {
+        method: 'POST',
+        path: '/api/tabletop/campaigns',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          createBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return state;
+        },
+      },
+      { path: '/api/tabletop/campaigns/campaign-1', body: () => state },
+      {
+        method: 'POST',
+        path: '/api/tabletop/campaigns/campaign-1/roll',
+        body: (request: RecordedRequest) => {
+          rollBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          const entry = {
+            type: 'roll',
+            at: NOW,
+            label: 'Stealth check',
+            notation: '2d6+3',
+            rolls: [4, 5],
+            kept: [4, 5],
+            total: 12,
+          };
+          (state.log as Record<string, unknown>[]).push(entry);
+          return entry;
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/tabletop/campaigns/campaign-1/inventory',
+        body: (request: RecordedRequest) => {
+          invBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          const inventory = [{ item: 'Rope', quantity: 1, note: '' }];
+          state.inventory = inventory;
+          (state.log as Record<string, unknown>[]).push({
+            type: 'inventory',
+            at: NOW,
+            action: 'add',
+            quantity: 1,
+            item: 'Rope',
+          });
+          return { campaign_id: 'campaign-1', inventory, last: { type: 'inventory' } };
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/tabletop/campaigns/campaign-1/notes',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          noteBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          const note = { id: 'note-1', title: 'Session 1', text: 'Met Mara.', at: NOW };
+          (state.notes as Record<string, unknown>[]).push(note);
+          return note;
+        },
+      },
+    ]);
+
+    const { user } = renderWithProviders(<TabletopStudio />, {
+      route: '/studios/tabletop',
+    });
+    await screen.findByRole('heading', { name: 'Run a local tabletop campaign' });
+    await screen.findByText('Captain Orin');
+
+    await user.type(screen.getByLabelText('Campaign name'), 'The Lantern Road');
+    await user.click(screen.getByLabelText(/Captain Orin/));
+    await user.click(screen.getByRole('button', { name: 'Create campaign' }));
+
+    const sheet = await screen.findByRole('region', { name: 'Campaign sheet' });
+    expect(within(sheet).getByRole('heading', { name: 'The Lantern Road' })).toBeInTheDocument();
+    expect(within(sheet).getByText('Mara the Innkeeper')).toBeInTheDocument();
+    expect(within(sheet).getByText('Knows every rumour in the village.')).toBeInTheDocument();
+    expect(createBody).toEqual({ name: 'The Lantern Road', npcs: ['innkeeper', 'guard-captain'] });
+
+    const dice = screen.getByRole('region', { name: 'Dice roller' });
+    const notation = within(dice).getByLabelText(/Dice notation/);
+    await user.clear(notation);
+    await user.type(notation, '2d6+3');
+    await user.type(within(dice).getByLabelText(/What is this roll for/), 'Stealth check');
+    await user.click(within(dice).getByRole('button', { name: 'Roll dice' }));
+    expect(await within(dice).findByRole('status')).toHaveTextContent('2d6+3: 12 (rolled 4, 5)');
+    expect(rollBody).toEqual({ notation: '2d6+3', label: 'Stealth check' });
+    expect(await within(dice).findByText(/Stealth check: 2d6\+3 → 12/)).toBeInTheDocument();
+
+    const inventory = screen.getByRole('region', { name: 'Inventory' });
+    await user.type(within(inventory).getByLabelText('Item'), 'Rope');
+    await user.click(within(inventory).getByRole('button', { name: 'Update inventory' }));
+    expect(await within(inventory).findByText('Rope')).toBeInTheDocument();
+    expect(invBody).toEqual({ action: 'add', item: 'Rope', quantity: 1, note: '' });
+
+    const notes = screen.getByRole('region', { name: 'Session notes' });
+    await user.type(within(notes).getByLabelText(/Note title/), 'Session 1');
+    await user.type(within(notes).getByLabelText('Note text'), 'Met Mara.');
+    await user.click(within(notes).getByRole('button', { name: 'Add note' }));
+    expect(await within(notes).findByText('Met Mara.')).toBeInTheDocument();
+    expect(noteBody).toEqual({ title: 'Session 1', text: 'Met Mara.' });
+  });
+});
