@@ -40,6 +40,20 @@ class WorkerSettings(BaseSettings):
     image_guidance: float = -1.0  # < 0 = auto (turbo/schnell 0, standard 5)
     image_max_side: int = 1024
 
+    # Optional local animation (Animate app): diffusers image-to-video, no cloud APIs.
+    # animate_backend: "diffusers" (default) or "none" to disable.
+    animate_backend: str = "diffusers"
+    animate_model: str = "Lightricks/LTX-Video"
+    animate_fps: int = 12
+    animate_max_side: int = 768
+
+    # Optional local vision (Look app): local image-text model, no cloud APIs.
+    # vision_backend: "transformers" (default) or "none" to disable.
+    vision_backend: str = "transformers"
+    vision_model: str = "Qwen/Qwen2.5-VL-3B-Instruct"
+    vision_max_new_tokens: int = 256
+    vision_max_side: int = 1280
+
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False

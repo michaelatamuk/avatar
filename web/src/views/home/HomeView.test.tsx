@@ -82,6 +82,8 @@ describe('HomeView and useResumeItem', () => {
     expect(screen.getByRole('link', { name: 'Cast a new character' })).toHaveAttribute('href', '/personas/new');
     expect(screen.getByRole('link', { name: 'Make a talking clip' })).toHaveAttribute('href', '/present/new');
     expect(screen.getByRole('link', { name: 'Open Imagine' })).toHaveAttribute('href', '/imagine');
+    expect(screen.getByRole('link', { name: 'Open Animate' })).toHaveAttribute('href', '/animate');
+    expect(screen.getByRole('link', { name: 'Open Look' })).toHaveAttribute('href', '/look');
     expect(screen.getByRole('heading', { name: 'Play with your persona' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'When you want to get things done' })).toBeInTheDocument();
     expect(await screen.findByText('On this device')).toBeInTheDocument();

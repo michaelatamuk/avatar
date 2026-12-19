@@ -64,6 +64,34 @@ class FakeImage:
         return b"fakepng-bytes"
 
 
+@dataclass
+class FakeAnimate:
+    model_name: str = "fake-video"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, reference_image: bytes, prompt: str, **kwargs: Any) -> bytes:
+        self.calls.append({"reference_image": reference_image, "prompt": prompt, **kwargs})
+        return b"fakemp4-bytes"
+
+
+@dataclass
+class FakeVision:
+    model_name: str = "fake-vision"
+    calls: list[tuple[bytes, str]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def describe(
+        self, image_bytes: bytes, question: str, max_new_tokens: int | None = None
+    ) -> str:
+        self.calls.append((image_bytes, question))
+        return "A red square on a pale background."
+
+
 def make_client(
     token: str = "",
     max_audio_bytes: int = 1024 * 1024,
@@ -71,6 +99,8 @@ def make_client(
     stt: FakeSTT | None = None,
     tts: FakeTTS | None = None,
     image: FakeImage | None = None,
+    animate: FakeAnimate | None = None,
+    vision: FakeVision | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
     settings = WorkerSettings(
         token=token,
@@ -86,6 +116,8 @@ def make_client(
         stt_engine=fake_stt,
         tts_engine=fake_tts,
         image_engine=image or FakeImage(),
+        animate_engine=animate or FakeAnimate(),
+        vision_engine=vision or FakeVision(),
     )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 

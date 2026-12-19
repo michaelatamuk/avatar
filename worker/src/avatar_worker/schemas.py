@@ -38,3 +38,8 @@ class TranscriptResponse(BaseModel):
     text: str
     language: str | None = None
     duration_seconds: float | None = None
+
+
+class VisionResponse(BaseModel):
+    text: str
+    model: str

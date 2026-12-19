@@ -1,7 +1,7 @@
 [project]
 name = "avatar-worker"
 version = "0.1.0"
-description = "GPU worker for Avatar: speech recognition, speech synthesis, lip-sync and local image generation."
+description = "GPU worker for Avatar: local speech, lip-sync, image, animation and vision models."
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 dependencies = [
@@ -25,6 +25,23 @@ image = [
   "safetensors>=0.4,<1",
   "Pillow>=10,<13",
 ]
+video = [
+  "diffusers>=0.31,<1",
+  "torch>=2.1",
+  "transformers>=4.44,<6",
+  "accelerate>=0.33,<2",
+  "safetensors>=0.4,<1",
+  "Pillow>=10,<13",
+  "imageio[ffmpeg]>=2.34,<3",
+]
+vision = [
+  "transformers>=4.49,<6",
+  "torch>=2.1",
+  "torchvision>=0.16",
+  "accelerate>=0.33,<2",
+  "safetensors>=0.4,<1",
+  "Pillow>=10,<13",
+]
 all = [
   "faster-whisper>=1.1,<2",
   "av>=11",
@@ -32,10 +49,12 @@ all = [
   "soundfile>=0.12",
   "diffusers>=0.31,<1",
   "torch>=2.1",
-  "transformers>=4.44,<5",
+  "transformers>=4.49,<6",
+  "torchvision>=0.16",
   "accelerate>=0.33,<2",
   "safetensors>=0.4,<1",
   "Pillow>=10,<13",
+  "imageio[ffmpeg]>=2.34,<3",
 ]
 dev = ["pytest>=8.3,<9", "ruff>=0.6,<1", "mypy>=1.11,<2"]
 

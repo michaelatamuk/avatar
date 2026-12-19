@@ -28,6 +28,8 @@ describe('routes', () => {
     expect(isAppRoute('/')).toBe(true);
     expect(isAppRoute('/practice/s/abc/review')).toBe(true);
     expect(isAppRoute('/imagine')).toBe(true);
+    expect(isAppRoute('/animate')).toBe(true);
+    expect(isAppRoute('/look')).toBe(true);
     expect(isAppRoute('/personas/p1/memory')).toBe(true);
     expect(isAppRoute('/studio')).toBe(true);
     expect(isAppRoute('/share/token')).toBe(false);

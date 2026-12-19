@@ -31,12 +31,13 @@ The README Avatar Apps section uses a compact overview figure that names the ext
 models on the diagram: [avatar-architecture.svg](assets/architecture/avatar-architecture.svg), with
 a stacked portrait variant for phones: [avatar-architecture-mobile.svg](assets/architecture/avatar-architecture-mobile.svg)
 (used automatically below 700 px via `<picture>`). It summarizes Avatar Studio, the Avatar API control
-plane, `~/.avatar`, Avatar Apps (Photo Clip, Talk & Play, Imagine, Personas & Casting Room, Present),
-Avatar Studios (Practice Studio, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio,
-Podcast / Interview Studio), Other tools, the local speech models (voice worker), MuseTalk + ffmpeg,
-Imagine local image generation (optional diffusers worker or built-in local renderer, never a cloud
-image service), built-in and local LLM/embedding providers, cloud APIs, openJiuwen, JiuwenSwarm,
-MCP, webhooks and web fetch.
+plane, `~/.avatar`, Avatar Apps (Photo Clip, Talk & Play, Imagine, Animate, Look, Personas &
+Casting Room, Present), Avatar Studios (Practice Studio, Storybook Studio, Memoir Studio, Dub
+Studio, Lesson Studio, Podcast / Interview Studio), Other tools, the local speech models (voice
+worker), MuseTalk + ffmpeg, Imagine local image generation and Animate local image-to-video
+(optional diffusers worker or built-in local renderers, never cloud services), Look local vision
+(worker vision model, loopback vision endpoint or built-in local inspector), built-in and local
+LLM/embedding providers, cloud APIs, openJiuwen, JiuwenSwarm, MCP, webhooks and web fetch.
 
 | Step | Heading | Light SVG | Dark SVG | In this document |
 | --- | --- | --- | --- | --- |
@@ -569,13 +570,19 @@ auditable on-screen approval.
 The optional voice worker (`worker/`, Python 3.11+) is a separate FastAPI process on `127.0.0.1:8793`,
 protected by the `X-Avatar-Token` header when `AVATAR_WORKER_TOKEN` is set. The backend talks to it
 through `VoiceClient` (`services/voice.py`) when `AVATAR_WORKER_URL` is set (default empty; timeout
-180 seconds). The worker exposes `/health`, `/v1/voices`, `/v1/tts`, `/v1/stt`, `/v1/lipsync` and
-`/v1/image`, and reports capability flags for STT, TTS, lip-sync, voice clone and local image
-generation. Text chat runs with the default install; speech endpoints become available when the
-worker URL is configured and return a clear unavailable error otherwise. Imagine image generation
-(`services/imagine.py`, `POST /api/imagine/images`) only calls a loopback worker URL; it accepts a
-reference photo for diffusers image-to-image and otherwise falls back to the built-in local Pillow
-renderer, so no cloud image service is ever called (see [guides/imagine.md](guides/imagine.md)).
+180 seconds). The worker exposes `/health`, `/v1/voices`, `/v1/tts`, `/v1/stt`, `/v1/lipsync`,
+`/v1/image`, `/v1/animate` and `/v1/vision`, and reports capability flags for STT, TTS, lip-sync,
+voice clone, local image generation, animation and vision. Text chat runs with the default
+install; speech endpoints become available when the worker URL is configured and return a clear
+unavailable error otherwise. Imagine (`services/imagine.py`, `POST /api/imagine/images`), Animate
+(`services/animate.py`, `POST /api/animate/videos`) and Look (`services/look.py`,
+`POST /api/look/sessions`) only call a loopback worker URL. Imagine accepts a reference photo for
+diffusers image-to-image and otherwise falls back to the built-in local Pillow renderer; Animate
+accepts a photo for diffusers image-to-video and otherwise renders motion with Pillow frames plus
+ffmpeg (or GIF); Look tries the worker vision model, then a loopback vision endpoint, then a
+built-in Pillow inspector. No cloud image, video or vision service is ever called (see
+[guides/imagine.md](guides/imagine.md), [guides/animate.md](guides/animate.md) and
+[guides/look.md](guides/look.md)).
 
 - **Speech to text (optional).** The browser records with `MediaRecorder` on an explicit user action
   and posts to `POST /api/stt`; the API forwards the audio to the worker's `/v1/stt`. The worker

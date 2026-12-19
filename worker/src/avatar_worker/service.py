@@ -11,11 +11,13 @@ from avatar_worker.config import WorkerSettings
 from avatar_worker.engines import (
     SUPPORTED_LANGUAGES,
     VOICE_PRESETS,
+    AnimateEngine,
     EngineError,
     ImageEngine,
     STTEngine,
     Transcript,
     TTSEngine,
+    VisionEngine,
     build_stt,
     build_tts,
 )
@@ -41,6 +43,8 @@ class WorkerService:
         stt_engine: STTEngine | None = None,
         tts_engine: TTSEngine | None = None,
         image_engine: ImageEngine | None = None,
+        animate_engine: AnimateEngine | None = None,
+        vision_engine: VisionEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -63,6 +67,16 @@ class WorkerService:
             state="ready" if image_engine is not None else "not_loaded",
             model=getattr(image_engine, "model_name", settings.image_model),
         )
+        self._animate_engine: AnimateEngine | None = animate_engine
+        self._animate_state = _EngineSlot(
+            state="ready" if animate_engine is not None else "not_loaded",
+            model=getattr(animate_engine, "model_name", settings.animate_model),
+        )
+        self._vision_engine: VisionEngine | None = vision_engine
+        self._vision_state = _EngineSlot(
+            state="ready" if vision_engine is not None else "not_loaded",
+            model=getattr(vision_engine, "model_name", settings.vision_model),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -70,6 +84,16 @@ class WorkerService:
         if self._image_engine is None:
             self._image_engine = ImageEngine(self.settings)
         return self._image_engine
+
+    def _get_animate_engine(self) -> AnimateEngine:
+        if self._animate_engine is None:
+            self._animate_engine = AnimateEngine(self.settings)
+        return self._animate_engine
+
+    def _get_vision_engine(self) -> VisionEngine:
+        if self._vision_engine is None:
+            self._vision_engine = VisionEngine(self.settings)
+        return self._vision_engine
 
     def _get_lipsync(self) -> MuseTalkLipsync:
         if self._lipsync is None:
@@ -108,6 +132,8 @@ class WorkerService:
             "lipsync": self._get_lipsync().available(),
             "voice_clone": self._tts is not None,
             "image": self._get_image_engine().available(),
+            "animate": self._get_animate_engine().available(),
+            "vision": self._get_vision_engine().available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -134,6 +160,18 @@ class WorkerService:
                     backend=self.settings.image_backend,
                     model=self._image_state.model,
                     error=self._image_state.error,
+                ),
+                "animate": ModelStatus(
+                    state=self._animate_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.animate_backend,
+                    model=self._animate_state.model,
+                    error=self._animate_state.error,
+                ),
+                "vision": ModelStatus(
+                    state=self._vision_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.vision_backend,
+                    model=self._vision_state.model,
+                    error=self._vision_state.error,
                 ),
             },
         )
@@ -227,6 +265,63 @@ class WorkerService:
         self._image_state.state = "ready"
         self._image_state.error = None
         return image
+
+    def generate_animation(
+        self,
+        image_bytes: bytes,
+        prompt: str,
+        width: int = 512,
+        height: int = 512,
+        num_frames: int = 48,
+        fps: int = 12,
+        seed: int | None = None,
+    ) -> bytes:
+        engine = self._get_animate_engine()
+        if not engine.available():
+            raise WorkerError("Animation is not available on this worker")
+        self._animate_state.state = "loading"
+        try:
+            video = engine.generate(
+                image_bytes,
+                prompt,
+                width=width,
+                height=height,
+                num_frames=num_frames,
+                fps=fps,
+                seed=seed,
+            )
+        except EngineError as exc:
+            self._animate_state.state = "error"
+            self._animate_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._animate_state.state = "error"
+            self._animate_state.error = exc.__class__.__name__
+            raise WorkerError(f"Animation failed: {exc.__class__.__name__}") from exc
+        self._animate_state.state = "ready"
+        self._animate_state.error = None
+        return video
+
+    def describe_image(
+        self, image_bytes: bytes, question: str, max_new_tokens: int | None = None
+    ) -> str:
+        engine = self._get_vision_engine()
+        if not engine.available():
+            raise WorkerError("Vision is not available on this worker")
+        self._vision_state.state = "loading"
+        try:
+            answer = engine.describe(image_bytes, question, max_new_tokens=max_new_tokens)
+        except EngineError as exc:
+            self._vision_state.state = "error"
+            self._vision_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._vision_state.state = "error"
+            self._vision_state.error = exc.__class__.__name__
+            raise WorkerError(f"Vision failed: {exc.__class__.__name__}") from exc
+        self._vision_state.state = "ready"
+        self._vision_state.error = None
+        return answer
 
     def transcribe(self, audio_path: Path) -> Transcript:
         self._ensure_engines()

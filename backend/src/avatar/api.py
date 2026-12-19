@@ -320,6 +320,17 @@ from avatar.services.analytics import (
 from avatar.services.analytics import (
     summary as analytics_summary,
 )
+from avatar.services.animate import (
+    DEFAULT_FPS as ANIMATE_FPS,
+    DEFAULT_SECONDS as ANIMATE_SECONDS,
+    delete_video as delete_animate_video,
+    generate_video as generate_animate_video,
+    list_aspects as animate_list_aspects,
+    list_motions as animate_list_motions,
+    list_videos as animate_list_videos,
+    video_path as animate_video_path,
+    worker_status as animate_worker_status,
+)
 from avatar.services.audit import AuditLog
 from avatar.services.auth import (
     SESSION_COOKIE,
@@ -459,6 +470,13 @@ from avatar.services.imagine import (
     list_images as imagine_list_images,
     list_styles as imagine_list_styles,
     worker_status as imagine_worker_status,
+)
+from avatar.services.look import (
+    ask_look,
+    delete_session as delete_look_session,
+    image_path as look_image_path,
+    list_sessions as list_look_sessions,
+    look_info,
 )
 from avatar.services.doctor import run_doctor
 from avatar.services.drama import build_episodes as build_drama_episodes
@@ -11237,6 +11255,201 @@ def live_transport() -> dict[str, Any]:
             "this transport."
         ),
     }
+
+
+# ---------------------------------------------------------------- Animate (local image-to-video)
+
+
+@router.get("/animate/presets")
+def animate_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {
+        "motions": animate_list_motions(),
+        "aspects": animate_list_aspects(),
+        "label": "AI-generated",
+        "local_only": True,
+        "seconds": ANIMATE_SECONDS,
+        "fps": ANIMATE_FPS,
+        "worker": animate_worker_status(settings),
+        "note": (
+            "Animate runs only on this machine: a local diffusers video worker when available, "
+            "otherwise the built-in local renderer. No cloud video service is called."
+        ),
+    }
+
+
+@router.get("/animate/videos")
+def animate_videos(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"videos": animate_list_videos(settings)}
+
+
+@router.post("/animate/videos", status_code=status.HTTP_201_CREATED)
+async def animate_video_create(
+    motion: str = Form(default="alive"),
+    aspect: str = Form(default="1:1"),
+    persona_id: str = Form(default=""),
+    reference: UploadFile | None = File(default=None),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    reference_bytes: bytes | None = None
+    if reference is not None and reference.filename:
+        content_type = (reference.content_type or "").lower()
+        if content_type and not content_type.startswith("image/"):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Reference must be an image",
+            )
+        data = await reference.read(settings.max_upload_bytes + 1)
+        if len(data) > settings.max_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Reference photo is too large",
+            )
+        if data:
+            reference_bytes = data
+    elif persona_id.strip():
+        persona = session.get(Persona, persona_id.strip())
+        if persona is not None and persona.photo_path:
+            media_root = settings.media_root.resolve()
+            candidate = (settings.media_root / persona.photo_path).resolve()
+            if candidate.is_relative_to(media_root) and candidate.is_file():
+                data = candidate.read_bytes()
+                if len(data) <= settings.max_upload_bytes:
+                    reference_bytes = data
+    if not reference_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Choose a photo to animate",
+        )
+    try:
+        return generate_animate_video(
+            settings,
+            motion=motion,
+            aspect=aspect,
+            persona_id=persona_id,
+            reference_image=reference_bytes,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/animate/videos/{video_id}")
+def animate_video_file(
+    video_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path, media_type = animate_video_path(settings, video_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Animation not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type=media_type,
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.delete("/animate/videos/{video_id}", status_code=status.HTTP_204_NO_CONTENT)
+def animate_video_delete(
+    video_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not delete_animate_video(settings, video_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Animation not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------- Look (local image understanding)
+
+
+@router.get("/look/info")
+def look_app_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return look_info(settings)
+
+
+@router.get("/look/sessions")
+def look_session_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"sessions": list_look_sessions(settings)}
+
+
+@router.post("/look/sessions", status_code=status.HTTP_201_CREATED)
+async def look_session_create(
+    question: str = Form(...),
+    persona_id: str = Form(default=""),
+    image: UploadFile | None = File(default=None),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    image_bytes: bytes | None = None
+    if image is not None and image.filename:
+        content_type = (image.content_type or "").lower()
+        if content_type and content_type not in {"image/jpeg", "image/png", "image/webp"}:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Picture must be JPEG, PNG or WebP",
+            )
+        data = await image.read(settings.max_upload_bytes + 1)
+        if len(data) > settings.max_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Picture is too large",
+            )
+        if data:
+            image_bytes = data
+    elif persona_id.strip():
+        persona = session.get(Persona, persona_id.strip())
+        if persona is not None and persona.photo_path:
+            media_root = settings.media_root.resolve()
+            candidate = (settings.media_root / persona.photo_path).resolve()
+            if candidate.is_relative_to(media_root) and candidate.is_file():
+                data = candidate.read_bytes()
+                if len(data) <= settings.max_upload_bytes:
+                    image_bytes = data
+    if not image_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Choose a picture to look at",
+        )
+    try:
+        return await run_in_threadpool(
+            ask_look,
+            settings,
+            image_bytes=image_bytes,
+            question=question,
+            persona_id=persona_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/look/sessions/{session_id}/image")
+def look_session_image(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = look_image_path(settings, session_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Session not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.delete("/look/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def look_session_delete(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not delete_look_session(settings, session_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ---------------------------------------------------------------- Imagine (local images)

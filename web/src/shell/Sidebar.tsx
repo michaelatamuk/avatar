@@ -10,13 +10,23 @@ import { Avatar } from '../ui/primitives';
 import { applyStudioTheme, readStudioTheme, writeStudioTheme, type StudioTheme } from '../state/theme';
 import { personaDisplayName, personaRoleLabel } from './personaRole';
 
-export type CreateOutcome = 'photo-clip' | 'clip' | 'imagine' | 'practice' | 'ask' | 'persona';
+export type CreateOutcome =
+  | 'photo-clip'
+  | 'clip'
+  | 'imagine'
+  | 'animate'
+  | 'look'
+  | 'practice'
+  | 'ask'
+  | 'persona';
 
 const PRIMARY_NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, key: 'nav.home', icon: 'home', end: true },
   { to: ROUTES.presentQuick, key: 'nav.photoClip', icon: 'image' },
   { to: ROUTES.talk, key: 'nav.talk', icon: 'sparkles' },
   { to: ROUTES.imagine, key: 'nav.imagine', icon: 'palette' },
+  { to: ROUTES.animate, key: 'nav.animate', icon: 'film' },
+  { to: ROUTES.look, key: 'nav.look', icon: 'eye' },
   { to: ROUTES.present, key: 'nav.present', icon: 'play' },
   { to: ROUTES.studios, key: 'nav.studios', icon: 'studios' },
   { to: '/tools', key: 'nav.otherTools', icon: 'book' },
@@ -45,6 +55,8 @@ export function Sidebar({
         { id: 'photo-clip', label: 'Photo clip', onSelect: () => onCreate?.('photo-clip') },
         { id: 'clip', label: 'New clip', onSelect: () => onCreate?.('clip') },
         { id: 'imagine', label: 'Imagine a picture', onSelect: () => onCreate?.('imagine') },
+        { id: 'animate', label: 'Animate a photo', onSelect: () => onCreate?.('animate') },
+        { id: 'look', label: 'Look at a photo', onSelect: () => onCreate?.('look') },
         { id: 'practice', label: 'Start a practice', onSelect: () => onCreate?.('practice') },
         { id: 'ask', label: 'Ask a question', onSelect: () => onCreate?.('ask') },
         { id: 'persona', label: 'New persona', onSelect: () => onCreate?.('persona') },

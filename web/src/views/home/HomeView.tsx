@@ -45,6 +45,28 @@ const PLAY_CARDS: {
     note: 'Fresh canvas',
   },
   {
+    to: '/animate',
+    play: 'animate',
+    eyebrow: 'Animate · Living portrait',
+    title: 'Make a photo move.',
+    description:
+      'Pick a motion and get a short silent clip — a breathing portrait loop, a nod, a smile or a slow push-in.',
+    action: 'Open Animate',
+    icon: 'film',
+    note: 'Roll motion',
+  },
+  {
+    to: '/look',
+    play: 'look',
+    eyebrow: 'Look · New eyes',
+    title: 'Show your persona a picture.',
+    description:
+      'Upload a photo, ask a question and get an answer about what is in the image — spoken or turned into a video reply.',
+    action: 'Open Look',
+    icon: 'eye',
+    note: 'Lights on',
+  },
+  {
     to: '/personas/new',
     play: 'cast',
     eyebrow: 'Casting Room · New character',

@@ -14,7 +14,12 @@ from fastapi.responses import Response
 
 from avatar_worker import __version__
 from avatar_worker.config import WorkerSettings
-from avatar_worker.schemas import TranscriptResponse, VoicesResponse, WorkerHealth
+from avatar_worker.schemas import (
+    TranscriptResponse,
+    VisionResponse,
+    VoicesResponse,
+    WorkerHealth,
+)
 from avatar_worker.service import WorkerError, WorkerService
 
 ALLOWED_PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -327,6 +332,120 @@ def create_app(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
             ) from exc
         return Response(content=png, media_type="image/png")
+
+    @app.post("/v1/animate", dependencies=[Depends(verify_token)])
+    async def animate(
+        prompt: str = Form(...),
+        width: int = Form(default=512),
+        height: int = Form(default=512),
+        frames: int = Form(default=49),
+        fps: int = Form(default=12),
+        seed: int | None = Form(default=None),
+        reference: UploadFile | None = File(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        cleaned = " ".join(prompt.split())
+        if not cleaned:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty"
+            )
+        if len(cleaned) > 1000:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Prompt is longer than 1000 characters",
+            )
+        if reference is None or not reference.filename:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Reference photo is required",
+            )
+        content_type = (reference.content_type or "").lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Reference photo must be JPEG, PNG or WebP",
+            )
+        image_bytes = await reference.read(settings.max_audio_bytes + 1)
+        if len(image_bytes) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Reference photo is too large",
+            )
+        if not image_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Reference photo is empty"
+            )
+        side = max(256, min(settings.animate_max_side, 1024))
+        width = max(256, min(side, (int(width) // 8) * 8))
+        height = max(256, min(side, (int(height) // 8) * 8))
+        if frames < 9 or frames > 81:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid frame count"
+            )
+        if fps < 4 or fps > 30:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid fps value"
+            )
+        try:
+            video = svc.generate_animation(
+                image_bytes,
+                cleaned,
+                width=width,
+                height=height,
+                num_frames=frames,
+                fps=fps,
+                seed=seed,
+            )
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=video, media_type="video/mp4")
+
+    @app.post(
+        "/v1/vision",
+        response_model=VisionResponse,
+        dependencies=[Depends(verify_token)],
+    )
+    async def vision(
+        question: str = Form(...),
+        image: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> VisionResponse:
+        cleaned = " ".join(question.split())
+        if not cleaned:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Question cannot be empty",
+            )
+        if len(cleaned) > 1000:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Question is longer than 1000 characters",
+            )
+        content_type = (image.content_type or "").lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Picture must be JPEG, PNG or WebP",
+            )
+        image_bytes = await image.read(settings.max_audio_bytes + 1)
+        if len(image_bytes) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Picture is too large",
+            )
+        if not image_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
+            )
+        try:
+            answer = svc.describe_image(image_bytes, cleaned)
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return VisionResponse(text=answer, model=settings.vision_model)
 
     return app
 

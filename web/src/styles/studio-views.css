@@ -2793,7 +2793,7 @@
 
 .home-play-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
   align-items: stretch;
 }
@@ -2866,6 +2866,22 @@
   background: radial-gradient(circle, rgba(90, 214, 255, 0.45), transparent 68%);
 }
 
+.home-play-animate .home-play-aura {
+  width: 260px;
+  height: 260px;
+  right: -96px;
+  top: -90px;
+  background: radial-gradient(circle, rgba(169, 155, 255, 0.52), transparent 68%);
+}
+
+.home-play-look .home-play-aura {
+  width: 260px;
+  height: 260px;
+  left: -96px;
+  bottom: -110px;
+  background: radial-gradient(circle, rgba(110, 231, 183, 0.45), transparent 68%);
+}
+
 .home-play-card:hover .home-play-aura {
   transform: scale(1.14);
   opacity: 1;
@@ -2889,6 +2905,16 @@
 .home-play-imagine .home-job-icon {
   background: linear-gradient(140deg, #d6f3ff, #6fd0ff);
   color: #0a2334;
+}
+
+.home-play-animate .home-job-icon {
+  background: linear-gradient(140deg, #e4dcff, #a99bff);
+  color: #1a1238;
+}
+
+.home-play-look .home-job-icon {
+  background: linear-gradient(140deg, #c9f7e4, #6ee7b7);
+  color: #0b2b22;
 }
 
 .home-play-card .eyebrow {
@@ -3088,8 +3114,12 @@
   padding-bottom: 0;
 }
 
+.ui-sidebar-nav {
+  gap: 2px;
+}
+
 .ui-sidebar-link {
-  min-height: 40px;
+  min-height: 38px;
 }
 
 .ui-persona-cast-button {

@@ -17,10 +17,16 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["capabilities"]["lipsync"] is False
     assert body["capabilities"]["voice_clone"] is True
     assert body["capabilities"]["image"] is True
+    assert body["capabilities"]["animate"] is True
+    assert body["capabilities"]["vision"] is True
     assert body["models"]["stt"]["state"] == "ready"
     assert body["models"]["tts"]["state"] == "ready"
     assert body["models"]["image"]["state"] == "ready"
     assert body["models"]["image"]["model"] == "fake-image"
+    assert body["models"]["animate"]["state"] == "ready"
+    assert body["models"]["animate"]["model"] == "fake-video"
+    assert body["models"]["vision"]["state"] == "ready"
+    assert body["models"]["vision"]["model"] == "fake-vision"
 
 
 def test_voices_lists_qwen3_presets(client: TestClient) -> None:
@@ -382,5 +388,142 @@ def test_image_validation_and_size_limits() -> None:
         "/v1/image",
         data={"prompt": "ok"},
         files={"reference": ("me.png", b"0123456789", "image/png")},
+    )
+    assert too_big.status_code == 413
+
+
+def test_animate_generates_and_forwards_reference_photo() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/animate",
+        data={
+            "prompt": "  Warm smile and a nod  ",
+            "width": "512",
+            "height": "512",
+            "frames": "49",
+            "fps": "12",
+            "seed": "9",
+        },
+        files={"reference": ("face.png", b"fake-png", "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "video/mp4"
+    assert response.content == b"fakemp4-bytes"
+    calls = client.app.state.service._animate_engine.calls
+    assert calls[0]["reference_image"] == b"fake-png"
+    assert calls[0]["prompt"] == "Warm smile and a nod"
+    assert calls[0]["width"] == 512
+    assert calls[0]["height"] == 512
+    assert calls[0]["num_frames"] == 49
+    assert calls[0]["fps"] == 12
+    assert calls[0]["seed"] == 9
+
+
+def test_animate_validation_and_size_limits() -> None:
+    client, _, _ = make_client(max_audio_bytes=8)
+    assert (
+        client.post(
+            "/v1/animate",
+            data={"prompt": "  "},
+            files={"reference": ("face.png", b"ok", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v1/animate",
+            data={"prompt": "x" * 1001},
+            files={"reference": ("face.png", b"ok", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v1/animate",
+            data={"prompt": "ok", "frames": "3"},
+            files={"reference": ("face.png", b"ok", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v1/animate",
+            data={"prompt": "ok", "fps": "40"},
+            files={"reference": ("face.png", b"ok", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert client.post("/v1/animate", data={"prompt": "ok"}).status_code == 422
+    bad_type = client.post(
+        "/v1/animate",
+        data={"prompt": "ok"},
+        files={"reference": ("notes.txt", b"hello", "text/plain")},
+    )
+    assert bad_type.status_code == 415
+    too_big = client.post(
+        "/v1/animate",
+        data={"prompt": "ok"},
+        files={"reference": ("face.png", b"0123456789", "image/png")},
+    )
+    assert too_big.status_code == 413
+
+
+def test_animate_clamps_dimensions_to_worker_limits() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/animate",
+        data={"prompt": "ok", "width": "100", "height": "5000", "frames": "49", "fps": "12"},
+        files={"reference": ("face.png", b"fake-png", "image/png")},
+    )
+    assert response.status_code == 200
+    call = client.app.state.service._animate_engine.calls[0]
+    assert call["width"] == 256
+    assert call["height"] == 768
+
+
+def test_vision_answers_and_forwards_question() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/vision",
+        data={"question": "  What is in this picture?  "},
+        files={"image": ("pic.png", b"fake-png", "image/png")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["text"] == "A red square on a pale background."
+    assert body["model"] == "Qwen/Qwen2.5-VL-3B-Instruct"
+    calls = client.app.state.service._vision_engine.calls
+    assert calls[0] == (b"fake-png", "What is in this picture?")
+
+
+def test_vision_validation_and_size_limits() -> None:
+    client, _, _ = make_client(max_audio_bytes=8)
+    assert (
+        client.post(
+            "/v1/vision",
+            data={"question": "   "},
+            files={"image": ("pic.png", b"ok", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v1/vision",
+            data={"question": "x" * 1001},
+            files={"image": ("pic.png", b"ok", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert client.post("/v1/vision", data={"question": "ok"}).status_code == 422
+    bad_type = client.post(
+        "/v1/vision",
+        data={"question": "ok"},
+        files={"image": ("pic.txt", b"hello", "text/plain")},
+    )
+    assert bad_type.status_code == 415
+    too_big = client.post(
+        "/v1/vision",
+        data={"question": "ok"},
+        files={"image": ("pic.png", b"0123456789", "image/png")},
     )
     assert too_big.status_code == 413

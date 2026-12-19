@@ -599,8 +599,18 @@ a {
   padding: 6px 8px max(6px, env(safe-area-inset-bottom));
   background: var(--ds-surface);
   border-top: 1px solid var(--ds-line);
-  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ui-bottom-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-bottom-nav-link {
+  flex: 0 0 68px;
 }
 
 .ui-bottom-nav-link {
@@ -760,7 +770,7 @@ a {
   }
 
   .ui-bottom-nav {
-    display: grid;
+    display: flex;
   }
 }
 
