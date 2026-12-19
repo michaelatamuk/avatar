@@ -260,6 +260,7 @@ from avatar.services.doc_extract import (
 )
 from avatar.services.doctor import run_doctor
 from avatar.services.egress import policy_snapshot
+from avatar.services.embeddings import embedding_status
 from avatar.services.guardrails import (
     crisis_addendum,
     crisis_card,
@@ -4898,11 +4899,18 @@ def remove_knowledge_document(
     )
 
 
+@router.get("/knowledge/status")
+def knowledge_status(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """Report whether the optional embedding tier is configured for hybrid retrieval."""
+    return embedding_status(settings)
+
+
 @router.post("/personas/{persona_id}/knowledge/search", response_model=KnowledgeSearchRead)
 def search_persona_knowledge(
     persona_id: str,
     payload: KnowledgeSearchRequest,
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> KnowledgeSearchRead:
     _get_persona(session, persona_id)
     query = payload.query.strip()
@@ -4910,7 +4918,7 @@ def search_persona_knowledge(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Query cannot be empty"
         )
-    results = search_knowledge(session, persona_id, query, payload.limit)
+    results = search_knowledge(session, persona_id, query, payload.limit, settings=settings)
     return KnowledgeSearchRead(
         query=query,
         results=[
@@ -4921,6 +4929,7 @@ def search_persona_knowledge(
                 chunk_index=int(item["chunk_index"]),
                 excerpt=str(item["excerpt"]),
                 score=float(item["score"]),
+                retrieval=str(item.get("retrieval", "fts")),
             )
             for item in results
         ],

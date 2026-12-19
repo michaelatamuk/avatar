@@ -105,6 +105,12 @@ class Settings(BaseSettings):
     # Optional TrueType font for the Presenter brand-kit badge; auto-detected when empty.
     brand_font_path: str = ""
 
+    # Optional local embedding endpoint for hybrid knowledge retrieval (OpenAI-compatible or
+    # Ollama, e.g. llama.cpp with Qwen3-Embedding-0.6B). Empty keeps SQLite FTS5 only.
+    embedding_url: str = ""
+    embedding_model: str = "qwen3-embedding:0.6b"
+    embedding_api_key: str = ""
+
     # Optional built web studio directory
     web_dist: Path | None = None
 

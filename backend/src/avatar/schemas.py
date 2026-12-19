@@ -611,6 +611,7 @@ class KnowledgeChunkRead(BaseModel):
     chunk_index: int
     excerpt: str
     score: float = 0.0
+    retrieval: str = "fts"
 
 
 class KnowledgeSearchRead(BaseModel):

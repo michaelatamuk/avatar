@@ -5,6 +5,27 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Optional local embedding tier for hybrid knowledge retrieval (plan C9, first slice)
+
+- New `services/embeddings.py`: batched (32 texts) HTTP client for local OpenAI-compatible
+  `/embeddings` endpoints or Ollama `/api/embed` (with automatic fallback between them), optional
+  bearer key, strict vector parsing/finite checks, cosine similarity and JSON encode/decode.
+  Any network/HTTP/format failure returns `None` so ingestion and search silently stay on FTS5.
+- Settings `AVATAR_EMBEDDING_URL`, `AVATAR_EMBEDDING_MODEL` (default `qwen3-embedding:0.6b`) and
+  `AVATAR_EMBEDDING_API_KEY`; documented in `.env.example`.
+- `knowledge_chunks.embedding` column (+ additive SQLite migration). Ingestion embeds chunks when
+  configured and stores vectors on each chunk; documents still ingest fine when the endpoint is
+  down or unset.
+- Hybrid retrieval in `search_knowledge(..., settings=...)`: BM25 FTS5 results are normalised and
+  blended with cosine similarity over stored chunk embeddings (`0.45 * fts + 0.55 * semantic`,
+  similarity threshold 0.05, semantic-only candidates included), each hit tagged
+  `retrieval: hybrid | semantic | fts`. Knowledge addenda and the search endpoint pass settings.
+- `GET /api/knowledge/status` reports `{configured, model, provider}`; the Persona studio
+  Knowledge section shows whether retrieval is hybrid embeddings or SQLite FTS5 keyword search.
+- Docs/tests: CHANGELOG/README/`.env.example`; new `backend/tests/test_knowledge_embeddings.py`
+  using a local stub embedding server (status, OpenAI-compatible hybrid/semantic search, Ollama
+  native fallback, batching, addendum citations, 500-failure FTS fallback, unconfigured default).
+
 ### Added — Dubbing-room segment proofreading and per-segment re-render (plan D5, second slice)
 
 - `services/presenter.py` `split_segments`: splits a script into up to 12 sentence-aware chunks

@@ -65,6 +65,11 @@ def apply_light_migrations(engine: Engine) -> None:
             if column not in columns:
                 with engine.begin() as connection:
                     connection.execute(text(f"ALTER TABLE messages ADD COLUMN {column} {ddl}"))
+    if "knowledge_chunks" in tables:
+        columns = {column["name"] for column in inspector.get_columns("knowledge_chunks")}
+        if "embedding" not in columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE knowledge_chunks ADD COLUMN embedding TEXT"))
     if "render_jobs" in tables:
         columns = {column["name"] for column in inspector.get_columns("render_jobs")}
         if "aspect" not in columns:

@@ -107,9 +107,11 @@ suggestions to the persona's type.
   approval — and audit records only tool metadata, argument hashes and result sizes.
 - **Local knowledge documents (opt-in).** Upload TXT, Markdown, PDF or PPTX files to a persona
   and tick **Use these documents when … replies**: chunked and indexed on your machine with
-  SQLite FTS5 (no embedding service), retrieved excerpts are cited by file name, screened for
-  prompt injection, never sent to visitor embeds, and removed per document or through the
-  Privacy **Knowledge documents** forget scope.
+  SQLite FTS5 (no embedding service required); point `AVATAR_EMBEDDING_URL` at a local
+  OpenAI-compatible or Ollama endpoint (e.g. `qwen3-embedding:0.6b`) to add hybrid semantic
+  retrieval, with automatic FTS-only fallback. Retrieved excerpts are cited by file name,
+  screened for prompt injection, never sent to visitor embeds, and removed per document or
+  through the Privacy **Knowledge documents** forget scope.
 - **Marked, signed exports.** Every rendered clip carries a burned-in **AI-generated content**
   badge, a spread-spectrum audio watermark and a signed provenance manifest embedded in an MP4
   metadata box (C2PA-shaped assertions included). MP4, PNG and WAV exports also carry the

@@ -25,6 +25,13 @@ from avatar.services.doc_extract import (
     DocExtractError,
     extract_document,
 )
+from avatar.services.embeddings import (
+    cosine_similarity,
+    decode_embedding,
+    embed_texts,
+    embeddings_configured,
+    encode_embedding,
+)
 from avatar.services.injection_guard import INJECTION_ADDENDUM, scan_text, text_digest
 from avatar.services.memory import source_excerpt
 
@@ -134,7 +141,6 @@ def ingest_document(
     title: str = "",
 ) -> KnowledgeDocument:
     """Extract, chunk and FTS-index one user-supplied document for a persona."""
-    del settings
     if not data:
         raise KnowledgeError("File is empty")
     if len(data) > MAX_DOC_BYTES:
@@ -173,6 +179,11 @@ def ingest_document(
         chars=len(extracted_text),
         chunk_count=len(chunks),
     )
+    embedding_vectors: list[list[float]] | None = None
+    if embeddings_configured(settings):
+        vectors = embed_texts(settings, chunks)
+        if vectors is not None and len(vectors) == len(chunks):
+            embedding_vectors = vectors
     session.add(document)
     try:
         session.flush()
@@ -186,6 +197,11 @@ def ingest_document(
                     persona_id=persona.id,
                     chunk_index=index,
                     content=content,
+                    embedding=(
+                        encode_embedding(embedding_vectors[index])
+                        if embedding_vectors is not None
+                        else None
+                    ),
                 )
             )
             rows.append(
@@ -250,9 +266,7 @@ def _query_terms(query: str) -> list[str]:
     return terms
 
 
-def search_knowledge(
-    session: Session, persona_id: str, query: str, limit: int = DEFAULT_SEARCH_LIMIT
-) -> list[dict[str, Any]]:
+def _fts_search(session: Session, persona_id: str, query: str, limit: int) -> list[dict[str, Any]]:
     """BM25-ranked local FTS5 search over one persona's chunks (LIKE fallback)."""
     terms = _query_terms(query)
     if not terms:
@@ -289,6 +303,7 @@ def search_knowledge(
                     "content": row["content"],
                     "excerpt": source_excerpt(str(row["content"]), SNIPPET_CHARS),
                     "score": round(-float(row["rank"]), 4),
+                    "retrieval": "fts",
                 }
             )
     except Exception:
@@ -330,9 +345,108 @@ def search_knowledge(
                 "content": content,
                 "excerpt": source_excerpt(content, SNIPPET_CHARS),
                 "score": float(hits),
+                "retrieval": "fts",
             }
         )
     return results
+
+
+def search_knowledge(
+    session: Session,
+    persona_id: str,
+    query: str,
+    limit: int = DEFAULT_SEARCH_LIMIT,
+    settings: Settings | None = None,
+) -> list[dict[str, Any]]:
+    """Hybrid retrieval: BM25 FTS5 results blended with optional local embedding similarity."""
+    bounded_limit = max(1, min(10, limit))
+    fts_results = _fts_search(session, persona_id, query, limit)
+    if settings is None or not embeddings_configured(settings):
+        return fts_results
+    if not _query_terms(query):
+        return fts_results
+    vectors = embed_texts(settings, [" ".join(query.split())[:2000]])
+    if not vectors:
+        return fts_results
+    query_vector = vectors[0]
+    try:
+        rows = (
+            session.execute(
+                text(
+                    "SELECT c.document_id AS document_id, c.chunk_index AS chunk_index, "
+                    "c.content AS content, c.embedding AS embedding, d.title AS title, "
+                    "d.filename AS filename "
+                    "FROM knowledge_chunks c JOIN knowledge_documents d ON d.id = c.document_id "
+                    "WHERE c.persona_id = :persona_id AND c.embedding IS NOT NULL"
+                ),
+                {"persona_id": persona_id},
+            )
+            .mappings()
+            .all()
+        )
+    except Exception:
+        return fts_results
+    candidates: dict[tuple[str, int], dict[str, Any]] = {}
+    max_fts = max((max(0.0, float(item["score"])) for item in fts_results), default=0.0)
+    for item in fts_results:
+        key = (str(item["document_id"]), int(item["chunk_index"]))
+        entry = dict(item)
+        entry["_fts_norm"] = max(0.0, float(item["score"])) / max_fts if max_fts > 0 else 0.0
+        entry["_semantic"] = 0.0
+        candidates[key] = entry
+    semantic_extra: list[dict[str, Any]] = []
+    for row in rows:
+        vector = decode_embedding(row["embedding"])
+        if vector is None:
+            continue
+        similarity = cosine_similarity(query_vector, vector)
+        if similarity <= 0.05:
+            continue
+        key = (str(row["document_id"]), int(row["chunk_index"]))
+        if key in candidates:
+            candidates[key]["_semantic"] = max(float(candidates[key]["_semantic"]), similarity)
+        else:
+            content = str(row["content"])
+            semantic_extra.append(
+                {
+                    "document_id": row["document_id"],
+                    "title": row["title"],
+                    "filename": row["filename"],
+                    "chunk_index": int(row["chunk_index"]),
+                    "content": content,
+                    "excerpt": source_excerpt(content, SNIPPET_CHARS),
+                    "score": 0.0,
+                    "retrieval": "semantic",
+                    "_fts_norm": 0.0,
+                    "_semantic": similarity,
+                }
+            )
+    semantic_extra.sort(key=lambda item: -float(item["_semantic"]))
+    for item in semantic_extra[: bounded_limit * 2]:
+        key = (str(item["document_id"]), int(item["chunk_index"]))
+        candidates[key] = item
+    blended: list[dict[str, Any]] = []
+    for item in candidates.values():
+        fts_norm = float(item.pop("_fts_norm"))
+        semantic = float(item.pop("_semantic"))
+        score = round(0.45 * fts_norm + 0.55 * semantic, 4)
+        if fts_norm > 0 and semantic > 0:
+            retrieval = "hybrid"
+        elif semantic > 0:
+            retrieval = "semantic"
+        else:
+            retrieval = "fts"
+        item["score"] = score
+        item["retrieval"] = retrieval
+        blended.append(item)
+    blended.sort(
+        key=lambda item: (
+            -float(item["score"]),
+            str(item["filename"]),
+            int(item["chunk_index"]),
+        )
+    )
+    return blended[:bounded_limit]
 
 
 def build_knowledge_addendum(
@@ -342,7 +456,9 @@ def build_knowledge_addendum(
     if not bool(getattr(persona, "knowledge_enabled", False)) or not query.strip():
         return ""
     try:
-        results = search_knowledge(session, persona.id, query, DEFAULT_SEARCH_LIMIT)
+        results = search_knowledge(
+            session, persona.id, query, DEFAULT_SEARCH_LIMIT, settings=settings
+        )
     except Exception:
         return ""
     if not results:

@@ -690,6 +690,11 @@ function PersonaEditorModal({
   const [confirmClearMemories, setConfirmClearMemories] = useState(false);
   const [knowledgeEnabled, setKnowledgeEnabled] = useState(Boolean(persona.knowledge_enabled));
   const [knowledgeDocs, setKnowledgeDocs] = useState<KnowledgeDocument[]>([]);
+  const [knowledgeStatus, setKnowledgeStatus] = useState<{
+    configured: boolean;
+    model: string;
+    provider: string;
+  } | null>(null);
   const [knowledgeFile, setKnowledgeFile] = useState<File | null>(null);
   const [knowledgeInputKey, setKnowledgeInputKey] = useState(0);
   const [knowledgeBusy, setKnowledgeBusy] = useState(false);
@@ -744,6 +749,12 @@ function PersonaEditorModal({
       .catch((loadError: unknown) => {
         if (!cancelled) setKnowledgeError(errorMessage(loadError));
       });
+    api
+      .knowledgeStatus()
+      .then((status) => {
+        if (!cancelled) setKnowledgeStatus(status);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -1505,6 +1516,14 @@ function PersonaEditorModal({
             indexed on this machine and only used when you opt in; relevant excerpts are added
             to replies with file-name citations and screened for prompt injection.
           </p>
+          {knowledgeStatus && (
+            <span className="field-hint">
+              Retrieval:{' '}
+              {knowledgeStatus.configured
+                ? `hybrid SQLite FTS5 + local embeddings (${knowledgeStatus.model})`
+                : 'SQLite FTS5 keyword search; set AVATAR_EMBEDDING_URL for local semantic embeddings'}
+            </span>
+          )}
           <label className="checkbox-inline">
             <input
               type="checkbox"

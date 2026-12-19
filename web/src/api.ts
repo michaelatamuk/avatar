@@ -102,6 +102,10 @@ export const api = {
   memories: (personaId: string) => request<Memory[]>(`/api/personas/${personaId}/memories`),
   knowledgeDocuments: (personaId: string) =>
     request<KnowledgeDocument[]>(`/api/personas/${personaId}/knowledge`),
+  knowledgeStatus: () =>
+    request<{ configured: boolean; model: string; provider: string }>(
+      '/api/knowledge/status',
+    ),
   uploadKnowledgeDocument: (personaId: string, file: File, title = '') => {
     const form = new FormData();
     if (title.trim()) form.append('title', title.trim());
