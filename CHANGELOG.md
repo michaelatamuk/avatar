@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Single memory read endpoint
+
+- `GET /api/personas/{persona_id}/memories/{memory_id}` returns one memory note with provenance
+  (`MemoryRead`), 404 when missing or belonging to another persona.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_memory_read.py`.
+
 ### Added ? Single conversation message read
 
 - `GET /api/conversations/{conversation_id}/messages/{message_id}` returns one message scoped to

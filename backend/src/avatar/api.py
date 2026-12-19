@@ -5454,6 +5454,21 @@ def add_memory(
     return _memory_read(memory, provenance)
 
 
+@router.get("/personas/{persona_id}/memories/{memory_id}", response_model=MemoryRead)
+def get_memory(
+    persona_id: str,
+    memory_id: str,
+    session: Session = Depends(get_session),
+) -> MemoryRead:
+    """Read one memory note with its provenance."""
+    _get_persona(session, persona_id)
+    memory = session.get(Memory, memory_id)
+    if memory is None or memory.persona_id != persona_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found")
+    provenance = provenance_for(session, [memory.id]).get(memory.id)
+    return _memory_read(memory, provenance)
+
+
 @router.patch("/personas/{persona_id}/memories/{memory_id}", response_model=MemoryRead)
 def update_memory(
     persona_id: str,
