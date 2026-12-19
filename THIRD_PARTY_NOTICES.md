@@ -7,6 +7,8 @@ their own licenses; they are **not** relicensed by Avatar.
 
 This file is a good-faith inventory as of **2026-12-19 (v0.1.0)**. Before redistributing a
 commercial build, verify the current license text of every dependency and model/weight you ship.
+A machine-readable CycloneDX SBOM can be generated with `python scripts/generate_sbom.py` (CI
+uploads it as the `avatar-sbom` artifact, and the v0.1.0 SBOM is attached to the GitHub release).
 
 ## 1. Shipped runtime dependencies (installed via package managers)
 

@@ -328,7 +328,7 @@ guard over every shipped surface. See [docs/positioning.md](docs/positioning.md)
 - [Benchmarks](docs/benchmarks.md) · [Positioning & originality](docs/positioning.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Clean-room & licensing decision](docs/decisions/0002-clean-room-and-licensing.md)
 - [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen & JiuwenSwarm integration](docs/integrations/openjiuwen.md) · [Visitor channels & `<avatar-stage>` embed](docs/integrations/embed.md) · [Persona cards & Character Card import](docs/integrations/persona-cards.md) · [Changelog](CHANGELOG.md) · [Release notes v0.1.0](docs/release-notes-v0.1.0.md)
 - [Contributing guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Configuration template](.env.example) · [Worker configuration](worker/.env.example)
-- Packaging: [Dockerfile](Dockerfile) · [docker-compose.yml](docker-compose.yml) · [Windows installer](install.ps1) · [benchmark script](scripts/benchmark.py)
+- Packaging: [Dockerfile](Dockerfile) · [docker-compose.yml](docker-compose.yml) · [Windows installer](install.ps1) · [benchmark script](scripts/benchmark.py) · [SBOM generator](scripts/generate_sbom.py)
 - GPU setup scripts: [MuseTalk setup](deploy/setup-musetalk.sh) · [persistent MuseTalk renderer](deploy/avatar-musetalk-start.sh) · [worker start](deploy/avatar-worker-start.sh) · [backend start](deploy/avatar-api-start.sh)
 - Repository: [github.com/michaelatamuk/avatar](https://github.com/michaelatamuk/avatar) · API reference: `/docs` on your running backend
 

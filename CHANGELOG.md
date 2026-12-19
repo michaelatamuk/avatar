@@ -5,6 +5,19 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — CycloneDX SBOM generator and CI artifact (plan G2 / G7)
+
+- `scripts/generate_sbom.py` builds a CycloneDX 1.5 JSON SBOM: declared Python dependencies from
+  `backend/pyproject.toml` and `worker/pyproject.toml` (optionally replacing constraints with
+  installed versions and adding every installed distribution via `--include-installed`), the full
+  resolved npm tree from `web/package-lock.json` (prod/dev/optional properties), and external
+  engines/model weights/binaries with licence notes (Qwen3-TTS, Whisper large-v3, MuseTalk 1.5,
+  FFmpeg static, openJiuwen).
+- CI job `sbom` installs backend runtime deps, generates the SBOM and uploads it as the
+  `avatar-sbom` artifact; a local run produced 222 components (14 Python, 203 npm, 5 external).
+  The v0.1.0 SBOM is also attached to the GitHub release.
+- `THIRD_PARTY_NOTICES.md` cross-references the generator; no new runtime dependencies.
+
 ### Added — `search_notes` and approval-gated `delete_note` agent tools (plan B3 / B5)
 
 - New safe read-only tool `search_notes(query, limit?)`: case-insensitive, all-terms search over
