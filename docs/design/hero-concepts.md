@@ -1,7 +1,15 @@
 # Avatar hero banner — alternative concepts
 
-Design exploration for the GitHub README hero. This document is a proposal only:
-`README.md` and `docs/assets/banner.svg` are untouched. Three of the concepts
+> **Decision (2026-12-19): Concept 03 — A Room of Your Own was chosen** as the
+> README hero because its card-stack panel feels like a friendly mobile product
+> and leads with privacy, consent and staying in charge. The chosen draft is
+> baked to [`docs/assets/banner.jpg`](../assets/banner.jpg) (1200×600),
+> [`banner@2x.jpg`](../assets/banner@2x.jpg) (2400×1200) and
+> [`banner-social.jpg`](../assets/banner-social.jpg) (1280×640 social preview);
+> `README.md` now uses `banner.jpg`. The earlier `banner.svg` remains in the
+> repo as the previous hero. Everything below is the original exploration.
+
+Design exploration for the GitHub README hero. Three of the concepts
 below are drafted as lightweight SVG mockups in
 [`docs/assets/hero-concepts/`](../assets/hero-concepts/), each with a baked
 1200×600 preview image.
