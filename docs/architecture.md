@@ -30,7 +30,7 @@ Standalone SVG figures live in `docs/assets/architecture/`. Every step has a lig
 The README Avatar Apps section uses a compact overview figure that names the external services and
 models on the diagram: [avatar-architecture.svg](assets/architecture/avatar-architecture.svg), with
 a stacked portrait variant for phones: [avatar-architecture-mobile.svg](assets/architecture/avatar-architecture-mobile.svg)
-(used automatically below 700 px via `<picture>`). It summarizes the Browser, the Avatar API control
+(used automatically below 700 px via `<picture>`). It summarizes Avatar Studio, the Avatar API control
 plane, `~/.avatar`, Avatar Apps, Avatar Studios (Practice, Storybook Studio, Memoir Studio, Dub
 Studio, Lesson Studio, Podcast / Interview), Other tools, the local speech models (voice worker),
 MuseTalk + ffmpeg, built-in and local LLM/embedding providers, cloud APIs, openJiuwen, JiuwenSwarm,
