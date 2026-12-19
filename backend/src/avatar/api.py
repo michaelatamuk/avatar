@@ -89,6 +89,7 @@ from avatar.schemas import (
     CoachSessionCreate,
     CoachSessionRead,
     CoachSessionStartRead,
+    ComplianceUpdate,
     ConversationCreate,
     ConversationDetail,
     ConversationRead,
@@ -250,6 +251,13 @@ from avatar.services.coach import (
     parse_scorecard,
     scenario_prompt,
     scenario_to_dict,
+)
+from avatar.services.compliance import (
+    apply_opening_banner,
+    compliance_snapshot,
+    load_compliance,
+    save_compliance,
+    spoken_notice_text,
 )
 from avatar.services.data_archive import build_data_archive, build_deletion_report
 from avatar.services.doc_extract import (
@@ -997,6 +1005,29 @@ def update_wellbeing_settings(
         quiet_hours=saved.quiet_hours_configured,
     )
     return wellbeing_snapshot(session)
+
+
+# --- China GB 45438-2025 labelling profile (F9) ---------------------------------
+
+
+@router.get("/compliance")
+def get_compliance(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return compliance_snapshot(settings)
+
+
+@router.put("/compliance/settings")
+def update_compliance_settings(
+    payload: ComplianceUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        saved = save_compliance(settings, payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("compliance_profile_updated", profile=saved["profile"])
+    return compliance_snapshot(settings)
 
 
 # --- Opt-in local analytics (E5) ------------------------------------------------
@@ -2332,6 +2363,8 @@ def presenter_preview(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail
         )
     content_id = f"preview-{uuid.uuid4()}"
+    compliance_profile = load_compliance(settings)["profile"]
+    notice = spoken_notice_text(compliance_profile)
     try:
         video = render_persona_video(
             settings,
@@ -2343,6 +2376,7 @@ def presenter_preview(
             "",
             aspect=payload.aspect,
             captions=payload.captions,
+            spoken_notice=notice,
         )
     except PresenterError as exc:
         message = str(exc)
@@ -2352,6 +2386,9 @@ def presenter_preview(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message
         ) from exc
     video, brand_applied = apply_brand_overlay(settings, video)
+    banner_applied = False
+    if compliance_profile == "cn_gb45438":
+        video, banner_applied = apply_opening_banner(settings, video)
     video_sha256 = hashlib.sha256(video).hexdigest()
     manifest = build_persona_manifest(
         session,
@@ -2371,6 +2408,8 @@ def presenter_preview(
             "Content-Disposition": 'inline; filename="presenter-preview.mp4"',
             "X-Avatar-Preview-Text": quote(excerpt, safe=""),
             "X-Avatar-Brand-Applied": "1" if brand_applied else "0",
+            "X-Avatar-Spoken-Notice": "1" if notice else "0",
+            "X-Avatar-Opening-Banner": "1" if banner_applied else "0",
             "Cache-Control": "no-store",
         },
     )
@@ -2446,6 +2485,7 @@ def persona_video(
         content_id=content_id,
         persona_id=persona.id,
     )
+    compliance_profile = load_compliance(settings)["profile"]
     try:
         video = render_persona_video(
             settings,
@@ -2458,6 +2498,7 @@ def persona_video(
             watermark_token=watermark_token,
             aspect=payload.aspect,
             captions=payload.captions,
+            spoken_notice=spoken_notice_text(compliance_profile),
         )
     except PresenterError as exc:
         session.rollback()
@@ -2467,6 +2508,8 @@ def persona_video(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message
         ) from exc
+    if compliance_profile == "cn_gb45438":
+        video, _banner_applied = apply_opening_banner(settings, video)
     video_sha256 = hashlib.sha256(video).hexdigest()
     manifest = build_persona_manifest(
         session,

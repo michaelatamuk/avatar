@@ -5486,3 +5486,13 @@ body {
   gap: 4px;
   min-width: 62px;
 }
+
+/* CN labelling profile (F9) */
+
+.wellbeing-compliance {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}

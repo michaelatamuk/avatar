@@ -119,7 +119,9 @@ suggestions to the persona's type.
   code; producer configurable via `AVATAR_AIGC_PRODUCER`), and Presenter thumbnails are
   available as PNG with that label (`?format=png`). Upload an Avatar MP4, PNG or WAV to the
   public **`/verify`** page to check the manifest signature, media hash, AIGC metadata or
-  registered watermark token; Presenter cards also offer a **Manifest** download.
+  registered watermark token; Presenter cards also offer a **Manifest** download. An optional
+  **CN export profile** (Wellbeing panel) adds the GB 45438-2025 spoken notice before new renders
+  and a 2-second opening-frame banner on top of the persistent label, watermark and metadata.
 - **Wellbeing settings.** Use the **Wellbeing** panel for **minor mode** (disables companion-mode
   chat, companion personas and voice cloning; adds age-appropriate guidance), a gentle session
   time-limit reminder and **quiet hours** that hide reminder banners and pause break prompts.

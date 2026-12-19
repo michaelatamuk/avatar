@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api';
-import type { WellbeingStatus } from '../types';
+import type { ComplianceStatus, WellbeingStatus } from '../types';
 
 interface WellbeingModalProps {
   status: WellbeingStatus;
@@ -28,6 +28,18 @@ export function WellbeingModal({ status, onClose, onUpdated }: WellbeingModalPro
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [compliance, setCompliance] = useState<ComplianceStatus | null>(null);
+  const [cnProfile, setCnProfile] = useState(false);
+
+  useEffect(() => {
+    api
+      .compliance()
+      .then((value) => {
+        setCompliance(value);
+        setCnProfile(value.active);
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -60,6 +72,10 @@ export function WellbeingModal({ status, onClose, onUpdated }: WellbeingModalPro
         quiet_start: start,
         quiet_end: end,
       });
+      const updatedCompliance = await api.updateCompliance({
+        profile: cnProfile ? 'cn_gb45438' : 'standard',
+      });
+      setCompliance(updatedCompliance);
       onUpdated(updated);
       setSaved(true);
     } catch (saveError) {
@@ -163,6 +179,27 @@ export function WellbeingModal({ status, onClose, onUpdated }: WellbeingModalPro
           quiet hours end) and the 2-hour break prompt is paused.
           {status.quiet_hours_active ? ' Quiet hours are active right now.' : ''}
         </p>
+        <div className="wellbeing-compliance">
+          <span className="field-label">China GB 45438-2025 labelling profile</span>
+          <label className="checkbox-inline wellbeing-toggle">
+            <input
+              type="checkbox"
+              checked={cnProfile}
+              onChange={(event) => setCnProfile(event.target.checked)}
+              disabled={saving}
+            />
+            <span>
+              <strong>CN export profile</strong> — new Presenter renders, previews and video
+              replies start with a spoken notice («
+              {compliance?.notice_text || '本内容由人工智能生成。'}») and show a 2-second
+              opening-frame banner
+              {compliance?.opening_banner.label
+                ? ` («${compliance.opening_banner.label}»)`
+                : ''}
+              , on top of the persistent AI-generated label, watermark and AIGC metadata.
+            </span>
+          </label>
+        </div>
         {error && (
           <p className="form-error" role="alert">
             {error}

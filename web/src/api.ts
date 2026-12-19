@@ -8,6 +8,7 @@ import type {
   Channel,
   ChannelAbility,
   ChatResponse,
+  ComplianceStatus,
   CoachScenario,
   CoachScorecard,
   CoachSession,
@@ -568,6 +569,12 @@ export const api = {
     request<BackgroundTask>(`/api/tasks/${taskId}/acknowledge`, { method: 'POST' }),
   cancelTask: (taskId: string) => request<void>(`/api/tasks/${taskId}`, { method: 'DELETE' }),
   wellbeing: () => request<WellbeingStatus>('/api/wellbeing'),
+  compliance: () => request<ComplianceStatus>('/api/compliance'),
+  updateCompliance: (input: { profile: 'standard' | 'cn_gb45438' }) =>
+    request<ComplianceStatus>('/api/compliance/settings', {
+      method: 'PUT',
+      ...jsonBody(input),
+    }),
   updateWellbeing: (input: {
     minor_mode?: boolean;
     daily_minutes?: number;

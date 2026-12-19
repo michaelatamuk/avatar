@@ -5,6 +5,28 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — China GB 45438-2025 labelling profile: spoken notice and opening-frame banner (plan F9, second slice)
+
+- New `services/compliance.py`: local `compliance.json` (`profile`: `standard` or `cn_gb45438`)
+  with validation, atomic writes and corruption-safe defaults. A snapshot exposes the spoken
+  notice text (`本内容由人工智能生成。`), opening banner label (`AI 生成` when a CJK font is found,
+  otherwise `AI-generated content`) and whether the overlay tools are available.
+- `GET /api/compliance` and `PUT /api/compliance/settings` (422 on unknown profile, audit
+  `compliance_profile_updated`); Studio **Wellbeing** modal gains a **CN export profile** toggle
+  saved together with wellbeing settings.
+- Spoken notice: `render_persona_video` accepts `spoken_notice`/`spoken_notice_language`,
+  synthesizes the notice with the same voice and concatenates its PCM WAV before the script
+  (`concat_wav`, graceful fallback on mismatched/unusable audio) before watermarking and
+  lip-sync. Applied to queued Presenter renders, previews and video replies while the CN profile
+  is active.
+- Opening-frame banner: `apply_opening_banner` draws the label with ffmpeg `drawtext` for the
+  first 2 seconds (`enable='lt(t,2.00)'`) on rendered videos after the brand overlay. Previews
+  report `X-Avatar-Spoken-Notice: 0/1` and `X-Avatar-Opening-Banner: 0/1`.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_compliance_profile.py` (profile
+  validation/snapshot, WAV concatenation, banner filters, API + audit, preview/video/queue
+  notice synthesis and merged frames, standard-mode restoration, real ffmpeg banner overlay
+  when available).
+
 ### Added — Optional local embedding tier for hybrid knowledge retrieval (plan C9, first slice)
 
 - New `services/embeddings.py`: batched (32 texts) HTTP client for local OpenAI-compatible

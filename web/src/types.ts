@@ -216,6 +216,15 @@ export interface PersonaCreateInput {
   knowledge_enabled?: boolean;
 }
 
+export interface ComplianceStatus {
+  profile: string;
+  active: boolean;
+  notice_text: string;
+  spoken_notice: { enabled: boolean; language: string; text: string };
+  opening_banner: { enabled: boolean; seconds: number; label: string };
+  available?: boolean;
+}
+
 export interface WellbeingStatus {
   minor_mode: boolean;
   daily_minutes: number;

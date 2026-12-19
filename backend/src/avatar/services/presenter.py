@@ -18,6 +18,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from avatar.config import Settings
 from avatar.models import Persona, RenderJob
 from avatar.services.brand_kit import apply_brand_overlay
+from avatar.services.compliance import (
+    apply_opening_banner,
+    concat_wav,
+    load_compliance,
+    spoken_notice_text,
+)
 from avatar.services.media import PHOTO_CONTENT_TYPES, read_persona_voice
 from avatar.services.moderation import moderate_text, record_moderation_blocked
 from avatar.services.provenance import build_persona_manifest, embed_manifest_in_mp4
@@ -196,6 +202,8 @@ def render_persona_video(
     watermark_token: str = "",
     aspect: str = "original",
     captions: str = "none",
+    spoken_notice: str = "",
+    spoken_notice_language: str = "zh",
 ) -> bytes:
     """Synthesize speech and lip-synced video for a persona (shared by replies and Presenter)."""
     from avatar.services.voice import VoiceUnavailable
@@ -247,6 +255,19 @@ def render_persona_video(
             reference_text=reference_text,
             instruct=instruct,
         )
+        notice_clean = " ".join(spoken_notice.split())
+        if notice_clean:
+            notice_audio = voice.synthesize(
+                notice_clean,
+                language=spoken_notice_language,
+                voice_id=effective_voice or "default",
+                reference_audio=reference_audio,
+                reference_text=reference_text,
+                instruct="",
+            )
+            merged = concat_wav(notice_audio, audio)
+            if merged is not None:
+                audio = merged
         if watermark_token:
             stamped = embed_wav_watermark(audio, watermark_token)
             if stamped is not None:
@@ -450,6 +471,7 @@ class RenderQueue:
                     content_id=job.id,
                     persona_id=job.persona_id,
                 )
+                compliance_profile = load_compliance(self._settings)["profile"]
                 video = render_persona_video(
                     self._settings,
                     self._voice,
@@ -460,8 +482,11 @@ class RenderQueue:
                     watermark_token=watermark_token,
                     aspect=job.aspect,
                     captions=job.captions,
+                    spoken_notice=spoken_notice_text(compliance_profile),
                 )
                 video, _brand_applied = apply_brand_overlay(self._settings, video)
+                if compliance_profile == "cn_gb45438":
+                    video, _banner_applied = apply_opening_banner(self._settings, video)
                 video_sha256 = hashlib.sha256(video).hexdigest()
                 job.status = "ready"
                 job.error = None

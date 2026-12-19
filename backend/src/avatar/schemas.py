@@ -299,6 +299,10 @@ class PresenterExportRequest(BaseModel):
     include_video: bool = True
 
 
+class ComplianceUpdate(BaseModel):
+    profile: Literal["standard", "cn_gb45438"] = "standard"
+
+
 class PresenterBrandUpdate(BaseModel):
     enabled: bool = False
     brand_name: str = Field(default="", max_length=40)
