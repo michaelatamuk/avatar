@@ -52,13 +52,13 @@
 <rect x="260" y="194" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
 <text x="330.0" y="223.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Voice &amp; video</text>
 <rect x="408" y="138" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
-<text x="478.0" y="167.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Present &amp; render</text>
+<text x="478.0" y="167.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Photo clip &amp; render</text>
 <rect x="408" y="194" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
-<text x="478.0" y="223.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Knowledge &amp; search</text>
+<text x="478.0" y="223.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Coach &amp; feedback</text>
 <rect x="556" y="138" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
-<text x="626.0" y="167.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Practice &amp; feedback</text>
+<text x="626.0" y="167.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Knowledge &amp; search</text>
 <rect x="556" y="194" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
-<text x="626.0" y="223.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Studio packs</text>
+<text x="626.0" y="223.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Studio &amp; tool packs</text>
 <rect x="704" y="138" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
 <text x="774.0" y="167.0" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#0F172A" text-anchor="middle">Library &amp; shares</text>
 <rect x="704" y="194" width="140" height="48" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>

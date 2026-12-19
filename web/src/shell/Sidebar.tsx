@@ -14,6 +14,7 @@ export type CreateOutcome = 'photo-clip' | 'clip' | 'practice' | 'ask' | 'person
 
 const PRIMARY_NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, key: 'nav.home', icon: 'home', end: true },
+  { to: ROUTES.presentQuick, key: 'nav.photoClip', icon: 'image' },
   { to: ROUTES.talk, key: 'nav.talk', icon: 'sparkles' },
   { to: ROUTES.practice, key: 'nav.practice', icon: 'mic' },
   { to: ROUTES.present, key: 'nav.present', icon: 'play' },

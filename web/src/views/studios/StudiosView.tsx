@@ -3,15 +3,6 @@ import { useI18n } from '../../i18n';
 
 const AVATAR_STUDIOS = [
   {
-    id: 'practice',
-    to: '/practice',
-    eyebrow: 'Practice',
-    title: 'Rehearse real conversations',
-    description:
-      'Practise an interview, presentation or hard conversation with a coach and get scored feedback and a practice plan.',
-    actionKey: 'studios.openPractice',
-  },
-  {
     id: 'storybook',
     to: '/studios/storybook',
     eyebrow: 'Storybook Studio',
