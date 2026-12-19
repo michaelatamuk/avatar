@@ -172,15 +172,71 @@ def look_info(settings: Settings) -> dict[str, Any]:
     }
 
 
-def _call_worker_vision(settings: Settings, image_bytes: bytes, question: str) -> str | None:
+def _persona_instructions(persona: dict[str, Any] | None) -> str:
+    if not persona:
+        return ""
+    name = str(persona.get("name") or "").strip()
+    if not name:
+        return ""
+    role = str(persona.get("role") or "").strip()
+    identity = f"You are {name}"
+    if role:
+        identity += f", {role}"
+    identity += "."
+    extras: list[str] = []
+    tagline = str(persona.get("tagline") or "").strip()
+    if tagline and tagline.lower() not in role.lower():
+        extras.append(tagline)
+    purpose = str(persona.get("purpose") or "").strip()
+    if purpose:
+        extras.append(purpose[:300])
+    system_prompt = str(persona.get("system_prompt") or "").strip()
+    if system_prompt:
+        extras.append(system_prompt[:300])
+    detail = " ".join(extras)
+    instruction = (
+        f"{identity} {detail} Stay in character as {name} while looking at the attached image: "
+        f"answer in the first person as {name}, in the user's language, accurately and briefly."
+    )
+    return " ".join(instruction.split())
+
+
+def _demo_persona_opening(persona: dict[str, Any] | None) -> str:
+    if not persona:
+        return ""
+    name = str(persona.get("name") or "").strip()
+    if not name:
+        return ""
+    role = " ".join(
+        str(persona.get(key) or "") for key in ("role", "tagline", "purpose")
+    ).lower()
+    if any(word in role for word in ("coach", "teacher", "tutor", "speaking", "practice")):
+        style = "Let's look at this together."
+    elif any(word in role for word in ("companion", "friend", "buddy")):
+        style = "Ooh, let me take a look."
+    elif any(word in role for word in ("presenter", "anchor", "reporter")):
+        style = "Here's what I can see."
+    elif any(word in role for word in ("guide", "docent", "document")):
+        style = "From what I can make out:"
+    else:
+        style = "Here's what I see."
+    return f"I'm {name}. {style} "
+
+
+def _call_worker_vision(
+    settings: Settings, image_bytes: bytes, question: str, persona_text: str = ""
+) -> str | None:
     base_url = worker_base_url(settings)
     if not base_url:
         return None
+    form = {"question": question}
+    if persona_text:
+        form["persona"] = persona_text
     try:
         with httpx.Client(timeout=float(settings.worker_timeout_seconds)) as client:
             response = client.post(
                 f"{base_url}/v1/vision",
-                data={"question": question},
+                data=form,
                 files={"image": ("picture.png", image_bytes, "image/png")},
                 headers=worker_headers(settings),
             )
@@ -197,17 +253,24 @@ def _call_worker_vision(settings: Settings, image_bytes: bytes, question: str) -
 
 
 def _call_local_vision(
-    settings: Settings, endpoint: tuple[str, str], image_bytes: bytes, question: str
+    settings: Settings,
+    endpoint: tuple[str, str],
+    image_bytes: bytes,
+    question: str,
+    persona_text: str = "",
 ) -> str | None:
     base_url, model = endpoint
     api_key = (settings.vision_api_key or settings.llm_api_key).strip()
     data_url = f"data:image/png;base64,{base64.b64encode(image_bytes).decode('ascii')}"
+    system_prompt = SYSTEM_PROMPT
+    if persona_text:
+        system_prompt = f"{SYSTEM_PROMPT}\n\nPersona: {persona_text}"
     payload: dict[str, Any] = {
         "model": model,
         "temperature": 0.2,
         "max_tokens": 500,
         "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {
                 "role": "user",
                 "content": [
@@ -278,7 +341,9 @@ def _join_words(words: list[str]) -> str:
     return ", ".join(words[:-1]) + " and " + words[-1]
 
 
-def _demo_answer(image: Image.Image, question: str) -> str:
+def _demo_answer(
+    image: Image.Image, question: str, persona: dict[str, Any] | None = None
+) -> str:
     rgb = image.convert("RGB")
     width, height = rgb.size
     ratio = abs(width - height) / max(1, max(width, height))
@@ -311,22 +376,23 @@ def _demo_answer(image: Image.Image, question: str) -> str:
         f"This is a {orientation} image ({width}×{height}) with {colorfulness} {palette} "
         f"tones; the overall lighting looks {lighting}."
     )
+    opening = _demo_persona_opening(persona)
     lowered = question.lower()
     if any(word in lowered for word in READ_WORDS):
         return (
-            f"{base} In local demo mode I cannot read writing in images yet — connect a local "
-            "vision model to read text, signs and documents."
+            f"{opening}{base} In local demo mode I cannot read writing in images yet — connect a "
+            "local vision model to read text, signs and documents."
         )
     if any(word in lowered for word in COLOR_WORDS):
         return (
-            f"The main colors are {palette}, and the overall palette looks {colorfulness}. "
-            f"The image is {orientation} ({width}×{height}) and {lighting}. In local demo mode "
-            "I can only inspect basic image properties — connect a local vision model for real "
-            "understanding of people and objects."
+            f"{opening}The main colors are {palette}, and the overall palette looks "
+            f"{colorfulness}. The image is {orientation} ({width}×{height}) and {lighting}. "
+            "In local demo mode I can only inspect basic image properties — connect a local "
+            "vision model for real understanding of people and objects."
         )
     return (
-        f"{base} In local demo mode I can only inspect size, colors and lighting — connect a "
-        "local vision model for real understanding of people, objects and text."
+        f"{opening}{base} In local demo mode I can only inspect size, colors and lighting — "
+        "connect a local vision model for real understanding of people, objects and text."
     )
 
 
@@ -336,6 +402,7 @@ def ask_look(
     image_bytes: bytes,
     question: str,
     persona_id: str = "",
+    persona: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     cleaned = " ".join(str(question or "").split())
     if not cleaned:
@@ -364,9 +431,10 @@ def ask_look(
         "model for real image understanding."
     )
 
+    persona_text = _persona_instructions(persona)
     status = worker_status(settings)
     if status["worker_vision_available"]:
-        candidate = _call_worker_vision(settings, png_bytes, cleaned)
+        candidate = _call_worker_vision(settings, png_bytes, cleaned, persona_text)
         if candidate:
             answer = candidate
             source_name = "worker-model"
@@ -376,7 +444,9 @@ def ask_look(
     if answer is None:
         endpoint = _local_endpoint(settings)
         if endpoint:
-            candidate = _call_local_vision(settings, endpoint, png_bytes, cleaned)
+            candidate = _call_local_vision(
+                settings, endpoint, png_bytes, cleaned, persona_text
+            )
             if candidate:
                 answer = candidate
                 source_name = "local-vision"
@@ -384,7 +454,7 @@ def ask_look(
                 note = "Answered locally by the configured vision model on this machine."
 
     if answer is None:
-        answer = _demo_answer(normalized, cleaned)
+        answer = _demo_answer(normalized, cleaned, persona)
 
     session_id = _new_id()
     directory = _images_dir(settings)
@@ -406,6 +476,7 @@ def ask_look(
         "label": AI_LABEL,
         "note": note,
         "persona_id": persona_id.strip(),
+        "persona_name": str(persona.get("name") or "").strip() if persona else "",
         "width": width,
         "height": height,
         "created_at": _now_iso(),

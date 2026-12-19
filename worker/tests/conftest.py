@@ -80,15 +80,21 @@ class FakeAnimate:
 @dataclass
 class FakeVision:
     model_name: str = "fake-vision"
-    calls: list[tuple[bytes, str]] = field(default_factory=list)
+    calls: list[dict[str, Any]] = field(default_factory=list)
 
     def available(self) -> bool:
         return True
 
     def describe(
-        self, image_bytes: bytes, question: str, max_new_tokens: int | None = None
+        self,
+        image_bytes: bytes,
+        question: str,
+        max_new_tokens: int | None = None,
+        persona: str = "",
     ) -> str:
-        self.calls.append((image_bytes, question))
+        self.calls.append(
+            {"image_bytes": image_bytes, "question": question, "persona": persona}
+        )
         return "A red square on a pale background."
 
 

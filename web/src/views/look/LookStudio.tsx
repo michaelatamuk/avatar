@@ -9,6 +9,7 @@ import {
   type LookInfo,
   type LookSession,
 } from '../../api/look';
+import { personaRoleLabel } from '../../shell/personaRole';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
 import { Icon } from '../../ui/Icon';
@@ -47,14 +48,14 @@ export function LookStudio() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const [question, setQuestion] = useState('');
-  const [referencePersonaId, setReferencePersonaId] = useState('');
+  const [lookPersonaId, setLookPersonaId] = useState('');
+  const [picturePersonaId, setPicturePersonaId] = useState('');
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const personaInitializedRef = useRef(false);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const [targetPersonaId, setTargetPersonaId] = useState('');
   const [speaking, setSpeaking] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [makingVideo, setMakingVideo] = useState(false);
@@ -85,23 +86,31 @@ export function LookStudio() {
   );
 
   useEffect(() => {
-    if (personaInitializedRef.current || photoPersonas.length === 0) return;
-    const preferred =
-      photoPersonas.find((persona) => persona.id === activePersonaId) ?? photoPersonas[0];
+    if (personaInitializedRef.current || personas.length === 0) return;
+    const preferred = personas.find((persona) => persona.id === activePersonaId) ?? personas[0];
     personaInitializedRef.current = true;
-    setReferencePersonaId(preferred.id);
-    setTargetPersonaId(preferred.id);
-  }, [activePersonaId, photoPersonas]);
-
-  useEffect(() => {
-    if (targetPersonaId || photoPersonas.length === 0) return;
-    setTargetPersonaId(photoPersonas[0].id);
-  }, [photoPersonas, targetPersonaId]);
+    setLookPersonaId(preferred.id);
+    if (preferred.photo_url) setPicturePersonaId(preferred.id);
+  }, [activePersonaId, personas]);
 
   const selected = useMemo(
     () => sessions.find((session) => session.id === selectedId) ?? null,
     [sessions, selectedId],
   );
+
+  const answerPersona = useMemo(() => {
+    const targetId = selected?.persona_id || lookPersonaId;
+    return personas.find((persona) => persona.id === targetId) ?? null;
+  }, [lookPersonaId, personas, selected?.persona_id]);
+  const answerPersonaName = selected?.persona_name || answerPersona?.name || '';
+  const answerLanguage =
+    answerPersona?.language && answerPersona.language !== 'auto' ? answerPersona.language : 'en';
+  const answerVoiceId =
+    (answerPersona?.voice_id && answerPersona.voice_id !== 'default'
+      ? answerPersona.voice_id
+      : '') ||
+    voices[0]?.id ||
+    'default';
 
   useEffect(() => {
     setAudioUrl(null);
@@ -109,7 +118,13 @@ export function LookStudio() {
     setStatusMessage(null);
   }, [selected?.id]);
 
-  const hasSource = Boolean(referenceFile || referencePersonaId);
+  const hasSource = Boolean(referenceFile || picturePersonaId);
+
+  function handleLookPersonaChange(personaId: string) {
+    setLookPersonaId(personaId);
+    const chosen = personas.find((persona) => persona.id === personaId);
+    setPicturePersonaId(chosen?.photo_url ? chosen.id : '');
+  }
 
   function chooseReference(file: File | null) {
     setError(null);
@@ -148,7 +163,8 @@ export function LookStudio() {
     try {
       const session = await createLookSession({
         question: cleaned,
-        personaId: referenceFile ? undefined : referencePersonaId || undefined,
+        personaId: lookPersonaId || undefined,
+        picturePersonaId: referenceFile ? undefined : picturePersonaId || undefined,
         image: referenceFile,
       });
       setSessions((previous) => [session, ...previous]);
@@ -181,8 +197,12 @@ export function LookStudio() {
     setSpeaking(true);
     setActionError(null);
     try {
-      const voiceId = voices[0]?.id ?? 'default';
-      const blob = await synthesize(selected.answer, 'en', undefined, voiceId);
+      const blob = await synthesize(
+        selected.answer,
+        answerLanguage,
+        answerPersona?.id,
+        answerVoiceId,
+      );
       setAudioUrl(URL.createObjectURL(blob));
     } catch (caught) {
       setActionError(errorMessage(caught));
@@ -193,10 +213,10 @@ export function LookStudio() {
 
   async function handleVideoReply() {
     if (!selected || makingVideo) return;
-    const chosen =
-      photoPersonas.find((persona) => persona.id === targetPersonaId) ?? photoPersonas[0];
-    if (!chosen) {
-      setActionError('Add a photo to a persona in the Casting Room to make a video reply.');
+    const chosen = answerPersona;
+    if (!chosen || !chosen.photo_url) {
+      const name = answerPersonaName || 'this persona';
+      setActionError(`Add a photo to ${name} in the Casting Room to make a video reply.`);
       return;
     }
     setMakingVideo(true);
@@ -206,8 +226,8 @@ export function LookStudio() {
         persona_id: chosen.id,
         title: `Look: ${selected.question}`.slice(0, 120),
         script: selected.answer,
-        language: 'en',
-        voice_id: voices[0]?.id ?? 'default',
+        language: answerLanguage,
+        voice_id: answerVoiceId,
         style: 'neutral',
         aspect: '9:16',
         captions: 'burned',
@@ -226,9 +246,9 @@ export function LookStudio() {
         <p className="eyebrow">Look · Avatar Apps</p>
         <h1>Let your persona see a picture.</h1>
         <p className="studios-shelf-sub">
-          Upload a photo or pick a persona photo, ask a question and get an answer about what is in
-          the image. You can hear it aloud or turn it into a talking video reply. Everything runs
-          locally.
+          Pick who is looking, show a photo and ask a question. The answer comes from that persona
+          — you can hear it in their voice or turn it into a talking video reply with the same
+          character. Everything runs locally.
         </p>
       </header>
 
@@ -244,13 +264,34 @@ export function LookStudio() {
           <p className="eyebrow">Step 1</p>
           <h2>Show a picture and ask</h2>
           <form className="creator-form" onSubmit={(event) => void handleAsk(event)}>
+            {personas.length > 0 ? (
+              <label className="field">
+                <span className="field-label">Who is looking?</span>
+                <select
+                  value={lookPersonaId}
+                  onChange={(event) => handleLookPersonaChange(event.target.value)}
+                >
+                  {personas.map((persona) => (
+                    <option key={persona.id} value={persona.id}>
+                      {persona.name} — {personaRoleLabel(persona)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p className="field-hint">
+                No characters yet. <Link to="/personas/new">Create one in the Casting Room</Link>{' '}
+                to give the picture a pair of eyes — or ask as a plain helper below.
+              </p>
+            )}
+
             {photoPersonas.length > 0 && (
               <label className="field">
-                <span className="field-label">Choose a persona photo</span>
+                <span className="field-label">Picture to look at</span>
                 <select
-                  value={referenceFile ? '' : referencePersonaId}
+                  value={referenceFile ? '' : picturePersonaId}
                   disabled={Boolean(referenceFile)}
-                  onChange={(event) => setReferencePersonaId(event.target.value)}
+                  onChange={(event) => setPicturePersonaId(event.target.value)}
                 >
                   <option value="">Upload my own photo below</option>
                   {photoPersonas.map((persona) => (
@@ -331,7 +372,7 @@ export function LookStudio() {
           <div className="creator-result-head">
             <div>
               <p className="eyebrow">Step 2</p>
-              <h2>The answer</h2>
+              <h2>{answerPersonaName ? `Answer from ${answerPersonaName}` : 'The answer'}</h2>
             </div>
             {selected && <span className="imagine-badge imagine-badge-ai">{selected.label}</span>}
           </div>
@@ -390,31 +431,25 @@ export function LookStudio() {
               {audioUrl && (
                 <audio className="look-audio" controls src={audioUrl} aria-label="Spoken answer" />
               )}
-              {photoPersonas.length > 0 && (
+              {answerPersona?.photo_url ? (
                 <div className="imagine-persona-row">
-                  <label className="field">
-                    <span className="field-label">Video reply persona</span>
-                    <select
-                      value={targetPersonaId}
-                      onChange={(event) => setTargetPersonaId(event.target.value)}
-                    >
-                      {photoPersonas.map((persona) => (
-                        <option key={persona.id} value={persona.id}>
-                          {persona.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <span className="field-hint">
+                    Video reply uses {answerPersona.name}&apos;s photo and voice.
+                  </span>
                   <button
                     type="button"
                     className="ui-button"
                     disabled={makingVideo}
                     onClick={() => void handleVideoReply()}
                   >
-                    {makingVideo ? 'Making…' : 'Make a video reply'}
+                    {makingVideo ? 'Making…' : `Make a video reply with ${answerPersona.name}`}
                   </button>
                 </div>
-              )}
+              ) : answerPersonaName ? (
+                <p className="field-hint">
+                  Add a photo to {answerPersonaName} in the Casting Room to make a video reply.
+                </p>
+              ) : null}
             </>
           ) : (
             <div className="imagine-empty">
@@ -450,6 +485,7 @@ export function LookStudio() {
                 <span>
                   <strong>{session.question}</strong>
                   <small>
+                    {session.persona_name ? `${session.persona_name} · ` : ''}
                     {sourceLabel(session)} · {session.width}×{session.height}
                   </small>
                 </span>

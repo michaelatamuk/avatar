@@ -112,7 +112,9 @@ def test_look_uses_persona_photo_and_validates_inputs(tmp_path: Path) -> None:
         assert with_persona.status_code == 201
         body = with_persona.json()
         assert body["persona_id"] == persona_id
+        assert body["persona_name"] == "Nova"
         assert "portrait" in body["answer"].lower()
+        assert "I'm Nova." in body["answer"]
 
         assert (
             client.post(
@@ -178,9 +180,22 @@ def test_look_uses_local_loopback_vision_endpoint(tmp_path: Path, monkeypatch) -
         assert info.json()["local_endpoint"] is True
         assert info.json()["local_model"] == "qwen2.5vl:7b"
 
+        persona = client.post(
+            "/api/personas",
+            json={
+                "name": "Nova",
+                "mode": "companion",
+                "tagline": "Friendly companion",
+                "role_label": "Companion",
+                "purpose": "Keep the user company and notice fun details.",
+            },
+        )
+        assert persona.status_code == 201
+        persona_id = persona.json()["id"]
+
         created = client.post(
             "/api/look/sessions",
-            data={"question": "What is in the picture?"},
+            data={"question": "What is in the picture?", "persona_id": persona_id},
             files={"image": ("red.png", _png_bytes(), "image/png")},
         )
         assert created.status_code == 201
@@ -188,11 +203,15 @@ def test_look_uses_local_loopback_vision_endpoint(tmp_path: Path, monkeypatch) -
         assert body["source"] == "local-vision"
         assert body["model"] == "qwen2.5vl:7b"
         assert body["answer"] == "A small red square on a pale background."
+        assert body["persona_id"] == persona_id
+        assert body["persona_name"] == "Nova"
         assert captured["url"] == "http://127.0.0.1:11434/v1/chat/completions"
         payload = captured["json"]
         assert isinstance(payload, dict)
         messages = payload["messages"]
         assert isinstance(messages, list)
+        assert "You are Nova" in messages[0]["content"]
+        assert "Friendly companion" in messages[0]["content"]
         image_part = messages[1]["content"][1]
         assert image_part["image_url"]["url"].startswith("data:image/png;base64,")
         decoded = base64.b64decode(image_part["image_url"]["url"].split(",", 1)[1])
@@ -224,3 +243,45 @@ def test_look_ignores_non_local_vision_endpoint(tmp_path: Path, monkeypatch) -> 
         )
         assert created.status_code == 201
         assert created.json()["source"] == "local-demo"
+
+
+def test_look_separates_looking_persona_from_picture_source(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        nova = client.post("/api/personas", json={"name": "Nova", "mode": "companion"})
+        assert nova.status_code == 201
+        nova_id = nova.json()["id"]
+        photo = client.post(
+            f"/api/personas/{nova_id}/photo",
+            files={"photo": ("nova.png", _png_bytes((40, 170, 80), (70, 90)), "image/png")},
+        )
+        assert photo.status_code == 200
+        vera = client.post(
+            "/api/personas",
+            json={
+                "name": "Vera",
+                "mode": "coach",
+                "tagline": "Speaking coach",
+                "role_label": "Speaking coach",
+                "purpose": "Help people prepare for hard conversations.",
+            },
+        )
+        assert vera.status_code == 201
+        vera_id = vera.json()["id"]
+
+        created = client.post(
+            "/api/look/sessions",
+            data={
+                "question": "What is this?",
+                "persona_id": vera_id,
+                "picture_persona_id": nova_id,
+            },
+        )
+        assert created.status_code == 201
+        body = created.json()
+        assert body["persona_id"] == vera_id
+        assert body["persona_name"] == "Vera"
+        assert body["source"] == "local-demo"
+        assert body["width"] == 70
+        assert body["height"] == 90
+        assert "I'm Vera." in body["answer"]
+        assert "Let's look at this together." in body["answer"]

@@ -322,14 +322,20 @@ class WorkerService:
         return video
 
     def describe_image(
-        self, image_bytes: bytes, question: str, max_new_tokens: int | None = None
+        self,
+        image_bytes: bytes,
+        question: str,
+        max_new_tokens: int | None = None,
+        persona: str = "",
     ) -> str:
         engine = self._get_vision_engine()
         if not engine.available():
             raise WorkerError("Vision is not available on this worker")
         self._vision_state.state = "loading"
         try:
-            answer = engine.describe(image_bytes, question, max_new_tokens=max_new_tokens)
+            answer = engine.describe(
+                image_bytes, question, max_new_tokens=max_new_tokens, persona=persona
+            )
         except EngineError as exc:
             self._vision_state.state = "error"
             self._vision_state.error = str(exc)

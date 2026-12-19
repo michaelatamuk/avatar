@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 
 const voiceMocks = vi.hoisted(() => ({
   synthesize: vi.fn(async () => new Blob(['RIFF'], { type: 'audio/wav' })),
+}));
+
+const personaMocks = vi.hoisted(() => ({
+  state: null as null | { personas: unknown[]; activePersonaId: string | null },
 }));
 
 vi.mock('../../state/VoiceProvider', () => ({
@@ -13,6 +17,10 @@ vi.mock('../../state/VoiceProvider', () => ({
     defaultVoiceId: 'default',
     synthesize: voiceMocks.synthesize,
   }),
+}));
+
+vi.mock('../../state/PersonasProvider', () => ({
+  usePersonasOptional: () => personaMocks.state,
 }));
 
 import { LookStudio } from './LookStudio';
@@ -54,6 +62,7 @@ let fetchMock: FetchMock | null = null;
 
 beforeEach(() => {
   voiceMocks.synthesize.mockClear();
+  personaMocks.state = null;
   Object.defineProperty(URL, 'createObjectURL', {
     value: vi.fn(() => 'blob:look-answer-audio'),
     configurable: true,
@@ -166,5 +175,80 @@ describe('Look', () => {
       screen.queryByRole('button', { name: 'Open answer: Describe this photo' }),
     ).not.toBeInTheDocument();
     expect(fetchMock.calls.some((call) => call.method === 'DELETE')).toBe(true);
+  });
+});
+
+
+describe('Look with a persona', () => {
+  it('lets the chosen persona look at a picture, speak the answer and keep the same video reply persona', async () => {
+    personaMocks.state = {
+      activePersonaId: 'p1',
+      personas: [
+        {
+          id: 'p1',
+          name: 'Nova',
+          tagline: 'Friendly companion',
+          mode: 'companion',
+          language: 'auto',
+          system_prompt: '',
+          voice_id: 'vivian',
+          photo_url: '/api/personas/p1/photo',
+          is_preset: false,
+        },
+      ],
+    };
+    const personaSession = {
+      ...createdSession,
+      id: 'look-3',
+      answer: "I'm Nova. Ooh, let me take a look. This is a square image.",
+      persona_id: 'p1',
+      persona_name: 'Nova',
+      image_url: '/api/look/sessions/look-3/image',
+    };
+    let submitted: FormData | null = null;
+    fetchMock = installFetchMock([
+      { path: '/api/look/info', body: info },
+      { path: '/api/look/sessions', body: { sessions: [] } },
+      {
+        method: 'POST',
+        path: '/api/look/sessions',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          submitted = request.body as FormData;
+          return personaSession;
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<LookStudio />, { route: '/look' });
+
+    const who = await screen.findByLabelText('Who is looking?');
+    await waitFor(() => expect(who).toHaveValue('p1'));
+    expect(within(who).getByRole('option', { name: /Nova/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Picture to look at')).toHaveValue('p1');
+
+    await user.click(screen.getByRole('button', { name: 'Describe this photo' }));
+    await user.click(screen.getByRole('button', { name: 'Ask about picture' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Answer from Nova' }),
+    ).toBeInTheDocument();
+    const result = within(screen.getByRole('region', { name: 'Look result' }));
+    expect(result.getByText(/I'm Nova\./)).toBeInTheDocument();
+    expect(result.getByText(/Video reply uses Nova's photo and voice/)).toBeInTheDocument();
+    expect(result.getByRole('button', { name: 'Make a video reply with Nova' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open answer: Describe this photo' })).toBeInTheDocument();
+
+    expect(submitted).not.toBeNull();
+    expect(submitted!.get('persona_id')).toBe('p1');
+    expect(submitted!.get('picture_persona_id')).toBe('p1');
+    expect(submitted!.get('image')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Listen to answer' }));
+    expect(voiceMocks.synthesize).toHaveBeenCalledWith(
+      personaSession.answer,
+      'en',
+      'p1',
+      'vivian',
+    );
   });
 });

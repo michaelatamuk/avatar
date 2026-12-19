@@ -409,6 +409,7 @@ def create_app(
     )
     async def vision(
         question: str = Form(...),
+        persona: str = Form(default=""),
         image: UploadFile = File(...),
         svc: WorkerService = Depends(get_service),
     ) -> VisionResponse:
@@ -422,6 +423,12 @@ def create_app(
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Question is longer than 1000 characters",
+            )
+        cleaned_persona = " ".join(persona.split())
+        if len(cleaned_persona) > 600:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Persona is longer than 600 characters",
             )
         content_type = (image.content_type or "").lower()
         if content_type and content_type not in ALLOWED_PHOTO_TYPES:
@@ -440,7 +447,7 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
             )
         try:
-            answer = svc.describe_image(image_bytes, cleaned)
+            answer = svc.describe_image(image_bytes, cleaned, persona=cleaned_persona)
         except WorkerError as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)

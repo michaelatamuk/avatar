@@ -11504,10 +11504,24 @@ def look_session_list(settings: Settings = Depends(get_settings)) -> dict[str, A
 async def look_session_create(
     question: str = Form(...),
     persona_id: str = Form(default=""),
+    picture_persona_id: str = Form(default=""),
     image: UploadFile | None = File(default=None),
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
+    persona_context: dict[str, Any] | None = None
+    if persona_id.strip():
+        persona = _get_persona(session, persona_id.strip())
+        persona_context = {
+            "id": persona.id,
+            "name": persona.name,
+            "role": persona.role_label or persona.tagline or persona.mode,
+            "tagline": persona.tagline,
+            "purpose": persona.purpose,
+            "system_prompt": persona.system_prompt,
+            "language": persona.language,
+            "voice_id": persona.voice_id,
+        }
     image_bytes: bytes | None = None
     if image is not None and image.filename:
         content_type = (image.content_type or "").lower()
@@ -11524,11 +11538,12 @@ async def look_session_create(
             )
         if data:
             image_bytes = data
-    elif persona_id.strip():
-        persona = session.get(Persona, persona_id.strip())
-        if persona is not None and persona.photo_path:
+    elif (picture_persona_id or persona_id).strip():
+        source_id = (picture_persona_id or persona_id).strip()
+        source_persona = session.get(Persona, source_id)
+        if source_persona is not None and source_persona.photo_path:
             media_root = settings.media_root.resolve()
-            candidate = (settings.media_root / persona.photo_path).resolve()
+            candidate = (settings.media_root / source_persona.photo_path).resolve()
             if candidate.is_relative_to(media_root) and candidate.is_file():
                 data = candidate.read_bytes()
                 if len(data) <= settings.max_upload_bytes:
@@ -11545,6 +11560,7 @@ async def look_session_create(
             image_bytes=image_bytes,
             question=question,
             persona_id=persona_id,
+            persona=persona_context,
         )
     except ValueError as exc:
         raise HTTPException(

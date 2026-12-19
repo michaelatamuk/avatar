@@ -488,7 +488,10 @@ def test_vision_answers_and_forwards_question() -> None:
     client, _, _ = make_client()
     response = client.post(
         "/v1/vision",
-        data={"question": "  What is in this picture?  "},
+        data={
+            "question": "  What is in this picture?  ",
+            "persona": "  You are Nova, a friendly companion. Stay in character.  ",
+        },
         files={"image": ("pic.png", b"fake-png", "image/png")},
     )
     assert response.status_code == 200
@@ -496,7 +499,19 @@ def test_vision_answers_and_forwards_question() -> None:
     assert body["text"] == "A red square on a pale background."
     assert body["model"] == "Qwen/Qwen2.5-VL-3B-Instruct"
     calls = client.app.state.service._vision_engine.calls
-    assert calls[0] == (b"fake-png", "What is in this picture?")
+    assert calls[0]["image_bytes"] == b"fake-png"
+    assert calls[0]["question"] == "What is in this picture?"
+    assert calls[0]["persona"] == "You are Nova, a friendly companion. Stay in character."
+
+
+def test_vision_persona_length_limit() -> None:
+    client, _, _ = make_client()
+    too_long = client.post(
+        "/v1/vision",
+        data={"question": "What is this?", "persona": "x" * 601},
+        files={"image": ("pic.png", b"fake-png", "image/png")},
+    )
+    assert too_long.status_code == 422
 
 
 def test_vision_validation_and_size_limits() -> None:

@@ -26,6 +26,7 @@ export interface LookSession {
   label: string;
   note: string;
   persona_id: string;
+  persona_name?: string;
   width: number;
   height: number;
   created_at: string;
@@ -43,11 +44,13 @@ export function lookSessions(): Promise<{ sessions: LookSession[] }> {
 export function createLookSession(input: {
   question: string;
   personaId?: string;
+  picturePersonaId?: string;
   image?: File | null;
 }): Promise<LookSession> {
   const form = new FormData();
   form.append('question', input.question);
   if (input.personaId) form.append('persona_id', input.personaId);
+  if (input.picturePersonaId) form.append('picture_persona_id', input.picturePersonaId);
   if (input.image) form.append('image', input.image, input.image.name);
   return request<LookSession>('/api/look/sessions', { method: 'POST', body: form });
 }

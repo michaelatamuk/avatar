@@ -40,7 +40,7 @@ The everyday character apps — a face, a voice, a memory, a local image canvas,
 | 2 | **Talk & Play** | You want to ask something or talk without typing → write or speak to your persona and hear replies in its voice; you can also get a short video reply or call the persona for a live voice conversation. |
 | 3 | **Imagine** | You want a picture of your character in a new scene or style → describe the scene, pick a style and aspect; a local image model draws it on this machine (optionally from a persona or uploaded photo as the reference), with an AI-generated label. |
 | 4 | **Animate** | You want your photo to move without speech → pick a motion (Alive, Nod, Smile, Look around or Cinematic push-in), choose a persona photo or upload your own; a local image-to-video model or the built-in local renderer makes a short silent clip or living-portrait loop with an AI-generated label. |
-| 5 | **Look** | You want your persona to understand a picture → upload a photo or pick a persona photo and ask a question; the local vision model, a loopback vision endpoint or the built-in local inspector answers about the image, and you can hear the answer or turn it into a talking video reply. |
+| 5 | **Look** | You want your persona to understand a picture → choose who is looking, show a photo (their own or an upload) and ask a question; the local vision model, a loopback vision endpoint or the built-in local inspector answers in that persona's character, you hear the answer in their voice, and a video reply uses the same character. |
 | 6 | **Sing** | You want your persona to sing a song → write a few lines, pick a style (Pop, Ballad, Anthem, Lullaby, Folk or Synthwave) and vocals; a local music model or the built-in local synth melody makes a track with an AI-generated label that you can play, download and turn into a lip-synced clip with a persona. |
 | 7 | **Present** | You want a video with a talking presenter without filming yourself → paste a script, choose a persona, voice and format; you get a captioned video you can download, share by link or export with signed provenance. |
 | 8 | **Personas & Casting Room** | You want a character that looks, sounds and remembers the way you need → set its photo, voice, memory and roles once; the same persona works across every Avatar mode. |
@@ -78,11 +78,13 @@ The everyday character apps — a face, a voice, a memory, a local image canvas,
   the photo with Pillow frames and ffmpeg into an MP4 (an animated GIF if ffmpeg is missing). Every
   clip carries the burned-in AI-generated label and a non-local worker URL is ignored — no cloud
   video service is called. See [docs/guides/animate.md](docs/guides/animate.md).
-- **Look:** local image understanding. The backend asks the local worker vision model first, then a
-  loopback vision endpoint such as Ollama or llama.cpp on this machine, and otherwise uses a
-  built-in Pillow inspector that honestly reports size, palette and lighting. A non-local endpoint
-  is ignored — no cloud vision service is called. Answers are labelled AI-generated and can be read
-  aloud or turned into a Presenter video reply. See [docs/guides/look.md](docs/guides/look.md).
+- **Look:** local image understanding in character. You first choose the persona who is looking;
+  their name, role and tone are passed to the local worker vision model or a loopback vision
+  endpoint such as Ollama or llama.cpp on this machine, and otherwise a built-in Pillow inspector
+  answers with the persona's name and style while honestly reporting size, palette and lighting. A
+  non-local endpoint is ignored — no cloud vision service is called. Answers are labelled
+  AI-generated, read aloud in that persona's voice, and turned into a video reply with the same
+  character and photo. See [docs/guides/look.md](docs/guides/look.md).
 - **Sing:** local song generation. The optional GPU worker runs ACE-Step (`diffusers`) with lyrics,
   style prompt and vocals; without the worker, a built-in local synth melody with a vocal-like lead
   renders a WAV track offline. Every song is labelled AI-generated, and a non-local worker URL is
