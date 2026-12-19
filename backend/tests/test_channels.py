@@ -171,6 +171,86 @@ def test_embed_chat_session_persistence_and_origin_guard(client: TestClient) -> 
     assert remaining == []
 
 
+def test_embed_voice_replies_are_opt_in(tmp_path: Path) -> None:
+    class FakeVoice:
+        def __init__(self) -> None:
+            self.calls: list[dict[str, object]] = []
+
+        def synthesize(self, text: str, **kwargs: object) -> bytes:
+            self.calls.append({"text": text, **kwargs})
+            return b"RIFFwav"
+
+    settings = Settings(
+        home=tmp_path / "home",
+        llm_provider="mock",
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    voice = FakeVoice()
+    app = create_app(settings, voice=voice)  # type: ignore[arg-type]
+    with TestClient(app) as client:
+        persona_id = _persona(client)
+        silent = client.post(
+            "/api/channels", json={"persona_id": persona_id, "name": "Text only"}
+        ).json()
+        assert silent["voice_enabled"] is False
+        silent_config = client.get(f"/api/embed/{silent['token']}/config").json()
+        assert silent_config["features"]["voice"] is False
+        blocked = client.post(f"/api/embed/{silent['token']}/speech", json={"text": "Hello there"})
+        assert blocked.status_code == 403
+        assert "not enabled" in blocked.json()["detail"]
+
+        voiced = client.post(
+            "/api/channels",
+            json={
+                "persona_id": persona_id,
+                "name": "Talking site",
+                "voice_enabled": True,
+                "allowed_origins": "https://example.com",
+            },
+        ).json()
+        assert voiced["voice_enabled"] is True
+        config = client.get(f"/api/embed/{voiced['token']}/config").json()
+        assert config["features"]["voice"] is True
+        audio_request = client.post(
+            f"/api/embed/{voiced['token']}/speech",
+            json={"text": "Hello from the website"},
+            headers={"Origin": "https://example.com"},
+        )
+        assert audio_request.status_code == 200
+        assert audio_request.headers["content-type"].startswith("audio/wav")
+        assert audio_request.content == b"RIFFwav"
+        assert voice.calls[0]["text"] == "Hello from the website"
+        assert voice.calls[0]["language"] == "en"
+        assert voice.calls[0]["voice_id"] not in {"", "custom"}
+        assert (
+            client.post(
+                f"/api/embed/{voiced['token']}/speech",
+                json={"text": "Hello"},
+                headers={"Origin": "https://evil.example"},
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                f"/api/embed/{voiced['token']}/speech",
+                json={"text": "x" * 1001},
+                headers={"Origin": "https://example.com"},
+            ).status_code
+            == 422
+        )
+        toggled = client.patch(f"/api/channels/{voiced['id']}", json={"voice_enabled": False})
+        assert toggled.json()["voice_enabled"] is False
+        assert (
+            client.post(
+                f"/api/embed/{voiced['token']}/speech",
+                json={"text": "Hello"},
+                headers={"Origin": "https://example.com"},
+            ).status_code
+            == 403
+        )
+        assert client.delete(f"/api/channels/{voiced['id']}").status_code == 204
+
+
 def test_channels_require_account_when_accounts_enabled(tmp_path: Path) -> None:
     settings = Settings(
         home=tmp_path / "home",

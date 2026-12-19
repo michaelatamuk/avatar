@@ -5,6 +5,19 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Opt-in voice replies in visitor channels (plan E1 extension)
+
+- `channels.voice_enabled` (default `false`; additive SQLite column migration for existing
+  databases) and `POST /api/embed/{token}/speech` (`{text}` ≤ 1000 chars → `audio/wav`) using the
+  persona's configured preset/consented voice via the GPU worker. Origin-guarded, rate-limited,
+  returns 403 when voice is disabled and 503 when the worker is unavailable.
+- `GET /api/embed/{token}/config` now sets `features.voice` from the channel flag; the
+  `<avatar-stage>` widget renders **▶ Speak / ■ Stop** buttons on assistant messages when voice is
+  enabled (one clip at a time, stops on close/reset/new message, safe error display).
+- Studio **Channels** modal: "Speak replies aloud" checkbox when creating, per-channel
+  Enable/Disable voice action and voice status in the metadata; docs updated in
+  `docs/integrations/embed.md`; tests in `backend/tests/test_channels.py`.
+
 ### Added — Prompt-injection screening and egress receipts/allowlist (plan B13 / B14)
 
 - `services/injection_guard.py`: heuristic en/ru/zh prompt-injection screen (instruction override,

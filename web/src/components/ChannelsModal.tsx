@@ -21,6 +21,7 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
   const [title, setTitle] = useState('');
   const [welcome, setWelcome] = useState('');
   const [origins, setOrigins] = useState('');
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [creating, setCreating] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -56,6 +57,7 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
         title: title.trim(),
         welcome: welcome.trim(),
         allowed_origins: origins.trim(),
+        voice_enabled: voiceEnabled,
       });
       setChannels((previous) => [created, ...previous]);
       setTitle('');
@@ -68,10 +70,13 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
     }
   }
 
-  async function toggle(channel: Channel) {
+  async function toggle(channel: Channel, patch?: Partial<Channel>) {
     setError(null);
     try {
-      const updated = await api.updateChannel(channel.id, { active: !channel.active });
+      const updated = await api.updateChannel(
+        channel.id,
+        patch ?? { active: !channel.active },
+      );
       setChannels((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
     } catch (toggleError) {
       setError(errorMessage(toggleError));
@@ -148,6 +153,14 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
               <input value={origins} onChange={(event) => setOrigins(event.target.value)} maxLength={1000} placeholder="https://example.com, *.docs.example.com" />
             </label>
           </div>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={voiceEnabled}
+              onChange={(event) => setVoiceEnabled(event.target.checked)}
+            />
+            <span>Speak replies aloud (opt-in; uses the GPU worker TTS and the persona’s voice)</span>
+          </label>
           <div className="channel-create-row">
             <span className="field-hint">Leave websites empty to allow any site, or list origins separated by commas.</span>
             <button type="submit" className="primary-button" disabled={creating}>
@@ -175,10 +188,20 @@ export function ChannelsModal({ persona, onClose }: ChannelsModalProps) {
                       {channel.active ? 'active' : 'paused'}
                     </span>
                     <p className="note-meta">
-                      {channel.title || `Chat with ${persona.name}`} · created {formatTime(channel.created_at)}
+                      {channel.title || `Chat with ${persona.name}`} ·{' '}
+                      {channel.voice_enabled ? 'voice replies on' : 'text only'} · created{' '}
+                      {formatTime(channel.created_at)}
                     </p>
                   </div>
                   <div className="channel-actions">
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => void toggle(channel, { voice_enabled: !channel.voice_enabled })}
+                      title="Toggle spoken replies for this visitor channel"
+                    >
+                      {channel.voice_enabled ? 'Disable voice' : 'Enable voice'}
+                    </button>
                     <button type="button" className="text-button" onClick={() => void toggle(channel)}>
                       {channel.active ? 'Pause' : 'Activate'}
                     </button>

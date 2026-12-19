@@ -80,6 +80,7 @@ from avatar.schemas import (
     EmbedConfigRead,
     EmbedFeatures,
     EmbedPersonaInfo,
+    EmbedSpeechRequest,
     HealthRead,
     MemoryCreate,
     MemoryRead,
@@ -791,6 +792,7 @@ def _channel_read(channel: Channel) -> ChannelRead:
         title=channel.title,
         welcome=channel.welcome,
         allowed_origins=channel.allowed_origins,
+        voice_enabled=channel.voice_enabled,
         token=channel.token,
         active=channel.active,
         created_at=channel.created_at,
@@ -857,6 +859,7 @@ def create_channel(
         title=title[:120],
         welcome=welcome[:400],
         allowed_origins=payload.allowed_origins.strip()[:1000],
+        voice_enabled=payload.voice_enabled,
         token=new_channel_token(),
     )
     session.add(channel)
@@ -917,7 +920,7 @@ def embed_config(token: str, session: Session = Depends(get_session)) -> EmbedCo
         ),
         persona=EmbedPersonaInfo(name=persona.name, tagline=persona.tagline),
         mode=persona.mode,
-        features=EmbedFeatures(voice=False, attachments=False, tools=False),
+        features=EmbedFeatures(voice=channel.voice_enabled, attachments=False, tools=False),
     )
 
 
@@ -994,6 +997,59 @@ def embed_chat(
     embed_row.last_seen_at = _now()
     session.commit()
     return EmbedChatRead(session_id=embed_row.id, reply=assistant_message.content)
+
+
+@router.post("/embed/{token}/speech")
+def embed_speech(
+    token: str,
+    payload: EmbedSpeechRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> Response:
+    """Read aloud text for a voice-enabled visitor channel using the persona's configured voice."""
+    channel = _get_channel_by_token(session, token)
+    origin = request.headers.get("origin") or request.headers.get("referer")
+    if not _origin_allowed(channel, origin):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This website is not allowed to use this channel",
+        )
+    if not channel.voice_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Voice replies are not enabled for this channel",
+        )
+    text = payload.text.strip()
+    if not text:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
+        )
+    persona = _get_persona(session, channel.persona_id)
+    reference_audio: tuple[str, bytes, str] | None = None
+    reference_text = ""
+    effective_voice = persona.voice_id.strip() if persona.voice_id.strip() else "default"
+    custom = _persona_voice_audio(persona, settings)
+    if custom is not None:
+        sample_bytes, filename, content_type, reference_text = custom
+        reference_audio = (filename, sample_bytes, content_type)
+        effective_voice = "default"
+    if effective_voice == "custom":
+        effective_voice = "default"
+    try:
+        audio = voice.synthesize(
+            text,
+            language=resolve_speech_language(text, persona.language),
+            voice_id=effective_voice,
+            reference_audio=reference_audio,
+            reference_text=reference_text,
+        )
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    return Response(content=audio, media_type="audio/wav")
 
 
 # --- Presenter jobs, share links, exports and coach ---------------------------

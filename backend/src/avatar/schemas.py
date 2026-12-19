@@ -419,6 +419,7 @@ class ChannelCreate(BaseModel):
     title: str = Field(default="", max_length=120)
     welcome: str = Field(default="", max_length=400)
     allowed_origins: str = Field(default="", max_length=1000)
+    voice_enabled: bool = False
 
 
 class ChannelUpdate(BaseModel):
@@ -427,6 +428,7 @@ class ChannelUpdate(BaseModel):
     welcome: str | None = Field(default=None, max_length=400)
     allowed_origins: str | None = Field(default=None, max_length=1000)
     active: bool | None = None
+    voice_enabled: bool | None = None
 
 
 class ChannelRead(BaseModel):
@@ -436,6 +438,7 @@ class ChannelRead(BaseModel):
     title: str
     welcome: str
     allowed_origins: str
+    voice_enabled: bool = False
     token: str
     active: bool
     created_at: datetime
@@ -476,6 +479,10 @@ class EmbedChatRead(BaseModel):
     session_id: str
     reply: str
     label: str = "AI-generated content"
+
+
+class EmbedSpeechRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
 
 
 class SwarmStatusRead(BaseModel):

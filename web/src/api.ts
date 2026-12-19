@@ -305,10 +305,18 @@ export const api = {
     title?: string;
     welcome?: string;
     allowed_origins?: string;
+    voice_enabled?: boolean;
   }) => request<Channel>('/api/channels', { method: 'POST', ...jsonBody(input) }),
   updateChannel: (
     channelId: string,
-    patch: Partial<{ name: string; title: string; welcome: string; allowed_origins: string; active: boolean }>,
+    patch: Partial<{
+      name: string;
+      title: string;
+      welcome: string;
+      allowed_origins: string;
+      active: boolean;
+      voice_enabled: boolean;
+    }>,
   ) => request<Channel>(`/api/channels/${channelId}`, { method: 'PATCH', ...jsonBody(patch) }),
   deleteChannel: (channelId: string) =>
     request<void>(`/api/channels/${channelId}`, { method: 'DELETE' }),

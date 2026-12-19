@@ -51,6 +51,9 @@
     .msg.assistant { align-self: flex-start; background: #1b1825; border: 1px solid #2c2738; border-bottom-left-radius: 5px; }
     .msg.user { align-self: flex-end; background: rgba(255, 93, 143, 0.16); border: 1px solid rgba(255, 93, 143, 0.3); border-bottom-right-radius: 5px; }
     .msg.typing { color: #92899d; font-style: italic; }
+    .speak { margin-top: 6px; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(143, 227, 200, 0.3);
+      background: rgba(143, 227, 200, 0.08); color: #8fe3c8; font: inherit; font-size: 10.5px; cursor: pointer; display: inline-block; }
+    .speak:hover { border-color: #8fe3c8; color: #f5f0e8; }
     .error { margin: 0 14px 8px; padding: 7px 10px; border-radius: 10px; font-size: 12px;
       border: 1px solid rgba(255, 139, 134, 0.4); background: rgba(255, 139, 134, 0.1); color: #ffd7d4; }
     .composer { display: flex; align-items: flex-end; gap: 8px; margin: 0 12px 8px; padding: 7px 7px 7px 12px;
@@ -84,6 +87,9 @@
       this.attachShadow({ mode: 'open' });
       this._state = { open: false, config: null, messages: [], sessionId: null, busy: false, error: '', loading: true };
       this._base = (this.getAttribute('base-url') || DEFAULT_BASE || window.location.origin || '').replace(/\/$/, '');
+      this._audio = null;
+      this._audioUrl = null;
+      this._speakText = null;
     }
 
     _apiBase() {
@@ -161,8 +167,77 @@
       }
     }
 
-    _messageHtml(message) {
-      return `<div class="msg ${message.role === 'user' ? 'user' : 'assistant'}">${escapeHtml(message.text)}</div>`;
+    _messageHtml(message, index, canSpeak) {
+      const speak =
+        message.role !== 'user' && canSpeak
+          ? `<button class="speak" type="button" data-index="${index}" aria-label="Read this reply aloud">▶ Speak</button>`
+          : '';
+      return `<div class="msg ${message.role === 'user' ? 'user' : 'assistant'}">${escapeHtml(message.text)}${speak}</div>`;
+    }
+
+    _stopAudio() {
+      if (this._audio) {
+        this._audio.onended = null;
+        this._audio.onerror = null;
+        this._audio.pause();
+        this._audio = null;
+      }
+      if (this._audioUrl) {
+        URL.revokeObjectURL(this._audioUrl);
+        this._audioUrl = null;
+      }
+      this._speakText = null;
+      if (this.shadowRoot) {
+        this.shadowRoot.querySelectorAll('.speak').forEach((button) => {
+          button.textContent = '▶ Speak';
+        });
+      }
+    }
+
+    async _speak(text, button) {
+      const token = this.getAttribute('token');
+      if (!token) return;
+      if (this._audio && this._speakText === text) {
+        this._stopAudio();
+        return;
+      }
+      this._stopAudio();
+      this._speakText = text;
+      button.textContent = '…';
+      try {
+        const response = await fetch(`${this._apiBase()}/api/embed/${encodeURIComponent(token)}/speech`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+        if (!response.ok) {
+          let detail = `Request failed (${response.status})`;
+          try {
+            const data = await response.json();
+            if (data && data.detail) detail = data.detail;
+          } catch (error) {
+            /* keep generic detail */
+          }
+          throw new Error(detail);
+        }
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        this._audioUrl = url;
+        const audio = new Audio(url);
+        this._audio = audio;
+        const finish = () => {
+          if (this._audio === audio) this._stopAudio();
+        };
+        audio.onended = finish;
+        audio.onerror = finish;
+        button.textContent = '■ Stop';
+        await audio.play();
+      } catch (error) {
+        this._stopAudio();
+        this._state.error = error && error.message ? error.message : 'Could not play audio.';
+        this._emit('avatar:error', { message: this._state.error });
+        this._render();
+      }
     }
 
     _render() {
@@ -176,7 +251,10 @@
         : welcome
           ? [{ role: 'assistant', text: welcome }]
           : [];
-      const body = messages.map((message) => this._messageHtml(message)).join('');
+      const canSpeak = Boolean(config && config.features && config.features.voice);
+      const body = messages
+        .map((message, index) => this._messageHtml(message, index, canSpeak))
+        .join('');
       const typing = state.busy ? '<div class="msg assistant typing">Thinking…</div>' : '';
       const root = this.shadowRoot;
       const existing = root.querySelector('.launcher, .panel');
@@ -229,6 +307,13 @@
           this.ask(value);
         });
       }
+      root.querySelectorAll('.speak').forEach((button) => {
+        button.addEventListener('click', () => {
+          const index = Number(button.getAttribute('data-index'));
+          const message = messages[index];
+          if (message) this._speak(message.text, button);
+        });
+      });
       const list = root.querySelector('.messages');
       if (list) list.scrollTop = list.scrollHeight;
       if (hadFocus && input && !this._standalone) input.focus();
@@ -242,12 +327,14 @@
     }
 
     close() {
+      this._stopAudio();
       this._state.open = false;
       this._render();
       this._emit('avatar:close', {});
     }
 
     reset() {
+      this._stopAudio();
       try {
         window.sessionStorage.removeItem(this._sessionKey());
       } catch (error) {
@@ -264,6 +351,7 @@
       const message = String(text || '').trim();
       if (!token || !message || this._state.busy) return null;
       if (!this._state.config) return null;
+      this._stopAudio();
       this._state.messages.push({ role: 'user', text: message });
       this._state.busy = true;
       this._state.error = '';

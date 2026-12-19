@@ -330,6 +330,7 @@ export interface Channel {
   title: string;
   welcome: string;
   allowed_origins: string;
+  voice_enabled?: boolean;
   token: string;
   active: boolean;
   created_at: string;

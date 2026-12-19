@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
@@ -34,6 +34,19 @@ def create_db_engine(home: Path) -> Engine:
             cursor.close()
 
     return engine
+
+
+def apply_light_migrations(engine: Engine) -> None:
+    """Additive SQLite column migrations for databases created by earlier versions."""
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    if "channels" in tables:
+        columns = {column["name"] for column in inspector.get_columns("channels")}
+        if "voice_enabled" not in columns:
+            with engine.begin() as connection:
+                connection.execute(
+                    text("ALTER TABLE channels ADD COLUMN voice_enabled BOOLEAN NOT NULL DEFAULT 0")
+                )
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

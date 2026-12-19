@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from avatar import APP_NAME, __version__
 from avatar.api import router as api_router
 from avatar.config import Settings
-from avatar.db import Base, create_db_engine, create_session_factory
+from avatar.db import Base, apply_light_migrations, create_db_engine, create_session_factory
 from avatar.middleware import AuthMiddleware, EmbedCorsMiddleware, RateLimitMiddleware
 from avatar.presets import seed_presets
 from avatar.services.llm import build_llm
@@ -29,6 +29,7 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     engine = create_db_engine(settings.home)
     session_factory = create_session_factory(engine)
     Base.metadata.create_all(engine)
+    apply_light_migrations(engine)
     with session_factory() as session:
         seed_presets(session)
     llm = build_llm(settings)

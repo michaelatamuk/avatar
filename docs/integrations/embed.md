@@ -17,8 +17,8 @@ API (owner/authenticated surface):
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/channels?persona_id=…` | list channels |
-| `POST` | `/api/channels` | create `{persona_id, name, title?, welcome?, allowed_origins?}` |
-| `PATCH` | `/api/channels/{id}` | edit name/title/welcome/allowed_origins/active |
+| `POST` | `/api/channels` | create `{persona_id, name, title?, welcome?, allowed_origins?, voice_enabled?}` |
+| `PATCH` | `/api/channels/{id}` | edit name/title/welcome/allowed_origins/active/voice_enabled |
 | `DELETE` | `/api/channels/{id}` | delete the channel, its visitor sessions and conversations |
 
 ## Embed on a website
@@ -97,8 +97,13 @@ exceptions; rate limiting still applies.
 
 ## Privacy, safety and limits (v0.1)
 
-- **Text only:** no microphone, attachments, voice cloning or video in embeds; those remain in the
-  studio. Tools/agent runtimes are never invoked for visitor channels in this slice.
+- **Text by default; voice replies opt-in:** channels start text-only. Creating or editing a
+  channel with `voice_enabled: true` exposes `POST /api/embed/{token}/speech` (`{text}` ≤ 1000
+  chars → WAV audio, origin-guarded, rate-limited) and adds **▶ Speak** buttons to assistant
+  messages in the widget. Audio uses the persona's configured voice (preset or consented clone)
+  through the GPU worker; if the worker is unavailable the endpoint returns 503 and the widget
+  shows a safe error. No microphone, attachments, video or voice cloning happen inside embeds.
+  Tools/agent runtimes are never invoked for visitor channels in this slice.
 - **No prompt/secret leakage:** config strips everything except presentation fields; error
   details are safe messages.
 - **Origin allowlist:** when `allowed_origins` is set, requests from a browser `Origin` / `Referer`
