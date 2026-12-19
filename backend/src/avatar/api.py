@@ -19,6 +19,7 @@ from urllib.parse import quote
 from fastapi import (
     APIRouter,
     BackgroundTasks,
+    Body,
     Depends,
     File,
     Form,
@@ -169,6 +170,11 @@ from avatar.services.media import (
 )
 from avatar.services.memory import provenance_for, record_provenance, source_excerpt
 from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
+from avatar.services.persona_cards import (
+    PersonaCardError,
+    export_persona_card,
+    parse_import_card,
+)
 from avatar.services.presenter import (
     PRESENTER_STYLES,
     PresenterError,
@@ -1506,6 +1512,77 @@ def coach_feedback(
 
 
 # --- Personas -----------------------------------------------------------------
+
+
+@router.get("/personas/{persona_id}/export")
+def export_persona(
+    persona_id: str,
+    include_memories: bool = Query(default=True),
+    session: Session = Depends(get_session),
+) -> Response:
+    """Download a portable persona card (configuration + optional memories; no media binaries)."""
+    persona = _get_persona(session, persona_id)
+    memories = list(
+        session.scalars(
+            select(Memory)
+            .where(Memory.persona_id == persona_id)
+            .order_by(Memory.created_at, Memory.id)
+        )
+    )
+    provenance = provenance_for(session, [memory.id for memory in memories])
+    card = export_persona_card(persona, memories, provenance, include_memories)
+    slug = re.sub(r"[^a-z0-9]+", "-", persona.name.lower()).strip("-")[:40] or "persona"
+    return Response(
+        content=json.dumps(card, ensure_ascii=False, indent=2),
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="persona-{slug}.json"'},
+    )
+
+
+@router.post("/personas/import", response_model=PersonaRead, status_code=status.HTTP_201_CREATED)
+def import_persona(
+    payload: dict[str, Any] = Body(...),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PersonaRead:
+    """Import an Avatar card or Character Card V2/V3 as untrusted data into a new persona."""
+    try:
+        data = parse_import_card(payload)
+    except PersonaCardError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    persona = Persona(
+        name=data["name"],
+        tagline=data["tagline"],
+        mode=data["mode"],
+        language=data["language"],
+        system_prompt=data["system_prompt"],
+        voice_id=data["voice_id"],
+        is_preset=False,
+    )
+    session.add(persona)
+    session.flush()
+    for item in data["memories"]:
+        memory = Memory(persona_id=persona.id, content=item["content"])
+        session.add(memory)
+        session.flush()
+        record_provenance(
+            session,
+            memory,
+            source_type=item["source_type"],
+            source_quote=item["source_quote"],
+        )
+    session.commit()
+    session.refresh(persona)
+    AuditLog(settings.home).record(
+        "persona_imported",
+        persona_id=persona.id,
+        source_format=data["source_format"],
+        mode=persona.mode,
+        memory_count=len(data["memories"]),
+    )
+    return serialize_persona(persona)
 
 
 @router.get("/personas", response_model=list[PersonaRead])

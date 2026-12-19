@@ -303,7 +303,7 @@ guard over every shipped surface. See [docs/positioning.md](docs/positioning.md)
 
 - [Roadmap](docs/roadmap.md) · [Full research-based plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Security, privacy and safety](docs/security.md) · [Security review & threat model](docs/security-review.md)
 - [Benchmarks](docs/benchmarks.md) · [Positioning & originality](docs/positioning.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Clean-room & licensing decision](docs/decisions/0002-clean-room-and-licensing.md)
-- [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen & JiuwenSwarm integration](docs/integrations/openjiuwen.md) · [Visitor channels & `<avatar-stage>` embed](docs/integrations/embed.md) · [Changelog](CHANGELOG.md) · [Release notes v0.1.0](docs/release-notes-v0.1.0.md)
+- [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen & JiuwenSwarm integration](docs/integrations/openjiuwen.md) · [Visitor channels & `<avatar-stage>` embed](docs/integrations/embed.md) · [Persona cards & Character Card import](docs/integrations/persona-cards.md) · [Changelog](CHANGELOG.md) · [Release notes v0.1.0](docs/release-notes-v0.1.0.md)
 - [Contributing guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Configuration template](.env.example) · [Worker configuration](worker/.env.example)
 - Packaging: [Dockerfile](Dockerfile) · [docker-compose.yml](docker-compose.yml) · [Windows installer](install.ps1) · [benchmark script](scripts/benchmark.py)
 - GPU setup scripts: [MuseTalk setup](deploy/setup-musetalk.sh) · [persistent MuseTalk renderer](deploy/avatar-musetalk-start.sh) · [worker start](deploy/avatar-worker-start.sh) · [backend start](deploy/avatar-api-start.sh)

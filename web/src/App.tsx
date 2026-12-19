@@ -13,6 +13,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { ChannelsModal } from './components/ChannelsModal';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
 import { EmbedPage } from './components/EmbedPage';
+import { ImportPersonaModal } from './components/ImportPersonaModal';
 import { LiveCallModal } from './components/LiveCallModal';
 import { ProvenanceModal } from './components/ProvenanceModal';
 import { ShareDialog } from './components/ShareDialog';
@@ -922,6 +923,16 @@ function PersonaEditorModal({
     }
   }
 
+  async function exportCard() {
+    setError(null);
+    try {
+      const { blob, filename } = await api.exportPersona(persona.id);
+      downloadBlob(blob, filename);
+    } catch (exportError) {
+      setError(errorMessage(exportError));
+    }
+  }
+
   return (
     <div
       className="modal-backdrop"
@@ -1272,6 +1283,15 @@ function PersonaEditorModal({
             disabled={saving || deleting}
           >
             {deleting ? 'Deleting…' : confirmDelete ? 'Confirm delete persona' : 'Delete persona'}
+          </button>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => void exportCard()}
+            disabled={saving || deleting}
+            title="Download a portable persona card with instructions and memories (no photo or voice sample)"
+          >
+            Export card
           </button>
           <span className="actions-spacer" />
           <button type="button" className="ghost-button" onClick={onClose} disabled={saving}>
@@ -1750,6 +1770,7 @@ function Studio() {
   const [shareOpen, setShareOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
   const [liveOpen, setLiveOpen] = useState(false);
@@ -2515,14 +2536,24 @@ function Studio() {
         <section className="rail-section">
           <div className="rail-heading">
             <span>Personas</span>
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => setModalOpen(true)}
-              title="Create a new persona"
-            >
-              + New persona
-            </button>
+            <span className="rail-heading-actions">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setImportOpen(true)}
+                title="Import an Avatar persona card or a Character Card JSON"
+              >
+                Import
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setModalOpen(true)}
+                title="Create a new persona"
+              >
+                + New persona
+              </button>
+            </span>
           </div>
           <ul className="persona-list">
             {personas.map((persona) => (
@@ -3248,6 +3279,12 @@ function Studio() {
       )}
       {channelsOpen && activePersona && (
         <ChannelsModal persona={activePersona} onClose={() => setChannelsOpen(false)} />
+      )}
+      {importOpen && (
+        <ImportPersonaModal
+          onClose={() => setImportOpen(false)}
+          onImported={handlePersonaCreated}
+        />
       )}
     </div>
   );

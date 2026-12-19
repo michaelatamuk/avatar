@@ -5,6 +5,22 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Portable persona cards and safe Character Card import (plan D6 / J29)
+
+- `GET /api/personas/{id}/export?include_memories=true|false` downloads an `avatar-persona` v1
+  JSON card with configuration, flags (`has_photo`, `has_custom_voice`) and optional memories
+  (content, source type, quote). Photos, voice samples, ids and media never leave the server.
+- `POST /api/personas/import` imports an Avatar card **or** a Character Card V2/V3 JSON
+  (`chara_card_v2`/`chara_card_v3`) as untrusted data into a new persona: fresh id, `is_preset`
+  forced false, strict field limits, mode/voice-id normalization, up to 200 deduped memories with
+  provenance, unknown fields ignored. Character Cards keep only `name`, `description` and
+  `personality`; their own `system_prompt`, greetings, lorebook, regex/extensions, assets and tool
+  grants are stripped. Metadata-only audit event `persona_imported`.
+- Studio: **Personas → Import** modal with JSON file/paste, live preview (kind, name, mode,
+  memories, what is kept/stripped) and import action; **Edit persona → Export card** downloads the
+  card. Docs: [`docs/integrations/persona-cards.md`](docs/integrations/persona-cards.md); tests in
+  `backend/tests/test_persona_cards.py`.
+
 ### Added — Wellbeing guardrails, Real talk and opt-in cloud redaction (plan J21 / J22 / J23 / C6)
 
 - **Crisis support flow (J21):** a narrow, multilingual (en/ru/zh) phrase screen detects explicit

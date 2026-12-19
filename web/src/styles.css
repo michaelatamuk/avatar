@@ -3394,3 +3394,49 @@ body {
 .real-talk-toggle {
   min-height: 24px;
 }
+
+/* Persona cards: import/export */
+
+.rail-heading-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.import-modal {
+  width: min(620px, 100%);
+}
+
+.card-json-input {
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  line-height: 1.45;
+  min-height: 130px;
+}
+
+.import-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(143, 227, 200, 0.28);
+  background: var(--mint-soft);
+}
+
+.import-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.import-preview-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.import-preview .field-hint {
+  margin: 0;
+}

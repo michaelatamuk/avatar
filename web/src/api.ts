@@ -112,6 +112,20 @@ export const api = {
   },
   deletePersona: (personaId: string) =>
     request<void>(`/api/personas/${personaId}`, { method: 'DELETE' }),
+  exportPersona: async (
+    personaId: string,
+    includeMemories = true,
+  ): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch(
+      `/api/personas/${personaId}/export?include_memories=${includeMemories ? 'true' : 'false'}`,
+    );
+    await ensureOk(response);
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    return { blob: await response.blob(), filename: match?.[1] ?? 'persona.json' };
+  },
+  importPersona: (card: unknown) =>
+    request<Persona>('/api/personas/import', { method: 'POST', ...jsonBody(card) }),
   uploadPersonaVoice: async (personaId: string, file: File | Blob, consent: boolean, filename = 'voice.webm') => {
     const form = new FormData();
     form.append('voice_sample', file, filename);
