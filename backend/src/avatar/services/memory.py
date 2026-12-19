@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from avatar.config import Settings
-from avatar.models import Memory, Persona
+from avatar.models import Memory, MemoryProvenance, Persona
 from avatar.services.llm import ChatMessage, LLMProvider
 
 EXTRACTION_SYSTEM_PROMPT = (
@@ -49,6 +49,44 @@ def parse_fact_lines(text: str) -> list[str]:
     return facts
 
 
+def provenance_for(session: Session, memory_ids: list[str]) -> dict[str, MemoryProvenance]:
+    if not memory_ids:
+        return {}
+    rows = session.scalars(
+        select(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids))
+    ).all()
+    return {row.memory_id: row for row in rows}
+
+
+def source_excerpt(text: str, limit: int = 360) -> str:
+    cleaned = " ".join(text.split())
+    if len(cleaned) <= limit:
+        return cleaned
+    return cleaned[: limit - 1].rstrip() + "…"
+
+
+def record_provenance(
+    session: Session,
+    memory: Memory,
+    *,
+    source_type: str,
+    source_quote: str = "",
+    conversation_id: str | None = None,
+    message_id: str | None = None,
+) -> MemoryProvenance:
+    session.flush()
+    row = MemoryProvenance(
+        memory_id=memory.id,
+        persona_id=memory.persona_id,
+        source_type=source_type,
+        source_quote=source_excerpt(source_quote),
+        conversation_id=conversation_id,
+        message_id=message_id,
+    )
+    session.add(row)
+    return row
+
+
 def extract_memories(
     session: Session,
     settings: Settings,
@@ -56,10 +94,13 @@ def extract_memories(
     persona_id: str,
     user_text: str,
     assistant_text: str,
+    conversation_id: str | None = None,
+    message_id: str | None = None,
 ) -> list[Memory]:
     """Ask the provider for durable facts and store new ones for the persona.
 
-    Never raises: extraction is best-effort background work. Returns the inserted memories.
+    Each new memory stores provenance (source type, quote from the user's message, conversation
+    and message ids). Never raises: extraction is best-effort background work.
     """
 
     del settings
@@ -91,6 +132,17 @@ def extract_memories(
             continue
         memory = Memory(persona_id=persona_id, content=fact)
         session.add(memory)
+        session.flush()
+        session.add(
+            MemoryProvenance(
+                memory_id=memory.id,
+                persona_id=persona_id,
+                source_type="auto",
+                source_quote=source_excerpt(user_text),
+                conversation_id=conversation_id,
+                message_id=message_id,
+            )
+        )
         existing_folded.add(folded)
         created.append(memory)
     if created:

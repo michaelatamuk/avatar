@@ -52,6 +52,11 @@ class PersonaRead(BaseModel):
 
 class MemoryCreate(BaseModel):
     content: str = Field(min_length=1, max_length=1000)
+    source_quote: str = Field(default="", max_length=600)
+
+
+class MemoryUpdate(BaseModel):
+    content: str = Field(min_length=1, max_length=1000)
 
 
 class MemoryRead(BaseModel):
@@ -61,6 +66,10 @@ class MemoryRead(BaseModel):
     persona_id: str
     content: str
     created_at: datetime
+    source_type: str = "manual"
+    source_quote: str = ""
+    conversation_id: str | None = None
+    message_id: str | None = None
 
 
 class ConversationCreate(BaseModel):
@@ -345,6 +354,7 @@ class Capabilities(BaseModel):
     photo_upload: bool = True
     text_chat: bool = True
     memory_notes: bool = True
+    auto_memory: bool = True
     voice: bool = False
     speech_to_text: bool = False
     lip_sync: bool = False

@@ -3,6 +3,24 @@
 All notable changes to Avatar are documented here. The format follows Keep a Changelog and the
 project uses Semantic Versioning.
 
+## [Unreleased]
+
+### Added — Memory provenance and control (plan C1 / C5)
+
+- `memory_provenance` table records where each memory came from: source type (`manual`, `auto`,
+  `chat`), a quote from the source message, and optional conversation/message ids. Existing
+  memories without provenance serialise as manual notes with empty quote.
+- Auto-memory extraction now stores the quote and conversation/message ids for every extracted
+  fact; `MemoryRead` exposes `source_type`, `source_quote`, `conversation_id`, `message_id`.
+- Studio persona editor shows provenance under each memory ("Learned from chat … — quote"),
+  supports inline editing (`PATCH /api/personas/{id}/memories/{memory_id}`) and a two-step
+  "Forget all memories" action (`DELETE /api/personas/{id}/memories`).
+- Chat user messages have a **＋ Remember this** action (`POST
+  /api/conversations/{id}/messages/{message_id}/remember`) that saves the message with its source
+  quote and message id (idempotent for identical memories).
+- Audit events `memory_added`, `memory_edited`, `memory_deleted`, `memories_cleared` (metadata
+  only, no memory text); `/api/meta` capabilities expose `auto_memory`.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

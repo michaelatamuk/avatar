@@ -2913,3 +2913,107 @@ body {
     font-size: 10px;
   }
 }
+
+/* Memory provenance and Remember this */
+
+.memory-item-rich {
+  align-items: flex-start;
+}
+
+.memory-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.memory-provenance {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.memory-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.memory-edit-button {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.memory-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.memory-edit textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.4;
+  outline: none;
+  resize: vertical;
+}
+
+.memory-edit textarea:focus {
+  border-color: var(--accent);
+}
+
+.memory-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.small-button {
+  padding: 6px 11px !important;
+  font-size: 11.5px !important;
+}
+
+.memory-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.memory-footer-actions .is-confirming {
+  color: var(--danger);
+}
+
+.remember-button {
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.remember-button:hover:not(:disabled) {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+
+.remember-button:disabled {
+  opacity: 0.85;
+  color: var(--mint);
+  border-color: rgba(143, 227, 200, 0.3);
+}

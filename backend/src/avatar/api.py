@@ -42,6 +42,7 @@ from avatar.models import (
     CoachSession,
     Conversation,
     Memory,
+    MemoryProvenance,
     Message,
     Persona,
     RenderJob,
@@ -68,6 +69,7 @@ from avatar.schemas import (
     HealthRead,
     MemoryCreate,
     MemoryRead,
+    MemoryUpdate,
     MessageCreate,
     MessageRead,
     MetaRead,
@@ -140,6 +142,7 @@ from avatar.services.media import (
     save_persona_photo,
     save_persona_voice,
 )
+from avatar.services.memory import provenance_for, record_provenance, source_excerpt
 from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
 from avatar.services.presenter import (
     PRESENTER_STYLES,
@@ -450,6 +453,7 @@ def meta(
             mock=llm.is_mock,
         ),
         capabilities=Capabilities(
+            auto_memory=settings.auto_memory,
             voice=settings.worker_configured,
             speech_to_text=settings.worker_configured,
             tools=_agent_runtime_ready(settings, llm),
@@ -1351,6 +1355,7 @@ def delete_persona(
             render_job_path(settings, job_id).unlink(missing_ok=True)
     session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
     session.execute(delete(CoachSession).where(CoachSession.persona_id == persona_id))
+    session.execute(delete(MemoryProvenance).where(MemoryProvenance.persona_id == persona_id))
     session.delete(persona)
     session.commit()
     remove_persona_media(settings.media_root, persona_id)
@@ -1452,13 +1457,28 @@ def get_persona_photo(
 # --- Memories -----------------------------------------------------------------
 
 
+def _memory_read(memory: Memory, provenance: MemoryProvenance | None) -> MemoryRead:
+    return MemoryRead(
+        id=memory.id,
+        persona_id=memory.persona_id,
+        content=memory.content,
+        created_at=memory.created_at,
+        source_type=provenance.source_type if provenance else "manual",
+        source_quote=provenance.source_quote if provenance else "",
+        conversation_id=provenance.conversation_id if provenance else None,
+        message_id=provenance.message_id if provenance else None,
+    )
+
+
 @router.get("/personas/{persona_id}/memories", response_model=list[MemoryRead])
-def list_memories(persona_id: str, session: Session = Depends(get_session)) -> list[Memory]:
+def list_memories(persona_id: str, session: Session = Depends(get_session)) -> list[MemoryRead]:
     _get_persona(session, persona_id)
     stmt = (
         select(Memory).where(Memory.persona_id == persona_id).order_by(Memory.created_at, Memory.id)
     )
-    return list(session.scalars(stmt))
+    memories = list(session.scalars(stmt))
+    provenance = provenance_for(session, [memory.id for memory in memories])
+    return [_memory_read(memory, provenance.get(memory.id)) for memory in memories]
 
 
 @router.post(
@@ -1470,25 +1490,93 @@ def add_memory(
     persona_id: str,
     payload: MemoryCreate,
     session: Session = Depends(get_session),
-) -> Memory:
-    _get_persona(session, persona_id)
-    memory = Memory(persona_id=persona_id, content=payload.content.strip())
+    settings: Settings = Depends(get_settings),
+) -> MemoryRead:
+    persona = _get_persona(session, persona_id)
+    memory = Memory(persona_id=persona.id, content=payload.content.strip())
     session.add(memory)
+    session.flush()
+    provenance = record_provenance(
+        session,
+        memory,
+        source_type="manual",
+        source_quote=payload.source_quote.strip(),
+    )
     session.commit()
     session.refresh(memory)
-    return memory
+    AuditLog(settings.home).record(
+        "memory_added",
+        persona_id=persona.id,
+        memory_id=memory.id,
+        source="manual",
+        characters=len(memory.content),
+    )
+    return _memory_read(memory, provenance)
+
+
+@router.patch("/personas/{persona_id}/memories/{memory_id}", response_model=MemoryRead)
+def update_memory(
+    persona_id: str,
+    memory_id: str,
+    payload: MemoryUpdate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> MemoryRead:
+    _get_persona(session, persona_id)
+    memory = session.get(Memory, memory_id)
+    if memory is None or memory.persona_id != persona_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found")
+    cleaned = payload.content.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Memory cannot be empty"
+        )
+    memory.content = cleaned
+    session.commit()
+    session.refresh(memory)
+    provenance = provenance_for(session, [memory.id]).get(memory.id)
+    AuditLog(settings.home).record(
+        "memory_edited",
+        persona_id=persona_id,
+        memory_id=memory.id,
+        characters=len(cleaned),
+    )
+    return _memory_read(memory, provenance)
 
 
 @router.delete(
     "/personas/{persona_id}/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT
 )
-def delete_memory(persona_id: str, memory_id: str, session: Session = Depends(get_session)) -> None:
+def delete_memory(
+    persona_id: str,
+    memory_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
     _get_persona(session, persona_id)
     memory = session.get(Memory, memory_id)
     if memory is None or memory.persona_id != persona_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found")
+    session.execute(delete(MemoryProvenance).where(MemoryProvenance.memory_id == memory.id))
     session.delete(memory)
     session.commit()
+    AuditLog(settings.home).record("memory_deleted", persona_id=persona_id, memory_id=memory_id)
+
+
+@router.delete("/personas/{persona_id}/memories", status_code=status.HTTP_204_NO_CONTENT)
+def clear_memories(
+    persona_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    """Forget everything this persona remembers (provenance rows and memory notes)."""
+    _get_persona(session, persona_id)
+    memory_ids = list(session.scalars(select(Memory.id).where(Memory.persona_id == persona_id)))
+    if memory_ids:
+        session.execute(delete(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids)))
+        session.execute(delete(Memory).where(Memory.persona_id == persona_id))
+        session.commit()
+    AuditLog(settings.home).record("memories_cleared", persona_id=persona_id, count=len(memory_ids))
 
 
 # --- Conversations -------------------------------------------------------------
@@ -1550,16 +1638,85 @@ def _extract_memories_task(
     persona_id: str,
     user_text: str,
     assistant_text: str,
+    conversation_id: str | None = None,
+    message_id: str | None = None,
 ) -> None:
     from avatar.services.memory import extract_memories
 
     session = session_factory()
     try:
-        extract_memories(session, settings, llm, persona_id, user_text, assistant_text)
+        extract_memories(
+            session,
+            settings,
+            llm,
+            persona_id,
+            user_text,
+            assistant_text,
+            conversation_id=conversation_id,
+            message_id=message_id,
+        )
     except Exception:
         session.rollback()
     finally:
         session.close()
+
+
+@router.post(
+    "/conversations/{conversation_id}/messages/{message_id}/remember",
+    response_model=MemoryRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def remember_message(
+    conversation_id: str,
+    message_id: str,
+    response: Response,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> MemoryRead:
+    """Save a chat message to the persona's memory with provenance (quote + message id)."""
+    conversation = _get_conversation(session, conversation_id)
+    message = session.get(Message, message_id)
+    if message is None or message.conversation_id != conversation.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    content = message.content.strip()
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message is empty"
+        )
+    if len(content) > 1000:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Message is longer than 1000 characters — edit it in a note instead",
+        )
+    persona = _get_persona(session, conversation.persona_id)
+    existing = session.scalars(
+        select(Memory).where(Memory.persona_id == persona.id, Memory.content == content)
+    ).first()
+    if existing is not None:
+        response.status_code = status.HTTP_200_OK
+        provenance = provenance_for(session, [existing.id]).get(existing.id)
+        return _memory_read(existing, provenance)
+    memory = Memory(persona_id=persona.id, content=content)
+    session.add(memory)
+    session.flush()
+    provenance = record_provenance(
+        session,
+        memory,
+        source_type="chat",
+        source_quote=source_excerpt(content),
+        conversation_id=conversation.id,
+        message_id=message.id,
+    )
+    session.commit()
+    session.refresh(memory)
+    AuditLog(settings.home).record(
+        "memory_added",
+        persona_id=persona.id,
+        memory_id=memory.id,
+        source="chat",
+        characters=len(content),
+    )
+    return _memory_read(memory, provenance)
 
 
 @router.post("/conversations/{conversation_id}/messages", response_model=ChatResponse)
@@ -1610,6 +1767,8 @@ def post_message(
             persona.id,
             payload.content,
             assistant_message.content,
+            conversation.id,
+            user_message.id,
         )
     if pending is not None:
         session.add(

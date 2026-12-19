@@ -81,13 +81,25 @@ export const api = {
       ...jsonBody({ persona_id: personaId, brief, style }),
     }),
   memories: (personaId: string) => request<Memory[]>(`/api/personas/${personaId}/memories`),
-  addMemory: (personaId: string, content: string) =>
+  addMemory: (personaId: string, content: string, sourceQuote = '') =>
     request<Memory>(`/api/personas/${personaId}/memories`, {
       method: 'POST',
+      ...jsonBody({ content, source_quote: sourceQuote }),
+    }),
+  updateMemory: (personaId: string, memoryId: string, content: string) =>
+    request<Memory>(`/api/personas/${personaId}/memories/${memoryId}`, {
+      method: 'PATCH',
       ...jsonBody({ content }),
     }),
+  clearMemories: (personaId: string) =>
+    request<void>(`/api/personas/${personaId}/memories`, { method: 'DELETE' }),
   deleteMemory: (personaId: string, memoryId: string) =>
     request<void>(`/api/personas/${personaId}/memories/${memoryId}`, { method: 'DELETE' }),
+  rememberMessage: (conversationId: string, messageId: string) =>
+    request<Memory>(
+      `/api/conversations/${conversationId}/messages/${messageId}/remember`,
+      { method: 'POST' },
+    ),
   uploadPersonaPhoto: async (personaId: string, file: File | Blob, filename = 'photo.jpg') => {
     const form = new FormData();
     form.append('photo', file, filename);

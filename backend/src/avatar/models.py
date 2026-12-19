@@ -81,6 +81,22 @@ class Memory(Base):
     persona: Mapped[Persona] = relationship(back_populates="memories")
 
 
+class MemoryProvenance(Base):
+    """Where a memory note came from: source type, quote and original message reference."""
+
+    __tablename__ = "memory_provenance"
+
+    memory_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("memories.id", ondelete="CASCADE"), primary_key=True
+    )
+    persona_id: Mapped[str] = mapped_column(String(36), index=True)
+    source_type: Mapped[str] = mapped_column(String(16), default="manual")  # manual | auto | chat
+    source_quote: Mapped[str] = mapped_column(String(600), default="")
+    conversation_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    message_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
 

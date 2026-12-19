@@ -593,6 +593,7 @@ interface PersonaEditorModalProps {
   voices: VoiceOption[];
   defaultVoiceId: string;
   ttsReady: boolean;
+  autoMemory: boolean;
   onClose: () => void;
   onUpdated: (persona: Persona) => void;
   onDeleted: (personaId: string) => void;
@@ -604,6 +605,7 @@ function PersonaEditorModal({
   voices,
   defaultVoiceId,
   ttsReady,
+  autoMemory,
   onClose,
   onUpdated,
   onDeleted,
@@ -631,6 +633,10 @@ function PersonaEditorModal({
   const [newMemory, setNewMemory] = useState('');
   const [memoryBusy, setMemoryBusy] = useState(false);
   const [memoryError, setMemoryError] = useState<string | null>(null);
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
+  const [editingMemoryContent, setEditingMemoryContent] = useState('');
+  const [clearingMemories, setClearingMemories] = useState(false);
+  const [confirmClearMemories, setConfirmClearMemories] = useState(false);
   const [saving, setSaving] = useState(false);
   const [removingVoice, setRemovingVoice] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -833,8 +839,58 @@ function PersonaEditorModal({
     try {
       await api.deleteMemory(persona.id, memoryId);
       setMemories((previous) => previous.filter((memory) => memory.id !== memoryId));
+      if (editingMemoryId === memoryId) setEditingMemoryId(null);
     } catch (removeError) {
       setMemoryError(errorMessage(removeError));
+    }
+  }
+
+  function startEditMemory(memory: Memory) {
+    setMemoryError(null);
+    setEditingMemoryId(memory.id);
+    setEditingMemoryContent(memory.content);
+  }
+
+  async function saveMemoryEdit(memoryId: string) {
+    const content = editingMemoryContent.trim();
+    if (!content || memoryBusy) return;
+    setMemoryBusy(true);
+    setMemoryError(null);
+    try {
+      const updated = await api.updateMemory(persona.id, memoryId, content);
+      setMemories((previous) =>
+        previous.map((memory) =>
+          memory.id === memoryId
+            ? { ...memory, ...updated, source_type: memory.source_type, source_quote: memory.source_quote }
+            : memory,
+        ),
+      );
+      setEditingMemoryId(null);
+      setEditingMemoryContent('');
+    } catch (editError) {
+      setMemoryError(errorMessage(editError));
+    } finally {
+      setMemoryBusy(false);
+    }
+  }
+
+  async function forgetAllMemories() {
+    if (clearingMemories) return;
+    if (!confirmClearMemories) {
+      setConfirmClearMemories(true);
+      return;
+    }
+    setClearingMemories(true);
+    setMemoryError(null);
+    try {
+      await api.clearMemories(persona.id);
+      setMemories([]);
+      setEditingMemoryId(null);
+      setConfirmClearMemories(false);
+    } catch (clearError) {
+      setMemoryError(errorMessage(clearError));
+    } finally {
+      setClearingMemories(false);
     }
   }
 
@@ -1041,25 +1097,107 @@ function PersonaEditorModal({
         <div className="field memory-section">
           <span className="field-label">Memory notes</span>
           <p className="field-hint">
-            Notes here are always included when {persona.name} replies. For companions and coaches,
-            new facts can also be added automatically from chats — edit or delete them anytime.
+            Notes here are always included when {persona.name} replies. Each note shows where it
+            came from — you can edit or delete any note, or forget all memories below.{' '}
+            {autoMemory
+              ? 'For companions and coaches, new facts can also be added automatically from chats.'
+              : 'Automatic memory extraction is turned off on this server.'}
           </p>
           {memories.length > 0 ? (
-            <ul className="memory-list">
-              {memories.map((memory) => (
-                <li key={memory.id} className="memory-item">
-                  <span>{memory.content}</span>
+            <>
+              <ul className="memory-list">
+                {memories.map((memory) => (
+                  <li key={memory.id} className="memory-item memory-item-rich">
+                    {editingMemoryId === memory.id ? (
+                      <div className="memory-edit">
+                        <textarea
+                          value={editingMemoryContent}
+                          onChange={(event) => setEditingMemoryContent(event.target.value)}
+                          rows={2}
+                          maxLength={1000}
+                          aria-label={`Edit memory: ${memory.content}`}
+                        />
+                        <div className="memory-edit-actions">
+                          <button
+                            type="button"
+                            className="ghost-button small-button"
+                            onClick={() => void saveMemoryEdit(memory.id)}
+                            disabled={memoryBusy || !editingMemoryContent.trim()}
+                          >
+                            {memoryBusy ? 'Saving…' : 'Save'}
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => setEditingMemoryId(null)}
+                            disabled={memoryBusy}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="memory-copy">
+                          <span>{memory.content}</span>
+                          <span className="memory-provenance">
+                            {memory.source_type === 'auto'
+                              ? `Learned from chat · ${formatTime(memory.created_at)}`
+                              : memory.source_type === 'chat'
+                                ? `Saved from chat · ${formatTime(memory.created_at)}`
+                                : `Added by you · ${formatTime(memory.created_at)}`}
+                            {memory.source_quote ? ` — “${memory.source_quote}”` : ''}
+                          </span>
+                        </div>
+                        <div className="memory-actions">
+                          <button
+                            type="button"
+                            className="icon-button memory-edit-button"
+                            onClick={() => startEditMemory(memory)}
+                            aria-label={`Edit memory: ${memory.content}`}
+                            title="Edit memory"
+                          >
+                            ✎
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button memory-delete"
+                            onClick={() => void removeMemory(memory.id)}
+                            aria-label={`Delete memory: ${memory.content}`}
+                            title="Delete memory"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="memory-footer-actions">
+                <button
+                  type="button"
+                  className={`text-button danger-text ${confirmClearMemories ? 'is-confirming' : ''}`}
+                  onClick={() => void forgetAllMemories()}
+                  disabled={clearingMemories || saving}
+                >
+                  {clearingMemories
+                    ? 'Forgetting…'
+                    : confirmClearMemories
+                      ? 'Confirm: forget all memories'
+                      : 'Forget all memories'}
+                </button>
+                {confirmClearMemories && !clearingMemories && (
                   <button
                     type="button"
-                    className="icon-button memory-delete"
-                    onClick={() => void removeMemory(memory.id)}
-                    aria-label={`Delete memory: ${memory.content}`}
+                    className="text-button"
+                    onClick={() => setConfirmClearMemories(false)}
                   >
-                    ✕
+                    Cancel
                   </button>
-                </li>
-              ))}
-            </ul>
+                )}
+              </div>
+            </>
           ) : (
             <p className="field-hint">No memory notes yet.</p>
           )}
@@ -1575,6 +1713,7 @@ function Studio() {
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
   const [liveOpen, setLiveOpen] = useState(false);
   const [approvalDraft, setApprovalDraft] = useState('');
+  const [rememberedIds, setRememberedIds] = useState<Set<string>>(new Set());
   const [editingPersonaId, setEditingPersonaId] = useState<string | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
@@ -2181,6 +2320,17 @@ function Studio() {
     }
   }
 
+  async function rememberMessage(message: Message) {
+    if (!activeConversationId || rememberedIds.has(message.id)) return;
+    setError(null);
+    try {
+      await api.rememberMessage(activeConversationId, message.id);
+      setRememberedIds((previous) => new Set(previous).add(message.id));
+    } catch (rememberError) {
+      setError(errorMessage(rememberError));
+    }
+  }
+
   async function startCoachScenario(scenario: CoachScenario) {
     if (!activePersona || busy) return;
     stopSpeech();
@@ -2680,20 +2830,36 @@ function Studio() {
                         <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
                       </div>
                       <p className="message-content">{message.content}</p>
-                      {message.role === 'assistant' &&
-                        lipsyncReady &&
-                        activePersona.photo_url && (
-                          <div className="message-actions">
+                      {(message.role === 'user' ||
+                        (message.role === 'assistant' &&
+                          lipsyncReady &&
+                          activePersona.photo_url)) && (
+                        <div className="message-actions">
+                          {message.role === 'assistant' &&
+                            lipsyncReady &&
+                            activePersona.photo_url && (
+                              <button
+                                type="button"
+                                className="video-button"
+                                onClick={() => void makeVideo(message)}
+                                disabled={videoBusy || busy}
+                              >
+                                {videoBusy ? 'Rendering video…' : '▶ Video reply'}
+                              </button>
+                            )}
+                          {message.role === 'user' && (
                             <button
                               type="button"
-                              className="video-button"
-                              onClick={() => void makeVideo(message)}
-                              disabled={videoBusy || busy}
+                              className="remember-button"
+                              onClick={() => void rememberMessage(message)}
+                              disabled={rememberedIds.has(message.id) || busy}
+                              title={`Save this message to ${activePersona.name}'s memory with its source quote`}
                             >
-                              {videoBusy ? 'Rendering video…' : '▶ Video reply'}
+                              {rememberedIds.has(message.id) ? '✓ Remembered' : '＋ Remember this'}
                             </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
+                      )}
                     </article>
                   ))
                 )}
@@ -2867,6 +3033,7 @@ function Studio() {
           voices={voices}
           defaultVoiceId={defaultVoiceId}
           ttsReady={voiceReady}
+          autoMemory={meta?.capabilities.auto_memory !== false}
           onClose={() => setEditingPersonaId(null)}
           onUpdated={handlePersonaUpdated}
           onDeleted={handlePersonaDeleted}

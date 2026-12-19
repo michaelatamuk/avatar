@@ -26,6 +26,10 @@ export interface Memory {
   persona_id: string;
   content: string;
   created_at: string;
+  source_type?: 'manual' | 'auto' | 'chat' | string;
+  source_quote?: string;
+  conversation_id?: string | null;
+  message_id?: string | null;
 }
 
 export interface Conversation {
@@ -98,6 +102,7 @@ export interface Meta {
     photo_upload: boolean;
     text_chat: boolean;
     memory_notes: boolean;
+    auto_memory?: boolean;
     voice: boolean;
     speech_to_text: boolean;
     lip_sync: boolean;
