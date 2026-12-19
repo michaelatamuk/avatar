@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from avatar import APP_NAME, __version__
 from avatar.api import router as api_router
 from avatar.config import Settings
 from avatar.db import Base, create_db_engine, create_session_factory
-from avatar.middleware import AuthMiddleware, RateLimitMiddleware
+from avatar.middleware import AuthMiddleware, EmbedCorsMiddleware, RateLimitMiddleware
 from avatar.presets import seed_presets
 from avatar.services.llm import build_llm
 from avatar.services.presenter import RenderQueue
@@ -54,8 +55,18 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     )
     app.add_middleware(AuthMiddleware, settings=settings, session_factory=session_factory)
     app.add_middleware(RateLimitMiddleware, settings=settings)
+    app.add_middleware(EmbedCorsMiddleware, session_factory=session_factory)
     app.include_router(api_router, prefix="/api")
 
     if settings.web_dist is not None and settings.web_dist.is_dir():
+        index_file = settings.web_dist / "index.html"
+        if index_file.is_file():
+
+            @app.get("/share/{token}", include_in_schema=False)
+            @app.get("/embed/{token}", include_in_schema=False)
+            def spa_page(token: str) -> FileResponse:
+                del token
+                return FileResponse(index_file)
+
         app.mount("/", StaticFiles(directory=str(settings.web_dist), html=True), name="web")
     return app

@@ -11,6 +11,10 @@ def new_share_token() -> str:
     return secrets.token_urlsafe(24)
 
 
+def new_channel_token() -> str:
+    return secrets.token_urlsafe(24)
+
+
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120_000)

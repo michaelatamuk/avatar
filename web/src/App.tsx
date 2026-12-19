@@ -10,7 +10,9 @@ import {
 import { ApiError, api } from './api';
 import { AuditModal } from './components/AuditModal';
 import { AuthScreen } from './components/AuthScreen';
+import { ChannelsModal } from './components/ChannelsModal';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
+import { EmbedPage } from './components/EmbedPage';
 import { LiveCallModal } from './components/LiveCallModal';
 import { ProvenanceModal } from './components/ProvenanceModal';
 import { ShareDialog } from './components/ShareDialog';
@@ -1684,6 +1686,10 @@ export default function App() {
   if (shareMatch) {
     return <SharePage token={decodeURIComponent(shareMatch[1])} />;
   }
+  const embedMatch = /^\/embed\/([^/?#]+)/.exec(window.location.pathname);
+  if (embedMatch) {
+    return <EmbedPage token={decodeURIComponent(embedMatch[1])} />;
+  }
   return <Studio />;
 }
 
@@ -1718,6 +1724,7 @@ function Studio() {
   const [auditOpen, setAuditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
+  const [channelsOpen, setChannelsOpen] = useState(false);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const [coachScenarios, setCoachScenarios] = useState<CoachScenario[]>([]);
   const [liveOpen, setLiveOpen] = useState(false);
@@ -2611,6 +2618,19 @@ function Studio() {
                 Audit
               </button>
             )}
+            {activePersona && (
+              <button
+                type="button"
+                className="edit-persona-button"
+                onClick={() => {
+                  stopSpeech();
+                  setChannelsOpen(true);
+                }}
+                title="Create visitor channels and embed this persona on a website"
+              >
+                Channels
+              </button>
+            )}
             {activePersona?.mode === 'coach' && activeConversationId && (
               <button
                 type="button"
@@ -3112,6 +3132,9 @@ function Studio() {
       )}
       {provenanceOpen && activePersona && (
         <ProvenanceModal persona={activePersona} onClose={() => setProvenanceOpen(false)} />
+      )}
+      {channelsOpen && activePersona && (
+        <ChannelsModal persona={activePersona} onClose={() => setChannelsOpen(false)} />
       )}
     </div>
   );

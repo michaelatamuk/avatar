@@ -6,12 +6,15 @@ import threading
 import time
 from collections import deque
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
-from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.responses import JSONResponse, Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from avatar.config import Settings
+from avatar.models import Channel
 from avatar.services.auth import token_from_scope, user_for_token
+from avatar.services.channels import origin_allowed
 
 PUBLIC_API_PATHS = {
     "/api/health",
@@ -21,7 +24,7 @@ PUBLIC_API_PATHS = {
     "/api/auth/register",
     "/api/auth/logout",
 }
-PUBLIC_API_PREFIXES = ("/api/share/", "/api/auth/")
+PUBLIC_API_PREFIXES = ("/api/share/", "/api/auth/", "/api/embed/")
 
 
 def _is_public(path: str) -> bool:
@@ -71,6 +74,89 @@ class AuthMiddleware:
         state["username"] = user.username
         scope["state"] = state
         await self.app(scope, receive, send)
+
+
+class EmbedCorsMiddleware:
+    """CORS for public ``/api/embed/{token}/...`` calls, scoped by the channel's origin allowlist.
+
+    The regular CORS list only contains localhost dev origins, so third-party sites embedding a
+    visitor channel need their own allow-listed CORS headers and preflight handling.
+    """
+
+    def __init__(self, app: ASGIApp, session_factory: sessionmaker[Session]) -> None:
+        self.app = app
+        self.session_factory = session_factory
+
+    def _channel_rules(self, path: str) -> str | None:
+        parts = path.split("/")
+        # /api/embed/{token}/...
+        if len(parts) < 4 or parts[1:3] != ["api", "embed"]:
+            return None
+        token = parts[3]
+        session = self.session_factory()
+        try:
+            channel = session.scalars(select(Channel).where(Channel.token == token)).first()
+            if channel is None or not channel.active:
+                return ""
+            return channel.allowed_origins
+        finally:
+            session.close()
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path = str(scope.get("path", ""))
+        rules = self._channel_rules(path)
+        if rules is None:
+            await self.app(scope, receive, send)
+            return
+        origin = None
+        for raw_name, raw_value in scope.get("headers") or []:
+            if raw_name.lower() == b"origin":
+                origin = raw_value.decode("latin-1")
+                break
+        method = str(scope.get("method", "GET")).upper()
+        if method == "OPTIONS":
+            if origin and rules and not origin_allowed(rules, origin):
+                denied = JSONResponse(
+                    status_code=403, content={"detail": "Origin is not allowed for this channel"}
+                )
+                await denied(scope, receive, send)
+                return
+            if not origin:
+                empty = Response(status_code=204)
+                await empty(scope, receive, send)
+                return
+            preflight_response = Response(
+                status_code=204,
+                headers={
+                    "Access-Control-Allow-Origin": origin,
+                    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+                    "Access-Control-Allow-Headers": "Content-Type",
+                    "Access-Control-Max-Age": "600",
+                    "Vary": "Origin",
+                },
+            )
+            await preflight_response(scope, receive, send)
+            return
+        if not origin:
+            await self.app(scope, receive, send)
+            return
+        if rules and not origin_allowed(rules, origin):
+            # Keep the endpoint's own 403/404 semantics for non-preflight calls.
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_cors(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers") or [])
+                headers.append((b"access-control-allow-origin", origin.encode("latin-1")))
+                headers.append((b"vary", b"Origin"))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_cors)
 
 
 class RateLimitMiddleware:

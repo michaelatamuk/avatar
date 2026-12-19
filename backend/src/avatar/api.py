@@ -39,10 +39,12 @@ from avatar import APP_NAME, __version__
 from avatar.config import Settings
 from avatar.models import (
     ApprovalRecord,
+    Channel,
     CoachSession,
     ConsentRecord,
     Conversation,
     ConversationSummary,
+    EmbedSession,
     Memory,
     MemoryProvenance,
     Message,
@@ -59,6 +61,9 @@ from avatar.schemas import (
     AuthStatusRead,
     AuthUserRead,
     Capabilities,
+    ChannelCreate,
+    ChannelRead,
+    ChannelUpdate,
     ChatResponse,
     CoachScenarioRead,
     CoachScorecardRead,
@@ -68,6 +73,12 @@ from avatar.schemas import (
     ConversationCreate,
     ConversationDetail,
     ConversationRead,
+    EmbedChannelInfo,
+    EmbedChatRead,
+    EmbedChatRequest,
+    EmbedConfigRead,
+    EmbedFeatures,
+    EmbedPersonaInfo,
     HealthRead,
     MemoryCreate,
     MemoryRead,
@@ -114,6 +125,7 @@ from avatar.services.auth import (
     register_user,
     user_for_token,
 )
+from avatar.services.channels import origin_allowed
 from avatar.services.chat import (
     ChatError,
     build_messages,
@@ -160,7 +172,12 @@ from avatar.services.presenter import (
     style_instructions,
 )
 from avatar.services.provenance import build_persona_manifest
-from avatar.services.shares import hash_password, new_share_token, verify_password
+from avatar.services.shares import (
+    hash_password,
+    new_channel_token,
+    new_share_token,
+    verify_password,
+)
 from avatar.services.swarm_bridge import SwarmBridge, SwarmError
 from avatar.services.voice import VoiceClient, VoiceUnavailable
 
@@ -731,6 +748,205 @@ async def speech_to_text(
         language=result.get("language"),
         duration_seconds=result.get("duration_seconds"),
     )
+
+
+# --- Visitor channels and public embed widget ---------------------------------
+
+
+def _channel_read(channel: Channel) -> ChannelRead:
+    return ChannelRead(
+        id=channel.id,
+        persona_id=channel.persona_id,
+        name=channel.name,
+        title=channel.title,
+        welcome=channel.welcome,
+        allowed_origins=channel.allowed_origins,
+        token=channel.token,
+        active=channel.active,
+        created_at=channel.created_at,
+        embed_path="/embed.js",
+    )
+
+
+def _origin_allowed(channel: Channel, origin: str | None) -> bool:
+    return origin_allowed(channel.allowed_origins, origin)
+
+
+def _get_channel_by_token(session: Session, token: str) -> Channel:
+    channel = session.scalars(select(Channel).where(Channel.token == token)).first()
+    if channel is None or not channel.active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found")
+    return channel
+
+
+def _delete_conversations(session: Session, conversation_ids: list[str]) -> None:
+    if not conversation_ids:
+        return
+    session.execute(
+        delete(ApprovalRecord).where(ApprovalRecord.conversation_id.in_(conversation_ids))
+    )
+    session.execute(delete(CoachSession).where(CoachSession.conversation_id.in_(conversation_ids)))
+    session.execute(
+        delete(ConversationSummary).where(ConversationSummary.conversation_id.in_(conversation_ids))
+    )
+    session.execute(
+        delete(ShareLink).where(
+            ShareLink.resource_type == "conversation",
+            ShareLink.resource_id.in_(conversation_ids),
+        )
+    )
+    session.execute(delete(Message).where(Message.conversation_id.in_(conversation_ids)))
+    session.execute(delete(EmbedSession).where(EmbedSession.conversation_id.in_(conversation_ids)))
+    session.execute(delete(Conversation).where(Conversation.id.in_(conversation_ids)))
+
+
+@router.get("/channels", response_model=list[ChannelRead])
+def list_channels(
+    persona_id: str | None = Query(default=None, max_length=36),
+    session: Session = Depends(get_session),
+) -> list[ChannelRead]:
+    stmt = select(Channel).order_by(Channel.created_at.desc()).limit(200)
+    if persona_id:
+        stmt = stmt.where(Channel.persona_id == persona_id)
+    return [_channel_read(channel) for channel in session.scalars(stmt)]
+
+
+@router.post("/channels", response_model=ChannelRead, status_code=status.HTTP_201_CREATED)
+def create_channel(
+    payload: ChannelCreate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> ChannelRead:
+    persona = _get_persona(session, payload.persona_id)
+    name = payload.name.strip() or "Website chat"
+    title = payload.title.strip() or f"Chat with {persona.name}"
+    welcome = payload.welcome.strip() or f"Hi! I'm {persona.name}. Ask me anything."
+    channel = Channel(
+        persona_id=persona.id,
+        name=name[:80],
+        title=title[:120],
+        welcome=welcome[:400],
+        allowed_origins=payload.allowed_origins.strip()[:1000],
+        token=new_channel_token(),
+    )
+    session.add(channel)
+    session.commit()
+    session.refresh(channel)
+    AuditLog(settings.home).record("channel_created", channel_id=channel.id, persona_id=persona.id)
+    return _channel_read(channel)
+
+
+@router.patch("/channels/{channel_id}", response_model=ChannelRead)
+def update_channel(
+    channel_id: str,
+    payload: ChannelUpdate,
+    session: Session = Depends(get_session),
+) -> ChannelRead:
+    channel = session.get(Channel, channel_id)
+    if channel is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found")
+    updates = payload.model_dump(exclude_unset=True)
+    for key, value in updates.items():
+        if isinstance(value, str):
+            value = value.strip()
+        setattr(channel, key, value)
+    session.commit()
+    session.refresh(channel)
+    return _channel_read(channel)
+
+
+@router.delete("/channels/{channel_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_channel(
+    channel_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    channel = session.get(Channel, channel_id)
+    if channel is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found")
+    conversation_ids = list(
+        session.scalars(
+            select(EmbedSession.conversation_id).where(EmbedSession.channel_id == channel.id)
+        )
+    )
+    session.execute(delete(EmbedSession).where(EmbedSession.channel_id == channel.id))
+    _delete_conversations(session, conversation_ids)
+    session.delete(channel)
+    session.commit()
+    AuditLog(settings.home).record("channel_deleted", channel_id=channel_id)
+
+
+@router.get("/embed/{token}/config", response_model=EmbedConfigRead)
+def embed_config(token: str, session: Session = Depends(get_session)) -> EmbedConfigRead:
+    channel = _get_channel_by_token(session, token)
+    persona = _get_persona(session, channel.persona_id)
+    return EmbedConfigRead(
+        channel=EmbedChannelInfo(
+            title=channel.title or f"Chat with {persona.name}",
+            welcome=channel.welcome or f"Hi! I'm {persona.name}. Ask me anything.",
+        ),
+        persona=EmbedPersonaInfo(name=persona.name, tagline=persona.tagline),
+        mode=persona.mode,
+        features=EmbedFeatures(voice=False, attachments=False, tools=False),
+    )
+
+
+@router.post("/embed/{token}/chat", response_model=EmbedChatRead)
+def embed_chat(
+    token: str,
+    payload: EmbedChatRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> EmbedChatRead:
+    """Public visitor-chat turn. Text only; no tools, memories extraction or secrets exposed."""
+    channel = _get_channel_by_token(session, token)
+    origin = request.headers.get("origin") or request.headers.get("referer")
+    if not _origin_allowed(channel, origin):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This website is not allowed to use this channel",
+        )
+    text = payload.message.strip()
+    if not text:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message cannot be empty"
+        )
+    persona = _get_persona(session, channel.persona_id)
+    embed_row: EmbedSession | None = None
+    if payload.session_id:
+        embed_row = session.get(EmbedSession, payload.session_id)
+        if embed_row is None or embed_row.channel_id != channel.id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Visitor session expired; reload the page to start again",
+            )
+        conversation = _get_conversation(session, embed_row.conversation_id)
+    else:
+        conversation = Conversation(
+            persona_id=persona.id, mode=persona.mode, title=f"Visitor · {channel.name}"[:120]
+        )
+        session.add(conversation)
+        session.flush()
+        embed_row = EmbedSession(channel_id=channel.id, conversation_id=conversation.id)
+        session.add(embed_row)
+        session.commit()
+        session.refresh(embed_row)
+        session.refresh(conversation)
+    try:
+        _user_message, assistant_message = send_message(
+            session, settings, llm, conversation, persona, text
+        )
+    except ChatError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except LLMError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail="The chat provider is unavailable"
+        ) from exc
+    embed_row.last_seen_at = _now()
+    session.commit()
+    return EmbedChatRead(session_id=embed_row.id, reply=assistant_message.content)
 
 
 # --- Presenter jobs, share links, exports and coach ---------------------------
@@ -1340,6 +1556,16 @@ def delete_persona(
         session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id))
     )
     job_ids = list(session.scalars(select(RenderJob.id).where(RenderJob.persona_id == persona_id)))
+    channel_ids = list(session.scalars(select(Channel.id).where(Channel.persona_id == persona_id)))
+    if channel_ids:
+        embed_conversation_ids = list(
+            session.scalars(
+                select(EmbedSession.conversation_id).where(EmbedSession.channel_id.in_(channel_ids))
+            )
+        )
+        conversation_ids = list(dict.fromkeys([*conversation_ids, *embed_conversation_ids]))
+        session.execute(delete(EmbedSession).where(EmbedSession.channel_id.in_(channel_ids)))
+        session.execute(delete(Channel).where(Channel.id.in_(channel_ids)))
     if conversation_ids:
         session.execute(
             delete(ApprovalRecord).where(ApprovalRecord.conversation_id.in_(conversation_ids))
@@ -1719,6 +1945,7 @@ def delete_conversation(conversation_id: str, session: Session = Depends(get_ses
     session.execute(
         delete(ConversationSummary).where(ConversationSummary.conversation_id == conversation_id)
     )
+    session.execute(delete(EmbedSession).where(EmbedSession.conversation_id == conversation_id))
     session.execute(
         delete(ShareLink).where(
             ShareLink.resource_type == "conversation",

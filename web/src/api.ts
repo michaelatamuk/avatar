@@ -3,6 +3,7 @@ import type {
   AuditEntry,
   AuthStatus,
   AuthUser,
+  Channel,
   ChatResponse,
   CoachScenario,
   CoachScorecard,
@@ -278,6 +279,23 @@ export const api = {
   authLogout: () => request<{ status: string }>('/api/auth/logout', { method: 'POST' }),
   personaProvenance: (personaId: string) =>
     request<ProvenanceManifest>(`/api/personas/${personaId}/provenance`),
+  channels: (personaId?: string) =>
+    request<Channel[]>(
+      personaId ? `/api/channels?persona_id=${encodeURIComponent(personaId)}` : '/api/channels',
+    ),
+  createChannel: (input: {
+    persona_id: string;
+    name: string;
+    title?: string;
+    welcome?: string;
+    allowed_origins?: string;
+  }) => request<Channel>('/api/channels', { method: 'POST', ...jsonBody(input) }),
+  updateChannel: (
+    channelId: string,
+    patch: Partial<{ name: string; title: string; welcome: string; allowed_origins: string; active: boolean }>,
+  ) => request<Channel>(`/api/channels/${channelId}`, { method: 'PATCH', ...jsonBody(patch) }),
+  deleteChannel: (channelId: string) =>
+    request<void>(`/api/channels/${channelId}`, { method: 'DELETE' }),
   jobProvenance: (jobId: string) =>
     request<ProvenanceManifest>(`/api/presenter/jobs/${jobId}/provenance`),
   liveSocketUrl: (conversationId: string) => {

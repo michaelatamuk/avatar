@@ -1,0 +1,198 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from avatar.app import create_app
+from avatar.config import Settings
+
+
+def _persona(client: TestClient, name: str = "Nova") -> str:
+    return str(next(p["id"] for p in client.get("/api/personas").json() if p["name"] == name))
+
+
+def test_channel_crud_and_embed_config(client: TestClient) -> None:
+    persona_id = _persona(client)
+    created = client.post(
+        "/api/channels",
+        json={
+            "persona_id": persona_id,
+            "name": "Docs site",
+            "allowed_origins": "https://example.com, *.docs.example.com",
+        },
+    )
+    assert created.status_code == 201
+    channel = created.json()
+    assert channel["persona_id"] == persona_id
+    assert channel["name"] == "Docs site"
+    assert channel["title"] == "Chat with Nova"
+    assert "Hi! I'm Nova" in channel["welcome"]
+    assert channel["embed_path"] == "/embed.js"
+    assert channel["active"] is True
+    assert len(channel["token"]) >= 24
+
+    listed = client.get(f"/api/channels?persona_id={persona_id}").json()
+    assert listed[0]["id"] == channel["id"]
+
+    # Public config exposes only safe fields — never the system prompt or keys.
+    config = client.get(f"/api/embed/{channel['token']}/config")
+    assert config.status_code == 200
+    body = config.json()
+    assert body["channel"]["title"] == "Chat with Nova"
+    assert body["persona"]["name"] == "Nova"
+    assert body["label"] == "AI-generated content"
+    assert body["features"] == {"voice": False, "attachments": False, "tools": False}
+    assert "system_prompt" not in str(body).lower()
+    assert "llm_api_key" not in str(body).lower()
+
+    updated = client.patch(
+        f"/api/channels/{channel['id']}",
+        json={"title": "Ask Nova", "welcome": "Welcome!", "active": False},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["title"] == "Ask Nova"
+    assert updated.json()["active"] is False
+    assert client.get(f"/api/embed/{channel['token']}/config").status_code == 404
+
+    client.patch(f"/api/channels/{channel['id']}", json={"active": True})
+    deleted = client.delete(f"/api/channels/{channel['id']}")
+    assert deleted.status_code == 204
+    assert client.get(f"/api/embed/{channel['token']}/config").status_code == 404
+    assert client.get(f"/api/channels?persona_id={persona_id}").json() == []
+    assert client.get("/api/embed/unknown/config").status_code == 404
+
+
+def test_embed_chat_session_persistence_and_origin_guard(client: TestClient) -> None:
+    persona_id = _persona(client)
+    channel = client.post(
+        "/api/channels",
+        json={
+            "persona_id": persona_id,
+            "name": "Docs",
+            "allowed_origins": "https://example.com\nhttps://*.docs.example.com",
+        },
+    ).json()
+    url = f"/api/embed/{channel['token']}/chat"
+
+    blocked = client.post(
+        url, json={"message": "Hello"}, headers={"Origin": "https://evil.example"}
+    )
+    assert blocked.status_code == 403
+    assert "not allowed" in blocked.json()["detail"]
+
+    # Cross-origin embeds get scoped CORS headers; preflight works only for allowed origins.
+    preflight = client.options(
+        url,
+        headers={
+            "Origin": "https://app.docs.example.com",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert preflight.status_code == 204
+    assert preflight.headers["access-control-allow-origin"] == "https://app.docs.example.com"
+    bad_preflight = client.options(
+        url,
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
+    )
+    assert bad_preflight.status_code == 403
+    config_cors = client.get(
+        f"/api/embed/{channel['token']}/config", headers={"Origin": "https://app.docs.example.com"}
+    )
+    assert config_cors.headers["access-control-allow-origin"] == "https://app.docs.example.com"
+    blocked_cors = client.get(
+        f"/api/embed/{channel['token']}/config", headers={"Origin": "https://evil.example"}
+    )
+    assert "access-control-allow-origin" not in blocked_cors.headers
+    assert (
+        client.post(
+            url, json={"message": "Hi"}, headers={"Origin": "https://example.com"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            url, json={"message": "Hi"}, headers={"Origin": "https://app.docs.example.com"}
+        ).status_code
+        == 200
+    )
+
+    first = client.post(
+        url, json={"message": "Hello there"}, headers={"Origin": "https://example.com"}
+    )
+    assert first.status_code == 200
+    first_body = first.json()
+    assert first_body["label"] == "AI-generated content"
+    assert first_body["reply"]
+    session_id = first_body["session_id"]
+
+    second = client.post(
+        url,
+        json={"session_id": session_id, "message": "Second question"},
+        headers={"Origin": "https://example.com"},
+    )
+    assert second.status_code == 200
+    assert second.json()["session_id"] == session_id
+
+    # Each visitor session maps to one visitor-titled conversation; session reuse appends messages.
+    conversations = [
+        c
+        for c in client.get("/api/conversations").json()
+        if c["persona_id"] == persona_id and c["title"].startswith("Visitor")
+    ]
+    details = [client.get(f"/api/conversations/{c['id']}").json() for c in conversations]
+    matching = [
+        detail
+        for detail in details
+        if detail["messages"] and detail["messages"][0]["content"] == "Hello there"
+    ]
+    assert len(matching) == 1
+    detail = matching[0]
+    assert len(detail["messages"]) == 4
+    assert detail["messages"][0]["content"] == "Hello there"
+    assert detail["messages"][2]["content"] == "Second question"
+
+    expired = client.post(
+        url,
+        json={"session_id": "missing-session", "message": "Hi"},
+        headers={"Origin": "https://example.com"},
+    )
+    assert expired.status_code == 404
+    assert client.post(url, json={"message": "   "}).status_code == 422
+
+    # Deleting the channel removes its visitor conversations too.
+    assert client.delete(f"/api/channels/{channel['id']}").status_code == 204
+    remaining = [
+        c
+        for c in client.get("/api/conversations").json()
+        if c["persona_id"] == persona_id and c["title"].startswith("Visitor")
+    ]
+    assert remaining == []
+
+
+def test_channels_require_account_when_accounts_enabled(tmp_path: Path) -> None:
+    settings = Settings(
+        home=tmp_path / "home",
+        llm_provider="mock",
+        auth_mode="accounts",
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/api/channels").status_code == 401
+        register = client.post(
+            "/api/auth/register", json={"username": "owner", "password": "password123"}
+        )
+        assert register.status_code == 201
+        persona_id = _persona(client)
+        channel = client.post(
+            "/api/channels", json={"persona_id": persona_id, "name": "Public"}
+        ).json()
+        client.post("/api/auth/logout")
+        # Management stays protected, but the visitor widget can still read config and chat.
+        assert client.get("/api/channels").status_code == 401
+        assert client.get(f"/api/embed/{channel['token']}/config").status_code == 200
+        assert (
+            client.post(f"/api/embed/{channel['token']}/chat", json={"message": "Hi"}).status_code
+            == 200
+        )

@@ -5,6 +5,27 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Visitor channels and `<avatar-stage>` web component (plan E1, first slice)
+
+- New `channels` and `embed_sessions` tables with owner APIs `GET/POST /api/channels`,
+  `PATCH/DELETE /api/channels/{id}` (list/create/edit/pause/delete, random channel token,
+  optional `allowed_origins` with wildcard support). Deleting a channel removes its visitor
+  sessions and conversations; deleting a persona cleans up channels too. `EmbedCorsMiddleware`
+  provides scoped CORS/preflight headers for `/api/embed/*` based on the channel allowlist.
+- Public widget API (account-free even in `accounts` auth mode, still rate-limited):
+  `GET /api/embed/{token}/config` (safe presentation fields only — no prompts/keys/memory) and
+  `POST /api/embed/{token}/chat` (text-only turn, anonymous persistent `session_id`, origin guard,
+  visitor-titled conversation `Visitor · <channel>`, AI-generated label, no tools/voice/auto-memory).
+- `web/public/embed.js`: dependency-free `<avatar-stage token="…" base-url="…" standalone>`
+  custom element (Shadow DOM, night-studio styling, floating launcher or inline panel, session
+  continuity in `sessionStorage`, methods `open/close/reset/ask`, events `avatar:ready/open/close/
+  state/reply/error`, accessible live regions and keyboard submit).
+- Studio **Channels** modal: create/pause/delete channels, copy the embed snippet, open the
+  hosted page; new `/embed/:token` page mounts the standalone widget. SPA fallback routes for
+  `/share/{token}` and `/embed/{token}` now serve `index.html` on direct load.
+- Docs: [`docs/integrations/embed.md`](docs/integrations/embed.md); backend tests in
+  `backend/tests/test_channels.py`.
+
 ### Added — Rolling conversation summary for long chats (plan C3)
 
 - When a conversation exceeds `AVATAR_CONTEXT_MESSAGES`, older turns are compacted into a rolling

@@ -281,6 +281,19 @@ export interface VoiceConsentInfo {
   active: boolean;
 }
 
+export interface Channel {
+  id: string;
+  persona_id: string;
+  name: string;
+  title: string;
+  welcome: string;
+  allowed_origins: string;
+  token: string;
+  active: boolean;
+  created_at: string;
+  embed_path: string;
+}
+
 export interface ProvenanceManifest {
   label: string;
   app: { name: string; version: string };

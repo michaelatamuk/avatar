@@ -77,9 +77,11 @@ suggestions to the persona's type.
 - **Practice & feedback.** Five coach scenarios (café order, directions, job interview, hard
   conversation, pitch) stay in role, then give a rubric scorecard with quotes from what you said
   and a progress history.
-- **Share and export.** Download any conversation as Markdown, TXT or JSON. Create read-only share
-  links for conversations or rendered clips with optional password, expiry, view limit and revoke —
-  every page carries an **AI-generated content** label.
+- **Share, export and embed.** Download any conversation as Markdown, TXT or JSON. Create
+  read-only share links for conversations or rendered clips with optional password, expiry, view
+  limit and revoke — every page carries an **AI-generated content** label. Create **visitor
+  channels** and drop `<avatar-stage token="…">` on any website: a text-only, origin-restricted
+  chat widget that never exposes prompts, keys or memory.
 - **An assistant with a human brake.** "Get a task done" personas run on the openJiuwen ReActAgent.
   They can check the current time and propose saving a note; nothing is saved until you press
   **Approve**, and **Decline** drops it. You can edit the note text before approving, approvals
@@ -293,7 +295,7 @@ guard over every shipped surface. See [docs/positioning.md](docs/positioning.md)
 
 - [Roadmap](docs/roadmap.md) · [Full research-based plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Security, privacy and safety](docs/security.md) · [Security review & threat model](docs/security-review.md)
 - [Benchmarks](docs/benchmarks.md) · [Positioning & originality](docs/positioning.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Clean-room & licensing decision](docs/decisions/0002-clean-room-and-licensing.md)
-- [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen & JiuwenSwarm integration](docs/integrations/openjiuwen.md) · [Changelog](CHANGELOG.md) · [Release notes v0.1.0](docs/release-notes-v0.1.0.md)
+- [Foundation decisions](docs/decisions/0001-foundation.md) · [openJiuwen & JiuwenSwarm integration](docs/integrations/openjiuwen.md) · [Visitor channels & `<avatar-stage>` embed](docs/integrations/embed.md) · [Changelog](CHANGELOG.md) · [Release notes v0.1.0](docs/release-notes-v0.1.0.md)
 - [Contributing guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Configuration template](.env.example) · [Worker configuration](worker/.env.example)
 - Packaging: [Dockerfile](Dockerfile) · [docker-compose.yml](docker-compose.yml) · [Windows installer](install.ps1) · [benchmark script](scripts/benchmark.py)
 - GPU setup scripts: [MuseTalk setup](deploy/setup-musetalk.sh) · [persistent MuseTalk renderer](deploy/avatar-musetalk-start.sh) · [worker start](deploy/avatar-worker-start.sh) · [backend start](deploy/avatar-api-start.sh)

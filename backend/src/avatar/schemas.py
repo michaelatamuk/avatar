@@ -396,6 +396,71 @@ class AuthCredentials(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class ChannelCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    name: str = Field(default="Website chat", max_length=80)
+    title: str = Field(default="", max_length=120)
+    welcome: str = Field(default="", max_length=400)
+    allowed_origins: str = Field(default="", max_length=1000)
+
+
+class ChannelUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=80)
+    title: str | None = Field(default=None, max_length=120)
+    welcome: str | None = Field(default=None, max_length=400)
+    allowed_origins: str | None = Field(default=None, max_length=1000)
+    active: bool | None = None
+
+
+class ChannelRead(BaseModel):
+    id: str
+    persona_id: str
+    name: str
+    title: str
+    welcome: str
+    allowed_origins: str
+    token: str
+    active: bool
+    created_at: datetime
+    embed_path: str
+
+
+class EmbedPersonaInfo(BaseModel):
+    name: str
+    tagline: str = ""
+
+
+class EmbedChannelInfo(BaseModel):
+    title: str
+    welcome: str = ""
+
+
+class EmbedFeatures(BaseModel):
+    voice: bool = False
+    attachments: bool = False
+    tools: bool = False
+
+
+class EmbedConfigRead(BaseModel):
+    channel: EmbedChannelInfo
+    persona: EmbedPersonaInfo
+    mode: str
+    label: str = "AI-generated content"
+    powered_by: str = "Avatar"
+    features: EmbedFeatures = Field(default_factory=EmbedFeatures)
+
+
+class EmbedChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    session_id: str | None = Field(default=None, max_length=64)
+
+
+class EmbedChatRead(BaseModel):
+    session_id: str
+    reply: str
+    label: str = "AI-generated content"
+
+
 class SwarmStatusRead(BaseModel):
     configured: bool
     reachable: bool
