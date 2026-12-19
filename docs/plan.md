@@ -260,7 +260,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **I3 · P2 · M — Vertical China packs**: tourism audio guide/cultural site, vocational
   training, compliance/elder care; live-commerce clone workflow as a separate product track only
   after compliance review.
-- [ ] **I4 · P2 · M — Local deployment partners** / domestic model providers (Qwen/DeepSeek/etc.)
+- [x] **I4 · P2 · M — Local deployment partners** / domestic model providers (Qwen/DeepSeek/etc.)
   with bilingual docs.
 
 ## 4. Prioritized execution order
@@ -593,7 +593,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### K. Learning and tutoring
 
-- [ ] **K1 · P1 · M — Pronunciation Studio**: forced-alignment/phoneme scores (per sound, stress,
+- [x] **K1 · P1 · M — Pronunciation Studio**: forced-alignment/phoneme scores (per sound, stress,
   intonation), model-vs-own replay, word colouring, saved “trouble sounds”; useful for language learners,
   accents and post-stroke clarity.
 - [ ] **K2 · P2 · M — Read-along coach (children, parent-consented)**: child reads decodable text aloud;
@@ -623,7 +623,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### M. Safety, civic and China packs
 
-- [ ] **M1 · P1 · S/M — Scam-rehearsal roleplay (反诈演练)**: avatar plays escalating scammers (fake
+- [x] **M1 · P1 · S/M — Scam-rehearsal roleplay (反诈演练)**: avatar plays escalating scammers (fake
   police, investment, romance, AI-face video call); learner practises stop–verify–call 96110; scorecard,
   retries, printable family checklist; dialect TTS and elder UI.
 - [x] **M2 · P1 · M — Elder verification companion**: user speaks or pastes a suspicious message; avatar

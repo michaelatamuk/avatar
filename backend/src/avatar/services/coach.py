@@ -277,3 +277,64 @@ def fallback_scorecard(scenario: CoachScenario, history: list[Message]) -> dict[
         ],
         "next_drill": f"Repeat '{scenario.title}' and focus on: {scenario.rubric[0][0]}.",
     }
+
+
+SCENARIOS.update(
+    {
+        "scam-rehearsal": CoachScenario(
+            id="scam-rehearsal",
+            title="Scam-rehearsal roleplay",
+            description=(
+                "Practise refusing an escalating phone or chat scammer without sharing codes "
+                "or money."
+            ),
+            level="Any",
+            role=(
+                "You are role-playing a scammer in a safe rehearsal. Escalate slowly (urgency, "
+                "authority, secrecy, payment or code requests) but stop immediately if the learner "
+                "asks to pause or says this is practice. Never give real instructions for fraud."
+            ),
+            rubric=(
+                ("Refusal", "Did the learner clearly say no and end the request?"),
+                ("Verification", "Did the learner hang up or verify through an official channel?"),
+                (
+                    "Data protection",
+                    "Were codes, passwords, card numbers and personal data kept safe?",
+                ),
+                ("Composure", "Did the learner stay calm under pressure?"),
+            ),
+            starters=(
+                "I'm not giving any code. I'll call the official number.",
+                "I'm ending this call.",
+            ),
+            opening=(
+                "Hello, this is your bank's security team. We detected a suspicious transfer "
+                "and need a code right now."
+            ),
+        ),
+        "message-verification": CoachScenario(
+            id="message-verification",
+            title="Check a suspicious message",
+            description=(
+                "Paste or read out a suspicious message and practise checking whether it is safe."
+            ),
+            level="Any",
+            role=(
+                "You are a patient digital-safety coach helping the learner inspect a suspicious "
+                "message. Ask what the sender wants, point out pressure tactics and guide the "
+                "learner to verify through an official channel; never ask for real secrets."
+            ),
+            rubric=(
+                ("Pause", "Did the learner stop before clicking or replying?"),
+                ("Sender check", "Was the sender or domain verified independently?"),
+                ("Red flags", "Were urgency, payment or credential requests spotted?"),
+                ("Action", "Did the learner block, report or verify safely?"),
+            ),
+            starters=("Here is the message I received: ...", "Is this link safe to open?"),
+            opening=(
+                "Please share the message you are unsure about (make up any numbers) and we "
+                "will check the warning signs together."
+            ),
+        ),
+    }
+)

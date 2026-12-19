@@ -1113,6 +1113,7 @@ def update_wellbeing_settings(
             emergency_contact=payload.emergency_contact,
             guardian_consent=payload.guardian_consent,
             update_guardian=update_guardian,
+            clear_speech_mode=payload.clear_speech_mode,
         )
     except ValueError as exc:
         raise HTTPException(
@@ -2000,6 +2001,44 @@ def get_note(note_id: str, settings: Settings = Depends(get_settings)) -> NoteRe
     except OSError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found") from exc
     return NoteRead(id=note_id, content=content.strip(), created_at=created)
+
+
+PROVIDER_PRESETS: list[dict[str, Any]] = [
+    {
+        "id": "deepseek",
+        "name": "DeepSeek (OpenAI-compatible)",
+        "base_url": "https://api.deepseek.com/v1",
+        "model": "deepseek-v4-flash",
+        "local": False,
+    },
+    {
+        "id": "qwen",
+        "name": "Qwen / DashScope compatible mode",
+        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "model": "qwen-plus",
+        "local": False,
+    },
+    {
+        "id": "ollama",
+        "name": "Ollama (local)",
+        "base_url": "http://127.0.0.1:11434/v1",
+        "model": "qwen3:8b",
+        "local": True,
+    },
+    {
+        "id": "llama-cpp",
+        "name": "llama.cpp server (local)",
+        "base_url": "http://127.0.0.1:8080/v1",
+        "model": "qwen3-8b-instruct",
+        "local": True,
+    },
+]
+
+
+@router.get("/providers/presets")
+def provider_presets() -> list[dict[str, Any]]:
+    """Suggested OpenAI-compatible provider presets (DeepSeek, Qwen, local Ollama/llama.cpp)."""
+    return [dict(item) for item in PROVIDER_PRESETS]
 
 
 @router.get("/notes", response_model=list[NoteRead])
@@ -2901,6 +2940,75 @@ async def speech_to_text(
         language=result.get("language"),
         duration_seconds=result.get("duration_seconds"),
     )
+
+
+@router.post("/coach/pronunciation")
+async def coach_pronunciation(
+    audio: UploadFile = File(...),
+    expected_text: str = Form(..., min_length=1, max_length=1000),
+    language: str = Form(default="auto", max_length=16),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    """Compare a spoken attempt with expected text and return word-level feedback."""
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type"
+        )
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio upload is empty")
+    expected = " ".join(expected_text.split())
+    if not expected:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Expected text cannot be empty",
+        )
+    try:
+        result = voice.transcribe(
+            data,
+            filename=(audio.filename or "attempt.webm")[:80],
+            content_type=content_type or "application/octet-stream",
+        )
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    from difflib import SequenceMatcher
+
+    transcript = " ".join(str(result.get("text") or "").split())
+    exp_words = re.findall(r"[^\W_]+", expected.lower(), flags=re.UNICODE)
+    got_words = re.findall(r"[^\W_]+", transcript.lower(), flags=re.UNICODE)
+    matcher = SequenceMatcher(None, exp_words, got_words)
+    blocks = matcher.get_matching_blocks()
+    matched = sum(block.size for block in blocks)
+    missing = [
+        exp_words[index]
+        for index in range(len(exp_words))
+        if not any(block.a <= index < block.a + block.size for block in blocks)
+    ]
+    extra = [
+        got_words[index]
+        for index in range(len(got_words))
+        if not any(block.b <= index < block.b + block.size for block in blocks)
+    ]
+    score = round(100.0 * matched / max(1, len(exp_words)), 1)
+    return {
+        "expected": expected,
+        "transcript": transcript,
+        "score": score,
+        "matched_words": matched,
+        "total_words": len(exp_words),
+        "missing_words": missing[:20],
+        "extra_words": extra[:20],
+        "language": result.get("language") or language,
+    }
 
 
 # --- Visitor channels and public embed widget ---------------------------------
@@ -6361,6 +6469,7 @@ def _live_generate(
             settings.context_messages,
             extra_addendum,
             minor_mode=minor_mode_enabled(session),
+            clear_speech_mode=get_wellbeing_settings(session).clear_speech_mode,
         )
         raw_reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
         delivery = parse_sidechannel(raw_reply)

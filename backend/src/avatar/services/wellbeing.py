@@ -24,6 +24,7 @@ KEY_GUARDIAN_NAME = "wellbeing_guardian_name"
 KEY_GUARDIAN_CONTACT = "wellbeing_guardian_contact"
 KEY_EMERGENCY_CONTACT = "wellbeing_emergency_contact"
 KEY_GUARDIAN_CONSENT = "wellbeing_guardian_consent"
+KEY_CLEAR_SPEECH = "wellbeing_clear_speech_mode"
 TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 MAX_DAILY_MINUTES = 600
 
@@ -32,6 +33,10 @@ BASE_WELLBEING_ADDENDUM = (
     "expertise, and do not diagnose or give medical, legal or financial advice. Never pressure "
     "the user to stay, and never use guilt, exclusivity, streaks or obligation; encourage breaks "
     "and real-world support, and stop immediately if asked."
+)
+CLEAR_SPEECH_ADDENDUM = (
+    "Clear-speech mode is on: use short, plain sentences, one question per turn, and allow the "
+    "user time to respond; avoid rushing or dense paragraphs."
 )
 MINOR_MODE_ADDENDUM = (
     "Minor mode is on: keep all content age-appropriate, avoid sexual content, substances, "
@@ -50,6 +55,7 @@ class WellbeingSettings:
     guardian_contact: str = ""
     emergency_contact: str = ""
     guardian_consent: bool = False
+    clear_speech_mode: bool = False
 
     @property
     def quiet_hours_configured(self) -> bool:
@@ -97,6 +103,12 @@ def get_wellbeing_settings(session: Session) -> WellbeingSettings:
         "yes",
         "on",
     }
+    clear_speech_mode = _get_setting(session, KEY_CLEAR_SPEECH).strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
     return WellbeingSettings(
         minor_mode=minor_mode,
         daily_minutes=minutes,
@@ -106,6 +118,7 @@ def get_wellbeing_settings(session: Session) -> WellbeingSettings:
         guardian_contact=_get_setting(session, KEY_GUARDIAN_CONTACT).strip()[:120],
         emergency_contact=_get_setting(session, KEY_EMERGENCY_CONTACT).strip()[:160],
         guardian_consent=guardian_consent,
+        clear_speech_mode=clear_speech_mode,
     )
 
 
@@ -134,6 +147,7 @@ def save_wellbeing_settings(
     emergency_contact: str | None = None,
     guardian_consent: bool | None = None,
     update_guardian: bool = False,
+    clear_speech_mode: bool | None = None,
 ) -> WellbeingSettings:
     if minor_mode is not None:
         _set_setting(session, KEY_MINOR_MODE, "1" if minor_mode else "0")
@@ -145,6 +159,8 @@ def save_wellbeing_settings(
         start, end = validate_quiet_hours(quiet_start or "", quiet_end or "")
         _set_setting(session, KEY_QUIET_START, start)
         _set_setting(session, KEY_QUIET_END, end)
+    if clear_speech_mode is not None:
+        _set_setting(session, KEY_CLEAR_SPEECH, "1" if clear_speech_mode else "0")
     if update_guardian:
         g_name = (guardian_name or "").strip()[:80]
         g_contact = (guardian_contact or "").strip()[:120]
@@ -191,6 +207,7 @@ def wellbeing_snapshot(session: Session, now: datetime | None = None) -> dict[st
         "guardian_contact": settings.guardian_contact,
         "emergency_contact": settings.emergency_contact,
         "guardian_consent": settings.guardian_consent,
+        "clear_speech_mode": settings.clear_speech_mode,
     }
 
 
@@ -198,7 +215,10 @@ def minor_mode_enabled(session: Session) -> bool:
     return get_wellbeing_settings(session).minor_mode
 
 
-def wellbeing_addendum(minor_mode: bool = False) -> str:
+def wellbeing_addendum(minor_mode: bool = False, clear_speech_mode: bool = False) -> str:
+    parts = [BASE_WELLBEING_ADDENDUM]
     if minor_mode:
-        return f"{BASE_WELLBEING_ADDENDUM}\n{MINOR_MODE_ADDENDUM}"
-    return BASE_WELLBEING_ADDENDUM
+        parts.append(MINOR_MODE_ADDENDUM)
+    if clear_speech_mode:
+        parts.append(CLEAR_SPEECH_ADDENDUM)
+    return "\n".join(parts)

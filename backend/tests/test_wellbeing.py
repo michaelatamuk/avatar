@@ -86,6 +86,7 @@ def test_wellbeing_settings_api_validation_and_audit(tmp_path: Path) -> None:
             "guardian_contact": "",
             "emergency_contact": "",
             "guardian_consent": False,
+            "clear_speech_mode": False,
         }
 
         for bad in (

@@ -20,7 +20,7 @@ from avatar.services.openjiuwen_agent import (
     PendingAction,
 )
 from avatar.services.sidechannel import SIDE_CHANNEL_INSTRUCTION, parse_sidechannel
-from avatar.services.wellbeing import minor_mode_enabled, wellbeing_addendum
+from avatar.services.wellbeing import get_wellbeing_settings, minor_mode_enabled, wellbeing_addendum
 
 
 class ChatError(RuntimeError):
@@ -39,7 +39,10 @@ def make_title(text: str) -> str:
 
 
 def build_system_prompt(
-    persona: Persona, extra_addendum: str = "", minor_mode: bool = False
+    persona: Persona,
+    extra_addendum: str = "",
+    minor_mode: bool = False,
+    clear_speech_mode: bool = False,
 ) -> str:
     """Compose the system prompt from persona, mode, language preference and memories."""
 
@@ -53,7 +56,7 @@ def build_system_prompt(
     system_parts = [
         persona.system_prompt.strip(),
         spec.addendum,
-        wellbeing_addendum(minor_mode),
+        wellbeing_addendum(minor_mode, clear_speech_mode),
         extra_addendum.strip(),
         language_line,
         SIDE_CHANNEL_INSTRUCTION,
@@ -82,10 +85,11 @@ def build_messages(
     extra_addendum: str = "",
     summary: str = "",
     minor_mode: bool = False,
+    clear_speech_mode: bool = False,
 ) -> list[ChatMessage]:
     """Compose the provider context from persona, mode, memories, summary and recent history."""
 
-    system_prompt = build_system_prompt(persona, extra_addendum, minor_mode)
+    system_prompt = build_system_prompt(persona, extra_addendum, minor_mode, clear_speech_mode)
     if summary.strip():
         system_prompt += f"\n\nSummary of earlier conversation:\n{summary.strip()}"
     result: list[ChatMessage] = [ChatMessage(role="system", content=system_prompt)]
@@ -189,7 +193,13 @@ def send_agent_message(
     session.commit()
 
     system_prompt = (
-        build_system_prompt(persona, minor_mode=minor_mode_enabled(session)) + "\n\n" + TOOLS_PROMPT
+        build_system_prompt(
+            persona,
+            minor_mode=minor_mode_enabled(session),
+            clear_speech_mode=get_wellbeing_settings(session).clear_speech_mode,
+        )
+        + "\n\n"
+        + TOOLS_PROMPT
     )
     knowledge_addendum = build_knowledge_addendum(session, settings, persona, text)
     if knowledge_addendum:
@@ -286,6 +296,7 @@ def send_message(
         "\n\n".join(addenda),
         summary,
         minor_mode_enabled(session),
+        get_wellbeing_settings(session).clear_speech_mode,
     )
     reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
     delivery = parse_sidechannel(reply)

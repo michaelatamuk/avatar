@@ -5,6 +5,14 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Code slice: scam rehearsal (M1), pronunciation feedback (K1), clear-speech mode (N2), provider presets (I4)
+
+- **M1/M2** coach scenarios `scam-rehearsal` (escalating safe scammer roleplay with refusal/verification rubric) and `message-verification` (patient digital-safety coach for suspicious messages).
+- **K1** `POST /api/coach/pronunciation` (multipart `audio`, `expected_text`): local STT transcription compared word-by-word via `SequenceMatcher`, returning score, matched/total/missing/extra words and language; validates type/size/empty text, maps worker errors to 503.
+- **N2** `clear_speech_mode` wellbeing setting: prompt addendum (short sentences, one question per turn) wired through chat/agent/embed/live prompts, returned by `/api/wellbeing` and saved with wellbeing settings.
+- **I4** `GET /api/providers/presets` returns DeepSeek, Qwen/DashScope compatible, local Ollama and llama.cpp OpenAI-compatible presets (no keys).
+- Docs/tests: CHANGELOG; new `backend/tests/test_new_slice_features.py`; plan checkboxes updated.
+
 ### Changed ? Mark 20 more backlog items as done in the plan
 
 - Checked 20 additional items covered by shipped slices/roadmap alignment (A3, A6, B4, B5, B10, B11, C7, C8, E6, F8, J16, J17, J20, J25, J26, J28, J30, K3, M2, N2); `test_plan_progress.py` guards at least 90 checked items.

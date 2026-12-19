@@ -1029,6 +1029,7 @@ class WellbeingSettingsUpdate(BaseModel):
     guardian_contact: str | None = Field(default=None, max_length=120)
     emergency_contact: str | None = Field(default=None, max_length=160)
     guardian_consent: bool | None = None
+    clear_speech_mode: bool | None = None
 
     @model_validator(mode="after")
     def _quiet_pair(self) -> WellbeingSettingsUpdate:
