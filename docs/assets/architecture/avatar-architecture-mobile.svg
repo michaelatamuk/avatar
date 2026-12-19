@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 2675" width="480" height="2675" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 2455" width="480" height="2455" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Avatar architecture (mobile)</title>
 <desc id="d">Mobile portrait version of the Avatar architecture: Studio screens (Core Avatar, Studios, Utilities) call the Avatar API control plane on this machine (API services, trust and egress gate, local data in ~/.avatar, agent and external integrations). Speech models on this computer run in the voice worker (:8793): faster-whisper large-v3 speech to text, Qwen3-TTS CustomVoice with nine preset voices and Qwen3-TTS Base for voice cloning. Lip-sync video runs MuseTalk 1.5 on :8794 or a subprocess with ffmpeg for crop, captions and AI label. LLM and embeddings are built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b and qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b). Cloud APIs need consent, allowlist and receipt (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL). Agent and external integrations: openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch. Local data stays on the machine.</desc>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-<rect x="0" y="0" width="480" height="2675" rx="0" fill="#F8FAFC"/>
+<rect x="0" y="0" width="480" height="2455" rx="0" fill="#F8FAFC"/>
 <text x="240" y="30" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="600" fill="#64748B" text-anchor="middle">Avatar architecture</text>
 <rect x="12" y="44" width="456" height="10" rx="14" fill="#E6ECFB"/>
 <rect x="12" y="44" width="456" height="545" rx="14" fill="#E6ECFB"/>
@@ -157,17 +157,4 @@
 <text x="440" y="2356" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.2" font-weight="500" fill="#475569" text-anchor="end">any base URL</text>
 <text x="40" y="2395" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16.0" font-weight="600" fill="#0F172A" text-anchor="start">Vision</text>
 <text x="440" y="2395" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.2" font-weight="500" fill="#475569" text-anchor="end">AVATAR_VISION_MODEL</text>
-<line x1="12" y1="2459" x2="468" y2="2459" stroke="#94A3B8" stroke-dasharray="2 5"/>
-<rect x="166" y="2448" width="148" height="22" rx="11" fill="#F8FAFC"/>
-<text x="240" y="2463.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.6" font-weight="600" fill="#64748B" text-anchor="middle">Machine boundary</text>
-<rect x="12" y="2475" width="456" height="86" rx="14" fill="#E2F2EA" stroke="#10B981" stroke-width="1"/>
-<path transform="translate(26 2485) scale(1.1)" d="M7 11h10v9H7zM9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="#10B981" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="58" y="2505" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="700" fill="#0F172A" text-anchor="start">Stays on your machine</text>
-<text x="26" y="2529" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="400" fill="#64748B" text-anchor="start">~/.avatar: avatar.db + FTS5 · media, renders, notes</text>
-<text x="26" y="2547" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="400" fill="#64748B" text-anchor="start">audit.jsonl · provenance.key</text>
-<rect x="12" y="2573" width="456" height="86" rx="14" fill="#FFF7ED" stroke="#F59E0B" stroke-width="1" stroke-dasharray="6 5"/>
-<path transform="translate(26 2583) scale(1.1)" d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z M9 12l2 2 4-4" fill="none" stroke="#F59E0B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="58" y="2603" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.0" font-weight="700" fill="#0F172A" text-anchor="start">Leaves only with your consent</text>
-<text x="26" y="2627" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="400" fill="#64748B" text-anchor="start">External calls need allowlist + redaction, consent,</text>
-<text x="26" y="2645" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="400" fill="#64748B" text-anchor="start">and an audit receipt. Only providers you configure.</text>
 </svg>
