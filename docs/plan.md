@@ -86,7 +86,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **A6 · P1 · M — Meeting companion.** Mic + system audio, consent banner, live captions,
   summary, action items; P2: calendar-invited Zoom/Meet/Teams bot with allowlist + recording
   notice; browser-source scene and OBS/virtual-camera guide first.
-- [ ] **A7 · P1 · M — Virtual camera / OBS presence.** Guide + helpers to feed Avatar into Zoom,
+- [x] **A7 · P1 · M — Virtual camera / OBS presence.** Guide + helpers to feed Avatar into Zoom,
   Teams, Discord via OBS virtual camera; visible AI label and spoken disclosure; meeting identity
   flows.
 - [ ] **A8 · P1 · M — Streaming TTS / faster first response.** Investigate lower-latency TTS paths
@@ -374,7 +374,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [ ] **B15 · P2 · M — sandbox untrusted MCP servers/code tools** with Docker MCP Gateway or microsandbox/e2b microVMs; per-session limits; plain-Windows stdio servers with allowlists otherwise.
 - [x] **C8 · P1 · S/M — memory backend evaluation**: try openJiuwen `agent-memory`/JiuwenMemory MCP + Portal (host-API mediated, per-user/per-persona scope) before building more custom UI; default store `sqlite-vec` + FTS5 (single-file backup/verifiable deletion); Chroma optional local, Milvus only if already deployed.
 - [x] **C9 · P1 · S/M — embedding tiering + local ingestion**: Qwen3-Embedding-0.6B default (Apache-2.0) via Ollama/llama.cpp; BGE-M3 via FlagEmbedding/infinity for sparse+ColBERT hybrid; Docling pipeline with page/bbox provenance, OCR and chunk hashes; MarkItDown cheap Office path.
-- [ ] **C10 · P2 · L — temporal facts via Graphiti** (Apache-2.0, opt-in) for “what changed / when did I say” with supersession and citations; not default.
+- [x] **C10 · P2 · L — temporal facts via Graphiti** (Apache-2.0, opt-in) for “what changed / when did I say” with supersession and citations; not default.
 - [x] **F9 · P0 · S/M — China GB 45438-2025 export profile**: AIGC metadata JSON (Annex E) embedded in MP4/PNG/WAV metadata; visible mark ≥5% of shortest side, opening frame ≥2 s for video; audio spoken notice or short-long/short-short rhythm; persistent interface label; six-month logs when explicit label is removed on request.
 - [x] **F10 · P0 · M — layered export provenance kit**: visible/burned-in mark → Perth or AudioSeal audio watermark → C2PA manifest (c2pa-python/c2patool) with consent ID and audit hash → public verification page/scan endpoint (c2pa-web); C2PA alone is strippable, so watermark + manifest together. EU AI Act Art. 50 applies since 2 Aug 2026 (machine-readable marking + detection).
 - [x] **G7 · P1 · S — release SBOM + licence gate**: Syft CycloneDX/SPDX, Trivy, Anchore Grant in CI; attach signed SBOM and model licence manifest (weights separate from code; avoid Llama Guard/Prompt Guard Apache-only claims; NDI/OBS/TEN caveats).
@@ -611,7 +611,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   recording, transcript and photos; family hears the real recording by default; opt-in “synthetic
   answers” consent off by default; executor/next-of-kin rules in the consent vault; export audiobook,
   ebook or PDF.
-- [ ] **L2 · P2 · M — Parent-voice storybook**: parent records ~1 minute; local clone narrates new themed
+- [x] **L2 · P2 · M — Parent-voice storybook**: parent records ~1 minute; local clone narrates new themed
   stories with word highlighting; theme/value bans; audio/PDF export; illustrated child avatar, never a
   cloned child face.
 - [x] **L3 · P2 · S — Reminiscence companion for care homes**: staff-facilitated photo, music and
@@ -646,7 +646,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **O1 · P2 · M — Avatar-led interview or survey**: structured voice interview with adaptive
   follow-ups, visible consent, skip/stop always available, structured JSON/CSV + summary; exit
   interviews, research, oral-history intake.
-- [ ] **O2 · P2 · L — Multi-persona and screen-aware roleplay**: two or three role cards in one session
+- [x] **O2 · P2 · L — Multi-persona and screen-aware roleplay**: two or three role cards in one session
   (buying committee, family mediation, shift handover) plus practice while sharing a slide/demo under A5.
 - [x] **O3 · P1 · M — Pre-call warm-up + coach-avatar debrief**: paste an agenda, email or prior mistake
   → 3–5 minute drill, concept-based scorecard with timestamped evidence, then a separate coach persona
@@ -660,7 +660,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **P2 · P2 · M — Short-form dialogue drama pack**: 9:16 two/three-persona scenes, hook→turn→reveal
   templates, batch episodes with baked AI labels; anti-fraud drills, museum teasers, language
   micro-dramas.
-- [ ] **P3 · P2 · M — Local tabletop RPG game-master / NPC mode**: openJiuwen tools for dice, inventory
+- [x] **P3 · P2 · M — Local tabletop RPG game-master / NPC mode**: openJiuwen tools for dice, inventory
   and notes; campaign memory; multiple NPC presets; LAN play with no per-line cloud bill.
 - [ ] **P4 · P2 · L — Human-puppet VTuber mode**: webcam tracking drives the avatar while the creator
   speaks in their own voice; OBS overlay, chat-triggered hotkeys; complements H3's AI companion option.

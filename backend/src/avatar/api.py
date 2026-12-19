@@ -168,18 +168,29 @@ from avatar.schemas import (
     ProviderInfo,
     ReminiscenceSettingsUpdate,
     RenderJobRead,
+    RoleplaySessionCreate,
+    RoleplayTurnCreate,
     SafetyCardRead,
     ShareConversationRead,
     ShareLinkCreate,
     ShareLinkRead,
     ShareRenderRead,
+    StorybookSettingsUpdate,
+    StoryCreateRequest,
+    StoryNarrateRequest,
     SwarmChatRead,
     SwarmChatRequest,
     SwarmStatusRead,
     SyncCheckRequest,
+    TabletopCampaignCreate,
+    TabletopInventoryRequest,
+    TabletopNoteRequest,
+    TabletopRollRequest,
     TaskCreate,
     TaskRead,
     TaskRename,
+    TemporalFactCreate,
+    TemporalFactsSettingsUpdate,
     TranscriptionRead,
     TTSRequest,
     VideoRequest,
@@ -365,6 +376,10 @@ from avatar.services.media import (
     save_persona_photo,
     save_persona_voice,
 )
+from avatar.services.meeting_presence import (
+    build_meeting_kit,
+    list_meeting_presets,
+)
 from avatar.services.memoir import audio_path as memoir_audio_path
 from avatar.services.memoir import create_session as create_memoir_session
 from avatar.services.memoir import delete_session as delete_memoir_session
@@ -384,6 +399,13 @@ from avatar.services.moderation import (
     moderate_text,
     record_moderation_blocked,
 )
+from avatar.services.multi_roleplay import add_turn as add_roleplay_turn
+from avatar.services.multi_roleplay import close_session as close_roleplay_session
+from avatar.services.multi_roleplay import create_session as create_roleplay_session
+from avatar.services.multi_roleplay import delete_session as delete_roleplay_session
+from avatar.services.multi_roleplay import get_session as get_roleplay_session
+from avatar.services.multi_roleplay import list_scenarios as list_roleplay_scenarios
+from avatar.services.multi_roleplay import list_sessions as list_roleplay_sessions
 from avatar.services.obs_overlay import build_obs_scene_collection
 from avatar.services.openjiuwen_agent import AgentError, OpenJiuwenManager, PendingAction
 from avatar.services.persona_cards import (
@@ -430,8 +452,35 @@ from avatar.services.shares import (
     verify_password,
 )
 from avatar.services.sidechannel import parse_sidechannel, style_instruction
+from avatar.services.storybook import create_story as create_storybook_story
+from avatar.services.storybook import (
+    delete_parent_voice,
+    store_parent_voice,
+)
+from avatar.services.storybook import export_story as export_storybook_story
+from avatar.services.storybook import get_settings as get_storybook_settings
+from avatar.services.storybook import get_story as get_storybook_story
+from avatar.services.storybook import illustration_png as storybook_illustration_png
+from avatar.services.storybook import list_stories as list_storybook_stories
+from avatar.services.storybook import narrate_story as narrate_storybook_story
+from avatar.services.storybook import narration_audio_path as storybook_narration_path
+from avatar.services.storybook import update_settings as update_storybook_settings
+from avatar.services.storybook import voice_status as storybook_voice_status
 from avatar.services.swarm_bridge import SwarmBridge, SwarmError
+from avatar.services.tabletop import add_note as add_tabletop_note
+from avatar.services.tabletop import campaign_roll
+from avatar.services.tabletop import create_campaign as create_tabletop_campaign
+from avatar.services.tabletop import delete_campaign as delete_tabletop_campaign
+from avatar.services.tabletop import get_campaign as get_tabletop_campaign
+from avatar.services.tabletop import list_campaigns as list_tabletop_campaigns
+from avatar.services.tabletop import list_npc_presets as list_tabletop_npcs
+from avatar.services.tabletop import update_inventory as update_tabletop_inventory
 from avatar.services.tasks import TaskScheduler, as_utc, create_reminder_task
+from avatar.services.temporal_facts import add_fact as add_temporal_fact
+from avatar.services.temporal_facts import delete_fact as delete_temporal_fact
+from avatar.services.temporal_facts import get_settings as get_temporal_facts_settings
+from avatar.services.temporal_facts import query_facts as query_temporal_facts
+from avatar.services.temporal_facts import update_settings as update_temporal_facts_settings
 from avatar.services.vision import (
     ALLOWED_IMAGE_TYPES,
     VisionClient,
@@ -3731,6 +3780,555 @@ def presenter_overlay_scene(
         "overlay_scene", width=width, height=height, label=result["ai_label"]
     )
     return result
+
+
+@router.get("/presenter/meeting-presets")
+def presenter_meeting_presets() -> dict[str, Any]:
+    return {"presets": list_meeting_presets()}
+
+
+@router.get("/presenter/meeting-kit")
+def presenter_meeting_kit(
+    studio_url: str = Query(..., min_length=8, max_length=300),
+    platform: str = Query(default="zoom", max_length=20),
+    persona_name: str = Query(default="Avatar", max_length=60),
+    label: str = Query(default="AI-generated", max_length=40),
+    width: int = Query(default=1080, ge=320, le=3840),
+    height: int = Query(default=1920, ge=320, le=3840),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Build a meeting kit: labelled identity, spoken disclosure and OBS virtual-camera scene."""
+    try:
+        kit = build_meeting_kit(
+            studio_url=studio_url,
+            platform=platform,
+            persona_name=persona_name,
+            label=label,
+            width=width,
+            height=height,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("meeting_kit", platform=kit["platform"], label=kit["ai_label"])
+    return kit
+
+
+@router.get("/temporal-facts/settings")
+def temporal_facts_settings(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_temporal_facts_settings(settings)
+
+
+@router.put("/temporal-facts/settings")
+def temporal_facts_settings_update(
+    payload: TemporalFactsSettingsUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    updated = update_temporal_facts_settings(settings, payload.enabled)
+    AuditLog(settings.home).record("temporal_facts_settings", enabled=updated["enabled"])
+    return updated
+
+
+@router.post("/temporal-facts", status_code=status.HTTP_201_CREATED)
+def temporal_facts_create(
+    payload: TemporalFactCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Add a cited temporal fact and supersede the active fact for the same attribute."""
+    try:
+        fact = add_temporal_fact(
+            settings,
+            persona_id=payload.persona_id,
+            subject=payload.subject,
+            attribute=payload.attribute,
+            value=payload.value,
+            valid_from=payload.valid_from,
+            citation_quote=payload.citation_quote,
+            citation_id=payload.citation_id,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "temporal_fact_added",
+        fact_id=fact["id"],
+        persona_id=fact["persona_id"],
+        supersedes=fact["supersedes"],
+        subject_chars=len(fact["subject"]),
+        attribute_chars=len(fact["attribute"]),
+    )
+    return fact
+
+
+@router.get("/temporal-facts")
+def temporal_facts_query(
+    persona_id: str | None = Query(default=None, max_length=80),
+    subject: str | None = Query(default=None, max_length=80),
+    attribute: str | None = Query(default=None, max_length=80),
+    q: str | None = Query(default=None, max_length=200),
+    at: str | None = Query(default=None, max_length=40),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Answer 'what changed / when did I say' with supersession and citations."""
+    try:
+        return query_temporal_facts(
+            settings,
+            persona_id=persona_id,
+            subject=subject,
+            attribute=attribute,
+            question=q,
+            at=at,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.delete("/temporal-facts/{fact_id}", status_code=status.HTTP_204_NO_CONTENT)
+def temporal_facts_delete(fact_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_temporal_fact(settings, fact_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fact not found")
+    AuditLog(settings.home).record("temporal_fact_deleted", fact_id=fact_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/roleplay/scenarios")
+def roleplay_scenarios() -> dict[str, Any]:
+    return {"scenarios": list_roleplay_scenarios()}
+
+
+@router.post("/roleplay/sessions", status_code=status.HTTP_201_CREATED)
+def roleplay_session_create(
+    payload: RoleplaySessionCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Start a two- or three-role-card roleplay session with optional shared slide notes."""
+    custom = (
+        [role.model_dump() for role in payload.custom_roles]
+        if payload.custom_roles is not None
+        else None
+    )
+    try:
+        session = create_roleplay_session(
+            settings,
+            scenario=payload.scenario,
+            shared_slide_notes=payload.shared_slide_notes,
+            custom_roles=custom,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "roleplay_session",
+        session_id=session["id"],
+        scenario=session["scenario"],
+        roles=len(session["roles"]),
+        screen_aware=session["screen_aware"],
+    )
+    return session
+
+
+@router.get("/roleplay/sessions")
+def roleplay_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"sessions": list_roleplay_sessions(settings)}
+
+
+@router.get("/roleplay/sessions/{session_id}")
+def roleplay_session_read(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    session = get_roleplay_session(settings, session_id)
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found"
+        )
+    return session
+
+
+@router.post("/roleplay/sessions/{session_id}/turns")
+def roleplay_session_turn(
+    session_id: str,
+    payload: RoleplayTurnCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        session = add_roleplay_turn(
+            settings, session_id, speaker=payload.speaker, text=payload.text
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found"
+        )
+    AuditLog(settings.home).record(
+        "roleplay_turn",
+        session_id=session_id,
+        speaker=payload.speaker[:60],
+        characters=len(payload.text),
+    )
+    return session
+
+
+@router.post("/roleplay/sessions/{session_id}/close")
+def roleplay_session_close(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    session = close_roleplay_session(settings, session_id)
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found"
+        )
+    AuditLog(settings.home).record("roleplay_closed", session_id=session_id)
+    return session
+
+
+@router.delete("/roleplay/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def roleplay_session_delete(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not delete_roleplay_session(settings, session_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found"
+        )
+    AuditLog(settings.home).record("roleplay_deleted", session_id=session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/tabletop/npcs")
+def tabletop_npcs() -> dict[str, Any]:
+    return {"npcs": list_tabletop_npcs(), "rules": "local-first; no per-line cloud calls"}
+
+
+@router.post("/tabletop/campaigns", status_code=status.HTTP_201_CREATED)
+def tabletop_campaign_create(
+    payload: TabletopCampaignCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        campaign = create_tabletop_campaign(settings, name=payload.name, npcs=payload.npcs)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record("tabletop_campaign", campaign_id=campaign["id"], npcs=len(campaign["npcs"]))
+    return campaign
+
+
+@router.get("/tabletop/campaigns")
+def tabletop_campaigns_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"campaigns": list_tabletop_campaigns(settings)}
+
+
+@router.get("/tabletop/campaigns/{campaign_id}")
+def tabletop_campaign_read(
+    campaign_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    campaign = get_tabletop_campaign(settings, campaign_id)
+    if campaign is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return campaign
+
+
+@router.delete("/tabletop/campaigns/{campaign_id}", status_code=status.HTTP_204_NO_CONTENT)
+def tabletop_campaign_delete(
+    campaign_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not delete_tabletop_campaign(settings, campaign_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    AuditLog(settings.home).record("tabletop_campaign_deleted", campaign_id=campaign_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/tabletop/campaigns/{campaign_id}/roll")
+def tabletop_campaign_roll(
+    campaign_id: str,
+    payload: TabletopRollRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        entry = campaign_roll(settings, campaign_id, notation=payload.notation, label=payload.label)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    AuditLog(
+        settings.home,
+    ).record(
+        "tabletop_roll",
+        campaign_id=campaign_id,
+        notation=entry["notation"],
+        total=entry["total"],
+        cloud_calls=0,
+    )
+    return entry
+
+
+@router.post("/tabletop/campaigns/{campaign_id}/inventory")
+def tabletop_campaign_inventory(
+    campaign_id: str,
+    payload: TabletopInventoryRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = update_tabletop_inventory(
+            settings,
+            campaign_id,
+            action=payload.action,
+            item=payload.item,
+            quantity=payload.quantity,
+            note=payload.note,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    AuditLog(
+        settings.home,
+    ).record(
+        "tabletop_inventory",
+        campaign_id=campaign_id,
+        action=payload.action,
+        quantity=payload.quantity,
+    )
+    return result
+
+
+@router.post("/tabletop/campaigns/{campaign_id}/notes", status_code=status.HTTP_201_CREATED)
+def tabletop_campaign_note(
+    campaign_id: str,
+    payload: TabletopNoteRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        note = add_tabletop_note(settings, campaign_id, text=payload.text, title=payload.title)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if note is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    AuditLog(settings.home).record("tabletop_note", campaign_id=campaign_id, note_id=note["id"])
+    return note
+
+
+@router.get("/storybook/settings")
+def storybook_settings(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_storybook_settings(settings)
+
+
+@router.put("/storybook/settings")
+def storybook_settings_update(
+    payload: StorybookSettingsUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    updated = update_storybook_settings(settings, payload.model_dump(exclude_none=True))
+    AuditLog(
+        settings.home,
+    ).record(
+        "storybook_settings",
+        banned_words=len(updated["banned_words"]),
+        banned_values=len(updated["banned_values"]),
+    )
+    return updated
+
+
+@router.get("/storybook/voices")
+def storybook_voices(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return storybook_voice_status(settings)
+
+
+@router.post("/storybook/voices", status_code=status.HTTP_201_CREATED)
+async def storybook_voice_upload(
+    audio: UploadFile = File(...),
+    consent: bool = Form(default=False),
+    attestation: str = Form(default="", max_length=500),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type"
+        )
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+    try:
+        voice_info = store_parent_voice(
+            settings,
+            filename=audio.filename or "parent.wav",
+            content_type=content_type or "audio/wav",
+            data=data,
+            consent=consent,
+            attestation=attestation,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "storybook_voice", bytes=voice_info.get("bytes", 0), consent=True
+    )
+    return voice_info
+
+
+@router.delete("/storybook/voices/{voice_id}", status_code=status.HTTP_204_NO_CONTENT)
+def storybook_voice_delete(voice_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_parent_voice(settings, voice_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Voice sample not found")
+    AuditLog(settings.home).record("storybook_voice_deleted", voice_id=voice_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/storybook/stories", status_code=status.HTTP_201_CREATED)
+def storybook_story_create(
+    payload: StoryCreateRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        story = create_storybook_story(
+            settings,
+            theme=payload.theme,
+            child_name=payload.child_name,
+            lesson=payload.lesson,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "storybook_story",
+        story_id=story["id"],
+        theme=story["theme"],
+        lines=len(story["lines"]),
+        cloned_child_face=False,
+    )
+    return story
+
+
+@router.get("/storybook/stories")
+def storybook_stories_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"stories": list_storybook_stories(settings)}
+
+
+@router.get("/storybook/stories/{story_id}")
+def storybook_story_read(
+    story_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    story = get_storybook_story(settings, story_id)
+    if story is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
+    return story
+
+
+@router.post("/storybook/stories/{story_id}/narrate")
+def storybook_story_narrate(
+    story_id: str,
+    payload: StoryNarrateRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    if get_storybook_story(settings, story_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
+    try:
+        narration = narrate_storybook_story(settings, story_id, voice, language=payload.language)
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "storybook_narration",
+        story_id=story_id,
+        narration_id=narration["id"],
+        duration_ms=narration["duration_ms"],
+    )
+    return narration
+
+
+@router.get("/storybook/stories/{story_id}/illustration")
+def storybook_story_illustration(
+    story_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    story = get_storybook_story(settings, story_id)
+    if story is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
+    return Response(content=storybook_illustration_png(story["child_name"]), media_type="image/png")
+
+
+@router.get("/storybook/narrations/{narration_id}/audio")
+def storybook_narration_audio(
+    narration_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    path = storybook_narration_path(settings, narration_id)
+    if path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Narration audio not found"
+        )
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{narration_id}.wav",
+        headers={"X-Avatar-Narration": "parent-consented-local-voice"},
+    )
+
+
+@router.get("/storybook/stories/{story_id}/export")
+def storybook_story_export(
+    story_id: str,
+    format: str = Query(default="html", max_length=12),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    try:
+        content, media_type, filename = export_storybook_story(settings, story_id, format)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Story not found"
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "storybook_export", story_id=story_id, format=format.lower(), bytes=len(content)
+    )
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 # --- Visitor channels and public embed widget ---------------------------------

@@ -1091,3 +1091,72 @@ class DramaEpisodesRequest(BaseModel):
     personas: list[str] | None = None
     episodes: int = Field(default=1, ge=1, le=10)
     series_title: str | None = Field(default=None, max_length=120)
+
+
+class TemporalFactCreate(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=80)
+    subject: str = Field(min_length=1, max_length=80)
+    attribute: str = Field(min_length=1, max_length=80)
+    value: str = Field(min_length=1, max_length=300)
+    valid_from: str = Field(min_length=4, max_length=40)
+    citation_quote: str = Field(min_length=1, max_length=500)
+    citation_id: str = Field(default="manual", max_length=120)
+
+
+class TemporalFactsSettingsUpdate(BaseModel):
+    enabled: bool
+
+
+class RoleCardInput(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    brief: str = Field(default="", max_length=400)
+    objectives: list[str] = Field(default_factory=list, max_length=5)
+    style: str = Field(default="", max_length=80)
+
+
+class RoleplaySessionCreate(BaseModel):
+    scenario: str = Field(default="buying-committee", max_length=40)
+    shared_slide_notes: str = Field(default="", max_length=2500)
+    custom_roles: list[RoleCardInput] | None = None
+
+
+class RoleplayTurnCreate(BaseModel):
+    speaker: str = Field(min_length=1, max_length=60)
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class TabletopCampaignCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    npcs: list[str] = Field(default_factory=lambda: ["innkeeper"], max_length=6)
+
+
+class TabletopRollRequest(BaseModel):
+    notation: str = Field(min_length=1, max_length=40)
+    label: str = Field(default="", max_length=80)
+
+
+class TabletopInventoryRequest(BaseModel):
+    action: str = Field(min_length=1, max_length=12)
+    item: str = Field(min_length=1, max_length=80)
+    quantity: int = Field(default=1, ge=1, le=999)
+    note: str = Field(default="", max_length=160)
+
+
+class TabletopNoteRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    title: str = Field(default="", max_length=100)
+
+
+class StorybookSettingsUpdate(BaseModel):
+    banned_words: list[str] | None = None
+    banned_values: list[str] | None = None
+
+
+class StoryCreateRequest(BaseModel):
+    theme: str = Field(min_length=1, max_length=40)
+    child_name: str = Field(min_length=1, max_length=40)
+    lesson: str = Field(default="", max_length=140)
+
+
+class StoryNarrateRequest(BaseModel):
+    language: str = Field(default="en", max_length=16)

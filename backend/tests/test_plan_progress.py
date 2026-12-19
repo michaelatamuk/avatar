@@ -118,6 +118,11 @@ REQUIRED = {
     "P2",
     "J14",
     "E7",
+    "A7",
+    "L2",
+    "O2",
+    "P3",
+    "C10",
 }
 EVIDENCE = [
     "backend/tests/test_sidechannel.py",
@@ -175,6 +180,13 @@ EVIDENCE = [
     "web/src/components/LiveCallModal.tsx",
     "web/src/components/SharePage.tsx",
     "backend/src/avatar/api.py",
+    "backend/tests/test_storybook_roleplay_slice.py",
+    "backend/src/avatar/services/meeting_presence.py",
+    "backend/src/avatar/services/storybook.py",
+    "backend/src/avatar/services/multi_roleplay.py",
+    "backend/src/avatar/services/tabletop.py",
+    "backend/src/avatar/services/temporal_facts.py",
+    "docs/guides/meeting-presence.md",
     "backend/tests/test_voice_memoir_slice.py",
     "backend/src/avatar/services/memoir.py",
     "backend/src/avatar/services/reminiscence.py",
@@ -189,6 +201,6 @@ def test_plan_has_completed_items_backed_by_shipped_files() -> None:
     plan = (ROOT / "docs" / "plan.md").read_text(encoding="utf-8")
     done = re.findall(r"^- \[x\] \*\*([A-P]\d+)", plan, flags=re.M)
     assert set(done) >= REQUIRED
-    assert len(done) >= 111
+    assert len(done) >= 116
     for relative in EVIDENCE:
         assert (ROOT / relative).is_file(), relative

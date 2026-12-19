@@ -123,6 +123,19 @@ suggestions to the persona's type.
   reveal episodes with baked AI labels (anti-fraud drill, museum teaser, language micro-drama),
   and `/api/presenter/overlay-scene` plus the transparent `/overlay` page give an OBS
   virtual-camera scene and labelled lower-third (see `docs/guides/obs-virtual-camera.md`).
+- **Meeting presence, storybook, roleplay, tabletop and temporal facts.**
+  `GET /api/presenter/meeting-presets` and `/api/presenter/meeting-kit` add labelled meeting
+  identities, spoken AI disclosure and an OBS Virtual Camera kit for Zoom, Teams, Discord and
+  Meet (`docs/guides/meeting-presence.md`). **Parent-voice storybook** stores a consented
+  parent voice sample with an exact consent statement, builds themed stories with banned-word
+  and value checks, narrates them locally with word-highlight timings, illustrates an abstract
+  child avatar (never a cloned child face) and exports HTML with karaoke highlighting, PDF or a
+  ZIP pack. **Multi-persona roleplay** supports two or three role cards per session (buying
+  committee, family mediation, shift handover) with optional shared slide/demo notes and
+  `postMessage`-style screen-aware prompts; **tabletop mode** adds local dice notation, shared
+  inventory, campaign notes and NPC presets with no per-line cloud calls. **Temporal facts
+  (opt-in)** store cited facts with `valid_from`/`valid_to`, automatic supersession and
+  `as-of` queries for "what changed / when did I say".
 - **Voice QA and prosody guard.** `POST /api/voice/qa` measures a PCM WAV clip (duration, RMS/peak,
   clipping, noise floor, SNR, silence, speaking rate, normalization gain, RTF and first-audio
   targets) with a heuristic MOS estimate, and flags pleading, crying, guilt-coded or coercive

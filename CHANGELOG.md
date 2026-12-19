@@ -5,6 +5,26 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added - Meeting presence, parent-voice storybook, multi-persona roleplay, tabletop mode and temporal facts (A7, L2, O2, P3, C10)
+
+- **A7 Meeting presence kit** (`services/meeting_presence.py`): presets for Zoom, Teams, Discord
+  and Google Meet with labelled display identity, spoken AI disclosure, OBS Virtual Camera steps
+  and importable overlay scene; guide in `docs/guides/meeting-presence.md`.
+- **L2 Parent-voice storybook** (`services/storybook.py`): consented ~1 minute parent voice sample
+  with exact attestation, five story themes, banned word/value filters, deterministic abstract
+  child illustration (never a child photo or cloned child face), local narration via the consented
+  voice with word-highlight timings, HTML karaoke export, PDF and ZIP pack.
+- **O2 Multi-persona roleplay** (`services/multi_roleplay.py`): buying-committee, family-mediation
+  and shift-handover scenarios, two or three role cards per session, optional shared slide/demo
+  notes injected into each role prompt, turn log, next-role rotation, debrief and close.
+- **P3 Tabletop GM/NPC mode** (`services/tabletop.py`): local dice notation (`d20`, `2d6+3`,
+  `4d6kh3`, `2d20kl1`), campaign store, shared inventory, notes and campaign log, five NPC presets,
+  no per-line cloud calls.
+- **C10 Temporal facts** (`services/temporal_facts.py`): opt-in (disabled by default) cited fact
+  timeline per persona, automatic supersession with `valid_to`/`superseded_by`, as-of date queries
+  and "what changed" history; no value text in audit logs.
+- Tests: `backend/tests/test_storybook_roleplay_slice.py` covering all five services and APIs.
+
 ### Added - Memoir Studio, reminiscence companion, drama pack, voice QA and OBS overlay (L1, L3, P2, J14, E7)
 
 - **L1 Memoir Studio** (`services/memoir.py`): 52 weekly prompts (`GET /api/memoir/prompts`), local
