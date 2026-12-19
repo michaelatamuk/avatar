@@ -5,6 +5,17 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Calm (low-stimulus) mode and accessibility semantics (plan J1 / J4 / J9)
+
+- **Calm mode** toggle in the studio header (persisted in `localStorage`): hides the avatar
+  presence picture and animations while keeping text and voice replies; a short note explains the
+  mode. `prefers-reduced-motion` styling continues to disable animations globally.
+- Status badge is a polite live region (`role="status" aria-live="polite" aria-atomic="true"`);
+  the transcript is annotated as a `role="log"` region; live-call captions add a screen-reader-only
+  polite region for the latest caption alongside the already-live call state.
+- Desktop/mobile CSS keeps calm mode single-column; existing 24 px minimum target and focus-visible
+  outlines remain in force.
+
 ### Added — Consent vault and "How this was made" provenance panel (plan F1 / F2 / J18)
 
 - `consent_records` table stores voice-cloning consent evidence: subject attestation text, scopes

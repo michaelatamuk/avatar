@@ -1692,6 +1692,13 @@ function Studio() {
   const [authEpoch, setAuthEpoch] = useState(0);
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [calmMode, setCalmMode] = useState(() => {
+    try {
+      return window.localStorage.getItem('avatar.calm') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [meta, setMeta] = useState<Meta | null>(null);
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -1918,6 +1925,14 @@ function Studio() {
     const initial = pendingAction.arguments?.note;
     setApprovalDraft(typeof initial === 'string' ? initial : '');
   }, [pendingAction]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('avatar.calm', calmMode ? '1' : '0');
+    } catch {
+      // Private browsing or storage disabled: calm mode simply won't persist across reloads.
+    }
+  }, [calmMode]);
 
   function clearVideo() {
     if (videoFadeTimerRef.current !== null) {
@@ -2422,7 +2437,7 @@ function Studio() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${calmMode ? 'is-calm' : ''}`}>
       <aside className="rail" aria-label="Studio navigation">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
@@ -2672,7 +2687,20 @@ function Studio() {
                 Voice {voiceEnabled ? 'on' : 'off'}
               </button>
             )}
+            <button
+              type="button"
+              className={`voice-toggle calm-toggle ${calmMode ? 'is-on' : ''}`}
+              aria-pressed={calmMode}
+              onClick={() => setCalmMode((value) => !value)}
+              title="Calm mode: hide the avatar picture and motion; text and voice still work"
+            >
+              <span aria-hidden="true">{calmMode ? '◐' : '○'}</span>
+              Calm {calmMode ? 'on' : 'off'}
+            </button>
             <span
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
               className={`status-badge ${thinking ? 'is-thinking' : speaking ? 'is-speaking' : ''}`}
             >
               <span className="status-dot" />
@@ -2779,7 +2807,20 @@ function Studio() {
             </section>
 
             <section className="conversation" aria-label="Conversation">
-              <div className="transcript" ref={transcriptRef} aria-live="polite">
+              {calmMode && (
+                <p className="calm-note" role="note">
+                  Calm mode is on — the avatar picture and motion are hidden. Text and voice still
+                  work.
+                </p>
+              )}
+              <div
+                className="transcript"
+                ref={transcriptRef}
+                role="log"
+                aria-live="polite"
+                aria-relevant="additions text"
+                aria-label={`Conversation with ${activePersona.name}`}
+              >
                 {messages.length === 0 && !thinking ? (
                   <div className="empty-state">
                     <p className="eyebrow">Start talking</p>

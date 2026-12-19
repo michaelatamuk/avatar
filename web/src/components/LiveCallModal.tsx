@@ -317,6 +317,11 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
             ))
           )}
         </div>
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {captions.length > 0
+            ? `${captions[captions.length - 1].role === 'user' ? 'You' : persona.name}: ${captions[captions.length - 1].text}`
+            : ''}
+        </div>
         {error && (
           <p className="form-error" role="alert">
             {error}
