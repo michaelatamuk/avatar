@@ -57,7 +57,7 @@ The everyday character apps — a face, a voice, a memory and a local image canv
    Play, a bedtime story, Practice, Ask, Memoir, Docent, Care, another clip, Settings/Labs. The
    full studio Home keeps every tool one click away.
 
-### How the core works
+### How Avatar Apps work
 
 - **Face:** a photo on camera; the optional MuseTalk renderer creates lip-synced video replies and
   Present talking head videos.
@@ -76,8 +76,8 @@ The everyday character apps — a face, a voice, a memory and a local image canv
 
 ## Avatar Studios
 
-Workflows that sit close to Avatar and reuse its persona, chat, voice or media engine, but are
-separate from the core app.
+Workflows that sit close to Avatar and reuse its persona, chat, voice or media engine, but live
+on their own shelf.
 
 | # | Studio | Scenario |
 | --- | --- | --- |
