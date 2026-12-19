@@ -15,6 +15,7 @@ import type {
   ConversationDetail,
   EgressPolicy,
   ForgetReceipt,
+  KnowledgeDocument,
   McpApproval,
   McpCallResult,
   McpConnector,
@@ -96,6 +97,21 @@ export const api = {
       ...jsonBody({ persona_id: personaId, brief, style }),
     }),
   memories: (personaId: string) => request<Memory[]>(`/api/personas/${personaId}/memories`),
+  knowledgeDocuments: (personaId: string) =>
+    request<KnowledgeDocument[]>(`/api/personas/${personaId}/knowledge`),
+  uploadKnowledgeDocument: (personaId: string, file: File, title = '') => {
+    const form = new FormData();
+    if (title.trim()) form.append('title', title.trim());
+    form.append('file', file, file.name);
+    return request<KnowledgeDocument>(`/api/personas/${personaId}/knowledge`, {
+      method: 'POST',
+      body: form,
+    });
+  },
+  deleteKnowledgeDocument: (personaId: string, documentId: string) =>
+    request<void>(`/api/personas/${personaId}/knowledge/${documentId}`, {
+      method: 'DELETE',
+    }),
   memoryCandidates: (personaId: string) =>
     request<MemoryCandidate[]>(`/api/personas/${personaId}/memory-candidates`),
   acceptMemoryCandidate: (personaId: string, candidateId: string, content?: string) =>

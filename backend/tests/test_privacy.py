@@ -105,6 +105,7 @@ def test_data_summary_reports_counts_and_sizes(tmp_path: Path) -> None:
         assert summary["voice"] == {"custom": True, "consented": True}
         assert summary["scopes"] == {
             "memories": 1,
+            "knowledge": 0,
             "conversations": 1,
             "renders": 1,
             "voice": 1,

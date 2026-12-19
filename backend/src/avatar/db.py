@@ -72,6 +72,23 @@ def apply_light_migrations(engine: Engine) -> None:
                         "DEFAULT 'original'"
                     )
                 )
+    if "personas" in tables:
+        columns = {column["name"] for column in inspector.get_columns("personas")}
+        if "knowledge_enabled" not in columns:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "ALTER TABLE personas ADD COLUMN knowledge_enabled BOOLEAN NOT NULL "
+                        "DEFAULT 0"
+                    )
+                )
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5("
+                "chunk_id UNINDEXED, document_id UNINDEXED, persona_id UNINDEXED, content)"
+            )
+        )
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

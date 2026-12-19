@@ -15,6 +15,7 @@ import uuid
 import wave
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import PurePath
 from typing import Any, Literal
 from urllib.parse import quote
 
@@ -49,6 +50,7 @@ from avatar.models import (
     Conversation,
     ConversationSummary,
     EmbedSession,
+    KnowledgeDocument,
     McpConnector,
     McpToolApproval,
     Memory,
@@ -95,6 +97,10 @@ from avatar.schemas import (
     ForgetReceiptRead,
     ForgetRequest,
     HealthRead,
+    KnowledgeChunkRead,
+    KnowledgeDocumentRead,
+    KnowledgeSearchRead,
+    KnowledgeSearchRequest,
     McpApprovalRead,
     McpApprovalResolve,
     McpCallRead,
@@ -202,6 +208,15 @@ from avatar.services.injection_guard import (
     scan_text,
     text_digest,
 )
+from avatar.services.knowledge import (
+    KnowledgeError,
+    build_knowledge_addendum,
+    delete_persona_knowledge,
+    ingest_document,
+    knowledge_kind,
+    search_knowledge,
+)
+from avatar.services.knowledge import delete_document as delete_knowledge_document
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.mcp import (
     MAX_ARGUMENTS_CHARS as MCP_MAX_ARGUMENTS_CHARS,
@@ -387,6 +402,7 @@ def serialize_persona(persona: Persona) -> PersonaRead:
         voice_id=persona.voice_id,
         photo_url=photo_url,
         voice_ready=bool(persona.voice_sample_path),
+        knowledge_enabled=bool(persona.knowledge_enabled),
         is_preset=persona.is_preset,
         created_at=persona.created_at,
         updated_at=persona.updated_at,
@@ -2121,6 +2137,7 @@ def embed_chat(
             persona,
             text,
             extra_addendum=addendum,
+            use_knowledge=False,
         )
     except ChatError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -2979,6 +2996,7 @@ def delete_persona(
             render_job_path(settings, job_id).unlink(missing_ok=True)
     session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
     session.execute(delete(PresenterScript).where(PresenterScript.persona_id == persona_id))
+    delete_persona_knowledge(session, persona_id)
     session.execute(delete(CoachSession).where(CoachSession.persona_id == persona_id))
     session.execute(delete(MemoryProvenance).where(MemoryProvenance.persona_id == persona_id))
     session.execute(delete(MemoryCandidate).where(MemoryCandidate.persona_id == persona_id))
@@ -3168,6 +3186,14 @@ def persona_data_summary(
         )
         or 0
     )
+    knowledge_count = int(
+        session.scalar(
+            select(func.count())
+            .select_from(KnowledgeDocument)
+            .where(KnowledgeDocument.persona_id == persona_id)
+        )
+        or 0
+    )
     render_bytes = 0
     for job_id in job_ids:
         path = render_job_path(settings, job_id)
@@ -3236,6 +3262,7 @@ def persona_data_summary(
             "messages": message_count,
             "memories": memory_count,
             "memory_candidates": candidate_count,
+            "knowledge_documents": knowledge_count,
             "renders": len(job_ids),
             "share_links": share_count,
             "channels": channel_count,
@@ -3253,6 +3280,7 @@ def persona_data_summary(
         },
         "scopes": {
             "memories": memory_count,
+            "knowledge": knowledge_count,
             "conversations": len(conversation_ids),
             "renders": len(job_ids),
             "voice": 1 if (persona.voice_sample_path or persona.voice_id == "custom") else 0,
@@ -3315,6 +3343,9 @@ def forget_persona_data(
 
     if "renders" in scopes and "voice" not in scopes:
         deleted["renders"] = _delete_persona_renders(session, settings, persona.id)
+
+    if "knowledge" in scopes:
+        deleted["knowledge_documents"] = delete_persona_knowledge(session, persona.id)
 
     if "memories" in scopes:
         memory_ids = list(session.scalars(select(Memory.id).where(Memory.persona_id == persona.id)))
@@ -3476,6 +3507,139 @@ def get_persona_photo(
     if not candidate.is_relative_to(media_root) or not candidate.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
     return FileResponse(candidate)
+
+
+# --- Local knowledge documents (opt-in document RAG, C4) -----------------------
+
+
+@router.get("/personas/{persona_id}/knowledge", response_model=list[KnowledgeDocumentRead])
+def list_knowledge_documents(
+    persona_id: str, session: Session = Depends(get_session)
+) -> list[KnowledgeDocument]:
+    _get_persona(session, persona_id)
+    stmt = (
+        select(KnowledgeDocument)
+        .where(KnowledgeDocument.persona_id == persona_id)
+        .order_by(KnowledgeDocument.created_at.desc())
+        .limit(100)
+    )
+    return list(session.scalars(stmt).all())
+
+
+@router.post(
+    "/personas/{persona_id}/knowledge",
+    response_model=KnowledgeDocumentRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_knowledge_document(
+    persona_id: str,
+    file: UploadFile = File(...),
+    title: str = Form(default="", max_length=160),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> KnowledgeDocumentRead:
+    """Ingest a local TXT/Markdown/PDF/PPTX document into this persona's FTS index."""
+    persona = _get_persona(session, persona_id)
+    filename = PurePath(file.filename or "document.txt").name[:200] or "document.txt"
+    try:
+        knowledge_kind(filename, file.content_type or "")
+    except KnowledgeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=str(exc)
+        ) from exc
+    data = await file.read(MAX_DOC_BYTES + 1)
+    if len(data) > MAX_DOC_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="File is larger than 10 MB",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty")
+    try:
+        document = ingest_document(
+            session,
+            settings,
+            persona,
+            filename,
+            file.content_type or "",
+            data,
+            title=title,
+        )
+    except KnowledgeError as exc:
+        message = str(exc)
+        code = (
+            status.HTTP_409_CONFLICT
+            if ("already" in message.lower() or "maximum" in message.lower())
+            else status.HTTP_400_BAD_REQUEST
+        )
+        raise HTTPException(status_code=code, detail=message) from exc
+    AuditLog(settings.home).record(
+        "knowledge_document_added",
+        persona_id=persona.id,
+        document_id=document.id,
+        kind=document.kind,
+        chars=document.chars,
+        chunks=document.chunk_count,
+        sha256=document.sha256,
+    )
+    return KnowledgeDocumentRead.model_validate(document)
+
+
+@router.delete(
+    "/personas/{persona_id}/knowledge/{document_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def remove_knowledge_document(
+    persona_id: str,
+    document_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    persona = _get_persona(session, persona_id)
+    document = session.get(KnowledgeDocument, document_id)
+    if document is None or document.persona_id != persona.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge document not found"
+        )
+    kind = document.kind
+    chunk_count = document.chunk_count
+    delete_knowledge_document(session, document)
+    AuditLog(settings.home).record(
+        "knowledge_document_deleted",
+        persona_id=persona_id,
+        document_id=document_id,
+        kind=kind,
+        chunks=chunk_count,
+    )
+
+
+@router.post("/personas/{persona_id}/knowledge/search", response_model=KnowledgeSearchRead)
+def search_persona_knowledge(
+    persona_id: str,
+    payload: KnowledgeSearchRequest,
+    session: Session = Depends(get_session),
+) -> KnowledgeSearchRead:
+    _get_persona(session, persona_id)
+    query = payload.query.strip()
+    if not query:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Query cannot be empty"
+        )
+    results = search_knowledge(session, persona_id, query, payload.limit)
+    return KnowledgeSearchRead(
+        query=query,
+        results=[
+            KnowledgeChunkRead(
+                document_id=str(item["document_id"]),
+                title=str(item["title"]),
+                filename=str(item["filename"]),
+                chunk_index=int(item["chunk_index"]),
+                excerpt=str(item["excerpt"]),
+                score=float(item["score"]),
+            )
+            for item in results
+        ],
+    )
 
 
 # --- Memories -----------------------------------------------------------------
@@ -4289,6 +4453,9 @@ def _live_generate(
                 extra_addendum = scenario_prompt(scenario)
         if detect_crisis(text):
             extra_addendum = (extra_addendum + "\n\n" + crisis_addendum()).strip()
+        knowledge_addendum = build_knowledge_addendum(session, settings, persona, text)
+        if knowledge_addendum:
+            extra_addendum = (extra_addendum + "\n\n" + knowledge_addendum).strip()
         provider_messages = build_messages(
             persona, conversation, history, settings.context_messages, extra_addendum
         )

@@ -234,7 +234,9 @@ def _pdf_title(data: bytes) -> str:
     return _clean_text(_decode_pdf_string(raw), limit=200)
 
 
-def _extract_pdf(data: bytes, filename: str) -> tuple[str, str, str]:
+def _extract_pdf(
+    data: bytes, filename: str, max_chars: int = MAX_DOC_TEXT_CHARS
+) -> tuple[str, str, str]:
     if b"%PDF-" not in data[:1024]:
         raise DocExtractError("That PDF file is not valid")
     if re.search(rb"/Encrypt\b", data):
@@ -268,7 +270,7 @@ def _extract_pdf(data: bytes, filename: str) -> tuple[str, str, str]:
             continue
         decoded_count += 1
         lines.extend(_pdf_content_lines(decoded.decode("latin-1", "replace")))
-    text = _clean_text("\n".join(lines))
+    text = _clean_text("\n".join(lines), limit=max_chars)
     if len(text) < 20:
         raise DocExtractError(
             "No readable text found in this PDF (scanned/image PDFs need OCR and are not supported)"
@@ -276,7 +278,9 @@ def _extract_pdf(data: bytes, filename: str) -> tuple[str, str, str]:
     return "pdf", title[:200], text
 
 
-def _extract_pptx(data: bytes, filename: str) -> tuple[str, str, str]:
+def _extract_pptx(
+    data: bytes, filename: str, max_chars: int = MAX_DOC_TEXT_CHARS
+) -> tuple[str, str, str]:
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:
@@ -308,14 +312,19 @@ def _extract_pptx(data: bytes, filename: str) -> tuple[str, str, str]:
                 line = " ".join(" ".join(texts).split())
                 if line:
                     lines.append(line)
-    text = _clean_text("\n".join(lines))
+    text = _clean_text("\n".join(lines), limit=max_chars)
     if len(text) < 2:
         raise DocExtractError("No readable text found in this presentation")
     title = lines[0][:120] if lines else PurePath(filename or "slides.pptx").stem
     return "pptx", title, text
 
 
-def extract_document(filename: str, content_type: str, data: bytes) -> tuple[str, str, str]:
+def extract_document(
+    filename: str,
+    content_type: str,
+    data: bytes,
+    max_chars: int = MAX_DOC_TEXT_CHARS,
+) -> tuple[str, str, str]:
     """Return ``(kind, title, text)`` for a PDF or PPTX upload."""
     if not data:
         raise DocExtractError("File is empty")
@@ -323,5 +332,5 @@ def extract_document(filename: str, content_type: str, data: bytes) -> tuple[str
         raise DocExtractError(f"File is larger than {MAX_DOC_BYTES // (1024 * 1024)} MB")
     kind = detect_kind(filename, content_type)
     if kind == "pdf":
-        return _extract_pdf(data, filename)
-    return _extract_pptx(data, filename)
+        return _extract_pdf(data, filename, max_chars)
+    return _extract_pptx(data, filename, max_chars)

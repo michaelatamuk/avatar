@@ -5,6 +5,36 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Opt-in local document RAG with FTS5 citations and guarded excerpts (plan C4, first slice)
+
+- New `knowledge_documents` / `knowledge_chunks` tables plus a SQLite FTS5 virtual table
+  (`knowledge_fts`, created at startup); `personas.knowledge_enabled` (additive SQLite migration)
+  is the per-persona opt-in toggle, off by default.
+- `services/knowledge.py` (pure stdlib): ingests TXT, Markdown, PDF and PPTX (reusing the local
+  document extractor with a 50,000-character cap), cleans and chunks text (800 chars, 100
+  overlap, word-boundary cuts, up to 200 chunks), rejects duplicate SHA-256 uploads and caps 50
+  documents per persona. Search uses local FTS5 BM25 ranking with a case-insensitive LIKE
+  fallback; no embeddings or external service required.
+- API: `GET/POST /api/personas/{id}/knowledge` (multipart `file`, optional `title`; 415 for
+  unsupported types, 413 over 10 MB, 409 duplicate/limit, 400 unreadable/empty),
+  `DELETE /api/personas/{id}/knowledge/{document_id}`, and `POST .../knowledge/search`
+  (`{query, limit}` → excerpted hits). Audit records `knowledge_document_added` (kind, chars,
+  chunks, sha256 — never text) and `knowledge_document_deleted`; FTS rows are removed with each
+  document, with `forget` scope `knowledge`, and when a persona is deleted.
+- Chat integration: when a persona opts in, `send_message`, openJiuwen assistant turns and live
+  call generation add a guarded `<knowledge_excerpts>` system section with source file names and
+  a citation instruction; excerpts are screened by the prompt-injection guard (flagged chunks
+  wrapped as untrusted data, `INJECTION_ADDENDUM` appended, `injection_detected` audit with
+  `source="knowledge"`). Visitor embed chats never receive knowledge documents.
+- Privacy: new `knowledge` forget scope and data-summary counts/scopes; deleting a persona and
+  scoped forget remove documents, chunks and FTS index rows.
+- Studio: persona editor gains a **Knowledge documents** section — opt-in checkbox (saved with
+  Save changes), file upload (TXT/MD/PDF/PPTX), indexed document list with chunk counts and
+  Delete; Privacy modal adds the knowledge scope card.
+- Docs/tests: CHANGELOG/README; tests in `backend/tests/test_knowledge.py` (chunking, TXT/MD/
+  PDF/PPTX ingest, duplicate/limit/type/size validation, local search, opt-in chat citations,
+  injection flagging, embed exclusion, deletion/forget/persona cleanup and FTS row removal).
+
 ### Added — Presenter 16:9 and 9:16 framing (plan D3, second slice)
 
 - `render_jobs.aspect` (`original` | `16:9` | `9:16`, additive SQLite migration) and

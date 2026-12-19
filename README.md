@@ -91,6 +91,11 @@ suggestions to the persona's type.
   the allowlist, per-tool scope and whether approval is needed. Untrusted or approval-flagged
   tools pause for an on-screen **Approve once / Decline** card before running — never a voice
   approval — and audit records only tool metadata, argument hashes and result sizes.
+- **Local knowledge documents (opt-in).** Upload TXT, Markdown, PDF or PPTX files to a persona
+  and tick **Use these documents when … replies**: chunked and indexed on your machine with
+  SQLite FTS5 (no embedding service), retrieved excerpts are cited by file name, screened for
+  prompt injection, never sent to visitor embeds, and removed per document or through the
+  Privacy **Knowledge documents** forget scope.
 - **Marked, signed exports.** Every rendered clip carries a burned-in **AI-generated content**
   badge, a spread-spectrum audio watermark and a signed provenance manifest embedded in an MP4
   metadata box (C2PA-shaped assertions included). Upload an Avatar MP4 or WAV to the public

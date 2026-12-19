@@ -53,6 +53,7 @@ class Persona(Base):
     voice_id: Mapped[str] = mapped_column(String(80), default="")
     voice_sample_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     photo_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    knowledge_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     is_preset: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
@@ -265,6 +266,39 @@ class PresenterScript(Base):
     style: Mapped[str] = mapped_column(String(32), default="neutral")
     language: Mapped[str] = mapped_column(String(16), default="auto")
     voice_id: Mapped[str] = mapped_column(String(80), default="default")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class KnowledgeDocument(Base):
+    """User-uploaded local reference document for opt-in persona RAG (plan C4)."""
+
+    __tablename__ = "knowledge_documents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    persona_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(160), default="Document")
+    filename: Mapped[str] = mapped_column(String(200), default="")
+    kind: Mapped[str] = mapped_column(String(16), default="text")
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    chars: Mapped[int] = mapped_column(Integer, default=0)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class KnowledgeChunk(Base):
+    """A chunk of a knowledge document; mirrored into the SQLite FTS5 index."""
+
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("knowledge_documents.id", ondelete="CASCADE"), index=True
+    )
+    persona_id: Mapped[str] = mapped_column(String(36), index=True)
+    chunk_index: Mapped[int] = mapped_column(Integer, default=0)
+    content: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 

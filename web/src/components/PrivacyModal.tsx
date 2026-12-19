@@ -10,13 +10,18 @@ interface PrivacyModalProps {
   onChanged: (scopes: string[]) => void | Promise<void>;
 }
 
-type ScopeId = 'memories' | 'conversations' | 'renders' | 'voice' | 'shares';
+type ScopeId = 'memories' | 'knowledge' | 'conversations' | 'renders' | 'voice' | 'shares';
 
 const SCOPE_COPY: Record<ScopeId, { label: string; consequence: string }> = {
   memories: {
     label: 'Memories',
     consequence:
       'Forgets every saved memory note and pending memory proposal for this persona. Chats and files stay.',
+  },
+  knowledge: {
+    label: 'Knowledge documents',
+    consequence:
+      'Deletes every uploaded knowledge document, its chunks and its search index entries for this persona. Memories and chats stay.',
   },
   conversations: {
     label: 'Conversations',
@@ -38,7 +43,14 @@ const SCOPE_COPY: Record<ScopeId, { label: string; consequence: string }> = {
   },
 };
 
-const SCOPE_ORDER: ScopeId[] = ['conversations', 'memories', 'voice', 'renders', 'shares'];
+const SCOPE_ORDER: ScopeId[] = [
+  'conversations',
+  'memories',
+  'knowledge',
+  'voice',
+  'renders',
+  'shares',
+];
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -107,6 +119,10 @@ export function PrivacyModal({ persona, onClose, onChanged }: PrivacyModalProps)
           pending > 0 ? ` · ${pending} proposed` : ''
         }`;
       }
+      case 'knowledge':
+        return `${data.scopes.knowledge ?? 0} document${
+          (data.scopes.knowledge ?? 0) === 1 ? '' : 's'
+        } · local full-text index`;
       case 'conversations':
         return `${data.scopes.conversations} conversation${data.scopes.conversations === 1 ? '' : 's'} · ${data.counts.messages} messages`;
       case 'renders':

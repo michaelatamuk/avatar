@@ -31,6 +31,7 @@ class PersonaUpdate(BaseModel):
     language: str | None = Field(default=None, min_length=1, max_length=16)
     system_prompt: str | None = Field(default=None, max_length=4000)
     voice_id: str | None = Field(default=None, max_length=80)
+    knowledge_enabled: bool | None = None
 
 
 class PersonaRead(BaseModel):
@@ -45,6 +46,7 @@ class PersonaRead(BaseModel):
     voice_id: str
     photo_url: str | None = None
     voice_ready: bool = False
+    knowledge_enabled: bool = False
     is_preset: bool = False
     created_at: datetime
     updated_at: datetime
@@ -520,10 +522,43 @@ class TaskRead(BaseModel):
     completed_at: datetime | None = None
 
 
+class KnowledgeDocumentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    persona_id: str
+    title: str
+    filename: str
+    kind: str
+    sha256: str
+    chars: int
+    chunk_count: int
+    created_at: datetime
+
+
+class KnowledgeSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+    limit: int = Field(default=4, ge=1, le=10)
+
+
+class KnowledgeChunkRead(BaseModel):
+    document_id: str
+    title: str
+    filename: str
+    chunk_index: int
+    excerpt: str
+    score: float = 0.0
+
+
+class KnowledgeSearchRead(BaseModel):
+    query: str
+    results: list[KnowledgeChunkRead] = Field(default_factory=list)
+
+
 class ForgetRequest(BaseModel):
-    scopes: list[Literal["memories", "conversations", "renders", "voice", "shares"]] = Field(
-        min_length=1
-    )
+    scopes: list[
+        Literal["memories", "conversations", "renders", "voice", "shares", "knowledge"]
+    ] = Field(min_length=1)
 
 
 class ForgetReceiptRead(BaseModel):

@@ -31,6 +31,7 @@ import type {
   BackgroundTask,
   CoachScenario,
   Conversation,
+  KnowledgeDocument,
   Memory,
   MemoryCandidate,
   Message,
@@ -680,6 +681,12 @@ function PersonaEditorModal({
   const [editingMemoryContent, setEditingMemoryContent] = useState('');
   const [clearingMemories, setClearingMemories] = useState(false);
   const [confirmClearMemories, setConfirmClearMemories] = useState(false);
+  const [knowledgeEnabled, setKnowledgeEnabled] = useState(Boolean(persona.knowledge_enabled));
+  const [knowledgeDocs, setKnowledgeDocs] = useState<KnowledgeDocument[]>([]);
+  const [knowledgeFile, setKnowledgeFile] = useState<File | null>(null);
+  const [knowledgeInputKey, setKnowledgeInputKey] = useState(0);
+  const [knowledgeBusy, setKnowledgeBusy] = useState(false);
+  const [knowledgeError, setKnowledgeError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [removingVoice, setRemovingVoice] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -722,6 +729,14 @@ function PersonaEditorModal({
           if (!cancelled) setMemoryError(errorMessage(loadError));
         });
     }
+    api
+      .knowledgeDocuments(persona.id)
+      .then((items) => {
+        if (!cancelled) setKnowledgeDocs(items);
+      })
+      .catch((loadError: unknown) => {
+        if (!cancelled) setKnowledgeError(errorMessage(loadError));
+      });
     return () => {
       cancelled = true;
     };
@@ -822,6 +837,7 @@ function PersonaEditorModal({
         language: language.trim() || 'auto',
         system_prompt: systemPrompt.trim(),
         voice_id: voiceId === 'default' ? '' : voiceId,
+        knowledge_enabled: knowledgeEnabled,
       });
       if (photo) updated = await api.uploadPersonaPhoto(persona.id, photo.blob, photo.filename);
       if (voiceFile) {
@@ -997,6 +1013,36 @@ function PersonaEditorModal({
     setMemoryError(null);
     setEditingCandidateId(candidate.id);
     setEditingCandidateContent(candidate.content);
+  }
+
+  async function uploadKnowledgeDocument() {
+    if (!knowledgeFile || knowledgeBusy) return;
+    setKnowledgeBusy(true);
+    setKnowledgeError(null);
+    try {
+      const document = await api.uploadKnowledgeDocument(persona.id, knowledgeFile);
+      setKnowledgeDocs((previous) => [document, ...previous]);
+      setKnowledgeFile(null);
+      setKnowledgeInputKey((previous) => previous + 1);
+    } catch (uploadError) {
+      setKnowledgeError(errorMessage(uploadError));
+    } finally {
+      setKnowledgeBusy(false);
+    }
+  }
+
+  async function removeKnowledgeDocument(documentId: string) {
+    if (knowledgeBusy) return;
+    setKnowledgeBusy(true);
+    setKnowledgeError(null);
+    try {
+      await api.deleteKnowledgeDocument(persona.id, documentId);
+      setKnowledgeDocs((previous) => previous.filter((item) => item.id !== documentId));
+    } catch (removeError) {
+      setKnowledgeError(errorMessage(removeError));
+    } finally {
+      setKnowledgeBusy(false);
+    }
   }
 
   async function exportCard() {
@@ -1442,6 +1488,73 @@ function PersonaEditorModal({
             <p className="form-error" role="alert">
               {memoryError}
             </p>
+          )}
+        </div>
+
+        <div className="field knowledge-section">
+          <span className="field-label">Knowledge documents</span>
+          <p className="field-hint">
+            Upload local reference files (TXT, Markdown, PDF or PPTX, up to 10 MB). They are
+            indexed on this machine and only used when you opt in; relevant excerpts are added
+            to replies with file-name citations and screened for prompt injection.
+          </p>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={knowledgeEnabled}
+              onChange={(event) => setKnowledgeEnabled(event.target.checked)}
+              disabled={saving}
+            />
+            <span>Use these documents when {persona.name} replies (saved with Save changes)</span>
+          </label>
+          <div className="knowledge-upload-row">
+            <input
+              key={knowledgeInputKey}
+              type="file"
+              accept=".txt,.md,.markdown,.pdf,.pptx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              onChange={(event) => setKnowledgeFile(event.target.files?.[0] ?? null)}
+              disabled={knowledgeBusy || saving}
+              aria-label="Knowledge document file"
+            />
+            <button
+              type="button"
+              className="ghost-button small-button"
+              onClick={() => void uploadKnowledgeDocument()}
+              disabled={!knowledgeFile || knowledgeBusy || saving}
+            >
+              {knowledgeBusy ? 'Indexing…' : 'Add document'}
+            </button>
+          </div>
+          {knowledgeError && (
+            <p className="form-error" role="alert">
+              {knowledgeError}
+            </p>
+          )}
+          {knowledgeDocs.length > 0 ? (
+            <ul className="knowledge-list">
+              {knowledgeDocs.map((document) => (
+                <li key={document.id} className="knowledge-item">
+                  <div className="memory-copy">
+                    <span>{document.title}</span>
+                    <span className="memory-provenance">
+                      {document.filename} · {document.kind} · {document.chunk_count} chunk
+                      {document.chunk_count === 1 ? '' : 's'} · {formatTime(document.created_at)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="text-button danger-text"
+                    onClick={() => void removeKnowledgeDocument(document.id)}
+                    disabled={knowledgeBusy}
+                    aria-label={`Delete knowledge document: ${document.title}`}
+                  >
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="field-hint">No knowledge documents yet.</p>
           )}
         </div>
 

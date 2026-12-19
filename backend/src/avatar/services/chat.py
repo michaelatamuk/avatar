@@ -12,6 +12,7 @@ from avatar.models import CoachSession, Conversation, ConversationSummary, Messa
 from avatar.modes import require_mode
 from avatar.services.coach import SCENARIOS, scenario_prompt
 from avatar.services.guardrails import redact_sensitive
+from avatar.services.knowledge import build_knowledge_addendum
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
 from avatar.services.openjiuwen_agent import (
     TOOLS_PROMPT,
@@ -171,7 +172,6 @@ def send_agent_message(
 ) -> tuple[Message, Message, PendingAction | None]:
     """Persist the user message, run the openJiuwen assistant and persist the reply."""
 
-    del settings
     text = content.strip()
     if not text:
         raise ChatError("Message cannot be empty")
@@ -184,6 +184,9 @@ def send_agent_message(
     session.commit()
 
     system_prompt = build_system_prompt(persona) + "\n\n" + TOOLS_PROMPT
+    knowledge_addendum = build_knowledge_addendum(session, settings, persona, text)
+    if knowledge_addendum:
+        system_prompt += "\n\n" + knowledge_addendum
     result = manager.run_turn(conversation.id, text, persona.name, system_prompt)
     delivery = parse_sidechannel(result.text)
 
@@ -236,6 +239,7 @@ def send_message(
     persona: Persona,
     content: str,
     extra_addendum: str = "",
+    use_knowledge: bool = True,
 ) -> tuple[Message, Message]:
     """Persist the user message, call the provider and persist the assistant reply."""
 
@@ -262,6 +266,10 @@ def send_message(
             addenda.append(scenario_prompt(scenario))
     if extra_addendum.strip():
         addenda.append(extra_addendum.strip())
+    if use_knowledge:
+        knowledge_addendum = build_knowledge_addendum(session, settings, persona, text)
+        if knowledge_addendum:
+            addenda.append(knowledge_addendum)
     summary = maybe_summarize(session, settings, llm, conversation, history)
     provider_messages = build_messages(
         persona,

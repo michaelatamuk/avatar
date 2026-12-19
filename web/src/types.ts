@@ -16,6 +16,7 @@ export interface Persona {
   voice_id: string;
   photo_url: string | null;
   voice_ready?: boolean;
+  knowledge_enabled?: boolean;
   is_preset: boolean;
   created_at: string;
   updated_at: string;
@@ -211,6 +212,19 @@ export interface PersonaCreateInput {
   language: string;
   system_prompt: string;
   voice_id?: string;
+  knowledge_enabled?: boolean;
+}
+
+export interface KnowledgeDocument {
+  id: string;
+  persona_id: string;
+  title: string;
+  filename: string;
+  kind: string;
+  sha256: string;
+  chars: number;
+  chunk_count: number;
+  created_at: string;
 }
 
 export interface PresenterStyle {
@@ -366,6 +380,7 @@ export interface PersonaDataSummary {
     messages: number;
     memories: number;
     memory_candidates?: number;
+    knowledge_documents?: number;
     renders: number;
     share_links: number;
     channels: number;
@@ -374,7 +389,14 @@ export interface PersonaDataSummary {
   };
   bytes: { photo: number; voice_sample: number; renders: number };
   voice: { custom: boolean; consented: boolean };
-  scopes: { memories: number; conversations: number; renders: number; voice: number; shares: number };
+  scopes: {
+    memories: number;
+    knowledge?: number;
+    conversations: number;
+    renders: number;
+    voice: number;
+    shares: number;
+  };
 }
 
 export interface ForgetReceipt {
