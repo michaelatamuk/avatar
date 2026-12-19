@@ -749,6 +749,47 @@ growing the sidebar further:
 - **Naming:** app names above (Sound, Sculpt, Enhance, Cutout, Scan, Mirror, Revoice, ...) are
   working titles; confirm final labels before adding them to i18n and route paths.
 
+### Studio shelf when all 26 studios exist
+
+A flat `/studios` list of 26 cards is not usable. Group the shelf into five categories driven by a
+single `studioCatalog` data file (`id`, `title`, one-liner, `category`, `to`, `icon`, `status:
+available | planned`, optional `badge`), and render only `available` studios as open cards.
+Planned studios appear in a subtle "Planned studios" section with an honest status badge (or link
+to this plan) instead of fake clickable cards.
+
+| Category | Studios | Count |
+| --- | --- | --- |
+| **Stage & Play** | Music Video Studio, Shorts / Clip Studio, Live Show / Stream Studio, Choreo / Dance Studio, Karaoke / Cover Studio, Game Master / Tabletop Studio, Puppet Theater / Kids Play Studio | 7 |
+| **Stories & Memory** | Storybook Studio, Memoir Studio, Family Archive / Restoration Studio, Documentary / Biopic Studio, Storyboard / Animatic Studio, Interactive Story / Visual Novel Studio | 6 |
+| **Work, Learning & Commerce** | Practice Studio, Lesson Studio, Podcast / Interview Studio, Dub Studio, Briefing / Meeting Intelligence Studio, Language Studio, Fashion / Lookbook Studio, Campaign / Ad Studio | 8 |
+| **Access & Trust** | Access Studio, Audio Description Studio, Provenance / Media Desk Studio | 3 |
+| **3D & Venues** | 3D Exhibit / Diorama Studio, Immersive Venue / Space Studio | 2 |
+
+Shelf behaviour:
+
+- **Header:** title, one-line explanation, search box ("Search studios"), and category filter chips
+  (`All`, `Stage & Play`, `Stories & Memory`, `Work, Learning & Commerce`, `Access & Trust`,
+  `3D & Venues`) with counts.
+- **Top rows:** "Pick up where you left off" (recent studio projects, up to 3) and pinned/favorite
+  studios (user can pin 3–4); then category sections in the order above with 2–4 cards per row
+  on desktop and horizontal scroll or compact stacked cards on mobile.
+- **URL state:** `/studios?category=stage-play&q=music` so filtered views are shareable and the
+  back button works; keep `/studios/:studioId` routes unchanged.
+- **Breadcrumbs:** studio pages show `All studios / <Category> / <Studio>` and return to the
+  filtered shelf.
+- **Active nav:** sidebar `Studios` stays highlighted for `/studios`, `/studios/music-video` and
+  other nested studio routes; an individual studio is not added to the primary sidebar.
+- **Command palette:** indexes all studios with their category as a hint; a query like "music" or
+  "access" surfaces the right studio without opening the shelf.
+- **Home:** shows at most 3–4 favorite/recent studios plus an **All studios** link; it never
+  renders all 26.
+- **Planned vs available:** existing 6 studios are `available`; new studios start as `planned`
+  and flip to `available` in the same change that ships their page, backend service, docs and
+  tests (no dead cards).
+- **Tests:** catalog grouping/counts, search + category filter URL state, planned/available
+  rendering, breadcrumb links, mobile overflow at 360/390/430 px, active state for nested studio
+  routes, and existing shelf tests updated from six flat cards to grouped sections.
+
 ## Recommended build order
 
 1. **Phase 1 — Sound ability + App** (9th App): worker `/v1/sound` + built-in offline synth,
