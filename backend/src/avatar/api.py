@@ -5632,6 +5632,20 @@ def get_conversation(
     )
 
 
+@router.get("/conversations/{conversation_id}/messages/{message_id}", response_model=MessageRead)
+def get_conversation_message(
+    conversation_id: str,
+    message_id: str,
+    session: Session = Depends(get_session),
+) -> Message:
+    """Read one message that belongs to a conversation."""
+    _get_conversation(session, conversation_id)
+    message = session.get(Message, message_id)
+    if message is None or message.conversation_id != conversation_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    return message
+
+
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_conversation(
     conversation_id: str,

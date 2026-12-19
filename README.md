@@ -144,6 +144,8 @@ suggestions to the persona's type.
   locally and SSRF-guarded. The machine-readable API description lives at `/api/openapi.json`.
 - **Health probes.** `GET /api/health` is a liveness check; `GET /api/health/ready` verifies the
   database, a writable home directory and free disk space for orchestrators (200 / 503).
+- **Message API.** `GET /api/conversations/{id}/messages/{message_id}` reads one message scoped
+  to its conversation.
 - **Conversation rename.** `PATCH /api/conversations/{id}` with `{title}` renames a chat
   (normalized, 120 chars, audited).
 - **Webhooks API.** `GET /api/webhooks/{id}` reads one endpoint (secret excluded).

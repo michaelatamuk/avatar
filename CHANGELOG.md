@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Single conversation message read
+
+- `GET /api/conversations/{conversation_id}/messages/{message_id}` returns one message scoped to
+  its conversation (404 for missing messages or messages from another conversation).
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_message_read.py`.
+
 ### Added ? Single saved Presenter script read
 
 - `GET /api/presenter/scripts/{script_id}` returns one saved script (404 when missing).
