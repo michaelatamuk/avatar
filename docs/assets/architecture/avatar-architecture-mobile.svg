@@ -54,9 +54,11 @@
 <rect x="26" y="733" width="210" height="42" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
 <text x="131.0" y="759.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#0F172A" text-anchor="middle">Cutout</text>
 <rect x="244" y="733" width="210" height="42" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
-<text x="349.0" y="759.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#0F172A" text-anchor="middle">Library</text>
+<text x="349.0" y="759.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#0F172A" text-anchor="middle">Clean</text>
 <rect x="26" y="783" width="210" height="42" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
-<text x="131.0" y="809.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#0F172A" text-anchor="middle">Settings &amp; Labs</text>
+<text x="131.0" y="809.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#0F172A" text-anchor="middle">Library</text>
+<rect x="244" y="783" width="210" height="42" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="349.0" y="809.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#0F172A" text-anchor="middle">Settings &amp; Labs</text>
 <path d="M240 848 V868" fill="none" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#ah)"/>
 <text x="258" y="863" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.0" font-weight="600" fill="#64748B" text-anchor="start">HTTP · SSE / WS</text>
 <rect x="12" y="877" width="456" height="862" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>

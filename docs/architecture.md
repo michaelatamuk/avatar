@@ -592,7 +592,10 @@ local worker models when present and otherwise run Pillow upscaling and plain-ba
 Imagine Edit uses `/v1/image/edit` only when the local worker image model is available; Look's
 Video tab samples frames with local ffmpeg and sends the sampled frame to the same local vision
 paths; Dub Studio can transcribe an uploaded audio/video file through the local STT worker
-(`POST /api/dub/transcribe`). No cloud image, video, vision, music or audio service is ever called
+(`POST /api/dub/transcribe`). Music Video Studio renders scene boards to a local GIF (Pillow)
+or MP4 with song audio (ffmpeg) and exports a JSON bundle; Clean denoises WAV audio and runs
+basic stereo vocal/instrumental separation locally (`/api/clean/clips`). No cloud image, video,
+vision, music or audio service is ever called
 (see
 [guides/imagine.md](guides/imagine.md), [guides/animate.md](guides/animate.md),
 [guides/look.md](guides/look.md), [guides/sing.md](guides/sing.md), [guides/sound.md](guides/sound.md),

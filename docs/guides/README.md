@@ -49,4 +49,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 
 - [Sound local effects](sound.md) - local sound effects and ambience, worker `/v1/sound` and built-in synth.
 - [Enhance](enhance.md) and [Cutout](cutout.md) - local photo tools with Pillow fallbacks and worker endpoints.
-- [Music Video Studio](music-video.md) - local scene boards for Sing songs, scene images via Imagine and JSON bundle export.
+- [Music Video Studio](music-video.md) - local scene boards for Sing songs, scene images via Imagine, motion-aware GIF/MP4 preview and JSON bundle export.
+- [Clean](clean.md) - local audio denoise and basic stereo vocal/instrumental separation with WAV output.

@@ -504,6 +504,15 @@ from avatar.services.enhance import (
     list_modes as enhance_list_modes,
     worker_status as enhance_worker_status,
 )
+from avatar.services.clean import (
+    ALLOWED_TYPES as CLEAN_ALLOWED_TYPES,
+    audio_path as clean_audio_path,
+    create_clip as clean_create_clip,
+    delete_clip as clean_delete_clip,
+    list_clips as clean_list_clips,
+    list_modes as clean_list_modes,
+    worker_status as clean_worker_status,
+)
 from avatar.services.music_video import (
     add_scene as music_video_add_scene,
 )
@@ -512,6 +521,18 @@ from avatar.services.music_video import (
 )
 from avatar.services.music_video import (
     delete_project as music_video_delete_project,
+)
+from avatar.services.music_video import (
+    delete_render as music_video_delete_render,
+)
+from avatar.services.music_video import (
+    list_renders as music_video_list_renders,
+)
+from avatar.services.music_video import (
+    render_path as music_video_render_path,
+)
+from avatar.services.music_video import (
+    render_project as music_video_render_project,
 )
 from avatar.services.music_video import (
     delete_scene as music_video_delete_scene,
@@ -11340,6 +11361,96 @@ def live_transport() -> dict[str, Any]:
 # ---------------------------------------------------------------- Sound (local text-to-audio)
 
 
+@router.get("/clean/info")
+def clean_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {
+        "modes": clean_list_modes(),
+        "label": "Local edit",
+        "local_only": True,
+        "worker": clean_worker_status(settings),
+        "note": (
+            "Clean runs only on this machine with built-in basic filters: gentle denoise and "
+            "center-channel stereo separation. WAV works offline; other formats need local "
+            "ffmpeg. No cloud audio service is called."
+        ),
+    }
+
+
+@router.post("/clean/clips", status_code=status.HTTP_201_CREATED)
+async def clean_clip_create(
+    audio: UploadFile = File(...),
+    mode: str = Form(default="denoise"),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (audio.filename or "audio.wav")[:200]
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if not content_type or content_type == "application/octet-stream":
+        content_type = AUDIO_EXTENSION_TYPES.get(PurePath(filename).suffix.lower(), "")
+    if content_type and content_type not in CLEAN_ALLOWED_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Upload WAV, MP3, M4A, OGG, FLAC or WebM audio",
+        )
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+    try:
+        return await run_in_threadpool(
+            clean_create_clip,
+            settings,
+            audio_bytes=data,
+            filename=filename,
+            mode=mode,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/clean/clips")
+def clean_clips_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"clips": clean_list_clips(settings)}
+
+
+@router.get("/clean/clips/{clip_id}")
+def clean_clip_audio(clip_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    try:
+        path = clean_audio_path(settings, clip_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/clean/clips/{clip_id}/original")
+def clean_clip_original(clip_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    try:
+        path = clean_audio_path(settings, clip_id, original=True)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.delete("/clean/clips/{clip_id}", status_code=status.HTTP_204_NO_CONTENT)
+def clean_clip_delete(clip_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not clean_delete_clip(settings, clip_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/music-video/presets")
 def music_video_presets() -> dict[str, Any]:
     return {
@@ -11501,6 +11612,55 @@ def music_video_project_bundle(
             "Content-Disposition": f'attachment; filename="{project_id}-bundle.json"',
         },
     )
+
+
+@router.post("/music-video/projects/{project_id}/render", status_code=status.HTTP_201_CREATED)
+def music_video_project_render(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        record = music_video_render_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return record
+
+
+@router.get("/music-video/projects/{project_id}/renders")
+def music_video_project_renders(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    if music_video_get_project(settings, project_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return {"renders": music_video_list_renders(settings, project_id)}
+
+
+@router.get("/music-video/renders/{render_id}/download")
+def music_video_render_download(
+    render_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path, media_type, filename = music_video_render_path(settings, render_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Render not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type=media_type,
+        filename=filename,
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.delete("/music-video/renders/{render_id}", status_code=status.HTTP_204_NO_CONTENT)
+def music_video_render_delete(render_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not music_video_delete_render(settings, render_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/sound/presets")

@@ -155,6 +155,13 @@ export function CommandPalette({
         run: go(ROUTES.cutout),
       },
       {
+        id: 'tool-clean',
+        label: 'Open Clean',
+        hint: 'Other tool · Audio',
+        keywords: 'denoise noise audio clean vocal instrumental separation',
+        run: go(ROUTES.clean),
+      },
+      {
         id: 'nav-present',
         label: 'Go to Present',
         hint: 'Navigate',

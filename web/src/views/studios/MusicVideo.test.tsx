@@ -68,6 +68,28 @@ const sceneTwo = {
   prompt: 'Midnight City, chorus scene, We run into the night',
 };
 
+const renderRecord = {
+  id: 'mvr-1',
+  project_id: 'mv-1',
+  project_title: 'Midnight City',
+  format: 'gif',
+  media_type: 'image/gif',
+  filename: 'mvr-1.gif',
+  bytes: 12000,
+  width: 480,
+  height: 270,
+  fps: 4,
+  duration_seconds: 8,
+  audio_included: false,
+  song_audio_url: '',
+  used_placeholder: true,
+  generator: 'local-demo',
+  label: 'AI-generated',
+  note: 'Local demo render: scene images animated with your motion hints into an animated GIF.',
+  created_at: NOW,
+  download_url: '/api/music-video/renders/mvr-1/download',
+};
+
 const project = {
   id: 'mv-1',
   title: 'Midnight City',
@@ -133,6 +155,13 @@ describe('Music Video Studio', () => {
           return generatedScene;
         },
       },
+      { path: '/api/music-video/projects/mv-1/renders', body: { renders: [] } },
+      {
+        method: 'POST',
+        path: '/api/music-video/projects/mv-1/render',
+        status: 201,
+        body: renderRecord,
+      },
     ]);
 
     const { user } = renderWithProviders(<MusicVideoStudio />, {
@@ -188,5 +217,16 @@ describe('Music Video Studio', () => {
     expect(
       within(firstCard).getByText('Scene image made locally with the built-in demo renderer.'),
     ).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Render preview' }));
+    const renderPanel = await screen.findByLabelText('Latest render');
+    expect(within(renderPanel).getByText(/GIF · 8s · 480×270/)).toBeInTheDocument();
+    expect(
+      within(renderPanel).getByRole('img', { name: 'Music video render: Midnight City' }),
+    ).toHaveAttribute('src', '/api/music-video/renders/mvr-1/download');
+    expect(
+      within(renderPanel).getByRole('link', { name: 'Download GIF' }),
+    ).toHaveAttribute('href', '/api/music-video/renders/mvr-1/download');
+    expect(within(renderPanel).getByText(/No audio muxed/)).toBeInTheDocument();
   });
 });

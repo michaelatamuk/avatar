@@ -156,3 +156,44 @@ export function generateMusicVideoSceneImage(
 export function musicVideoBundleUrl(projectId: string): string {
   return `/api/music-video/projects/${encodeURIComponent(projectId)}/bundle`;
 }
+
+export interface MusicVideoRender {
+  id: string;
+  project_id: string;
+  project_title: string;
+  format: 'mp4' | 'gif' | string;
+  media_type: string;
+  filename: string;
+  bytes: number;
+  width: number;
+  height: number;
+  fps: number;
+  duration_seconds: number;
+  audio_included: boolean;
+  song_audio_url: string;
+  used_placeholder: boolean;
+  generator: string;
+  label: string;
+  note: string;
+  created_at: string;
+  download_url: string;
+}
+
+export function renderMusicVideoProject(projectId: string): Promise<MusicVideoRender> {
+  return request<MusicVideoRender>(
+    `/api/music-video/projects/${encodeURIComponent(projectId)}/render`,
+    { method: 'POST' },
+  );
+}
+
+export function musicVideoRenders(projectId: string): Promise<{ renders: MusicVideoRender[] }> {
+  return request<{ renders: MusicVideoRender[] }>(
+    `/api/music-video/projects/${encodeURIComponent(projectId)}/renders`,
+  );
+}
+
+export function deleteMusicVideoRender(renderId: string): Promise<void> {
+  return request<void>(`/api/music-video/renders/${encodeURIComponent(renderId)}`, {
+    method: 'DELETE',
+  });
+}

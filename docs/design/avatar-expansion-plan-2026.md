@@ -55,7 +55,12 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
 - Dub Studio upload + `/api/dub/transcribe` using the local STT helper (done, A7 composition path).
 - Music Video Studio scene board (`/studios/music-video`, done, S1 slices 1-2): project CRUD,
   lyric auto-split into scenes, scene image generation via local Imagine, and JSON bundle export;
-  shelf now 7 available + 19 planned studios. MP4 render/mux and scene motion remain next slices.
+  shelf now 7 available + 19 planned studios.
+- Music Video Studio render + motion (done, S1 slices 3-4 partial): motion hints (pan/zoom/still)
+  produce animated frames; render exports GIF offline or MP4 with Sing song audio when local
+  ffmpeg is available, labelled `AI-generated`, with honest placeholder-card note. Talking-head
+  lip-sync remains. Clean tool (done, A4 basic slice): `/clean` under Other tools with local WAV
+  denoise and center-channel stereo vocal/instrumental separation via `/api/clean/clips`.
 
 ### Shared local-worker foundation
 

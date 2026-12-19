@@ -48,6 +48,15 @@ const OTHER_TOOLS = [
     actionKey: 'tools.openCutout',
   },
   {
+    id: 'clean',
+    to: '/clean',
+    eyebrow: 'Clean',
+    title: 'Denoise audio and try a basic vocal split',
+    description:
+      'Reduce background noise or run a basic stereo vocal/instrumental separation, compare before and after, and download a WAV — all on this machine.',
+    actionKey: 'tools.openClean',
+  },
+  {
     id: 'library',
     to: '/library',
     eyebrow: 'Library',

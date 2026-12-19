@@ -4,14 +4,18 @@ import {
   addMusicVideoScene,
   createMusicVideoProject,
   deleteMusicVideoProject,
+  deleteMusicVideoRender,
   deleteMusicVideoScene,
   generateMusicVideoSceneImage,
   musicVideoBundleUrl,
   musicVideoPresets,
   musicVideoProjects,
+  musicVideoRenders,
+  renderMusicVideoProject,
   updateMusicVideoScene,
   type MusicVideoPresets,
   type MusicVideoProject,
+  type MusicVideoRender,
   type MusicVideoScene,
 } from '../../api/musicVideo';
 import { singSongs, type SingSong } from '../../api/sing';
@@ -232,6 +236,8 @@ export function MusicVideoStudio() {
   const [creating, setCreating] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [renders, setRenders] = useState<MusicVideoRender[]>([]);
+  const [rendering, setRendering] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -266,6 +272,24 @@ export function MusicVideoStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedId) {
+      setRenders([]);
+      return;
+    }
+    musicVideoRenders(selectedId)
+      .then((data) => {
+        if (!cancelled) setRenders(data.renders);
+      })
+      .catch(() => {
+        if (!cancelled) setRenders([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
 
   const selectedSong = useMemo(
     () => songs.find((song) => song.id === songId) ?? null,
@@ -311,7 +335,10 @@ export function MusicVideoStudio() {
       await deleteMusicVideoProject(projectId);
       const remaining = projects.filter((project) => project.id !== projectId);
       setProjects(remaining);
-      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+      if (selectedId === projectId) {
+        setSelectedId(remaining[0]?.id ?? null);
+        setRenders([]);
+      }
     } catch (caught) {
       setError(errorMessage(caught));
     }
@@ -333,6 +360,30 @@ export function MusicVideoStudio() {
       setError(errorMessage(caught));
     } finally {
       setAdding(false);
+    }
+  }
+
+  async function handleRender() {
+    if (!selected || rendering || selected.scenes.length === 0) return;
+    setRendering(true);
+    setError(null);
+    try {
+      const record = await renderMusicVideoProject(selected.id);
+      setRenders((previous) => [record, ...previous]);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setRendering(false);
+    }
+  }
+
+  async function handleDeleteRender(renderId: string) {
+    setError(null);
+    try {
+      await deleteMusicVideoRender(renderId);
+      setRenders((previous) => previous.filter((item) => item.id !== renderId));
+    } catch (caught) {
+      setError(errorMessage(caught));
     }
   }
 
@@ -523,6 +574,14 @@ export function MusicVideoStudio() {
               >
                 {adding ? 'Adding…' : 'Add scene'}
               </button>
+              <button
+                type="button"
+                className="primary-button"
+                disabled={rendering || selected.scenes.length === 0}
+                onClick={() => void handleRender()}
+              >
+                {rendering ? 'Rendering locally…' : 'Render preview'}
+              </button>
               <a
                 className="text-button"
                 href={musicVideoBundleUrl(selected.id)}
@@ -534,6 +593,72 @@ export function MusicVideoStudio() {
           </div>
 
           <p className="creator-note">{selected.note}</p>
+
+          {renders.length > 0 && (
+            <div className="mv-render-panel" aria-label="Latest render">
+              {(() => {
+                const latest = renders[0];
+                return (
+                  <>
+                    <div className="mv-render-head">
+                      <div>
+                        <p className="eyebrow">Latest render</p>
+                        <strong>
+                          {latest.format.toUpperCase()} · {latest.duration_seconds}s ·{' '}
+                          {latest.width}×{latest.height}
+                        </strong>
+                      </div>
+                      <div className="mv-board-actions">
+                        <a
+                          className="primary-button"
+                          href={latest.download_url}
+                          download={latest.filename}
+                        >
+                          Download {latest.format.toUpperCase()}
+                        </a>
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => void handleDeleteRender(latest.id)}
+                        >
+                          Remove render
+                        </button>
+                      </div>
+                    </div>
+                    <div className="mv-render-stage">
+                      {latest.format === 'mp4' ? (
+                        <video
+                          className="mv-render-media"
+                          controls
+                          src={latest.download_url}
+                          aria-label={`Music video render: ${selected.title}`}
+                        />
+                      ) : (
+                        <img
+                          className="mv-render-media"
+                          src={latest.download_url}
+                          alt={`Music video render: ${selected.title}`}
+                        />
+                      )}
+                    </div>
+                    <p className="field-hint">
+                      {latest.label} ·{' '}
+                      {latest.audio_included
+                        ? 'Song audio included'
+                        : 'No audio muxed — play the song alongside'}{' '}
+                      · {latest.note}
+                    </p>
+                    {renders.length > 1 && (
+                      <p className="field-hint">
+                        {renders.length - 1} older render{renders.length === 2 ? '' : 's'} kept
+                        locally.
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          )}
 
           {selected.scenes.length === 0 ? (
             <p className="field-hint">This project has no scenes. Add one to start planning.</p>

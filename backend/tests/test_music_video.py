@@ -209,3 +209,100 @@ def test_music_video_scene_board_images_and_bundle(tmp_path: Path) -> None:
             == 404
         )
         assert client.get("/api/music-video/projects/mv-missing").status_code == 404
+
+
+def test_music_video_render_gif_fallback_and_cleanup(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("avatar.services.music_video._ffmpeg_binary", lambda settings: "")
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        created = client.post(
+            "/api/music-video/projects",
+            json={"title": "Quiet Lights", "lyrics": "First light\nSecond light", "style": "neon"},
+        )
+        project = created.json()
+        project_id = project["id"]
+        first_scene = project["scenes"][0]
+        client.put(
+            f"/api/music-video/projects/{project_id}/scenes/{first_scene['id']}",
+            json={"motion": "zoom", "duration": 2},
+        )
+        generated = client.post(
+            f"/api/music-video/projects/{project_id}/scenes/{first_scene['id']}/image"
+        )
+        assert generated.status_code == 200
+        assert generated.json()["image_id"]
+
+        rendered = client.post(f"/api/music-video/projects/{project_id}/render")
+        assert rendered.status_code == 201
+        record = rendered.json()
+        assert record["id"].startswith("mvr-")
+        assert record["format"] == "gif"
+        assert record["media_type"] == "image/gif"
+        assert record["audio_included"] is False
+        assert record["used_placeholder"] is True
+        assert record["label"] == "AI-generated"
+        assert "ffmpeg" in record["note"].lower()
+        assert "placeholder" in record["note"].lower()
+        assert record["duration_seconds"] == 6
+
+        download = client.get(record["download_url"])
+        assert download.status_code == 200
+        assert download.headers["content-type"] == "image/gif"
+        assert download.content[:6] in {b"GIF87a", b"GIF89a"}
+
+        listed = client.get(f"/api/music-video/projects/{project_id}/renders")
+        assert listed.status_code == 200
+        assert [item["id"] for item in listed.json()["renders"]] == [record["id"]]
+
+        assert client.delete(f"/api/music-video/renders/{record['id']}").status_code == 204
+        assert client.get(record["download_url"]).status_code == 404
+        assert client.post(f"/api/music-video/projects/{project_id}/render").status_code == 201
+        assert client.delete(f"/api/music-video/projects/{project_id}").status_code == 204
+        renders_url = f"/api/music-video/projects/{project_id}/renders"
+        assert client.get(renders_url).status_code == 404
+        assert client.delete(f"/api/music-video/renders/{record['id']}").status_code == 404
+
+
+def test_music_video_render_mp4_with_song_audio(tmp_path: Path, monkeypatch) -> None:
+    def fake_mp4(settings, frames, audio_path, target):
+        assert frames
+        assert audio_path is not None and audio_path.is_file()
+        target.write_bytes(b"fake-mp4-bytes")
+        return True
+
+    monkeypatch.setattr("avatar.services.music_video._ffmpeg_binary", lambda settings: "ffmpeg")
+    monkeypatch.setattr("avatar.services.music_video._encode_mp4", fake_mp4)
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        song = client.post(
+            "/api/sing/songs",
+            json={
+                "title": "Stage Lights",
+                "style": "pop",
+                "lyrics": "Stage lights up\nSing it out",
+            },
+        )
+        assert song.status_code == 201
+        created = client.post(
+            "/api/music-video/projects",
+            json={"title": "Stage Lights Video", "song_id": song.json()["id"]},
+        )
+        project_id = created.json()["id"]
+        rendered = client.post(f"/api/music-video/projects/{project_id}/render")
+        assert rendered.status_code == 201
+        record = rendered.json()
+        assert record["format"] == "mp4"
+        assert record["media_type"] == "video/mp4"
+        assert record["audio_included"] is True
+        assert record["song_audio_url"] == song.json()["audio_url"]
+        assert "lip-sync" in record["note"].lower()
+        download = client.get(record["download_url"])
+        assert download.status_code == 200
+        assert download.headers["content-type"] == "video/mp4"
+        assert download.content == b"fake-mp4-bytes"
+
+        empty = client.post(
+            "/api/music-video/projects",
+            json={"title": "Empty project"},
+        ).json()
+        for scene in empty["scenes"]:
+            client.delete(f"/api/music-video/projects/{empty['id']}/scenes/{scene['id']}")
+        assert client.post(f"/api/music-video/projects/{empty['id']}/render").status_code == 422
