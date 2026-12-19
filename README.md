@@ -123,6 +123,23 @@ suggestions to the persona's type.
   reveal episodes with baked AI labels (anti-fraud drill, museum teaser, language micro-drama),
   and `/api/presenter/overlay-scene` plus the transparent `/overlay` page give an OBS
   virtual-camera scene and labelled lower-third (see `docs/guides/obs-virtual-camera.md`).
+- **Turn-taking, browser policy, MCP sandbox, kiosk/WeChat and media-engine option.**
+  The turn controller (`services/turn_taking.py`, `/api/live/turn-taking/config`,
+  `/api/live/turn-metrics`) implements 32 ms frames, 300 ms pre-roll, 200 ms stop
+  window, 30 s cap, raised speaking/echo-tail threshold, barge-in epochs,
+  backchannel filtering and `[Interrupted by user]` transcripts, publishing
+  stop-to-speech p50/p95 against the 1200 ms target. Isolated browser sessions
+  (`/api/browser/*`) enforce domain allowlists, one-time live-view tokens,
+  pause/human takeover, on-screen commitment approvals and screenshot evidence
+  (`docs/guides/browser-automation.md`). Untrusted MCP servers/code tools are
+  governed by a sandbox policy (`/api/mcp/sandbox/*`) with per-session limits,
+  plain-Windows stdio allowlists and short-lived HMAC approvals
+  (`docs/guides/mcp-sandbox.md`). QR/PWA kiosk flows (`/api/kiosk/*`, `/kiosk`)
+  and a disabled-by-default, legal-gated WeChat login bridge are documented in
+  `docs/guides/kiosk-and-wechat.md`. The WebRTC media-engine option
+  (`/api/webrtc/media-engine`, `docs/guides/media-engine.md`) tracks the beta
+  native option, OpenH264 caveat, jitter-buffer/pacing quality scoring and keeps
+  the Python fallback default.
 - **TURN credentials, realtime adapter, WHEP lanes, OBS control and pluggable engines.**
   Short-lived HMAC TURN credentials (`POST /api/webrtc/turn-credentials`) and a
   connectivity preflight (`/api/webrtc/preflight`, `/api/webrtc/connectivity-check`)

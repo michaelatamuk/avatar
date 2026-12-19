@@ -1293,3 +1293,77 @@ class WhipConfigRequest(BaseModel):
 class AvatarEngineUpdate(BaseModel):
     selected: str = Field(min_length=1, max_length=40)
     fallback_to_musetalk: bool | None = None
+
+
+class TurnMetricsRequest(BaseModel):
+    latencies_ms: list[float] = Field(min_length=1, max_length=200)
+
+
+class BrowserSessionCreate(BaseModel):
+    goal: str = Field(min_length=1, max_length=500)
+    domains: list[str] = Field(min_length=1, max_length=12)
+
+
+class BrowserActionCheck(BaseModel):
+    action: str = Field(min_length=1, max_length=40)
+    url: str = Field(default="", max_length=500)
+
+
+class BrowserApprovalCreate(BaseModel):
+    action: str = Field(min_length=1, max_length=40)
+    summary: str = Field(min_length=1, max_length=300)
+    details: str = Field(default="", max_length=1000)
+
+
+class BrowserApprovalResolve(BaseModel):
+    approved: bool
+
+
+class SandboxSettingsUpdate(BaseModel):
+    backend: str | None = Field(default=None, max_length=40)
+    require_approval_for_untrusted: bool | None = None
+    limits: dict[str, int] | None = None
+    windows_stdio_allowlist: list[str] | None = None
+
+
+class SandboxCheckRequest(BaseModel):
+    server_id: str = Field(min_length=1, max_length=120)
+    command: str | list[str]
+    untrusted: bool = True
+    action: str = Field(default="tool_call", max_length=80)
+    approval_token: str = Field(default="", max_length=300)
+
+
+class SandboxApprovalRequest(BaseModel):
+    server_id: str = Field(min_length=1, max_length=120)
+    executable: str = Field(min_length=1, max_length=60)
+
+
+class KioskSessionCreate(BaseModel):
+    label: str = Field(default="Kiosk", max_length=80)
+    persona_id: str = Field(default="", max_length=80)
+    idle_timeout_seconds: int = Field(default=120, ge=15, le=3600)
+    max_session_minutes: int = Field(default=30, ge=1, le=480)
+    studio_url: str = Field(default="", max_length=300)
+
+
+class WeChatStateVerify(BaseModel):
+    state: str = Field(min_length=1, max_length=200)
+
+
+class MediaEngineUpdate(BaseModel):
+    selected: str = Field(min_length=1, max_length=40)
+    jitter_buffer_ms: int | None = Field(default=None, ge=20, le=500)
+    pacing_ms: int | None = Field(default=None, ge=5, le=100)
+
+
+class PacingSample(BaseModel):
+    packets: int = Field(ge=1, le=100000)
+    lost_packets: int = Field(default=0, ge=0, le=100000)
+    jitter_ms: float = Field(ge=0, le=5000)
+    buffer_ms: float = Field(ge=0, le=5000)
+    pacing_interval_ms: float = Field(ge=0, le=1000)
+
+
+class PacingQualityRequest(BaseModel):
+    samples: list[PacingSample] = Field(min_length=1, max_length=500)

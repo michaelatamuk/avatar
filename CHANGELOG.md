@@ -5,6 +5,35 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added - Turn-taking, browser policy, MCP sandbox, kiosk/WeChat and media-engine option (A2, B8, B15, I2, A11)
+
+- **A2 Turn-taking and barge-in** (`services/turn_taking.py`,
+  `docs/guides/turn-taking.md`): deterministic frame controller (32 ms frames, 300 ms
+  pre-roll, 200 ms stop window, 30 s cap, 0.70/0.85 thresholds with 300 ms echo tail),
+  barge-in epoch advance, backchannel/stop-word helpers, `[Interrupted by user]`
+  marker and stop-to-speech p50/p95 endpoint against the 1200 ms target.
+- **B8 Isolated browser automation** (`services/browser_automation.py`,
+  `docs/guides/browser-automation.md`): per-session isolated profile, domain
+  allowlist and private-network/credential URL checks, one-time live-view token
+  (hash stored), pause/takeover/resume/end, on-screen commitment approvals and
+  screenshot evidence with SHA-256; optional Playwright bridge reports honest
+  unavailable.
+- **B15 Untrusted MCP sandbox** (`services/sandbox.py`,
+  `docs/guides/mcp-sandbox.md`): container-gateway / microVM / plain-Windows stdio
+  allowlist backends, per-session limits and usage tracker, shell-metacharacter
+  rejection and short-lived HMAC approval tokens bound to server + executable.
+- **I2 H5/PWA kiosk + legal-gated WeChat bridge** (`services/kiosk.py`,
+  `services/wechat_bridge.py`, `docs/guides/kiosk-and-wechat.md`): kiosk session
+  create/heartbeat/end with idle/max-duration status, QR/NFC entry payloads,
+  six-digit pair code, touch-friendly `/kiosk` page; WeChat bridge disabled by
+  default and requires credentials plus explicit legal confirmation before a
+  signed login URL/state is issued.
+- **A11 WebRTC media-engine option** (`services/media_transport.py`,
+  `docs/guides/media-engine.md`): transport interface, default Python fallback,
+  opt-in native beta option with `AVATAR_WRTC_BINARY` check, OpenH264 caveat &
+  beta status tracking, honest fallback, and jitter-buffer/pacing quality scoring.
+- Tests: `backend/tests/test_turn_browser_sandbox_kiosk_slice.py`.
+
 ### Added - TURN credentials, realtime adapter, WHEP lanes, OBS control and pluggable engines (A12, A15, A10, A14, H1)
 
 - **A12 TURN/TLS credentials and preflight** (`services/turn_auth.py`,

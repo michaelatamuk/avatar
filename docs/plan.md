@@ -64,7 +64,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   `t0` for audio/video release; independent 20 ms Opus packets; immediate IDR on RTCP PLI; tag
   queue items with a turn `epoch`. Avoid grouped audio, unstable pacing, capped idle gaps, stale
   receiver state across cached-idle switches.
-- [ ] **A2 · P0 · M — Turn-taking and barge-in.** Server Silero VAD (32 ms frames, target 0.3 s
+- [x] **A2 · P0 · M — Turn-taking and barge-in.** Server Silero VAD (32 ms frames, target 0.3 s
   pre-roll, 0.2 s stop window, 30 s utterance cap) + Smart Turn v3.2 ONNX on CPU; raise VAD
   confidence 0.70→0.85 while speaking + 0.3 s echo tail; ignore pure backchannels; honor stop words;
   prefer content-gated interruption when echo cancellation is imperfect. On barge-in cancel
@@ -121,7 +121,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   opt-in.
 - [x] **B7 · P1 · M — MCP connector manager.** Allowlist, per-tool scopes, local-first defaults,
   approval for untrusted servers, tool status/health.
-- [ ] **B8 · P2 · L — Isolated browser automation.** Playwright via openJiuwen with isolated
+- [x] **B8 · P2 · L — Isolated browser automation.** Playwright via openJiuwen with isolated
   profile, live view, pause/takeover, domain allowlist, commitment approvals, screenshot evidence.
 - [x] **B9 · P2 · M — Interactive training/LMS/webhooks.** Chapters, quizzes, branching,
   SCORM/xAPI, webhooks, MCP/n8n, white-label kiosk.
@@ -254,7 +254,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 ### I. China market opportunities (beyond compliance)
 
 - [x] **I1 · P2 · M — Mandarin/Cantonese/dialect voices** and zh-en code-switch evaluation.
-- [ ] **I2 · P2 · M — H5/PWA + QR kiosk flows**, WeChat login/mini-program bridge where legal and
+- [x] **I2 · P2 · M — H5/PWA + QR kiosk flows**, WeChat login/mini-program bridge where legal and
   appropriate; offline intranet appliance with model packs for government, vocational education,
   tourism and elder care (“no data leaves the site” wins).
 - [x] **I3 · P2 · M — Vertical China packs**: tourism audio guide/cultural site, vocational
@@ -361,7 +361,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 ### New backlog items (Wave 3)
 
 - [x] **A10 · P1 · M — WHEP read-only playback lane** via MediaMTX for share links, kiosks, OBS browser source and watch-only viewers; keep interactive calls on the A1 gateway.
-- [ ] **A11 · P1 · M — `wrtc` media engine option** (libwebrtc M152) behind the A1 transport interface; track beta status, OpenH264 download/patent caveat and jitter-buffer/pacing quality; keep aiortc fallback.
+- [x] **A11 · P1 · M — `wrtc` media engine option** (libwebrtc M152) behind the A1 transport interface; track beta status, OpenH264 download/patent caveat and jitter-buffer/pacing quality; keep aiortc fallback.
 - [x] **A12 · P0 · S — TURN/TLS on 443 + short-lived REST credentials + “can I connect?” preflight tester** (UDP/non-443 blocked in corporate/IoT Wi-Fi; 8443 often fails). Use coturn pinned images or LiveKit embedded TURN if adopted; never ship static TURN secrets.
 - [x] **A13 · P0 · S — iOS Safari audio-resilience module**: handle `visibilitychange` and `AudioContext.state === "interrupted"`, recreate context/element on user tap (never blindly await `resume()`), wake-lock/keep-visible call mode, explicit “tap to reconnect audio” after app switch, acceptance tests for WebKit bugs (291892/281955/281566).
 - [x] **A14 · P2 · M — WHIP ingest + OBS WebSocket scene control** for Presenter/meeting scenes; integrate OBS via WebSocket/WHIP only (GPL-2.0, never bundle).
@@ -371,7 +371,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **B12 · P1 · S — OpenAPI 3.1 spec + generated TypeScript client + signed webhooks** (Standard Webhooks-style id/timestamp/signature, CloudEvents envelope) as foundation for `<avatar-stage>`, n8n, LMS and partners; **P2**: A2A agent card/endpoint for offloading Presenter renders/research to a local Avatar.
 - [x] **B13 · P1 · S/M — prompt-injection defence**: Prompt Guard 2 / LlamaFirewall-style AlignmentCheck on tool output, RAG chunks and vision OCR before entering ReActAgent; optional Llama Guard 4 on GPU (note licence).
 - [x] **B14 · P1 · M — local policy proxy with per-tool egress receipts** (domain allowlist, bytes out, redaction log) wired into the B1 audit chain; testable egress kill switch.
-- [ ] **B15 · P2 · M — sandbox untrusted MCP servers/code tools** with Docker MCP Gateway or microsandbox/e2b microVMs; per-session limits; plain-Windows stdio servers with allowlists otherwise.
+- [x] **B15 · P2 · M — sandbox untrusted MCP servers/code tools** with Docker MCP Gateway or microsandbox/e2b microVMs; per-session limits; plain-Windows stdio servers with allowlists otherwise.
 - [x] **C8 · P1 · S/M — memory backend evaluation**: try openJiuwen `agent-memory`/JiuwenMemory MCP + Portal (host-API mediated, per-user/per-persona scope) before building more custom UI; default store `sqlite-vec` + FTS5 (single-file backup/verifiable deletion); Chroma optional local, Milvus only if already deployed.
 - [x] **C9 · P1 · S/M — embedding tiering + local ingestion**: Qwen3-Embedding-0.6B default (Apache-2.0) via Ollama/llama.cpp; BGE-M3 via FlagEmbedding/infinity for sparse+ColBERT hybrid; Docling pipeline with page/bbox provenance, OCR and chunk hashes; MarkItDown cheap Office path.
 - [x] **C10 · P2 · L — temporal facts via Graphiti** (Apache-2.0, opt-in) for “what changed / when did I say” with supersession and citations; not default.

@@ -83,6 +83,10 @@ from avatar.schemas import (
     AuthStatusRead,
     AuthUserRead,
     AvatarEngineUpdate,
+    BrowserActionCheck,
+    BrowserApprovalCreate,
+    BrowserApprovalResolve,
+    BrowserSessionCreate,
     Capabilities,
     ChannelAbility,
     ChannelCreate,
@@ -122,6 +126,7 @@ from avatar.schemas import (
     ForgetReceiptRead,
     ForgetRequest,
     HealthRead,
+    KioskSessionCreate,
     KnowledgeChunkRead,
     KnowledgeDocumentRead,
     KnowledgeSearchRead,
@@ -137,6 +142,7 @@ from avatar.schemas import (
     McpConnectorUpdate,
     McpToolPolicy,
     McpToolRead,
+    MediaEngineUpdate,
     MemoirSettingsUpdate,
     MemoryCandidateAccept,
     MemoryCandidateRead,
@@ -153,6 +159,7 @@ from avatar.schemas import (
     ObsSceneRequest,
     ObsSettingsUpdate,
     ObsVirtualCameraRequest,
+    PacingQualityRequest,
     PendingActionRead,
     PersonaCreate,
     PersonaRead,
@@ -186,6 +193,9 @@ from avatar.schemas import (
     RoleplaySessionCreate,
     RoleplayTurnCreate,
     SafetyCardRead,
+    SandboxApprovalRequest,
+    SandboxCheckRequest,
+    SandboxSettingsUpdate,
     ShareConversationRead,
     ShareLinkCreate,
     ShareLinkRead,
@@ -212,6 +222,7 @@ from avatar.schemas import (
     TTSRequest,
     TtsStreamRequest,
     TurnCredentialRequest,
+    TurnMetricsRequest,
     VideoRequest,
     VoiceOption,
     VoicesRead,
@@ -223,6 +234,7 @@ from avatar.schemas import (
     WebhookEndpointRead,
     WebhookEndpointUpdate,
     WebhookSecretRead,
+    WeChatStateVerify,
     WellbeingSettingsUpdate,
     WhepLaneCreate,
     WhepSettingsUpdate,
@@ -282,6 +294,16 @@ from avatar.services.brand_kit import (
     overlay_available,
     save_brand_kit,
 )
+from avatar.services.browser_automation import add_screenshot as add_browser_screenshot
+from avatar.services.browser_automation import check_action as check_browser_action
+from avatar.services.browser_automation import create_session as create_browser_session
+from avatar.services.browser_automation import delete_session as delete_browser_session
+from avatar.services.browser_automation import get_session as get_browser_session
+from avatar.services.browser_automation import list_sessions as list_browser_sessions
+from avatar.services.browser_automation import playwright_available as browser_runtime_available
+from avatar.services.browser_automation import request_approval as request_browser_approval
+from avatar.services.browser_automation import resolve_approval as resolve_browser_approval
+from avatar.services.browser_automation import set_status as set_browser_status
 from avatar.services.channel_limits import (
     ChannelLimiter,
     client_ip_allowed,
@@ -366,6 +388,12 @@ from avatar.services.injection_guard import (
     text_digest,
 )
 from avatar.services.journal import create_journal_entry, daily_recap
+from avatar.services.kiosk import create_session as create_kiosk_session
+from avatar.services.kiosk import end_session as end_kiosk_session
+from avatar.services.kiosk import get_session as get_kiosk_session
+from avatar.services.kiosk import heartbeat as kiosk_heartbeat
+from avatar.services.kiosk import kiosk_config as kiosk_public_config
+from avatar.services.kiosk import list_sessions as list_kiosk_sessions
 from avatar.services.knowledge import (
     KnowledgeError,
     build_knowledge_addendum,
@@ -425,6 +453,11 @@ from avatar.services.media import (
     save_persona_photo,
     save_persona_voice,
 )
+from avatar.services.media_transport import (
+    evaluate_pacing_quality,
+    media_engine_status,
+)
+from avatar.services.media_transport import update_settings as update_media_engine_settings
 from avatar.services.meeting_presence import (
     build_meeting_kit,
     list_meeting_presets,
@@ -505,6 +538,12 @@ from avatar.services.reminiscence import list_sessions as list_reminiscence_sess
 from avatar.services.reminiscence import list_themes as list_reminiscence_themes
 from avatar.services.reminiscence import run_session as run_reminiscence_session
 from avatar.services.reminiscence import update_settings as update_reminiscence_settings
+from avatar.services.sandbox import approval_token as issue_sandbox_approval
+from avatar.services.sandbox import check_execution as check_sandbox_execution
+from avatar.services.sandbox import get_settings as get_sandbox_policy_settings
+from avatar.services.sandbox import sandbox_status as sandbox_policy_status
+from avatar.services.sandbox import update_settings as update_sandbox_policy_settings
+from avatar.services.sandbox import verify_approval_token as verify_sandbox_approval
 from avatar.services.shares import (
     hash_password,
     new_channel_token,
@@ -554,6 +593,9 @@ from avatar.services.turn_spans import otlp_export as trace_otlp_export
 from avatar.services.turn_spans import record_turn as record_trace_turn
 from avatar.services.turn_spans import stats as trace_stats
 from avatar.services.turn_spans import update_settings as update_trace_settings
+from avatar.services.turn_taking import published_metrics as published_turn_metrics
+from avatar.services.turn_taking import record_latencies as record_turn_latencies
+from avatar.services.turn_taking import turn_taking_config
 from avatar.services.vision import (
     ALLOWED_IMAGE_TYPES,
     VisionClient,
@@ -579,6 +621,9 @@ from avatar.services.webhooks import dump_events as dump_webhook_events
 from avatar.services.webhooks import endpoint_read as webhook_endpoint_read
 from avatar.services.webhooks import enqueue_event as enqueue_webhook_event
 from avatar.services.webhooks import load_events as load_webhook_events
+from avatar.services.wechat_bridge import build_login_url as build_wechat_login_url
+from avatar.services.wechat_bridge import verify_state as verify_wechat_state
+from avatar.services.wechat_bridge import wechat_status as wechat_bridge_state
 from avatar.services.wellbeing import (
     get_wellbeing_settings,
     in_quiet_hours,
@@ -5269,6 +5314,509 @@ def presenter_avatar_engines_update(
         settings.home,
     ).record("avatar_engine_updated", selected=state["selected"], effective=state["effective"])
     return state
+
+
+@router.get("/live/turn-taking/config")
+def live_turn_taking_config() -> dict[str, Any]:
+    return turn_taking_config()
+
+
+@router.get("/live/turn-metrics")
+def live_turn_metrics(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return published_turn_metrics(settings)
+
+
+@router.post("/live/turn-metrics")
+def live_turn_metrics_record(
+    payload: TurnMetricsRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        summary = record_turn_latencies(settings, payload.latencies_ms)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "turn_metrics_recorded",
+        added=summary["samples_added"],
+        p50_ms=summary["p50_ms"],
+        p95_ms=summary["p95_ms"],
+        meets_target=summary["meets_target"],
+    )
+    return summary
+
+
+@router.get("/browser/status")
+def browser_status() -> dict[str, Any]:
+    return {
+        "playwright_available": browser_runtime_available(),
+        "runtime_ready": False,
+        "isolation": "one profile directory per session",
+        "features": [
+            "domain_allowlist",
+            "live_view_token",
+            "pause_and_human_takeover",
+            "commitment_approvals",
+            "screenshot_evidence",
+        ],
+        "note": (
+            "Policy/session layer is always available; "
+            "interactive browser execution needs the optional runtime."
+        ),
+    }
+
+
+@router.post("/browser/sessions", status_code=status.HTTP_201_CREATED)
+def browser_session_create(
+    payload: BrowserSessionCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        session = create_browser_session(settings, goal=payload.goal, domains=payload.domains)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "browser_session_created",
+        session_id=session["id"],
+        domains=len(session["domains"]),
+        isolated_profile=True,
+    )
+    return session
+
+
+@router.get("/browser/sessions")
+def browser_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"sessions": list_browser_sessions(settings)}
+
+
+@router.get("/browser/sessions/{session_id}")
+def browser_session_read(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    session = get_browser_session(settings, session_id)
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
+        )
+    return session
+
+
+@router.post("/browser/sessions/{session_id}/actions")
+def browser_session_action(
+    session_id: str,
+    payload: BrowserActionCheck,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        decision = check_browser_action(
+            settings, session_id, action=payload.action, url=payload.url
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if decision is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
+        )
+    AuditLog(
+        settings.home,
+    ).record(
+        "browser_action_checked",
+        session_id=session_id,
+        action=decision["action"],
+        allowed=decision["allowed"],
+        requires_approval=decision["requires_approval"],
+    )
+    return decision
+
+
+@router.post("/browser/sessions/{session_id}/approvals", status_code=status.HTTP_201_CREATED)
+def browser_approval_create(
+    session_id: str,
+    payload: BrowserApprovalCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        approval = request_browser_approval(
+            settings,
+            session_id,
+            action=payload.action,
+            summary=payload.summary,
+            details=payload.details,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if approval is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
+        )
+    AuditLog(
+        settings.home,
+    ).record(
+        "browser_approval_requested",
+        session_id=session_id,
+        approval_id=approval["id"],
+        action=approval["action"],
+    )
+    return approval
+
+
+@router.post("/browser/sessions/{session_id}/approvals/{approval_id}/resolve")
+def browser_approval_resolve(
+    session_id: str,
+    approval_id: str,
+    payload: BrowserApprovalResolve,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        approval = resolve_browser_approval(
+            settings, session_id, approval_id, approved=payload.approved
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if approval is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Approval not found")
+    AuditLog(
+        settings.home,
+    ).record(
+        "browser_approval_resolved",
+        session_id=session_id,
+        approval_id=approval_id,
+        approved=payload.approved,
+    )
+    return approval
+
+
+@router.post("/browser/sessions/{session_id}/state/{status_change}")
+def browser_session_status_change(
+    session_id: str,
+    status_change: str,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    mapping = {"pause": "paused", "takeover": "taken_over", "resume": "active", "end": "ended"}
+    if status_change not in mapping:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown browser action")
+    session = set_browser_status(settings, session_id, mapping[status_change])
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
+        )
+    AuditLog(
+        settings.home,
+    ).record("browser_session_status", session_id=session_id, status=session["status"])
+    return session
+
+
+@router.post("/browser/sessions/{session_id}/screenshots", status_code=status.HTTP_201_CREATED)
+async def browser_screenshot_upload(
+    session_id: str,
+    image: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    content_type = (image.content_type or "").split(";")[0].strip().lower()
+    if content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Screenshot must be a JPEG, PNG or WebP file",
+        )
+    data = await image.read(5 * 1024 * 1024 + 1)
+    if len(data) > 5 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Screenshot is larger than 5 MB",
+        )
+    try:
+        record = add_browser_screenshot(settings, session_id, data=data, content_type=content_type)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
+        )
+    AuditLog(
+        settings.home,
+    ).record(
+        "browser_screenshot",
+        session_id=session_id,
+        evidence_id=record["id"],
+        sha256=record["sha256"],
+    )
+    return record
+
+
+@router.delete("/browser/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def browser_session_delete(session_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_browser_session(settings, session_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
+        )
+    AuditLog(settings.home).record("browser_session_deleted", session_id=session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/mcp/sandbox/status")
+def mcp_sandbox_status(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return sandbox_policy_status(settings)
+
+
+@router.get("/mcp/sandbox/settings")
+def mcp_sandbox_settings(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return get_sandbox_policy_settings(settings)
+
+
+@router.put("/mcp/sandbox/settings")
+def mcp_sandbox_settings_update(
+    payload: SandboxSettingsUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        updated = update_sandbox_policy_settings(settings, payload.model_dump(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "sandbox_settings_updated",
+        backend=updated["backend"],
+        require_approval_for_untrusted=updated["require_approval_for_untrusted"],
+    )
+    return updated
+
+
+@router.post("/mcp/sandbox/approve", status_code=status.HTTP_201_CREATED)
+def mcp_sandbox_approve(
+    payload: SandboxApprovalRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    server_id = " ".join(payload.server_id.split())[:120]
+    executable = payload.executable.strip().lower()
+    if (
+        not executable
+        or not executable.replace("-", "").replace("_", "").replace(".", "").isalnum()
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="executable must be a plain executable name",
+        )
+    token = issue_sandbox_approval(settings, server_id=server_id, executable=executable)
+    AuditLog(settings.home).record(
+        "sandbox_approval_issued", server_id=server_id, executable=executable
+    )
+    return {
+        "approval_token": token,
+        "server_id": server_id,
+        "executable": executable,
+        "expires_in_seconds": 300,
+    }
+
+
+@router.post("/mcp/sandbox/check")
+def mcp_sandbox_check(
+    payload: SandboxCheckRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        decision = check_sandbox_execution(
+            settings,
+            server_id=payload.server_id,
+            command=payload.command,
+            untrusted=payload.untrusted,
+            action=payload.action,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if payload.approval_token:
+        valid = verify_sandbox_approval(
+            settings,
+            payload.approval_token,
+            server_id=decision["server_id"],
+            executable=decision["executable"],
+        )
+        decision["approval_token_valid"] = valid
+        if valid and decision.get("requires_approval"):
+            decision["allowed"] = True
+            decision["requires_approval"] = False
+            decision["reason"] = (
+                "Untrusted tool/server approved by short-lived human approval token"
+            )
+    AuditLog(
+        settings.home,
+    ).record(
+        "sandbox_check",
+        server_id=decision["server_id"],
+        backend=decision["backend"],
+        executable=decision["executable"],
+        allowed=decision["allowed"],
+        requires_approval=decision["requires_approval"],
+    )
+    return decision
+
+
+@router.get("/kiosk/config")
+def kiosk_config_read(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return kiosk_public_config(settings)
+
+
+@router.post("/kiosk/sessions", status_code=status.HTTP_201_CREATED)
+def kiosk_session_create(
+    payload: KioskSessionCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        session = create_kiosk_session(
+            settings,
+            label=payload.label,
+            persona_id=payload.persona_id,
+            idle_timeout_seconds=payload.idle_timeout_seconds,
+            max_session_minutes=payload.max_session_minutes,
+            studio_url=payload.studio_url,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "kiosk_session_created",
+        session_id=session["id"],
+        idle_timeout_seconds=session["idle_timeout_seconds"],
+    )
+    return session
+
+
+@router.get("/kiosk/sessions")
+def kiosk_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"sessions": list_kiosk_sessions(settings)}
+
+
+@router.get("/kiosk/sessions/{session_id}")
+def kiosk_session_read(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    session = get_kiosk_session(settings, session_id)
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kiosk session not found")
+    return session
+
+
+@router.post("/kiosk/sessions/{session_id}/heartbeat")
+def kiosk_session_heartbeat(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    session = kiosk_heartbeat(settings, session_id)
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kiosk session not found")
+    return session
+
+
+@router.post("/kiosk/sessions/{session_id}/end")
+def kiosk_session_end(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    if not end_kiosk_session(settings, session_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kiosk session not found")
+    AuditLog(settings.home).record("kiosk_session_ended", session_id=session_id)
+    return {"ended": True, "session_id": session_id}
+
+
+@router.get("/wechat/bridge/status")
+def wechat_bridge_status() -> dict[str, Any]:
+    return wechat_bridge_state()
+
+
+@router.get("/wechat/bridge/login-url")
+def wechat_bridge_login_url(
+    studio_url: str = Query(default="", max_length=300),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = build_wechat_login_url(studio_url=studio_url)
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("wechat_login_url_built", state_chars=len(result["state"]))
+    return result
+
+
+@router.post("/wechat/bridge/verify-state")
+def wechat_bridge_verify_state(payload: WeChatStateVerify) -> dict[str, Any]:
+    return {"valid": verify_wechat_state(payload.state)}
+
+
+@router.get("/webrtc/media-engine")
+def webrtc_media_engine(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return media_engine_status(settings)
+
+
+@router.put("/webrtc/media-engine")
+def webrtc_media_engine_update(
+    payload: MediaEngineUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        update_media_engine_settings(
+            settings,
+            selected=payload.selected,
+            jitter_buffer_ms=payload.jitter_buffer_ms,
+            pacing_ms=payload.pacing_ms,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    status_payload = media_engine_status(settings)
+    AuditLog(
+        settings.home,
+    ).record(
+        "media_engine_updated",
+        selected=status_payload["selected"],
+        effective=status_payload["effective"],
+        jitter_buffer_ms=status_payload["jitter_buffer_ms"],
+        pacing_ms=status_payload["pacing_ms"],
+    )
+    return status_payload
+
+
+@router.post("/webrtc/media-engine/quality")
+def webrtc_media_engine_quality(
+    payload: PacingQualityRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        report = evaluate_pacing_quality([sample.model_dump() for sample in payload.samples])
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "media_quality_evaluated",
+        grade=report["grade"],
+        score=report["score"],
+        within_target=report["within_target"],
+    )
+    return report
 
 
 # --- Visitor channels and public embed widget ---------------------------------

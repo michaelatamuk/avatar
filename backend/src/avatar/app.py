@@ -14,6 +14,7 @@ from avatar.db import Base, apply_light_migrations, create_db_engine, create_ses
 from avatar.middleware import AuthMiddleware, EmbedCorsMiddleware, RateLimitMiddleware
 from avatar.presets import seed_presets
 from avatar.services.channel_limits import ChannelLimiter
+from avatar.services.kiosk import kiosk_html
 from avatar.services.llm import build_llm
 from avatar.services.obs_overlay import overlay_html
 from avatar.services.presenter import RenderQueue
@@ -84,6 +85,11 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     @app.get("/traces/", include_in_schema=False)
     def traces_page() -> HTMLResponse:
         return HTMLResponse(traces_html())
+
+    @app.get("/kiosk", include_in_schema=False)
+    @app.get("/kiosk/", include_in_schema=False)
+    def kiosk_page() -> HTMLResponse:
+        return HTMLResponse(kiosk_html())
 
     if settings.web_dist is not None and settings.web_dist.is_dir():
         index_file = settings.web_dist / "index.html"
