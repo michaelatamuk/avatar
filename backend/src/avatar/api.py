@@ -1876,6 +1876,17 @@ def verify_audit_log(settings: Settings = Depends(get_settings)) -> dict[str, An
     return {"format": "avatar-audit-log-v1", **summary}
 
 
+@router.get("/audit/events")
+def audit_event_counts(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """Count audit entries per event name."""
+    counts = AuditLog(settings.home).event_counts()
+    ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    return {
+        "total": sum(counts.values()),
+        "events": [{"event": name, "count": count} for name, count in ordered],
+    }
+
+
 @router.get("/audit/export")
 def export_audit_log(
     settings: Settings = Depends(get_settings),

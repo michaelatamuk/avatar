@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Audit event counts endpoint
+
+- `GET /api/audit/events` returns `{total, events: [{event, count}]}` sorted by count then name,
+  backed by `AuditLog.event_counts()`.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_audit_events.py`.
+
 ### Added ? Conversation messages list endpoint
 
 - `GET /api/conversations/{conversation_id}/messages` returns all messages of a conversation in

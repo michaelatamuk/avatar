@@ -75,6 +75,14 @@ class AuditLog:
             return []
         return list(reversed(entries[-max(1, limit) :]))
 
+    def event_counts(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for entry in self.recent(100000):
+            event = str(entry.get("event", ""))
+            if event:
+                counts[event] = counts.get(event, 0) + 1
+        return counts
+
     def summary(self) -> dict[str, object]:
         lines: list[str] = []
         if self.path.is_file():
