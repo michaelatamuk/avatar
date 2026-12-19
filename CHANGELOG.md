@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Single webhook endpoint read
+
+- `GET /api/webhooks/{endpoint_id}` returns one webhook configuration (`WebhookEndpointRead`,
+  secret not exposed), 404 when missing.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_webhook_read.py`.
+
 ### Added ? Single visitor-channel read endpoint
 
 - `GET /api/channels/{channel_id}` returns one channel's configuration (`ChannelRead`), 404 when

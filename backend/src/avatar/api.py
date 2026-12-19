@@ -949,6 +949,12 @@ def create_webhook(
     return WebhookEndpointCreated(**data, secret=secret)
 
 
+@router.get("/webhooks/{endpoint_id}", response_model=WebhookEndpointRead)
+def get_webhook(endpoint_id: str, session: Session = Depends(get_session)) -> WebhookEndpointRead:
+    """Read one outbound webhook endpoint configuration (secret not exposed)."""
+    return _webhook_read(_webhook_endpoint_or_404(session, endpoint_id))
+
+
 @router.patch("/webhooks/{endpoint_id}", response_model=WebhookEndpointRead)
 def update_webhook(
     endpoint_id: str,
