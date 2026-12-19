@@ -13,15 +13,19 @@
   <a href="docs/guides/README.md">Feature guides</a>
 </p>
 
-Avatar is a private, self-hosted studio for embodied AI personas. Pick or create a persona, give it
-a photo and a voice, and it answers by text or speech, speaks as a lip-synced talking head, keeps
-what you choose to remember and can use tools — pausing for your on-screen approval before it
-changes anything.
+Avatar is a private, self-hosted **answering persona** with a face, a voice and a memory. Pick or
+create a persona, give it a photo and a voice, and it replies to you — by text, in speech, as a
+lip-synced talking head or as a Presenter video — while keeping what you choose to remember and
+pausing for your on-screen approval before it uses tools.
+
+Avatar is **not a dictation or speech-to-text app**: the microphone is just an optional way to ask.
+The product is the reply you can hear, watch and keep — backed by local memory, your documents and
+approval-gated tools.
 
 It starts as a text studio on a laptop with no GPU and no API key, using a built-in offline mock
-model. Add a real model, an optional GPU worker for speech and lip-sync, or the openJiuwen agent
-runtime when you want more. Your personas, voice samples, conversations, memory, renders and audit
-trail stay in `~/.avatar`; cloud models and external services are opt-in.
+model. Add a real model, an optional GPU helper for spoken replies and lip-synced video, or the
+openJiuwen agent runtime when you want more. Your personas, voice samples, conversations, memory,
+renders and audit trail stay in `~/.avatar`; cloud models and external services are opt-in.
 
 **Who it is for.** Avatar is for privacy-minded creators, coaches and tinkerers who want their own
 AI presence on their own hardware — and are comfortable running a local app, Docker or a small GPU
@@ -47,7 +51,7 @@ powers Presenter studio. [Download the MP4](docs/assets/video-reply-demo.mp4).*
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/architecture-overview-dark.svg">
-    <img alt="Avatar overview: you talk or create a persona; Avatar Studio on your computer gives a face, voice, memory, practice, tasks and talking videos; your private folder stays in ~/.avatar; a GPU helper and an online AI model are optional; consent, on-screen approval and AI labels are built in" src="docs/assets/architecture/architecture-overview.svg" width="100%">
+    <img alt="Avatar overview: you choose a persona and ask by text or voice; Avatar Studio on your computer answers with a face, voice, memory, practice, tasks and talking videos; replies you can hear, watch and keep; your private folder stays in ~/.avatar; a GPU helper and an online AI model are optional; consent, on-screen approval and AI labels are built in" src="docs/assets/architecture/architecture-overview.svg" width="100%">
   </picture>
 </p>
 
@@ -102,7 +106,7 @@ Prefer one URL? Build the studio once with `npm run build` in `web/`, then start
 | Setup | Extra install | What you get |
 | --- | --- | --- |
 | **Text studio** | none (Python + Node) | Personas, chat, memory, knowledge, Presenter drafting, shares; mock or a configured model. |
-| **+ Voice** | GPU worker (`worker/`, NVIDIA GPU) | Spoken replies, microphone transcription, nine preset voices, consented zero-shot clone. |
+| **+ Voice** | GPU worker (`worker/`, NVIDIA GPU) | Spoken replies, live voice calls, optional microphone input, nine preset voices, consented zero-shot clone. |
 | **+ Video & Presenter** | MuseTalk renderer (`deploy/setup-musetalk.sh`) | Lip-synced video replies, Presenter previews, renders, subtitles, verified exports. |
 | **+ Assistant tools** | `pip install -e ".[agent]"` + real model | openJiuwen ReActAgent tools with on-screen approval cards (time, notes, reminders). |
 | **Everything in Docker** | Docker Compose | API + studio on `127.0.0.1:8787`; optional GPU worker profile. |

@@ -24,6 +24,14 @@ Talking-avatar and voice-agent products — open source and commercial — commo
 If someone says "this is another talking-avatar product", that is an accurate description of the
 category. Category patterns are table stakes; Avatar does not claim to have invented them.
 
+### What Avatar is not
+
+Avatar is **not a dictation, voice-input-method or speech-to-text product**. Speech recognition is
+only an optional way to ask a persona something inside the Studio, live call or Presenter import.
+The core object is an embodied persona that answers with a face, voice, memory, approval-gated
+actions and Presenter media; input is deliberately secondary to the reply. See the wordmark,
+overview diagram and messaging rules in `README.md` and `ARCHITECTURE.md`.
+
 ## 2. Avatar's own combination and original work
 
 Avatar's identity is a **private, self-hosted, consent-conscious embodied agent studio** built

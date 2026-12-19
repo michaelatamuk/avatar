@@ -16,7 +16,10 @@ project uses Semantic Versioning.
   system overview, request lifecycle, media pipeline, live-call sequence, trust boundaries, data
   model and deployment topology. The standalone overview diagram was rewritten in plain language
   (who you are, what the studio does, what you get, what stays private, what is optional and the
-  built-in safety rules) so it explains the product without any other document open.
+  built-in safety rules) so it explains the product without any other document open. It leads with
+  the persona's spoken/video replies, treats microphone input as optional and states explicitly
+  that Avatar is not a dictation or speech-to-text product; README, ARCHITECTURE.md and
+  positioning.md repeat the same boundary.
 - New hero banner (v4): `docs/assets/banner-hero-v4.svg` source plus 1200x600, 2400x1200 and
   1280x640 social JPEG renders, leading with "Your own AI presence. On your machine." and
   outcome-based pills (`RUNS ON YOUR HARDWARE`, `CONSENT-FIRST VOICE`, `HUMAN-APPROVED ACTIONS`,

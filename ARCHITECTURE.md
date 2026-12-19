@@ -1,10 +1,13 @@
 # Architecture
 
-Avatar is a private, self-hosted embodied AI studio. A browser studio and a small set of public
-pages talk to one FastAPI control plane; the control plane owns personas, conversations, memory,
-knowledge, trust rules and presenter workflows, while optional GPU processes handle speech
-recognition, speech synthesis and lip-sync. Everything durable lives in one directory,
-`~/.avatar`, and nothing leaves the machine unless the operator configures an outbound service.
+Avatar is a private, self-hosted **answering persona** with a face, a voice and a memory: you ask by
+text (or optionally by microphone) and it replies with speech, lip-synced video, remembered context
+and Presenter clips. It is not a dictation or speech-to-text product; speech recognition is only an
+optional way to talk to the persona. A browser studio and a small set of public pages talk to one
+FastAPI control plane; the control plane owns personas, conversations, memory, knowledge, trust
+rules and presenter workflows, while optional GPU processes handle speech synthesis, speech
+recognition and lip-sync. Everything durable lives in one directory, `~/.avatar`, and nothing
+leaves the machine unless the operator configures an outbound service.
 
 This page is the map. Each part has a short guide with code links, flow diagrams and failure
 modes in [docs/subsystems](docs/subsystems/README.md). Configuration and CLI commands are in
@@ -13,7 +16,7 @@ modes in [docs/subsystems](docs/subsystems/README.md). Configuration and CLI com
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/architecture-overview-dark.svg">
-    <img alt="Avatar overview: you talk or create a persona; Avatar Studio on your computer gives a face, voice, memory, practice, tasks and talking videos; your private folder stays in ~/.avatar; a GPU helper and an online AI model are optional; consent, on-screen approval and AI labels are built in" src="docs/assets/architecture/architecture-overview.svg" width="100%">
+    <img alt="Avatar overview: you choose a persona and ask by text or voice; Avatar Studio on your computer answers with a face, voice, memory, practice, tasks and talking videos; replies you can hear, watch and keep; your private folder stays in ~/.avatar; a GPU helper and an online AI model are optional; consent, on-screen approval and AI labels are built in" src="docs/assets/architecture/architecture-overview.svg" width="100%">
   </picture>
 </p>
 
