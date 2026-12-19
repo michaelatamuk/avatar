@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ModeName = Literal["companion", "coach", "assistant", "presenter"]
 MessageRole = Literal["user", "assistant", "system"]
@@ -182,6 +182,27 @@ class PresenterStyleRead(BaseModel):
 
 class PresenterStylesRead(BaseModel):
     styles: list[PresenterStyleRead]
+
+
+class PresenterSourceRequest(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    url: str | None = Field(default=None, max_length=2000)
+    text: str | None = Field(default=None, max_length=6000)
+    style: str = Field(default="neutral", max_length=32)
+
+    @model_validator(mode="after")
+    def _one_source(self) -> PresenterSourceRequest:
+        has_url = bool((self.url or "").strip())
+        has_text = bool((self.text or "").strip())
+        if has_url == has_text:
+            raise ValueError("Provide exactly one of url or text")
+        return self
+
+
+class PresenterSourceRead(BaseModel):
+    script: str
+    source_chars: int = 0
+    title: str = ""
 
 
 class PresenterTranslateRequest(BaseModel):

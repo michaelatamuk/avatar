@@ -3778,3 +3778,29 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Presenter draft from URL/notes */
+
+.presenter-source-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: end;
+}
+
+.presenter-source-row .field {
+  gap: 5px;
+}
+
+.presenter-source-row .ghost-button {
+  padding: 9px 12px;
+  font-size: 12px;
+  min-height: 38px;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .presenter-source-row {
+    grid-template-columns: 1fr;
+  }
+}

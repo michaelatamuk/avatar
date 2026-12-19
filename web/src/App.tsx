@@ -1366,6 +1366,8 @@ function PresenterModal({
   const [dubLanguage, setDubLanguage] = useState('ru');
   const [glossary, setGlossary] = useState('');
   const [translating, setTranslating] = useState(false);
+  const [sourceInput, setSourceInput] = useState('');
+  const [sourcing, setSourcing] = useState(false);
   const [scriptLanguage, setScriptLanguage] = useState<string | null>(null);
   const [subtitleBusy, setSubtitleBusy] = useState<'srt' | 'vtt' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1432,6 +1434,24 @@ function PresenterModal({
       setError(errorMessage(draftError));
     } finally {
       setPolishing(false);
+    }
+  }
+
+  async function draftFromSource() {
+    const value = sourceInput.trim();
+    if (!value || sourcing) return;
+    setSourcing(true);
+    setError(null);
+    try {
+      const source = /^https?:\/\//i.test(value) ? { url: value } : { text: value };
+      const result = await api.presenterFromSource(persona.id, source, styleId);
+      setScript(result.script.slice(0, 2000));
+      setScriptLanguage(null);
+      setSourceInput('');
+    } catch (sourceError) {
+      setError(errorMessage(sourceError));
+    } finally {
+      setSourcing(false);
     }
   }
 
@@ -1602,6 +1622,28 @@ function PresenterModal({
               </select>
             </label>
           )}
+        </div>
+
+        <div className="presenter-source-row" aria-label="Draft from a URL or notes">
+          <label className="field">
+            <span className="field-label">Draft from a public URL or notes</span>
+            <input
+              value={sourceInput}
+              onChange={(event) => setSourceInput(event.target.value)}
+              maxLength={6000}
+              placeholder="https://example.com/article or paste notes — replaces the script below"
+              disabled={sourcing || generating || translating}
+            />
+          </label>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => void draftFromSource()}
+            disabled={!sourceInput.trim() || sourcing || generating || translating}
+            title="Fetch a public HTML/plain-text page (private/local networks are blocked) or use pasted notes, then draft a speakable script. Source text is treated as untrusted."
+          >
+            {sourcing ? 'Reading source…' : 'Draft from source'}
+          </button>
         </div>
 
         <div className="field">

@@ -222,6 +222,15 @@ export const api = {
     return response.blob();
   },
   presenterStyles: () => request<{ styles: PresenterStyle[] }>('/api/presenter/styles'),
+  presenterFromSource: (
+    personaId: string,
+    source: { url?: string; text?: string },
+    style = 'neutral',
+  ) =>
+    request<{ script: string; source_chars: number; title: string }>(
+      '/api/presenter/from-source',
+      { method: 'POST', ...jsonBody({ persona_id: personaId, style, ...source }) },
+    ),
   translatePresenter: (personaId: string, text: string, targetLanguage: string, glossary = '') =>
     request<{ text: string; target_language: string }>('/api/presenter/translate', {
       method: 'POST',

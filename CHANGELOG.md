@@ -5,6 +5,27 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Presenter draft from a public URL or pasted notes (plan D4, first slice)
+
+- `services/web_extract.py`: hardened source fetching — only `http`/`https`, no embedded
+  credentials, hostnames must resolve exclusively to global unicast addresses (loopback, private,
+  link-local, multicast and reserved ranges are refused), redirects followed manually up to 3
+  hops with the same validation, 1.5 MB body cap, HTML (`text/html`, `application/xhtml+xml`) or
+  plain-text only, boilerplate stripping (script/style/nav/header/footer/aside/form/svg…) with
+  title extraction, readable text capped at 6000 chars, `AVATAR_EGRESS_ALLOWLIST` enforced and a
+  metadata-only `egress_sent` receipt with `component="web_fetch"`, `purpose="presenter_source"`.
+- `POST /api/presenter/from-source` (`{persona_id, url? | text?, style?}`): turns a fetched page
+  or pasted notes into a short speakable presenter script using the configured LLM and chosen
+  script style; source material is always wrapped as `<source_material>` untrusted reference text
+  (prompt-injection screened; flagged sources log `injection_detected` and add the injection
+  addendum); audit `presenter_source_imported` records only host, character count and flagged
+  flag. Exactly one of `url`/`text` is required; fetch/validation errors → 400, empty/failed model
+  replies → 502.
+- Studio Presenter modal: **Draft from a public URL or notes** input + **Draft from source**
+  button (URL detected by `http(s)://`, otherwise treated as pasted notes), replaces the script
+  editor content and resets language override; safe error display.
+- Tests in `backend/tests/test_presenter_source.py`; CHANGELOG/README updated.
+
 ### Added — Presenter dubbing: translate scripts into 19 speakable languages (plan D5, first slice)
 
 - `POST /api/presenter/translate` (`{persona_id, text, target_language, glossary?}`) translates a
