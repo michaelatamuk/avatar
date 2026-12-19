@@ -5,6 +5,35 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - Phase 0 onboarding, empty states, Presenter draft mode and mobile sheets (17 more slices)
+
+- **Goal-first welcome instead of the tour:** `WelcomePanel` asks *"What should your persona help
+  you do first?"* on fresh installs (`avatar.welcome.v1.done`), with Practice (Vera + focused Job
+  interview scenario), Present (Lyra + Course intro template), Ask (Atlas + knowledge section) and
+  Talk/Just explore (Nova) paths, an expandable *How your data works* note and *Skip for now*.
+  `FirstRunTour` and its modal/auto-open/mic-camera check are deleted.
+- **No permission prompts on load:** `getUserMedia` is only invoked from explicit record, live-call
+  check/start and voice-sample actions; guarded by an App test with a stubbed `mediaDevices`.
+- **Empty conversation component:** `EmptyConversation` renders the persona role line, privacy
+  line, three job-oriented openers, demo banner when the demo model is active, coach scenario cards
+  (with focused-card styling) and an assistant **Ask about your documents** card whose *Add
+  documents* action opens the persona editor at the knowledge section.
+- **Presenter studio always available, draft-only capable:** the header action shows for every
+  active persona; when a photo, voice helper or renderer is missing, Presenter studio shows an
+  explanatory setup card with a guide link and keeps drafting, polishing, script saving and
+  SRT/VTT downloads, replacing preview/render with **Save script** and disabling queueing.
+- **Presenter templates:** a template row (Course intro, Weekly update, Product explainer, Lesson
+  clip, Custom) prefills frame, captions, style and starter copy via `presenterTemplates.ts`, with
+  pure mapping tests and a PresenterModal test covering persisted saved-script loading unchanged.
+- **Mobile history and persona switching:** the mobile top bar adds **Recents** (`RecentsSheet`
+  with open, new and delete conversation actions) and a header persona button opening `CastSheet`;
+  the horizontal persona carousel is hidden on phones; the header remains one row with switcher,
+  context/title and `⋯`. Mobile smoke covers send, cast switch, recents, room/studio menus and
+  first-viewport composer/message/presence-strip/rail visibility.
+- **Docs/tests:** `docs/subsystems/web-studio.md` documents welcome paths, empty states, Presenter
+  draft mode, templates and mobile sheets; Playwright mock now includes Vera/Atlas and a coach
+  scenario; plan checkboxes marked (17 more, 41 of 242 done).
+
 ### Studio redesign 2026 - Phase 0 quick wins (24 slices done)
 
 - **Test harness:** Vitest now runs a jsdom + Testing Library environment (`vite.config.ts`,

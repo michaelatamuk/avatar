@@ -90,7 +90,7 @@ feedback — all without changing backend contracts.
 - [x] **P0-09** Populate `⋯` groups: **Persona** (Edit, Look, Memory, Voice), **Share & export** (Share, Export, Share link), **Tools & records** (Notes, Tasks, Channels, Privacy, Wellbeing, Audit, MCP, Analytics, Coach feedback until P0-54), **Help** (Tour until removed, About); each opens the existing modal unchanged for now.
 - [x] **P0-10** Remove the duplicate header voice toggle; keep one speaker control with consistent SVG icon and `aria-label`/`aria-pressed` ("Spoken replies") next to the composer; delete the header `.voice-toggle` for voice.
 - [x] **P0-11** Move Calm and Real talk into the conversation `⋯` room menu; show a one-line explanation when Real talk turns on; preserve existing state logic and reset behavior.
-- [ ] **P0-12** Mobile header: one row with persona switcher, contextual title and `⋯`; no pill cloud; verify 360/390px with no horizontal scroll.
+- [x] **P0-12** Mobile header: one row with persona switcher, contextual title and `⋯`; no pill cloud; verify 360/390px with no horizontal scroll.
 - [x] **P0-13** Add header/menu CSS; remove toolbar-only `.edit-persona-button` rules once unused; Playwright asserts header height ≤64px desktop and mobile first viewport shows a message/composer.
 
 ### 0C Copy cleanup (retire developer language)
@@ -107,23 +107,23 @@ feedback — all without changing backend contracts.
 
 ### 0D Goal-first welcome and empty states
 
-- [ ] **P0-23** Build `WelcomePanel` ("What should your persona help you do first?") with four built paths (Practice, Present, Ask, Talk/Explore) and an expandable "How your data works" summary; no Studio cards for unbuilt packs.
-- [ ] **P0-24** Stop auto-opening `FirstRunTour`; render `WelcomePanel` inline when there is no conversation and the new flag `avatar.welcome.v1.done` is unset. No mic/camera checks in onboarding.
-- [ ] **P0-25** Wire each welcome path: Practice → Vera + coach scenario cards with focus on "Job interview"; Present → open Presenter with Course intro template (draft-only allowed); Ask → Atlas with knowledge panel focused; Talk/Explore → Nova text conversation with openers.
-- [ ] **P0-26** Audit `getUserMedia` calls and confirm every microphone/camera request happens only after explicit user action inside the relevant flow; add a test stubbing `getUserMedia` to assert no call on first load.
+- [x] **P0-23** Build `WelcomePanel` ("What should your persona help you do first?") with four built paths (Practice, Present, Ask, Talk/Explore) and an expandable "How your data works" summary; no Studio cards for unbuilt packs.
+- [x] **P0-24** Stop auto-opening `FirstRunTour`; render `WelcomePanel` inline when there is no conversation and the new flag `avatar.welcome.v1.done` is unset. No mic/camera checks in onboarding.
+- [x] **P0-25** Wire each welcome path: Practice → Vera + coach scenario cards with focus on "Job interview"; Present → open Presenter with Course intro template (draft-only allowed); Ask → Atlas with knowledge panel focused; Talk/Explore → Nova text conversation with openers.
+- [x] **P0-26** Audit `getUserMedia` calls and confirm every microphone/camera request happens only after explicit user action inside the relevant flow; add a test stubbing `getUserMedia` to assert no call on first load.
 - [x] **P0-27** Replace `SUGGESTIONS_BY_MODE` capability demos ("What time is it?", "Save a note: Buy milk…") with job-oriented starters per persona.
-- [ ] **P0-28** Build `EmptyConversation` component (persona role line, three job openers, demo notice if mock, privacy line) and use it for all zero-message states.
-- [ ] **P0-29** Render the Presenter entry whenever a persona is active (remove the `lipsyncReady`-only condition); when unavailable, open the presenter with a setup notice instead of hiding it.
-- [ ] **P0-30** Presenter draft-only mode: with no photo/lip-sync worker, allow drafting, polishing, saving scripts and downloading subtitles; replace preview/render controls with an explanatory card and link to setup docs.
-- [ ] **P0-31** Ask empty-state card for knowledge personas without documents: "Drop in the PDFs, notes or slides…", "Add documents" (temporarily jumps to the persona knowledge section), "Try a sample question".
-- [ ] **P0-32** Delete `FirstRunTour` component/usages/CSS after replacement; set `avatar.welcome.v1.done` when a path is chosen or skipped.
-- [ ] **P0-33** Update `docs/subsystems/web-studio.md` for header, onboarding, empty states and demo banner.
+- [x] **P0-28** Build `EmptyConversation` component (persona role line, three job openers, demo notice if mock, privacy line) and use it for all zero-message states.
+- [x] **P0-29** Render the Presenter entry whenever a persona is active (remove the `lipsyncReady`-only condition); when unavailable, open the presenter with a setup notice instead of hiding it.
+- [x] **P0-30** Presenter draft-only mode: with no photo/lip-sync worker, allow drafting, polishing, saving scripts and downloading subtitles; replace preview/render controls with an explanatory card and link to setup docs.
+- [x] **P0-31** Ask empty-state card for knowledge personas without documents: "Drop in the PDFs, notes or slides…", "Add documents" (temporarily jumps to the persona knowledge section), "Try a sample question".
+- [x] **P0-32** Delete `FirstRunTour` component/usages/CSS after replacement; set `avatar.welcome.v1.done` when a path is chosen or skipped.
+- [x] **P0-33** Update `docs/subsystems/web-studio.md` for header, onboarding, empty states and demo banner.
 
 ### 0E Presenter emergency fix (still modal in Phase 0)
 
 - [ ] **P0-34** Add a sticky action footer to `PresenterModal` (mobile safe-area aware) so the current primary action is always visible; move main actions out of the bottom of the scroll body.
-- [ ] **P0-35** Add a template row at the top of Presenter (Course intro 45s/16:9/captions, Weekly update, Product explainer, Lesson clip, Custom) that prefills style, frame, captions and starter brief locally.
-- [ ] **P0-36** Add a Vitest test for template→settings mapping and for persisted saved scripts loading unchanged.
+- [x] **P0-35** Add a template row at the top of Presenter (Course intro 45s/16:9/captions, Weekly update, Product explainer, Lesson clip, Custom) that prefills style, frame, captions and starter brief locally.
+- [x] **P0-36** Add a Vitest test for template→settings mapping and for persisted saved scripts loading unchanged.
 - [ ] **P0-37** Collapse Brand kit, file/URL/audio importers, translation/dubbing, segments/proofreading and batch into a "More options" disclosure; keep existing API calls/state intact.
 - [ ] **P0-38** Replace the visible `---` batch syntax help in the primary flow; keep batch functionality behind the disclosure if retained.
 - [ ] **P0-39** Render a result card after preview/render with Download MP4/SRT/thumbnail, Export pack, Share, Verify and "Make another like this"; show the render queue beneath as "Recent renders".
@@ -131,12 +131,12 @@ feedback — all without changing backend contracts.
 
 ### 0F Mobile emergency fixes
 
-- [ ] **P0-41** Add a mobile top-bar `Recents` button opening `RecentsSheet` listing conversations (open, new, delete) so history is reachable on phones; reuse existing conversation state.
-- [ ] **P0-42** Add mobile persona switcher sheet (`CastSheet`) replacing the horizontal persona carousel in the top bar.
+- [x] **P0-41** Add a mobile top-bar `Recents` button opening `RecentsSheet` listing conversations (open, new, delete) so history is reachable on phones; reuse existing conversation state.
+- [x] **P0-42** Add mobile persona switcher sheet (`CastSheet`) replacing the horizontal persona carousel in the top bar.
 - [x] **P0-43** At ≤720px collapse the presence stage to a compact strip (avatar, name, state, voice/video toggle); expand only when a video/live reply is playing; move the conversation above the fold.
 - [x] **P0-44** Fix the mobile composer above safe-area with full-width text row + compact icon buttons (mic, send, `⋯`); verify 360px and 390px with no overflow.
-- [ ] **P0-45** Move nonessential status pills on mobile into the `⋯` menu; verify the first mobile viewport contains top bar, persona strip, last message, composer.
-- [ ] **P0-46** Extend Playwright mobile smoke: open app, switch persona, open Recents, send a text turn, open overflow menu; assert composer in viewport without scrolling.
+- [x] **P0-45** Move nonessential status pills on mobile into the `⋯` menu; verify the first mobile viewport contains top bar, persona strip, last message, composer.
+- [x] **P0-46** Extend Playwright mobile smoke: open app, switch persona, open Recents, send a text turn, open overflow menu; assert composer in viewport without scrolling.
 
 ### 0G Accessibility patch
 

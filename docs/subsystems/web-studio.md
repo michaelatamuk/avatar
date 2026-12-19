@@ -11,7 +11,8 @@ desktop and mobile, plus a few small public pages that share the same bundle.
 | `web/src/api.ts` | Typed HTTP client for the API. |
 | `web/src/types.ts` | Shared response and entity types. |
 | `web/src/media.ts`, `format.ts` | Audio helpers, speech chunking, formatting. |
-| `web/src/components/` | Self-contained modal panels, public pages, `OverflowMenu` and `DemoBanner`. |
+| `web/src/components/` | Self-contained modal panels, public pages, `OverflowMenu`, `DemoBanner`, `WelcomePanel`, `EmptyConversation` and `MobileSheets` (`RecentsSheet`, `CastSheet`). |
+| `web/src/presenterTemplates.ts` | Presenter template definitions and pure template → frame/captions/style/starter mapping. |
 | `web/src/test/` | Vitest + Testing Library setup, fetch mock, typed fixtures, copy lint. |
 | `web/e2e/` | Playwright smoke flows with a deterministic in-page API mock (`mockApi.ts`, `studio.spec.ts`). |
 | `web/src/styles.css` | Night-studio design system, responsive rules, reduced-motion and mobile polish. |
@@ -23,16 +24,19 @@ desktop and mobile, plus a few small public pages that share the same bundle.
 
 The Studio has one primary workspace and a drawer of modal panels.
 
-- **Left rail** - brand, *New conversation*, persona list (Nova, Vera, Atlas, Lyra and custom
-  personas), recent conversations, and the signed-in account/sign-out controls when accounts are
-  enabled.
+- **Left rail** - brand, *New conversation*, *Recents* (mobile), persona list (Nova, Vera, Atlas,
+  Lyra and custom personas), recent conversations, and the signed-in account/sign-out controls when
+  accounts are enabled. On phones the persona carousel is hidden; the **CastSheet** (opened from the
+  header persona button) switches personas and can start a new persona.
 - **Stage header** - compact row: persona name (click to edit) and role/tagline on the left, and on
-  the right the contextual **Presenter studio** action when lip-sync is available, a status badge, a
-  truthful context pill and one `⋯` **Studio menu**. On phones the header is a single row: persona
-  title and the menu (status/local pills collapse).
+  the right the **Presenter studio** action (always present; draft-only with a setup notice when a
+  photo/renderer is missing), a status badge, a truthful context pill and one `⋯` **Studio menu**.
+  On phones the header is a single row: persona switcher button, persona title, Presenter action
+  and the menu (status/local pills collapse and remain readable under `⋯` → Status).
 - **Presence stage** - the persona's photo or an illustrated `CompanionFace`, the spoken video
   reply (when rendered) or the idle presence, and state pills (`Thinking`, `Speaking`). Mood/gesture
-  debug labels are not shown in the UI.
+  debug labels are not shown in the UI. On phones the stage collapses to a compact presence strip
+  unless a video reply plays.
 - **Conversation** - room `⋯` menu (Calm mode, Real talk), demo-model banner when the built-in demo
   model is active, transcript of messages, pending approval cards, safety cards, coach cards, and
   the composer.
@@ -40,9 +44,12 @@ The Studio has one primary workspace and a drawer of modal panels.
   **Go live**, one **Spoken replies** toggle (speaker icon, `aria-pressed`) and (on narrow screens)
   a compact tool row. The text field takes its own full-width row on mobile so buttons never
   squeeze it.
+- **Welcome, empty states and sheets** - fresh installs show the goal-first `WelcomePanel` inline;
+  zero-message conversations use `EmptyConversation`; mobile history/persona switching use
+  `RecentsSheet` and `CastSheet`.
 - **Modal panels** - Persona editor/create/import, Presenter studio, Wellbeing, Privacy, Audit,
   Notes, Tasks, Channels, MCP connectors, Local insights, Coach feedback, Export, Share, Live call,
-  live call check, Provenance and the first-run tour.
+  live call check and Provenance.
 
 ### Header and menu inventory
 
@@ -60,17 +67,43 @@ single visible home:
 | Tasks | `⋯` → Tools & records → Tasks & reminders |
 | MCP | `⋯` → Tools & records → MCP connectors |
 | Analytics | `⋯` → Tools & records → Local insights |
-| Tour | `⋯` → Help → Replay tour |
+| Tour | Removed — `FirstRunTour` is replaced by the goal-first `WelcomePanel`; skip stores `avatar.welcome.v1.done` |
 | Wellbeing | `⋯` → Tools & records → Wellbeing |
 | Coach feedback | `⋯` → Tools & records → Coach feedback (temporary until inline feedback lands) |
 | Export / Share | `⋯` → Share & export |
 | Sign out | `⋯` → Account → Sign out (accounts mode) |
-| Presenter studio | Contextual primary action in the header when lip-sync is available |
+| Presenter studio | Contextual primary action in the header, always available (draft-only when rendering is not set up) |
 | Voice on/off | Single **Spoken replies** control in the composer |
 | Calm / Real talk | Conversation `⋯` → Room options (with a one-line Real talk note) |
 | Look | Composer **Look** button and `⋯` → Persona → Look at an image |
 | Check setup / Live call | Composer **Set up live** / **Go live** |
 | New persona | `⋯` → Persona → New persona (rail also keeps *+ New persona*) |
+
+### Welcome, empty states and Presenter draft mode
+
+- **Goal-first welcome** - on a fresh install (`avatar.welcome.v1.done` unset) with no messages,
+  `WelcomePanel` asks *"What should your persona help you do first?"* and offers four built paths:
+  - **Practice** → selects the coach persona (Vera), focuses the *Job interview* scenario card when
+    available and shows the coach scenario grid.
+  - **Present** → selects the presenter persona (Lyra), opens Presenter studio with the
+    **Course intro** template preloaded (16:9, burned captions, starter script).
+  - **Ask** → selects the document persona (Atlas) and opens the persona editor focused on the
+    knowledge section.
+  - **Talk / Just explore** → selects the companion persona (Nova) and shows text openers.
+  - There is a *Skip for now* action and an expandable *How your data works* summary. No microphone
+    or camera test happens in onboarding; `getUserMedia` is only called after an explicit user
+    action (record, live-call check/start, voice sample).
+- **Empty conversation** - `EmptyConversation` shows the persona role line, privacy line, three
+  job-oriented starters, the demo banner when the built-in demo model is active, coach scenario
+  cards for coach personas and an **Ask about your documents** card for assistant personas
+  (with *Add documents* jumping to the knowledge section and *Try a sample question*).
+- **Presenter templates and draft-only mode** - the studio always opens from the header. A
+  template row (Course intro, Weekly update, Product explainer, Lesson clip, Custom) prefills
+  frame, captions, style and starter copy while preserving non-empty user scripts. When a photo or
+  renderer/voice helper is unavailable, Presenter studio explains what is missing, links to the
+  setup guide, and lets the user draft, polish, save scripts and download SRT/VTT; preview/render
+  buttons are replaced by a **Save script** action and queueing is disabled. With rendering
+  available, the footer keeps **Preview 3s** and **Generate video**.
 
 Key state lives in `App.tsx` with refs for speech runs, audio elements and timers. A speech run
 counter invalidates queued TTS chunks when the user changes persona, closes a call or starts a new
@@ -120,6 +153,9 @@ inside the tap gesture, then reused for the first synthesized chunk.
 - `manifest.webmanifest` and generated icons make the studio installable; `sw.js` caches only the
   offline app shell and never caches `/api` responses.
 - Safe-area padding, viewport-fit and mobile-friendly modals keep the composer usable on phones.
+  On ≤720px the mobile top bar keeps *New conversation* and **Recents** (`RecentsSheet` with open,
+  new and delete), the persona carousel is replaced by **CastSheet**, status/local pills collapse,
+  the presence stage becomes a compact strip and the composer keeps a full-width text row.
 - `prefers-reduced-motion` disables animations and transitions; **Calm mode** hides the avatar
   picture and motion; `CompanionFace` is the fallback when no photo is present.
 - The shared `OverflowMenu` supports arrow/Home/End navigation, Escape with focus return, outside
@@ -145,8 +181,9 @@ The test harness lives in `web/src/test/`: `fetchMock.ts` records calls and retu
 JSON, `fixtures.ts` provides typed entity factories, `render.tsx` is the shared render helper and
 `copyLint.test.ts` fails if retired developer phrasing returns to `web/src`. Playwright covers
 desktop and mobile (390×844) plus a 360px narrow-phone check; its mock in `web/e2e/mockApi.ts`
-serves auth, meta, personas, conversations, notes, presenter metadata and message turns entirely
-inside the browser page. Install the browser once with `npx playwright install chromium`.
+serves auth, meta, personas, conversations, notes, coach scenarios, presenter metadata and message
+turns entirely inside the browser page. Install the browser once with
+`npx playwright install chromium`.
 
 The built `web/dist` can be served by the API (`avatar serve --web-dist ..\web\dist`), by the
 Docker image, or by any static host/reverse proxy in front of the API.

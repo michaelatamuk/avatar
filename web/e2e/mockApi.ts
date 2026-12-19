@@ -71,6 +71,51 @@ const personas = [
     created_at: NOW,
     updated_at: NOW,
   },
+  {
+    id: 'persona-vera',
+    name: 'Vera',
+    tagline: 'Practice and honest feedback',
+    mode: 'coach',
+    language: 'en',
+    system_prompt: '',
+    voice_id: 'default',
+    photo_url: null,
+    voice_ready: false,
+    knowledge_enabled: false,
+    is_preset: true,
+    created_at: NOW,
+    updated_at: NOW,
+  },
+  {
+    id: 'persona-atlas',
+    name: 'Atlas',
+    tagline: 'Focused help with tasks and documents',
+    mode: 'assistant',
+    language: 'en',
+    system_prompt: '',
+    voice_id: 'default',
+    photo_url: null,
+    voice_ready: false,
+    knowledge_enabled: false,
+    is_preset: true,
+    created_at: NOW,
+    updated_at: NOW,
+  },
+];
+
+const coachScenarios = [
+  {
+    id: 'job-interview',
+    title: 'Job interview rehearsal',
+    description: 'Practise answering common interview questions with specific feedback.',
+    level: 'B1',
+    role: 'Hiring manager',
+    rubric: [
+      { id: 'structure', label: 'Structure', description: 'Clear, organised answers.' },
+      { id: 'examples', label: 'Examples', description: 'Concrete evidence.' },
+    ],
+    starters: ['Tell me about yourself.'],
+  },
 ];
 
 const baseConversation = {
@@ -113,19 +158,28 @@ function json(route: Route, body: unknown, status = 200) {
  * Installs a deterministic in-memory API for the Studio shell and records
  * nothing outside the browser page. Tests never reach a real backend.
  */
-export async function installStudioApiMock(page: Page): Promise<StudioMockState> {
+export interface StudioMockOptions {
+  /** Defaults to true so existing tests start inside the studio. */
+  welcomeDone?: boolean;
+}
+
+export async function installStudioApiMock(
+  page: Page,
+  options: StudioMockOptions = {},
+): Promise<StudioMockState> {
   const state: StudioMockState = {
     messages: [],
     reply: 'Hello from the demo studio.',
   };
 
-  await page.addInitScript(() => {
+  await page.addInitScript((welcomeDone: boolean) => {
     try {
-      window.localStorage.setItem('avatar.firstRun.v1.done', '1');
+      if (welcomeDone) window.localStorage.setItem('avatar.welcome.v1.done', '1');
+      else window.localStorage.removeItem('avatar.welcome.v1.done');
     } catch {
-      // Storage can be disabled; the tour flag is a convenience only.
+      // Storage can be disabled; the welcome flag is a convenience only.
     }
-  });
+  }, options.welcomeDone ?? true);
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
@@ -150,7 +204,7 @@ export async function installStudioApiMock(page: Page): Promise<StudioMockState>
         default_voice: 'default',
       });
     }
-    if (method === 'GET' && path === '/api/coach/scenarios') return json(route, []);
+    if (method === 'GET' && path === '/api/coach/scenarios') return json(route, coachScenarios);
     if (method === 'GET' && path === '/api/tasks/notifications') return json(route, []);
     if (method === 'GET' && path === '/api/wellbeing') return json(route, wellbeing);
     if (method === 'GET' && path === '/api/notes') return json(route, []);

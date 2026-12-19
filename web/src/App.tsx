@@ -14,10 +14,17 @@ import { CallPreflightModal } from './components/CallPreflightModal';
 import { CompanionFace } from './components/CompanionFace';
 import { AuthScreen } from './components/AuthScreen';
 import { DemoBanner } from './components/DemoBanner';
+import { EmptyConversation } from './components/EmptyConversation';
+import { CastSheet, RecentsSheet } from './components/MobileSheets';
 import { OverflowMenu, type OverflowMenuGroup } from './components/OverflowMenu';
+import { WelcomePanel, type WelcomePath } from './components/WelcomePanel';
+import {
+  PRESENTER_TEMPLATES,
+  applyPresenterTemplate,
+  findPresenterTemplate,
+} from './presenterTemplates';
 import { ChannelsModal } from './components/ChannelsModal';
 import { ConnectorsModal } from './components/ConnectorsModal';
-import { FirstRunTour } from './components/FirstRunTour';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
 import { EmbedPage } from './components/EmbedPage';
 import { ImportPersonaModal } from './components/ImportPersonaModal';
@@ -646,6 +653,7 @@ interface PersonaEditorModalProps {
   ttsReady: boolean;
   autoMemory: boolean;
   memoryProposals: boolean;
+  focusSection?: 'knowledge' | null;
   onClose: () => void;
   onUpdated: (persona: Persona) => void;
   onDeleted: (personaId: string) => void;
@@ -659,10 +667,21 @@ function PersonaEditorModal({
   ttsReady,
   autoMemory,
   memoryProposals,
+  focusSection = null,
   onClose,
   onUpdated,
   onDeleted,
 }: PersonaEditorModalProps) {
+  const knowledgeSectionRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusSection !== 'knowledge') return undefined;
+    const timer = window.setTimeout(() => {
+      const section = knowledgeSectionRef.current;
+      section?.scrollIntoView({ block: 'start' });
+      section?.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [focusSection]);
   const fallbackVoice =
     defaultVoiceId && defaultVoiceId !== 'default' ? defaultVoiceId : voices[0]?.id ?? 'default';
   const [name, setName] = useState(persona.name);
@@ -1520,7 +1539,7 @@ function PersonaEditorModal({
           )}
         </div>
 
-        <div className="field knowledge-section">
+        <div className="field knowledge-section" ref={knowledgeSectionRef}>
           <span className="field-label">Knowledge documents</span>
           <p className="field-hint">
             Upload local reference files (TXT, Markdown, PDF or PPTX, up to 10 MB). They are
@@ -1636,6 +1655,9 @@ interface PresenterModalProps {
   voices: VoiceOption[];
   initialVoiceId: string;
   initialText: string;
+  renderAvailable: boolean;
+  setupHint: string | null;
+  initialTemplateId?: string | null;
   onClose: () => void;
 }
 
@@ -1670,14 +1692,20 @@ function titleFromScript(script: string): string {
   return (words.length > 60 ? `${words.slice(0, 57)}…` : words) || 'Presenter clip';
 }
 
-function PresenterModal({
+export function PresenterModal({
   persona,
   voices,
   initialVoiceId,
   initialText,
+  renderAvailable,
+  setupHint,
+  initialTemplateId = null,
   onClose,
 }: PresenterModalProps) {
   const [script, setScript] = useState(initialText.slice(0, 2000));
+  const [templateId, setTemplateId] = useState(
+    findPresenterTemplate(initialTemplateId)?.id ?? 'custom',
+  );
   const [voiceId, setVoiceId] = useState(initialVoiceId);
   const [styles, setStyles] = useState<PresenterStyle[]>([]);
   const [styleId, setStyleId] = useState('neutral');
@@ -1707,8 +1735,12 @@ function PresenterModal({
   const [segmentEstimates, setSegmentEstimates] = useState<number[]>([]);
   const [segmentsBusy, setSegmentsBusy] = useState<'load' | 'translate' | null>(null);
   const [previewingSegment, setPreviewingSegment] = useState<number | null>(null);
-  const [aspect, setAspect] = useState<'original' | '16:9' | '9:16'>('original');
-  const [captions, setCaptions] = useState<'none' | 'burned'>('none');
+  const [aspect, setAspect] = useState<'original' | '16:9' | '9:16'>(
+    findPresenterTemplate(initialTemplateId)?.aspect ?? 'original',
+  );
+  const [captions, setCaptions] = useState<'none' | 'burned'>(
+    findPresenterTemplate(initialTemplateId)?.captions ?? 'none',
+  );
   const [sourcing, setSourcing] = useState(false);
   const [scriptLanguage, setScriptLanguage] = useState<string | null>(null);
   const [subtitleBusy, setSubtitleBusy] = useState<'srt' | 'vtt' | null>(null);
@@ -2228,6 +2260,15 @@ function PresenterModal({
 
   const downloadName = `${slug}-presenter.mp4`;
 
+  function chooseTemplate(template: (typeof PRESENTER_TEMPLATES)[number]) {
+    const next = applyPresenterTemplate(template, script);
+    setTemplateId(template.id);
+    setAspect(next.aspect);
+    setCaptions(next.captions);
+    setStyleId(next.styleId);
+    if (next.script !== script) setScript(next.script);
+  }
+
   return (
     <div
       className="modal-backdrop"
@@ -2253,9 +2294,43 @@ function PresenterModal({
         </div>
 
         <p className="field-hint">
-          {persona.name} appears with your photo and speaks this script with a lip-synced video.
-          Rendering runs on the GPU worker and takes about 20–30 seconds per clip.
+          {renderAvailable
+            ? `${persona.name} appears with your photo and speaks this script with a lip-synced video. Rendering runs on the GPU worker and takes about 20–30 seconds per clip.`
+            : `Draft, polish and save a script for ${persona.name} now. Add a photo and connect the video helper when you want to render clips.`}
         </p>
+
+        <div className="presenter-templates" role="group" aria-label="Presenter templates">
+          {PRESENTER_TEMPLATES.map((template) => (
+            <button
+              key={template.id}
+              type="button"
+              className={`presenter-template ${templateId === template.id ? 'is-active' : ''}`}
+              aria-pressed={templateId === template.id}
+              onClick={() => chooseTemplate(template)}
+            >
+              <strong>{template.name}</strong>
+              <span>{template.meta}</span>
+            </button>
+          ))}
+        </div>
+
+        {!renderAvailable && (
+          <div className="presenter-setup-card" role="status">
+            <strong>Video rendering isn&apos;t set up yet</strong>
+            <p>
+              {setupHint ??
+                'You can still draft, polish and save scripts and download subtitles.'}
+            </p>
+            <a
+              className="text-button"
+              href="https://github.com/michaelatamuk/avatar#readme"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Setup guide
+            </a>
+          </div>
+        )}
 
         <div className="presenter-tools">
           <label className="field presenter-style-field">
@@ -2569,6 +2644,7 @@ function PresenterModal({
                       className="text-button"
                       onClick={() => void runPreview(segment, true, index)}
                       disabled={
+                        !renderAvailable ||
                         previewBusy ||
                         generating ||
                         !segment.trim() ||
@@ -2753,11 +2829,11 @@ function PresenterModal({
               type="button"
               className="ghost-button"
               onClick={() => void addToQueue()}
-              disabled={queueBusy || !script.trim() || !persona.photo_url}
+              disabled={queueBusy || !script.trim() || !renderAvailable}
               title={
-                persona.photo_url
+                renderAvailable
                   ? 'Queue this script for background rendering'
-                  : 'Add a photo to this persona first'
+                  : 'Video rendering isn’t set up yet — save the script and render later'
               }
             >
               {queueBusy ? 'Adding…' : '＋ Add to queue'}
@@ -2879,7 +2955,7 @@ function PresenterModal({
           )}
         </section>
 
-        <div className="modal-actions">
+        <div className="modal-actions presenter-actions">
           <button
             type="button"
             className="ghost-button"
@@ -2888,23 +2964,38 @@ function PresenterModal({
           >
             Close
           </button>
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => void previewClip()}
-            disabled={previewBusy || generating || polishing || !script.trim() || !persona.photo_url}
-            title="Render only the first few words (~3 seconds) to check framing, voice and captions before a full render"
-          >
-            {previewBusy ? 'Rendering preview…' : 'Preview 3s'}
-          </button>
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => void generate()}
-            disabled={generating || previewBusy || polishing || !script.trim()}
-          >
-            {generating ? 'Rendering video…' : videoUrl ? 'Regenerate video' : 'Generate video'}
-          </button>
+          {renderAvailable ? (
+            <>
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => void previewClip()}
+                disabled={
+                  previewBusy || generating || polishing || !script.trim() || !persona.photo_url
+                }
+                title="Render only the first few words (~3 seconds) to check framing, voice and captions before a full render"
+              >
+                {previewBusy ? 'Rendering preview…' : 'Preview 3s'}
+              </button>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => void generate()}
+                disabled={generating || previewBusy || polishing || !script.trim()}
+              >
+                {generating ? 'Rendering video…' : videoUrl ? 'Regenerate video' : 'Generate video'}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => void saveScript()}
+              disabled={!script.trim() || savingScript}
+            >
+              {savingScript ? 'Saving…' : 'Save script'}
+            </button>
+          )}
         </div>
         {shareJobId && (
           <ShareDialog
@@ -2961,6 +3052,8 @@ function Studio() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [presenterOpen, setPresenterOpen] = useState(false);
+  const [presenterSeedOverride, setPresenterSeedOverride] = useState<string | null>(null);
+  const [presenterTemplateId, setPresenterTemplateId] = useState<string | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -2972,17 +3065,19 @@ function Studio() {
   const [tasksOpen, setTasksOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
   const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
   const [wellbeingOpen, setWellbeingOpen] = useState(false);
   const [sessionSeconds, setSessionSeconds] = useState(0);
-  const [tourDone, setTourDone] = useState(() => {
+  const [welcomeDone, setWelcomeDone] = useState(() => {
     try {
-      return window.localStorage.getItem('avatar.firstRun.v1.done') === '1';
+      return window.localStorage.getItem('avatar.welcome.v1.done') === '1';
     } catch {
       return false;
     }
   });
+  const [focusedScenarioId, setFocusedScenarioId] = useState<string | null>(null);
+  const [recentsOpen, setRecentsOpen] = useState(false);
+  const [castOpen, setCastOpen] = useState(false);
   const [notifications, setNotifications] = useState<BackgroundTask[]>([]);
   const [likenessNotice, setLikenessNotice] = useState<string | null>(null);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
@@ -3003,6 +3098,7 @@ function Studio() {
   const [lookError, setLookError] = useState<string | null>(null);
   const lookInputRef = useRef<HTMLInputElement>(null);
   const [editingPersonaId, setEditingPersonaId] = useState<string | null>(null);
+  const [editingPersonaFocus, setEditingPersonaFocus] = useState<'knowledge' | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
   const [defaultVoiceId, setDefaultVoiceId] = useState('default');
@@ -3090,9 +3186,23 @@ function Studio() {
     [lastAssistant],
   );
   const presenterSeed = useMemo(() => {
+    if (presenterSeedOverride !== null) return presenterSeedOverride;
     if (lastAssistant) return lastAssistant.content;
     return `Hello! I'm ${activePersona?.name ?? 'Avatar'}. I'm here to help, listen and bring ideas to life.`;
-  }, [lastAssistant, activePersona]);
+  }, [lastAssistant, activePersona, presenterSeedOverride]);
+  const presenterRenderAvailable = Boolean(
+    activePersona && lipsyncReady && voiceReady && activePersona.photo_url,
+  );
+  const presenterSetupHint = !activePersona
+    ? null
+    : !activePersona.photo_url
+      ? 'Add a photo to this persona to render video. You can still draft, polish and save scripts and download subtitles.'
+      : !voiceReady
+        ? 'The voice helper is not reachable. You can still draft, polish and save scripts and download subtitles.'
+        : !lipsyncReady
+          ? 'The video renderer is not connected. You can still draft, polish and save scripts and download subtitles.'
+          : null;
+  const showWelcome = !welcomeDone && messages.length === 0 && !thinking;
   const personaConversations = useMemo(
     () =>
       conversations
@@ -3228,13 +3338,6 @@ function Studio() {
   useEffect(() => {
     setSafetyCard(null);
   }, [activeConversationId, activePersonaId]);
-
-  useEffect(() => {
-    if (tourOpen || tourDone || loading || auth === null) return;
-    if (auth.auth_mode === 'accounts' && !auth.authenticated) return;
-    if (personas.length === 0) return;
-    setTourOpen(true);
-  }, [auth, loading, personas.length, tourDone, tourOpen]);
 
   useEffect(() => {
     if (auth && auth.authenticated === false) {
@@ -3703,20 +3806,79 @@ function Studio() {
     }
   }
 
-  function completeTour() {
+  function markWelcomeDone() {
+    setWelcomeDone(true);
     try {
-      window.localStorage.setItem('avatar.firstRun.v1.done', '1');
+      window.localStorage.setItem('avatar.welcome.v1.done', '1');
     } catch {
       // localStorage may be unavailable in private/embedded contexts
     }
-    setTourDone(true);
-    setTourOpen(false);
   }
 
-  function startTourStarter(text: string) {
-    completeTour();
-    setDraft('');
-    void sendMessage(text);
+  async function chooseWelcomePath(path: WelcomePath) {
+    markWelcomeDone();
+    if (path === 'practice') {
+      const coach = personas.find((persona) => persona.mode === 'coach');
+      if (coach && coach.id !== activePersonaId) await selectPersona(coach.id);
+      const scenario =
+        coachScenarios.find((item) => /interview/i.test(`${item.id} ${item.title}`)) ??
+        coachScenarios[0] ??
+        null;
+      setFocusedScenarioId(scenario?.id ?? null);
+      return;
+    }
+    if (path === 'present') {
+      const presenter = personas.find((persona) => persona.mode === 'presenter');
+      if (presenter && presenter.id !== activePersonaId) await selectPersona(presenter.id);
+      const template = findPresenterTemplate('course-intro');
+      setPresenterSeedOverride(template?.starter ?? null);
+      setPresenterTemplateId(template?.id ?? null);
+      setPresenterOpen(true);
+      return;
+    }
+    if (path === 'ask') {
+      const assistant = personas.find((persona) => persona.mode === 'assistant');
+      if (assistant) {
+        if (assistant.id !== activePersonaId) await selectPersona(assistant.id);
+        stopSpeech();
+        setEditingPersonaFocus('knowledge');
+        setEditingPersonaId(assistant.id);
+      }
+      return;
+    }
+    const companion = personas.find((persona) => persona.mode === 'companion');
+    if (companion && companion.id !== activePersonaId) await selectPersona(companion.id);
+  }
+
+  function openPresenter(templateId: string | null = null) {
+    stopSpeech();
+    const template = findPresenterTemplate(templateId);
+    setPresenterSeedOverride(template?.starter ?? null);
+    setPresenterTemplateId(template?.id ?? null);
+    setPresenterOpen(true);
+  }
+
+  function closePresenter() {
+    setPresenterOpen(false);
+    setPresenterSeedOverride(null);
+    setPresenterTemplateId(null);
+  }
+
+  async function removeConversation(conversation: Conversation) {
+    if (busy) return;
+    try {
+      await api.deleteConversation(conversation.id);
+      setConversations((previous) => previous.filter((item) => item.id !== conversation.id));
+      if (activeConversationId === conversation.id) {
+        stopSpeech();
+        clearVideo();
+        setPendingAction(null);
+        setActiveConversationId(null);
+        setMessages([]);
+      }
+    } catch (deleteError) {
+      setError(errorMessage(deleteError));
+    }
   }
 
   async function sendMessage(textOverride?: string) {
@@ -4003,6 +4165,7 @@ function Studio() {
           title: 'Edit persona, photo, voice and memory notes',
           onSelect: () => {
             stopSpeech();
+            setEditingPersonaFocus(null);
             setEditingPersonaId(activePersona.id);
           },
         },
@@ -4160,18 +4323,22 @@ function Studio() {
   ];
   stageMenuGroups.push({ id: 'tools', label: 'Tools & records', items: toolsItems });
   stageMenuGroups.push({
+    id: 'status',
+    label: 'Status',
+    items: [
+      {
+        id: 'status-line',
+        label: `${statusLabel} · ${studioBadgeLabel}`,
+        title: studioBadgeTitle,
+        disabled: true,
+        onSelect: () => undefined,
+      },
+    ],
+  });
+  stageMenuGroups.push({
     id: 'help',
     label: 'Help',
     items: [
-      {
-        id: 'tour',
-        label: 'Replay tour',
-        title: 'Replay the guided first-run tour',
-        onSelect: () => {
-          stopSpeech();
-          setTourOpen(true);
-        },
-      },
       {
         id: 'about',
         label: `Avatar v${meta?.version ?? '0.1.0'}`,
@@ -4252,6 +4419,14 @@ function Studio() {
           disabled={busy}
         >
           <span aria-hidden="true">+</span> New conversation
+        </button>
+        <button
+          type="button"
+          className="mobile-recents-button"
+          onClick={() => setRecentsOpen(true)}
+          aria-label="Recent conversations"
+        >
+          Recents
         </button>
 
         <section className="rail-section">
@@ -4355,6 +4530,22 @@ function Studio() {
       <main className="stage">
         <header className="stage-header">
           <div className="stage-title">
+            {activePersona && (
+              <button
+                type="button"
+                className="mobile-cast-button"
+                onClick={() => setCastOpen(true)}
+                aria-label={`Switch persona, current ${activePersona.name}`}
+              >
+                <span className={`persona-thumb mode-${activePersona.mode}`} aria-hidden="true">
+                  {activePersona.photo_url ? (
+                    <img src={activePersona.photo_url} alt="" />
+                  ) : (
+                    initials(activePersona.name)
+                  )}
+                </span>
+              </button>
+            )}
             <p className="eyebrow">{activeMode?.label ?? 'Just talk'}</p>
             {activePersona ? (
               <h1>
@@ -4363,6 +4554,7 @@ function Studio() {
                   className="persona-title-button"
                   onClick={() => {
                     stopSpeech();
+                    setEditingPersonaFocus(null);
                     setEditingPersonaId(activePersona.id);
                   }}
                   disabled={busy}
@@ -4379,19 +4571,16 @@ function Studio() {
             </p>
           </div>
           <div className="stage-status">
-            {lipsyncReady && activePersona && (
+            {activePersona && (
               <button
                 type="button"
-                className="presenter-button"
-                onClick={() => {
-                  stopSpeech();
-                  setPresenterOpen(true);
-                }}
-                disabled={!activePersona.photo_url || busy || videoBusy}
+                className={`presenter-button ${presenterRenderAvailable ? '' : 'is-draft-only'}`}
+                onClick={() => openPresenter()}
+                disabled={busy || videoBusy}
                 title={
-                  activePersona.photo_url
+                  presenterRenderAvailable
                     ? 'Turn a script into a lip-synced video'
-                    : 'Add a photo to this persona to use Presenter studio'
+                    : presenterSetupHint ?? 'Draft, polish and save a script now'
                 }
               >
                 <span aria-hidden="true">▶</span> Presenter studio
@@ -4611,7 +4800,7 @@ function Studio() {
                   menuClassName="room-menu-list"
                 />
               </div>
-              {meta?.provider.mock && <DemoBanner />}
+              {meta?.provider.mock && !showWelcome && messages.length > 0 && <DemoBanner />}
               {calmMode && (
                 <p className="calm-note" role="note">
                   Calm mode is on — the avatar picture and motion are hidden. Text and voice still
@@ -4632,50 +4821,35 @@ function Studio() {
                 aria-relevant="additions text"
                 aria-label={`Conversation with ${activePersona.name}`}
               >
-                {messages.length === 0 && !thinking ? (
-                  <div className="empty-state">
-                    <p className="eyebrow">Start talking</p>
-                    <h2>
-                      {activeMode?.description ?? 'Say hello to get started.'}
-                    </h2>
-                    {activePersona.mode === 'coach' && coachScenarios.length > 0 && (
-                      <div className="scenario-grid" aria-label="Coach scenarios">
-                        {coachScenarios.map((scenario) => (
-                          <button
-                            key={scenario.id}
-                            type="button"
-                            className="scenario-card"
-                            onClick={() => void startCoachScenario(scenario)}
-                            disabled={busy}
-                          >
-                            <span className="scenario-card-head">
-                              <span className="scenario-title">{scenario.title}</span>
-                              <span className="scenario-level">{scenario.level}</span>
-                            </span>
-                            <span className="scenario-desc">{scenario.description}</span>
-                            <span className="scenario-criteria">
-                              {scenario.rubric.map((item) => item.label).join(' · ')}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <div className="suggestions">
-                      {(SUGGESTIONS_BY_MODE[activePersona.mode] ?? SUGGESTIONS_BY_MODE.companion).map((suggestion) => (
-                        <button
-                          key={suggestion}
-                          type="button"
-                          className="suggestion"
-                          onClick={() => {
-                            setDraft(suggestion);
-                            textareaRef.current?.focus();
-                          }}
-                        >
-                          {suggestion}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                {showWelcome ? (
+                  <WelcomePanel
+                    onChoose={(path) => void chooseWelcomePath(path)}
+                    onSkip={markWelcomeDone}
+                    disabled={busy}
+                  />
+                ) : messages.length === 0 && !thinking ? (
+                  <EmptyConversation
+                    persona={activePersona}
+                    roleLabel={activeMode?.label}
+                    description={activeMode?.description}
+                    suggestions={
+                      SUGGESTIONS_BY_MODE[activePersona.mode] ?? SUGGESTIONS_BY_MODE.companion
+                    }
+                    scenarios={coachScenarios}
+                    focusedScenarioId={focusedScenarioId}
+                    busy={busy}
+                    demoNotice={meta?.provider.mock ? <DemoBanner /> : undefined}
+                    onStartScenario={(scenario) => void startCoachScenario(scenario)}
+                    onSuggestion={(suggestion) => {
+                      setDraft(suggestion);
+                      textareaRef.current?.focus();
+                    }}
+                    onAddDocuments={() => {
+                      stopSpeech();
+                      setEditingPersonaFocus('knowledge');
+                      setEditingPersonaId(activePersona.id);
+                    }}
+                  />
                 ) : (
                   messages.map((message) => (
                     <article
@@ -5074,16 +5248,20 @@ function Studio() {
       )}
       {presenterOpen && activePersona && (
         <PresenterModal
+          key={`${activePersona.id}:${presenterTemplateId ?? 'custom'}`}
           persona={activePersona}
           voices={voices}
           initialVoiceId={effectiveVoiceId === 'custom' ? voices[0]?.id ?? 'default' : effectiveVoiceId}
           initialText={presenterSeed}
-          onClose={() => setPresenterOpen(false)}
+          renderAvailable={presenterRenderAvailable}
+          setupHint={presenterSetupHint}
+          initialTemplateId={presenterTemplateId}
+          onClose={closePresenter}
         />
       )}
       {editingPersona && (
         <PersonaEditorModal
-          key={editingPersona.id}
+          key={`${editingPersona.id}:${editingPersonaFocus ?? 'default'}`}
           persona={editingPersona}
           modes={modes}
           voices={voices}
@@ -5091,7 +5269,11 @@ function Studio() {
           ttsReady={voiceReady}
           autoMemory={meta?.capabilities.auto_memory !== false}
           memoryProposals={meta?.capabilities.memory_proposals !== false}
-          onClose={() => setEditingPersonaId(null)}
+          focusSection={editingPersonaFocus}
+          onClose={() => {
+            setEditingPersonaId(null);
+            setEditingPersonaFocus(null);
+          }}
           onUpdated={handlePersonaUpdated}
           onDeleted={handlePersonaDeleted}
         />
@@ -5227,27 +5409,37 @@ function Studio() {
           </div>
         </div>
       )}
-      {tourOpen && (
-        <FirstRunTour
-          modes={modes}
-          personas={personas}
-          activePersona={activePersona}
-          suggestions={
-            SUGGESTIONS_BY_MODE[activePersona?.mode ?? 'companion'] ??
-            SUGGESTIONS_BY_MODE.companion
-          }
-          onSelectPersona={selectPersona}
-          onOpenPersonaStudio={() => {
-            completeTour();
-            if (activePersona) {
-              stopSpeech();
-              setEditingPersonaId(activePersona.id);
-            }
-          }}
-          onStarter={startTourStarter}
-          onFinish={completeTour}
-        />
-      )}
+      <RecentsSheet
+        open={recentsOpen}
+        onClose={() => setRecentsOpen(false)}
+        conversations={personaConversations}
+        activeConversationId={activeConversationId}
+        busy={busy}
+        onOpen={(conversation) => {
+          setRecentsOpen(false);
+          void openConversation(conversation);
+        }}
+        onNew={() => {
+          setRecentsOpen(false);
+          startNewConversation();
+        }}
+        onDelete={(conversation) => void removeConversation(conversation)}
+      />
+      <CastSheet
+        open={castOpen}
+        onClose={() => setCastOpen(false)}
+        personas={personas}
+        activePersonaId={activePersonaId}
+        busy={busy}
+        onSelect={(personaId) => {
+          setCastOpen(false);
+          void selectPersona(personaId);
+        }}
+        onNewPersona={() => {
+          setCastOpen(false);
+          setModalOpen(true);
+        }}
+      />
     </div>
   );
 }
