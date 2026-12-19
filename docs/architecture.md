@@ -27,6 +27,12 @@ Standalone SVG figures live in `docs/assets/architecture/`. Every step has a lig
 `architecture-overview.svg` and `architecture-overview-dark.svg` are copies of Step 3
 (`02-system-overview`) kept for existing README and ARCHITECTURE links.
 
+The README Core Avatar section uses a compact overview figure that names the external services and
+models on the diagram: [avatar-core.svg](assets/architecture/avatar-core.svg)
+([dark](assets/architecture/avatar-core-dark.svg)). It summarizes the browser, the FastAPI control
+plane, `~/.avatar`, the optional voice worker, MuseTalk, LLM/vision/embedding providers,
+openJiuwen, JiuwenSwarm, MCP, webhooks, web fetch, OBS and WHEP.
+
 | Step | Heading | Light SVG | Dark SVG | In this document |
 | --- | --- | --- | --- | --- |
 | 1 | Step 1 — Avatar at a glance | [00-what-avatar-does.svg](assets/architecture/00-what-avatar-does.svg) | [00-what-avatar-does-dark.svg](assets/architecture/00-what-avatar-does-dark.svg) | Figure 1, Table 1 |

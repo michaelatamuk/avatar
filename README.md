@@ -35,12 +35,19 @@ tools, plus a few **utilities** in the same sidebar.
 
 The character core — a face, a voice and a memory you can see and hear.
 
-| # | Scenario | How to start | What you get |
-| --- | --- | --- | --- |
-| 1 | **Photo Clip** | Start on the first screen, or **Create → Photo clip** | Upload a photo, type one line, pick a man / woman voice and frame — get a captioned, AI-labelled lip-sync clip to download or share |
-| 2 | **Talk & Play** | **Talk & Play** in the sidebar | Chat in text with automatic voice replies, turn a reply into a talking head video, or press **Voice chat** for a live spoken call with memory |
-| 3 | **Personas & Casting Room** | **Cast a new character** | Start from a template or build from scratch: photo, look, preset or consented cloned voice, memory and enabled jobs |
-| 4 | **Present** | **Present** in the sidebar | Turn a script into a captioned talking head video with templates, translations, 16:9 and 9:16 variants, Shows, projects and exports with signed provenance |
+| # | Scenario | What you get |
+| --- | --- | --- |
+| 1 | **Photo Clip** | Upload a photo, type one line, pick a man / woman voice and frame — get a captioned, AI-labelled lip-sync clip to download or share |
+| 2 | **Talk & Play** | Chat in text with automatic voice replies, turn a reply into a talking head video, or press **Voice chat** for a live spoken call with memory |
+| 3 | **Personas & Casting Room** | Start from a template or build from scratch: photo, look, preset or consented cloned voice, memory and enabled jobs |
+| 4 | **Present** | Turn a script into a captioned talking head video with templates, translations, 16:9 and 9:16 variants, Shows, projects and exports with signed provenance |
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/avatar-core-dark.svg">
+    <img src="docs/assets/architecture/avatar-core.svg" alt="Avatar core architecture: browser Studio and public pages → FastAPI control plane on 127.0.0.1:8787 → local data in ~/.avatar; optional local GPU helpers (voice worker with faster-whisper large-v3 and Qwen3-TTS CustomVoice / Base clone, MuseTalk 1.5 renderer with ffmpeg); named OpenAI-compatible LLM providers (built-in offline MockLLM, DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct), vision, embeddings qwen3-embedding:0.6b, openJiuwen ReActAgent, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch, OBS and WHEP relays" width="100%" />
+  </picture>
+</p>
 
 <p align="center">
   <img src="docs/assets/readme/04-home.jpg" alt="Studio Home with the active persona and job cards" width="49%" />
@@ -75,13 +82,13 @@ The character core — a face, a voice and a memory you can see and hear.
 Separate tools that run on the same engine. They are not the character core, but they live on the
 **Studios** shelf and reuse Avatar's voice, storage and AI labelling.
 
-| # | Studio | How to start | What you get |
-| --- | --- | --- | --- |
-| 5 | **Practice** | **Practice** in the sidebar | Rehearse for an interview, presentation, hard conversation or language goal and get scored feedback with a practice plan, next drill and reflection |
-| 6 | **Storybook Studio** | **Studios → Storybook Studio** | Reuse a saved voice or add a parent voice, create a themed bedtime story, listen with word highlighting and export it as HTML, PDF or ZIP; child faces and voices are never cloned |
-| 7 | **Curator Docent** | **Studios → Curator Docent** | Approve venue notes, preview visitor answers, build a QR poster, table tent and NFC kit, open the visitor kiosk and review coverage and transparency |
-| 8 | **Care sessions** | **Studios → Care sessions** | Run a staff-facilitated reminiscence session with the camera always off, usage stats only by default, and a handoff card for the next carer |
-| 9 | **Memoir Studio** | **Studios → Memoir Studio** | Answer a weekly prompt by recording or typing, add photos and captions, order chapters, share a read-only family link, export the book and configure legacy settings |
+| # | Studio | What you get |
+| --- | --- | --- |
+| 5 | **Practice** | Rehearse for an interview, presentation, hard conversation or language goal and get scored feedback with a practice plan, next drill and reflection |
+| 6 | **Storybook Studio** | Reuse a saved voice or add a parent voice, create a themed bedtime story, listen with word highlighting and export it as HTML, PDF or ZIP; child faces and voices are never cloned |
+| 7 | **Curator Docent** | Approve venue notes, preview visitor answers, build a QR poster, table tent and NFC kit, open the visitor kiosk and review coverage and transparency |
+| 8 | **Care sessions** | Run a staff-facilitated reminiscence session with the camera always off, usage stats only by default, and a handoff card for the next carer |
+| 9 | **Memoir Studio** | Answer a weekly prompt by recording or typing, add photos and captions, order chapters, share a read-only family link, export the book and configure legacy settings |
 
 <p align="center">
   <img src="docs/assets/readme/studio-practice-review.jpg" alt="Practice review: That was strong, 4.1 / 5, evidence quotes, confidence and reflection" width="49%" />
@@ -97,11 +104,11 @@ Separate tools that run on the same engine. They are not the character core, but
 
 Supporting tools in the same studio — useful on their own, but not character features.
 
-| # | Utility | How to start | What it does |
-| --- | --- | --- | --- |
-| 10 | **Ask** | **Ask** in the sidebar | Upload TXT, Markdown, PDF or PPTX files and get grounded answers with clickable citations, sources, suggested questions, notes and reminders |
-| 11 | **Library** | **Library** in the sidebar | Browse everything you made — clips, chats, notes, reminders, shares and receipts — to replay, reuse, share, revoke or back up |
-| 12 | **Settings & Labs** | **Settings** or **Labs & API** in the sidebar | Tune models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses |
+| # | Utility | What it does |
+| --- | --- | --- |
+| 10 | **Ask** | Upload TXT, Markdown, PDF or PPTX files and get grounded answers with clickable citations, sources, suggested questions, notes and reminders |
+| 11 | **Library** | Browse everything you made — clips, chats, notes, reminders, shares and receipts — to replay, reuse, share, revoke or back up |
+| 12 | **Settings & Labs** | Tune models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses |
 
 ### Shared interfaces
 
