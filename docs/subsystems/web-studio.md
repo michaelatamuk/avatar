@@ -206,9 +206,11 @@ inside the tap gesture, then reused for the first synthesized chunk.
   click close and disabled-item skipping. Icon buttons carry `aria-label`/`aria-pressed`, status
   text uses live regions, and the composer has a hidden label. The current conformance statement is
   at `/accessibility`.
-- Demo mode is stated plainly: the provider pill says **Demo model**, and an expandable
-  `DemoBanner` in the conversation explains that replies are simulated and how to connect a real
-  model.
+- Demo mode is stated plainly: the provider pill says **Demo model** (or **Model connected**),
+  clicking it opens **Models & device → What leaves this machine?** with the exact model name,
+  endpoint URL, configured destinations, outbound allowlist and redaction state; the same content
+  is available at `/settings/models` and from Studio menu → Status → Models & device, and an
+  expandable `DemoBanner` in the conversation explains how to connect a real model.
 
 ## Build and tests
 

@@ -71,18 +71,21 @@ def destinations(settings: Settings) -> list[dict[str, Any]]:
             "component": "llm",
             "configured": bool(settings.llm_base_url and settings.llm_provider != "mock"),
             "host": url_host(settings.llm_base_url) if settings.llm_base_url else None,
+            "endpoint": settings.llm_base_url.rstrip("/") if settings.llm_base_url else None,
             "provider": settings.llm_provider,
         },
         {
             "component": "worker",
             "configured": bool(settings.worker_url),
             "host": url_host(settings.worker_url) if settings.worker_url else None,
+            "endpoint": settings.worker_url.rstrip("/") if settings.worker_url else None,
             "provider": "avatar-worker",
         },
         {
             "component": "swarm",
             "configured": bool(settings.swarm_url),
             "host": url_host(settings.swarm_url) if settings.swarm_url else None,
+            "endpoint": settings.swarm_url.rstrip("/") if settings.swarm_url else None,
             "provider": "jiuwenswarm",
         },
     ]

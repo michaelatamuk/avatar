@@ -208,6 +208,19 @@ export async function installStudioApiMock(
     if (method === 'GET' && path === '/api/tasks/notifications') return json(route, []);
     if (method === 'GET' && path === '/api/wellbeing') return json(route, wellbeing);
     if (method === 'GET' && path === '/api/notes') return json(route, []);
+    if (method === 'GET' && path === '/api/egress/policy') {
+      return json(route, {
+        destinations: [
+          { component: 'llm', configured: false, host: null, endpoint: null, provider: 'mock' },
+          { component: 'worker', configured: false, host: null, endpoint: null, provider: 'avatar-worker' },
+          { component: 'swarm', configured: false, host: null, endpoint: null, provider: 'jiuwenswarm' },
+        ],
+        allowlist: [],
+        enabled: false,
+        redact_cloud: false,
+        receipts: [],
+      });
+    }
     if (method === 'GET' && path === '/api/conversations') return json(route, [baseConversation]);
     if (method === 'GET' && path === '/api/conversations/conv-1') {
       return json(route, { ...baseConversation, messages: state.messages });

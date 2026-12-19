@@ -6335,3 +6335,130 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Models & device / What leaves this machine? */
+.provider-pill-button {
+  cursor: pointer;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: inherit;
+}
+.provider-pill-button:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.model-destination-modal {
+  width: min(640px, 100%);
+  position: relative;
+}
+.modal-close-corner {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.model-destination {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.model-destination h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+.model-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.model-facts > div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+  min-width: 0;
+}
+.model-facts dt {
+  margin: 0 0 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+}
+.model-facts dd {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.model-endpoint {
+  font-family: var(--font-mono);
+  font-size: 12px !important;
+}
+.model-section-title {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.model-destination-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.model-destination-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+.model-destination-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.model-destination-state {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+}
+.model-destination-state.is-connected {
+  border-color: rgba(143, 227, 200, 0.32);
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+.settings-standalone {
+  min-height: 100vh;
+  padding: 24px 16px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: var(--bg);
+  color: var(--text);
+}
+.settings-standalone-card {
+  width: min(640px, 100%);
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: rgba(20, 18, 27, 0.9);
+}
+.settings-back {
+  margin: 0 0 10px;
+}
+@media (max-width: 560px) {
+  .model-facts {
+    grid-template-columns: 1fr;
+  }
+}

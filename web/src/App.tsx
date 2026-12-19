@@ -28,6 +28,8 @@ import {
 import { providerStatusLabel, providerStatusTitle } from './providerLabel';
 import { APP_ROUTE_PATTERNS, ROUTES } from './routes';
 import { Modal } from './ui/Modal';
+import { ModelDestinationDialog } from './components/ModelDestinationDialog';
+import { ModelDestinationPage } from './components/ModelDestinationPage';
 import { ChannelsModal } from './components/ChannelsModal';
 import { ConnectorsModal } from './components/ConnectorsModal';
 import { CoachFeedbackModal } from './components/CoachFeedbackModal';
@@ -3088,6 +3090,7 @@ export default function App() {
         path={ROUTES.legacyStudio}
         element={<Navigate to={ROUTES.home} replace />}
       />
+      <Route path="/settings/models" element={<ModelDestinationPage />} />
       {APP_ROUTE_PATTERNS.filter((pattern) => pattern !== ROUTES.legacyStudio).map((pattern) => (
         <Route key={pattern} path={pattern} element={<Studio />} />
       ))}
@@ -3149,6 +3152,7 @@ function Studio() {
   const [focusedScenarioId, setFocusedScenarioId] = useState<string | null>(null);
   const [recentsOpen, setRecentsOpen] = useState(false);
   const [castOpen, setCastOpen] = useState(false);
+  const [modelDialogOpen, setModelDialogOpen] = useState(false);
   const [notifications, setNotifications] = useState<BackgroundTask[]>([]);
   const [likenessNotice, setLikenessNotice] = useState<string | null>(null);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
@@ -4481,6 +4485,12 @@ function Studio() {
         disabled: true,
         onSelect: () => undefined,
       },
+      {
+        id: 'models-device',
+        label: 'Models & device',
+        title: 'See the configured model, endpoint and what leaves this machine',
+        onSelect: () => setModelDialogOpen(true),
+      },
     ],
   });
   stageMenuGroups.push({
@@ -4669,10 +4679,16 @@ function Studio() {
         </section>
 
         <footer className="rail-footer">
-          <span className="provider-pill" title={modelStatusTitle}>
+          <button
+            type="button"
+            className="provider-pill provider-pill-button"
+            title={modelStatusTitle}
+            aria-haspopup="dialog"
+            onClick={() => setModelDialogOpen(true)}
+          >
             <span className={`status-dot ${meta?.provider.mock ? 'is-mock' : 'is-live'}`} />
             {modelStatusLabel}
-          </span>
+          </button>
           <span className="version">v{meta?.version ?? '0.1.0'}</span>
           {installPrompt && (
             <button type="button" className="text-button install-button" onClick={() => void installApp()}>
@@ -5594,6 +5610,13 @@ function Studio() {
               </button>
             </div>
         </Modal>
+      )}
+      {meta && (
+        <ModelDestinationDialog
+          open={modelDialogOpen}
+          onClose={() => setModelDialogOpen(false)}
+          meta={meta}
+        />
       )}
       <RecentsSheet
         open={recentsOpen}

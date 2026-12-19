@@ -114,6 +114,19 @@ test('keeps the composer and menu in view without horizontal overflow', async ({
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test('model indicator opens Models & device and explains what leaves this machine', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Demo model' }).click();
+  const dialog = page.getByRole('dialog', { name: 'What leaves this machine?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Built-in demo model')).toBeVisible();
+  await expect(dialog.getByText(/Demo replies are generated on this machine/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
 test('deep links load app routes, /studio redirects Home and unknown paths show NotFound', async ({
   page,
 }) => {

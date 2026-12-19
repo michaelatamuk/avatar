@@ -91,6 +91,7 @@ export interface EgressDestination {
   component: string;
   configured: boolean;
   host: string | null;
+  endpoint?: string | null;
   provider: string;
 }
 
