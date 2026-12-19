@@ -30,6 +30,9 @@ import { QuickClipStudio } from './views/present/QuickClipStudio';
 import { SettingsLayout } from './views/settings/SettingsLayout';
 import { CareRunner } from './views/studios/CareRunner';
 import { DocentStudio } from './views/studios/DocentStudio';
+import { DubStudio } from './views/studios/DubStudio';
+import { LessonStudio } from './views/studios/LessonStudio';
+import { PodcastStudio } from './views/studios/PodcastStudio';
 import { MemoirChapter } from './views/studios/MemoirChapter';
 import { MemoirHome } from './views/studios/MemoirHome';
 import { MemoirLegacySettings } from './views/studios/MemoirLegacySettings';
@@ -135,6 +138,9 @@ export default function App() {
         <Route path="/studios/memoir/legacy" element={<MemoirLegacySettings />} />
         <Route path="/studios/memoir/:chapterId" element={<MemoirChapter />} />
         <Route path="/studios/storybook" element={<StorybookStudio />} />
+        <Route path="/studios/dub" element={<DubStudio />} />
+        <Route path="/studios/lesson" element={<LessonStudio />} />
+        <Route path="/studios/podcast" element={<PodcastStudio />} />
         <Route path="/studios/docent" element={<DocentStudio />} />
         <Route path="/studios/care" element={<CareRunner />} />
         <Route path="/library" element={<LibraryView />} />

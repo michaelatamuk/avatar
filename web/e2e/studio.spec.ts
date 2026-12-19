@@ -392,6 +392,9 @@ test('new living stage views pass automated WCAG A/AA checks', async ({ page }) 
     '/studios/memoir',
     '/studios/memoir/legacy',
     '/studios/storybook',
+    '/studios/dub',
+    '/studios/lesson',
+    '/studios/podcast',
     '/studios/docent',
     '/studios/care',
   ]) {
@@ -418,6 +421,9 @@ test('mobile parity: core views have no horizontal scroll at 360, 390 and 430 px
     '/studios',
     '/studios/memoir',
     '/studios/storybook',
+    '/studios/dub',
+    '/studios/lesson',
+    '/studios/podcast',
     '/studios/docent',
     '/studios/care',
   ];

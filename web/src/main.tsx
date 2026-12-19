@@ -11,6 +11,7 @@ import './styles/creative.css';
 import './styles/studio-views.css';
 import './styles/studios.css';
 import './styles/quick-clip.css';
+import './styles/creator-studios.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

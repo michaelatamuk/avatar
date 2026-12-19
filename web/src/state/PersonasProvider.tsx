@@ -173,3 +173,8 @@ export function usePersonas(): PersonasContextValue {
   if (!context) throw new Error('usePersonas must be used inside PersonasProvider');
   return context;
 }
+
+/** Optional variant for screens that can still work without the provider (for example in isolation). */
+export function usePersonasOptional(): PersonasContextValue | null {
+  return useContext(PersonasContext);
+}

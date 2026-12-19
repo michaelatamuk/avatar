@@ -1671,3 +1671,34 @@ class EstateAccessRequest(BaseModel):
     requester: str = Field(min_length=1, max_length=20)
     trigger: str = Field(default="none", max_length=30)
     playback: str = Field(default="real_recording", max_length=30)
+
+
+class DubJobCreate(BaseModel):
+    title: str = Field(default="", max_length=120)
+    source_language: str = Field(min_length=2, max_length=16)
+    target_language: str = Field(min_length=2, max_length=16)
+    script: str = Field(min_length=1, max_length=3000)
+    voice_id: str = Field(default="default", max_length=80)
+
+
+class DubJobUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    dub_script: str | None = Field(default=None, max_length=4000)
+    voice_id: str | None = Field(default=None, max_length=80)
+
+
+class LessonCreate(BaseModel):
+    topic: str = Field(min_length=1, max_length=120)
+    level: str = Field(default="beginner", max_length=24)
+    notes: str = Field(default="", max_length=4000)
+
+
+class PodcastEpisodeCreate(BaseModel):
+    topic: str = Field(min_length=1, max_length=160)
+    host_name: str = Field(default="Nova", max_length=80)
+    guest_name: str = Field(default="Guest", max_length=80)
+    persona_id: str = Field(default="", max_length=80)
+
+
+class PodcastTurnCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)

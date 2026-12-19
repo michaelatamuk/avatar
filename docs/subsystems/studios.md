@@ -95,6 +95,26 @@ notes are not kept unless staff opt in (usage counts only by default), prompts c
 chosen theme, and the handoff card can be copied for the next carer. The ethics/staff-workflow
 gate and accessibility review notes live in `docs/guides/i18n-and-accessibility.md`.
 
+## Creator studios: Dub, Lesson and Podcast / Interview
+
+Added in `docs/design/avatar-studios-2026.md` and implemented in
+`backend/src/avatar/services/creator_studios.py`:
+
+- **Dub Studio** (`/studios/dub`) — translate a spoken script into one of ten voice languages, edit
+  the dub script, play or download the dub in a persona voice, or hand it to Presenter
+  (`/api/presenter/jobs`) for a talking-head video. Jobs are stored under `~/.avatar/dub/jobs.json`.
+- **Lesson Studio** (`/studios/lesson`) — build a short lesson (summary, sections, key points, quiz
+  with explanations and a practice task) from a topic and optional notes; listen with TTS or render a
+  lesson video. Lessons live under `~/.avatar/lessons/lessons.json`.
+- **Podcast / Interview Studio** (`/studios/podcast`) — a persona host opens the episode, asks a
+  follow-up after every answer, and finish produces a summary, show notes, clip ideas and a Markdown
+  transcript. Episodes live under `~/.avatar/podcast/episodes.json`.
+
+All three work offline with deterministic demo output; a configured real LLM upgrades translation,
+lesson JSON, follow-up questions and summaries, and every provider error falls back safely. Backend
+coverage is in `backend/tests/test_creator_studios.py`; component coverage is in
+`web/src/views/studios/CreatorStudios.test.tsx`; Playwright mock routes are in `web/e2e/mockApi.ts`.
+
 ## Internationalization and accessibility (P3-21)
 
 Copy for navigation, the Studios shelf and onboarding highlights is externalized in

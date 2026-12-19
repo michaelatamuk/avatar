@@ -605,3 +605,173 @@ export function createReminiscenceSession(input: {
   if (input.photo) form.append('photo', input.photo, input.photo.name);
   return request<ReminiscenceSession>('/api/reminiscence/sessions', { method: 'POST', body: form });
 }
+
+/* ------------------------------------------------------ Creator studios: Dub, Lesson, Podcast */
+
+export interface DubLanguage {
+  id: string;
+  title: string;
+}
+
+export interface DubJob {
+  id: string;
+  title: string;
+  source_language: string;
+  source_language_title: string;
+  target_language: string;
+  target_language_title: string;
+  original_script: string;
+  dub_script: string;
+  translation_mode: 'llm' | 'demo' | string;
+  note: string;
+  voice_id: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export function dubLanguages(): Promise<{ languages: DubLanguage[] }> {
+  return request<{ languages: DubLanguage[] }>('/api/dub/languages');
+}
+
+export function dubJobs(): Promise<{ jobs: DubJob[] }> {
+  return request<{ jobs: DubJob[] }>('/api/dub/jobs');
+}
+
+export function createDubJob(input: {
+  title?: string;
+  source_language: string;
+  target_language: string;
+  script: string;
+  voice_id?: string;
+}): Promise<DubJob> {
+  return request<DubJob>('/api/dub/jobs', { method: 'POST', ...jsonBody(input) });
+}
+
+export function updateDubJob(
+  jobId: string,
+  patch: { title?: string; dub_script?: string; voice_id?: string },
+): Promise<DubJob> {
+  return request<DubJob>(`/api/dub/jobs/${encodeURIComponent(jobId)}`, {
+    method: 'PUT',
+    ...jsonBody(patch),
+  });
+}
+
+export function deleteDubJob(jobId: string): Promise<void> {
+  return request<void>(`/api/dub/jobs/${encodeURIComponent(jobId)}`, { method: 'DELETE' });
+}
+
+export interface LessonSection {
+  heading: string;
+  body: string;
+}
+
+export interface LessonQuizQuestion {
+  question: string;
+  options: string[];
+  answer_index: number;
+  explanation: string;
+}
+
+export interface Lesson {
+  id: string;
+  topic: string;
+  title: string;
+  level: string;
+  notes: string;
+  source: 'llm' | 'demo' | string;
+  summary: string;
+  sections: LessonSection[];
+  key_points: string[];
+  quiz: LessonQuizQuestion[];
+  practice_task: string;
+  narration_script: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export function lessons(): Promise<{ lessons: Lesson[] }> {
+  return request<{ lessons: Lesson[] }>('/api/lessons');
+}
+
+export function createLesson(input: {
+  topic: string;
+  level: string;
+  notes?: string;
+}): Promise<Lesson> {
+  return request<Lesson>('/api/lessons', { method: 'POST', ...jsonBody(input) });
+}
+
+export function lesson(lessonId: string): Promise<Lesson> {
+  return request<Lesson>(`/api/lessons/${encodeURIComponent(lessonId)}`);
+}
+
+export function deleteLesson(lessonId: string): Promise<void> {
+  return request<void>(`/api/lessons/${encodeURIComponent(lessonId)}`, { method: 'DELETE' });
+}
+
+export interface PodcastTurn {
+  id: string;
+  role: 'host' | 'guest';
+  text: string;
+  created_at: string;
+}
+
+export interface PodcastClip {
+  quote: string;
+  why: string;
+}
+
+export interface PodcastEpisode {
+  id: string;
+  title: string;
+  topic: string;
+  host_name: string;
+  guest_name: string;
+  persona_id: string;
+  status: 'in_progress' | 'ready' | string;
+  turns: PodcastTurn[];
+  summary: string;
+  show_notes: string[];
+  clips: PodcastClip[];
+  created_at: string;
+  updated_at: string;
+}
+
+export function podcastEpisodes(): Promise<{ episodes: PodcastEpisode[] }> {
+  return request<{ episodes: PodcastEpisode[] }>('/api/podcast/episodes');
+}
+
+export function createPodcastEpisode(input: {
+  topic: string;
+  host_name?: string;
+  guest_name?: string;
+  persona_id?: string;
+}): Promise<PodcastEpisode> {
+  return request<PodcastEpisode>('/api/podcast/episodes', { method: 'POST', ...jsonBody(input) });
+}
+
+export function podcastEpisode(episodeId: string): Promise<PodcastEpisode> {
+  return request<PodcastEpisode>(`/api/podcast/episodes/${encodeURIComponent(episodeId)}`);
+}
+
+export function addPodcastTurn(episodeId: string, text: string): Promise<PodcastEpisode> {
+  return request<PodcastEpisode>(
+    `/api/podcast/episodes/${encodeURIComponent(episodeId)}/turns`,
+    { method: 'POST', ...jsonBody({ text }) },
+  );
+}
+
+export function finishPodcastEpisode(episodeId: string): Promise<PodcastEpisode> {
+  return request<PodcastEpisode>(
+    `/api/podcast/episodes/${encodeURIComponent(episodeId)}/finish`,
+    { method: 'POST' },
+  );
+}
+
+export function deletePodcastEpisode(episodeId: string): Promise<void> {
+  return request<void>(`/api/podcast/episodes/${encodeURIComponent(episodeId)}`, {
+    method: 'DELETE',
+  });
+}

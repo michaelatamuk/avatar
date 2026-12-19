@@ -1,0 +1,222 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+
+vi.mock('../../state/VoiceProvider', () => ({
+  useVoice: () => ({
+    voices: [{ id: 'default', name: 'Default voice', languages: ['en'], clone: false }],
+    defaultVoiceId: 'default',
+    synthesize: vi.fn(async () => new Blob(['RIFF'], { type: 'audio/wav' })),
+  }),
+}));
+
+import { DubStudio } from './DubStudio';
+import { LessonStudio } from './LessonStudio';
+import { PodcastStudio } from './PodcastStudio';
+
+let fetchMock: FetchMock | null = null;
+
+beforeEach(() => {
+  Object.defineProperty(URL, 'createObjectURL', {
+    value: vi.fn(() => 'blob:creator-studio-test'),
+    configurable: true,
+    writable: true,
+  });
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    value: vi.fn(),
+    configurable: true,
+    writable: true,
+  });
+});
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+  vi.restoreAllMocks();
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const dubJob = {
+  id: 'dub-1',
+  title: 'Launch clip',
+  source_language: 'en',
+  source_language_title: 'English',
+  target_language: 'es',
+  target_language_title: 'Spanish',
+  original_script: 'Hello everyone.',
+  dub_script: '[Demo translation to Spanish]\nHello everyone.',
+  translation_mode: 'demo',
+  note: 'Demo translation: connect a language model for real translation, or edit the dub script below.',
+  voice_id: 'default',
+  status: 'ready',
+  created_at: NOW,
+  updated_at: NOW,
+};
+
+describe('Dub Studio', () => {
+  it('creates a dub, edits the target script and saves it', async () => {
+    let updateBody: RecordedRequest['body'] = null;
+    fetchMock = installFetchMock([
+      {
+        path: '/api/dub/languages',
+        body: {
+          languages: [
+            { id: 'en', title: 'English' },
+            { id: 'es', title: 'Spanish' },
+          ],
+        },
+      },
+      { path: '/api/dub/jobs', body: { jobs: [] } },
+      { method: 'POST', path: '/api/dub/jobs', status: 201, body: dubJob },
+      {
+        method: 'PUT',
+        path: '/api/dub/jobs/dub-1',
+        body: (request: RecordedRequest) => {
+          updateBody = request.body;
+          return { ...dubJob, dub_script: 'Hola a todos.', voice_id: 'default' };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<DubStudio />, { route: '/studios/dub' });
+    expect(await screen.findByRole('heading', { name: 'Dub your video into another language' })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('What is said in the video'), 'Hello everyone.');
+    await user.click(screen.getByRole('button', { name: 'Create dub' }));
+    expect(await screen.findByText('Demo translation: connect a language model for real translation, or edit the dub script below.')).toBeInTheDocument();
+
+    const dubScript = screen.getByLabelText('Dub script (Spanish)');
+    await user.clear(dubScript);
+    await user.type(dubScript, 'Hola a todos.');
+    await user.click(screen.getByRole('button', { name: 'Save dub' }));
+    expect(await screen.findByText('Dub saved.')).toBeInTheDocument();
+    expect(String(updateBody)).toContain('Hola a todos.');
+  });
+});
+
+const lesson = {
+  id: 'lesson-1',
+  topic: 'Photosynthesis',
+  title: 'Photosynthesis: a quick lesson',
+  level: 'beginner',
+  notes: 'Plants turn sunlight into energy.',
+  source: 'demo',
+  summary: 'A short lesson on Photosynthesis.',
+  sections: [
+    { heading: 'What it is', body: 'Photosynthesis is how plants use sunlight.' },
+    { heading: 'Why it matters', body: 'It feeds almost every food chain.' },
+  ],
+  key_points: ['Plants use sunlight.', 'Leaves absorb light.', 'Oxygen is released.'],
+  quiz: [
+    {
+      question: 'What is this lesson about?',
+      options: ['Photosynthesis', 'Shopping', 'Weather', 'Sports'],
+      answer_index: 0,
+      explanation: 'This lesson introduces Photosynthesis.',
+    },
+  ],
+  practice_task: 'Explain Photosynthesis in three sentences.',
+  narration_script: 'Photosynthesis: a quick lesson.',
+  created_at: NOW,
+  updated_at: NOW,
+};
+
+describe('Lesson Studio', () => {
+  it('builds a lesson and checks quiz answers', async () => {
+    let createBody: RecordedRequest['body'] = null;
+    fetchMock = installFetchMock([
+      { path: '/api/lessons', body: { lessons: [] } },
+      {
+        method: 'POST',
+        path: '/api/lessons',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          createBody = request.body;
+          return lesson;
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<LessonStudio />, { route: '/studios/lesson' });
+    expect(await screen.findByRole('heading', { name: 'Turn a topic or your notes into a short lesson' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Topic'), 'Photosynthesis');
+    await user.type(screen.getByLabelText('Your notes (optional)'), 'Plants turn sunlight into energy.');
+    await user.click(screen.getByRole('button', { name: 'Create lesson' }));
+    expect(await screen.findByRole('heading', { name: 'Photosynthesis: a quick lesson' })).toBeInTheDocument();
+    expect(String(createBody)).toContain('Photosynthesis');
+    expect(screen.getByText('Plants use sunlight.')).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Photosynthesis'));
+    expect(await screen.findByText(/Correct\./)).toBeInTheDocument();
+  });
+});
+
+const openingEpisode = {
+  id: 'episode-1',
+  title: 'Local AI studios',
+  topic: 'Local AI studios',
+  host_name: 'Nova',
+  guest_name: 'Alex',
+  persona_id: 'persona-nova',
+  status: 'in_progress',
+  turns: [
+    {
+      id: 'turn-1',
+      role: 'host',
+      text: "Welcome! Today we're talking about Local AI studios. What got you interested in it?",
+      created_at: NOW,
+    },
+  ],
+  summary: '',
+  show_notes: [],
+  clips: [],
+  created_at: NOW,
+  updated_at: NOW,
+};
+
+describe('Podcast / Interview Studio', () => {
+  it('starts an episode, adds turns and finishes with notes and clips', async () => {
+    fetchMock = installFetchMock([
+      { path: '/api/podcast/episodes', body: { episodes: [] } },
+      { method: 'POST', path: '/api/podcast/episodes', status: 201, body: openingEpisode },
+      {
+        method: 'POST',
+        path: '/api/podcast/episodes/episode-1/turns',
+        body: {
+          ...openingEpisode,
+          turns: [
+            ...openingEpisode.turns,
+            { id: 'turn-2', role: 'guest', text: 'I wanted to run models on my own laptop.', created_at: NOW },
+            { id: 'turn-3', role: 'host', text: 'What surprised you most about that?', created_at: NOW },
+          ],
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/podcast/episodes/episode-1/finish',
+        body: {
+          ...openingEpisode,
+          status: 'ready',
+          summary: 'Nova and Alex talk about local AI studios.',
+          show_notes: ['I wanted to run models on my own laptop.'],
+          clips: [{ quote: 'I wanted to run models on my own laptop.', why: 'Strong answer' }],
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<PodcastStudio />, { route: '/studios/podcast' });
+    expect(await screen.findByRole('heading', { name: 'Record an interview with a persona host' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Episode topic'), 'Local AI studios');
+    await user.click(screen.getByRole('button', { name: 'Start episode' }));
+    expect(await screen.findByText(/What got you interested in it\?/)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Your answer'), 'I wanted to run models on my own laptop.');
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+    expect(await screen.findByText('What surprised you most about that?')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Finish episode' }));
+    await waitFor(() => expect(screen.getByText('Summary')).toBeInTheDocument());
+    expect(screen.getByText('Nova and Alex talk about local AI studios.')).toBeInTheDocument();
+    expect(screen.getByText('Clip ideas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download transcript (.md)' })).toBeInTheDocument();
+  });
+});

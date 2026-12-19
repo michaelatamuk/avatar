@@ -80,6 +80,9 @@ separate from the core app.
 | 5 | **Practice** | You have an interview, presentation or hard conversation coming up → rehearse it with a coach and get scores by criterion, a practice plan and your next exercise. |
 | 6 | **Storybook Studio** | You want your child to hear bedtime stories in your voice even when you are not there → record about one minute of your speech once, and every story you create is narrated in that voice with highlighted words. |
 | 7 | **Memoir Studio** | You want to preserve family memories → record or type a story and add photos; you get a book chapter you can share with family by a read-only link or export as a book or audiobook pack. |
+| 8 | **Dub Studio** | You have a video in one language and want to reach people in another → paste the script, pick the target language and a voice; you get a translated dub script you can hear and edit, or render as a talking-head video with a persona. |
+| 9 | **Lesson Studio** | You need to learn or explain a topic quickly → give Lesson Studio a topic and optional notes; it builds a short lesson with a summary, key points and a quick quiz, ready to listen to or render as a video. |
+| 10 | **Podcast / Interview Studio** | You want to record an interview or podcast but have no host → a persona asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas. |
 
 <p align="center">
   <img src="docs/assets/readme/studio-practice-review.jpg" alt="Practice review: That was strong, 4.1 / 5, evidence quotes, confidence and reflection" width="32%" />
@@ -95,11 +98,11 @@ rules.
 
 | # | Tool | Scenario |
 | --- | --- | --- |
-| 8 | **Curator Docent** | You run a museum or a venue and want guests to get answers on their own → you review and approve the facts the guide is allowed to use and put a QR code at the entrance; a guest scans it or walks up to a tablet, asks a question, and gets an answer only from the material you approved, with its source and an AI label. |
-| 9 | **Care sessions** | You work in a care home or in care and want a calm activity with a resident → pick a topic such as childhood or family, and the app suggests questions; you can also bring a photo or a song, sit and talk together, and at the end get a short note for the next carer — the camera never records, and the conversation is not saved unless you choose to. |
-| 10 | **Ask** | You have documents you need answers from → upload TXT, Markdown, PDF or PPTX files and ask questions; get grounded answers with clickable citations, sources, notes and reminders. |
-| 11 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
-| 12 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
+| 11 | **Curator Docent** | You run a museum or a venue and want guests to get answers on their own → you review and approve the facts the guide is allowed to use and put a QR code at the entrance; a guest scans it or walks up to a tablet, asks a question, and gets an answer only from the material you approved, with its source and an AI label. |
+| 12 | **Care sessions** | You work in a care home or in care and want a calm activity with a resident → pick a topic such as childhood or family, and the app suggests questions; you can also bring a photo or a song, sit and talk together, and at the end get a short note for the next carer — the camera never records, and the conversation is not saved unless you choose to. |
+| 13 | **Ask** | You have documents you need answers from → upload TXT, Markdown, PDF or PPTX files and ask questions; get grounded answers with clickable citations, sources, notes and reminders. |
+| 14 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
+| 15 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
 
 ### Shared interfaces
 
@@ -111,7 +114,7 @@ visitor kiosk and docent pages, stream overlay and export verification.
 <p align="center">
   <picture>
     <source media="(max-width: 700px)" srcset="docs/assets/architecture/avatar-architecture-mobile.svg">
-    <img src="docs/assets/architecture/avatar-architecture.svg" alt="Avatar architecture: Studio → Avatar API control plane on this machine → ~/.avatar; Core Avatar (Photo Clip, Talk & Play, Personas & Casting, Present); Avatar Studios (Practice, Storybook Studio, Memoir Studio); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Present & render, Knowledge & search, Practice & feedback, Studio packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
+    <img src="docs/assets/architecture/avatar-architecture.svg" alt="Avatar architecture: Studio → Avatar API control plane on this machine → ~/.avatar; Core Avatar (Photo Clip, Talk & Play, Personas & Casting, Present); Avatar Studios (Practice, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio, Podcast / Interview); Other tools (Curator Docent, Care sessions, Ask, Library, Settings & Labs); API services (Chat & memory, Voice & video, Present & render, Knowledge & search, Practice & feedback, Studio packs, Library & shares, Policy & approvals); Trust & egress gate, Local data, Agent & external integrations (openJiuwen ReActAgent 0.1.22, JiuwenSwarm, MCP connectors, signed webhooks, public web fetch); Speech models on this computer (faster-whisper large-v3 speech → text, Qwen3-TTS CustomVoice / Base clone text → speech); Lip-sync video (MuseTalk 1.5 + ffmpeg); LLM & embeddings built-in or on this computer (MockLLM mock-echo, Ollama qwen3:8b / qwen2.5:7b, llama.cpp qwen3-8b-instruct, embeddings qwen3-embedding:0.6b); Cloud APIs with consent (DeepSeek deepseek-v4-flash, Qwen/DashScope qwen-plus, OpenAI gpt-4o-mini, OpenRouter, vLLM, vision AVATAR_VISION_MODEL)" width="100%" />
   </picture>
 </p>
 
@@ -200,6 +203,8 @@ and the full guide index.
 - [docs/architecture.md](docs/architecture.md) — architecture walkthrough.
 - [docs/design/studio-redesign-2026-execution.md](docs/design/studio-redesign-2026-execution.md) —
   the 255-slice redesign plan.
+- [docs/design/avatar-studios-2026.md](docs/design/avatar-studios-2026.md) — the plan for Dub Studio,
+  Lesson Studio and Podcast / Interview Studio.
 
 ## Development
 

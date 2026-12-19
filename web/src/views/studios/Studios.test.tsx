@@ -251,6 +251,18 @@ describe('Studios shelf', () => {
       'href',
       '/studios/storybook',
     );
+    expect(screen.getByRole('link', { name: 'Open Dub Studio' })).toHaveAttribute(
+      'href',
+      '/studios/dub',
+    );
+    expect(screen.getByRole('link', { name: 'Open Lesson Studio' })).toHaveAttribute(
+      'href',
+      '/studios/lesson',
+    );
+    expect(screen.getByRole('link', { name: 'Open Podcast Studio' })).toHaveAttribute(
+      'href',
+      '/studios/podcast',
+    );
     expect(screen.getByRole('link', { name: 'Open Curator Docent' })).toHaveAttribute(
       'href',
       '/studios/docent',

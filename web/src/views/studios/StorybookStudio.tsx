@@ -17,7 +17,7 @@ import {
   type StorybookTheme,
   type StoryParentVoice,
 } from '../../api/studios';
-import { usePersonas } from '../../state/PersonasProvider';
+import { usePersonasOptional } from '../../state/PersonasProvider';
 import { startAudioRecording, type ActiveRecorder } from './recorder';
 import { triggerBlobDownload } from './utils';
 
@@ -26,7 +26,7 @@ function errorMessage(error: unknown): string {
 }
 
 export function StorybookStudio() {
-  const { personas } = usePersonas();
+  const personas = usePersonasOptional()?.personas ?? [];
   const voicePersonas = personas.filter((persona) => persona.voice_ready);
   const savedVoicePersona =
     voicePersonas.find((persona) => persona.name === 'My clip star') ?? voicePersonas[0] ?? null;

@@ -133,6 +133,11 @@ from avatar.schemas import (
     DocentItemCreate,
     DocentItemUpdate,
     DocentPackUpdate,
+    DubJobCreate,
+    DubJobUpdate,
+    LessonCreate,
+    PodcastEpisodeCreate,
+    PodcastTurnCreate,
     DramaEpisodesRequest,
     EmbedAbilityCallRead,
     EmbedAbilityRead,
@@ -429,6 +434,23 @@ from avatar.services.docent import report as docent_top_report
 from avatar.services.docent import transparency_record as docent_transparency_record
 from avatar.services.docent import update_item as update_docent_item
 from avatar.services.docent import update_pack as update_docent_pack
+from avatar.services.creator_studios import (
+    add_podcast_turn,
+    create_dub_job,
+    create_lesson,
+    create_podcast_episode,
+    delete_dub_job,
+    delete_lesson,
+    delete_podcast_episode,
+    dub_languages,
+    finish_podcast_episode,
+    get_lesson,
+    get_podcast_episode,
+    list_dub_jobs,
+    list_lessons,
+    list_podcast_episodes,
+    update_dub_job,
+)
 from avatar.services.doctor import run_doctor
 from avatar.services.drama import build_episodes as build_drama_episodes
 from avatar.services.drama import list_templates as list_drama_templates
@@ -11206,6 +11228,184 @@ def live_transport() -> dict[str, Any]:
             "this transport."
         ),
     }
+
+
+# ---------------------------------------------------------------- Creator studios
+
+
+@router.get("/dub/languages")
+def dub_language_list() -> dict[str, Any]:
+    return {"languages": dub_languages()}
+
+
+@router.get("/dub/jobs")
+def dub_job_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"jobs": list_dub_jobs(settings)}
+
+
+@router.post("/dub/jobs", status_code=status.HTTP_201_CREATED)
+def dub_job_create(
+    payload: DubJobCreate,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    try:
+        return create_dub_job(
+            settings,
+            title=payload.title,
+            source_language=payload.source_language,
+            target_language=payload.target_language,
+            script=payload.script,
+            voice_id=payload.voice_id,
+            llm=llm,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.put("/dub/jobs/{job_id}")
+def dub_job_update(
+    job_id: str,
+    payload: DubJobUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        return update_dub_job(
+            settings,
+            job_id,
+            title=payload.title,
+            dub_script=payload.dub_script,
+            voice_id=payload.voice_id,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dub job not found") from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.delete("/dub/jobs/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
+def dub_job_delete(job_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_dub_job(settings, job_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dub job not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/lessons")
+def lesson_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"lessons": list_lessons(settings)}
+
+
+@router.post("/lessons", status_code=status.HTTP_201_CREATED)
+def lesson_create(
+    payload: LessonCreate,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    try:
+        return create_lesson(
+            settings,
+            topic=payload.topic,
+            level=payload.level,
+            notes=payload.notes,
+            llm=llm,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/lessons/{lesson_id}")
+def lesson_detail(lesson_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    try:
+        return get_lesson(settings, lesson_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found") from exc
+
+
+@router.delete("/lessons/{lesson_id}", status_code=status.HTTP_204_NO_CONTENT)
+def lesson_delete(lesson_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_lesson(settings, lesson_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/podcast/episodes")
+def podcast_episode_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"episodes": list_podcast_episodes(settings)}
+
+
+@router.post("/podcast/episodes", status_code=status.HTTP_201_CREATED)
+def podcast_episode_create(
+    payload: PodcastEpisodeCreate,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    try:
+        return create_podcast_episode(
+            settings,
+            topic=payload.topic,
+            host_name=payload.host_name,
+            guest_name=payload.guest_name,
+            persona_id=payload.persona_id,
+            llm=llm,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/podcast/episodes/{episode_id}")
+def podcast_episode_detail(
+    episode_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return get_podcast_episode(settings, episode_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found") from exc
+
+
+@router.post("/podcast/episodes/{episode_id}/turns")
+def podcast_episode_turn(
+    episode_id: str,
+    payload: PodcastTurnCreate,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    try:
+        return add_podcast_turn(settings, episode_id, payload.text, llm=llm)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found") from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.post("/podcast/episodes/{episode_id}/finish")
+def podcast_episode_finish(
+    episode_id: str,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    try:
+        return finish_podcast_episode(settings, episode_id, llm=llm)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found") from exc
+
+
+@router.delete("/podcast/episodes/{episode_id}", status_code=status.HTTP_204_NO_CONTENT)
+def podcast_episode_delete(
+    episode_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not delete_podcast_episode(settings, episode_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.websocket("/live/ping")

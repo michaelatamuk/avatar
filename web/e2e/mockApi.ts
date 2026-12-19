@@ -201,6 +201,9 @@ export async function installStudioApiMock(
   };
   const shares: Record<string, any>[] = [];
   const memoirSessions: Record<string, any>[] = [];
+  const dubList: Record<string, any>[] = [];
+  const lessonList: Record<string, any>[] = [];
+  const podcastList: Record<string, any>[] = [];
   const memoirExportJob = {
     id: 'memoir-export-1',
     format: 'zip',
@@ -1039,6 +1042,146 @@ export async function installStudioApiMock(
       reminiscenceSessions.unshift(session);
       reminiscenceStats.sessions_total += 1;
       return json(route, session, 201);
+    }
+    if (method === 'POST' && path === '/api/tts') {
+      return route.fulfill({ status: 200, contentType: 'audio/wav', body: 'RIFF' });
+    }
+    if (method === 'GET' && path === '/api/dub/languages') {
+      return json(route, {
+        languages: [
+          { id: 'en', title: 'English' },
+          { id: 'es', title: 'Spanish' },
+          { id: 'fr', title: 'French' },
+          { id: 'ru', title: 'Russian' },
+        ],
+      });
+    }
+    if (method === 'GET' && path === '/api/dub/jobs') return json(route, { jobs: dubList });
+    if (method === 'POST' && path === '/api/dub/jobs') {
+      const body = request.postDataJSON() as Record<string, any>;
+      const job = {
+        id: `dub-${dubList.length + 1}`,
+        title: body.title || `Dub · ${String(body.target_language || 'es').toUpperCase()}`,
+        source_language: body.source_language || 'en',
+        source_language_title: body.source_language === 'ru' ? 'Russian' : 'English',
+        target_language: body.target_language || 'es',
+        target_language_title: body.target_language === 'fr' ? 'French' : 'Spanish',
+        original_script: body.script || '',
+        dub_script: `[Demo translation to Spanish — connect a language model for a real translation, or edit this dub script below]\n${body.script || ''}`,
+        translation_mode: 'demo',
+        note: 'Demo translation: connect a language model for real translation, or edit the dub script below.',
+        voice_id: body.voice_id || 'default',
+        status: 'ready',
+        created_at: NOW,
+        updated_at: NOW,
+      };
+      dubList.unshift(job);
+      return json(route, job, 201);
+    }
+    if (method === 'PUT' && /^\/api\/dub\/jobs\/[^/]+$/.test(path)) {
+      const job = dubList.find((item) => item.id === path.split('/').pop());
+      if (!job) return json(route, { detail: 'Dub job not found' }, 404);
+      Object.assign(job, request.postDataJSON() as Record<string, unknown>, { updated_at: NOW });
+      return json(route, job);
+    }
+    if (method === 'DELETE' && /^\/api\/dub\/jobs\/[^/]+$/.test(path)) {
+      const index = dubList.findIndex((item) => item.id === path.split('/').pop());
+      if (index >= 0) dubList.splice(index, 1);
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (method === 'GET' && path === '/api/lessons') return json(route, { lessons: lessonList });
+    if (method === 'POST' && path === '/api/lessons') {
+      const body = request.postDataJSON() as Record<string, any>;
+      const topic = String(body.topic || 'Topic');
+      const item = {
+        id: `lesson-${lessonList.length + 1}`,
+        topic,
+        title: `${topic}: a quick lesson`,
+        level: body.level || 'beginner',
+        notes: body.notes || '',
+        source: 'demo',
+        summary: `A starter lesson on ${topic}.`,
+        sections: [
+          { heading: 'What it is', body: `${topic} is the subject of this short lesson.` },
+          { heading: 'Why it matters', body: `Understanding ${topic} helps you explain it clearly.` },
+        ],
+        key_points: [`Define ${topic}.`, 'Find one real example.', 'Explain it in your own words.'],
+        quiz: [
+          { question: 'What is this lesson about?', options: [topic, 'Shopping', 'Weather', 'Sports'], answer_index: 0, explanation: `This lesson introduces ${topic}.` },
+          { question: 'What should you do next?', options: ['Try a short practice task', 'Delete it', 'Skip it', 'Ignore it'], answer_index: 0, explanation: 'Practice helps you remember.' },
+          { question: 'How many key points are listed?', options: ['Three', 'One', 'Ten', 'None'], answer_index: 0, explanation: 'There are three key points.' },
+        ],
+        practice_task: `Explain ${topic} in three sentences.`,
+        narration_script: `Lesson on ${topic}.`,
+        created_at: NOW,
+        updated_at: NOW,
+      };
+      lessonList.unshift(item);
+      return json(route, item, 201);
+    }
+    if (method === 'GET' && /^\/api\/lessons\/[^/]+$/.test(path)) {
+      const item = lessonList.find((entry) => entry.id === path.split('/').pop());
+      return item ? json(route, item) : json(route, { detail: 'Lesson not found' }, 404);
+    }
+    if (method === 'DELETE' && /^\/api\/lessons\/[^/]+$/.test(path)) {
+      const index = lessonList.findIndex((item) => item.id === path.split('/').pop());
+      if (index >= 0) lessonList.splice(index, 1);
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (method === 'GET' && path === '/api/podcast/episodes') {
+      return json(route, { episodes: podcastList });
+    }
+    if (method === 'POST' && path === '/api/podcast/episodes') {
+      const body = request.postDataJSON() as Record<string, any>;
+      const host = String(body.host_name || 'Nova');
+      const topic = String(body.topic || 'Episode');
+      const episode = {
+        id: `episode-${podcastList.length + 1}`,
+        title: topic,
+        topic,
+        host_name: host,
+        guest_name: body.guest_name || 'Guest',
+        persona_id: body.persona_id || '',
+        status: 'in_progress',
+        turns: [{ id: 'turn-1', role: 'host', text: `Welcome! Today we're talking about ${topic}. What got you interested in it?`, created_at: NOW }],
+        summary: '',
+        show_notes: [],
+        clips: [],
+        created_at: NOW,
+        updated_at: NOW,
+      };
+      podcastList.unshift(episode);
+      return json(route, episode, 201);
+    }
+    if (method === 'POST' && /^\/api\/podcast\/episodes\/[^/]+\/turns$/.test(path)) {
+      const episode = podcastList.find((item) => item.id === path.split('/')[4]);
+      if (!episode) return json(route, { detail: 'Episode not found' }, 404);
+      const body = request.postDataJSON() as { text: string };
+      const count = episode.turns.filter((turn: any) => turn.role === 'guest').length + 1;
+      episode.turns.push(
+        { id: `turn-g-${count}`, role: 'guest', text: body.text, created_at: NOW },
+        { id: `turn-h-${count}`, role: 'host', text: 'That is interesting — can you give a concrete example?', created_at: NOW },
+      );
+      return json(route, episode);
+    }
+    if (method === 'POST' && /^\/api\/podcast\/episodes\/[^/]+\/finish$/.test(path)) {
+      const episode = podcastList.find((item) => item.id === path.split('/')[4]);
+      if (!episode) return json(route, { detail: 'Episode not found' }, 404);
+      const answers = episode.turns.filter((turn: any) => turn.role === 'guest').map((turn: any) => turn.text);
+      episode.status = 'ready';
+      episode.summary = `${episode.host_name} and ${episode.guest_name} talk about ${episode.topic}.`;
+      episode.show_notes = answers.length > 0 ? answers.slice(0, 4) : [`Topic: ${episode.topic}`];
+      episode.clips = [{ quote: answers[0] || episode.topic, why: 'Strong answer from the episode' }];
+      return json(route, episode);
+    }
+    if (method === 'GET' && /^\/api\/podcast\/episodes\/[^/]+$/.test(path)) {
+      const episode = podcastList.find((item) => item.id === path.split('/').pop());
+      return episode ? json(route, episode) : json(route, { detail: 'Episode not found' }, 404);
+    }
+    if (method === 'DELETE' && /^\/api\/podcast\/episodes\/[^/]+$/.test(path)) {
+      const index = podcastList.findIndex((item) => item.id === path.split('/').pop());
+      if (index >= 0) podcastList.splice(index, 1);
+      return route.fulfill({ status: 204, body: '' });
     }
     if (method === 'POST' && path === '/api/shares') {
       const body = request.postDataJSON() as Record<string, unknown>;

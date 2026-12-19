@@ -24,17 +24,23 @@
 <text x="106" y="399" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Storybook Studio</text>
 <rect x="36" y="416" width="140" height="34" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
 <text x="106" y="438" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Memoir Studio</text>
-<text x="46" y="471" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="700" fill="#64748B" text-anchor="start" letter-spacing="0.7">OTHER TOOLS</text>
-<rect x="36" y="481" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
-<text x="106" y="503" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Curator Docent</text>
-<rect x="36" y="520" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
-<text x="106" y="542" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Care sessions</text>
-<rect x="36" y="559" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
-<text x="106" y="581" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Ask</text>
+<rect x="36" y="455" width="140" height="34" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="106" y="477" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Dub Studio</text>
+<rect x="36" y="494" width="140" height="34" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="106" y="516" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Lesson Studio</text>
+<rect x="36" y="533" width="140" height="34" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="106" y="555" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Podcast / Interview</text>
+<text x="46" y="588" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="700" fill="#64748B" text-anchor="start" letter-spacing="0.7">OTHER TOOLS</text>
 <rect x="36" y="598" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
-<text x="106" y="620" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Library</text>
+<text x="106" y="620" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Curator Docent</text>
 <rect x="36" y="637" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
-<text x="106" y="659" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Settings &amp; Labs</text>
+<text x="106" y="659" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Care sessions</text>
+<rect x="36" y="676" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="106" y="698" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Ask</text>
+<rect x="36" y="715" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="106" y="737" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Library</text>
+<rect x="36" y="754" width="140" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="106" y="776" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#0F172A" text-anchor="middle">Settings &amp; Labs</text>
 <text x="106" y="708" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.0" font-weight="500" fill="#94A3B8" text-anchor="middle">Mic · Web Audio · WS</text>
 <rect x="232" y="52" width="640" height="720" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
 <text x="252" y="82" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#0F172A" text-anchor="start">Avatar API — control plane on this machine</text>

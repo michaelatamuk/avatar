@@ -21,6 +21,33 @@ const BUILT_STUDIOS = [
     actionKey: 'studios.openStorybook',
   },
   {
+    id: 'dub',
+    to: '/studios/dub',
+    eyebrow: 'Dub Studio',
+    title: 'Dub a video into another language',
+    description:
+      'Paste the script, translate it, hear it in a persona voice and render a talking-head version in the target language.',
+    actionKey: 'studios.openDub',
+  },
+  {
+    id: 'lesson',
+    to: '/studios/lesson',
+    eyebrow: 'Lesson Studio',
+    title: 'Turn a topic or notes into a short lesson',
+    description:
+      'Get a plain-language summary, key points and a quick quiz, listen in a persona voice or render a talking-head lesson.',
+    actionKey: 'studios.openLesson',
+  },
+  {
+    id: 'podcast',
+    to: '/studios/podcast',
+    eyebrow: 'Podcast / Interview Studio',
+    title: 'Record an interview with a persona host',
+    description:
+      'The host asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas.',
+    actionKey: 'studios.openPodcast',
+  },
+  {
     id: 'docent',
     to: '/studios/docent',
     eyebrow: 'Curator Docent',
