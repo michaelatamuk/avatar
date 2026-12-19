@@ -21,29 +21,29 @@ they all share the same personas, face, voice and memory.
 
 ## What you can do
 
-| # | Scenario | What you do | What you get |
+| # | Scenario | How to start | What you get |
 | --- | --- | --- | --- |
-| 1 | **Photo Clip** — `/present/quick` | Upload a photo, type one line, pick a voice (man / woman) and frame | A captioned, AI-labelled lip-sync clip — download MP4 or share a read-only link |
-| 2 | **Talk & Play** — `/talk` | Chat with your persona, auto-play replies in its voice, turn a reply into a video, or open **Voice chat** for a live spoken call | Ongoing conversation with memory, spoken replies, video replies and real-time voice calls |
-| 3 | **Personas & Casting Room** — `/personas/new` | Start from a template or build from scratch: photo, look, preset or cloned voice with consent, memory, enabled jobs | Your own character with one face, voice and memory across every scenario |
-| 4 | **Practice** — `/practice` | Pick an interview, presentation, hard conversation or language goal; rehearse, then get scored feedback | Specific feedback with quoted evidence, a practice plan, next drill, confidence check-in and reflection |
-| 5 | **Present** — `/present` | Choose a template, write or import a script, pick presenter and frame, preview 3 seconds | Captioned talking-head clips with translations, variants (16:9 + 9:16), Shows, clip projects, SRT/VTT and provenanced exports |
-| 6 | **Ask** — `/ask` | Upload TXT, Markdown, PDF or PPTX files and ask questions | Grounded answers with clickable citations, source panel, suggested questions, notes and reminders; clear “general knowledge” fallback when documents don’t cover it |
-| 7 | **Memoir Studio** — `/studios/memoir` | Answer a weekly prompt by recording or typing, add photos and captions, order chapters | A memoir book with real recordings, family read-only chapter links, audiobook/PDF/HTML/ZIP export and a legacy settings wizard |
-| 8 | **Storybook Studio** — `/studios/storybook` | Reuse a saved voice or add a parent voice, pick a theme, name and value | Illustrated bedtime stories narrated with word highlighting, exportable as HTML/PDF/ZIP; child faces and voices are never cloned |
-| 9 | **Curator Docent** — `/studios/docent` | Add and approve venue notes, preview visitor answers, build the entry kit | Answers only from curator-approved notes with sources and a permanent AI-docent label; QR poster, table tent, NFC payload, visitor kiosk and coverage report |
-| 10 | **Care sessions** — `/studios/care` | Staff-facilitated reminiscence: choose a theme, photo or song, add handoff notes | A calm session with camera always off, usage stats only by default and a handoff card for the next carer |
-| 11 | **Library** — `/library` | Browse everything you made: clips, chats, notes, reminders, shares, receipts | One archive to replay, reuse, share, revoke or back up |
-| 12 | **Settings & Labs** — `/settings`, `/labs` | Models & device, data & privacy, compliance, channels, sharing, security & audit, MCP connectors, webhooks, embeds, streaming/device lanes | A studio tuned to the models and helpers you actually run, with honest Available / Needs helper / Contract only statuses |
+| 1 | **Photo Clip** | Start on the first screen, or **Create → Photo clip** | A captioned, AI-labelled lip-sync clip — download MP4 or share a read-only link |
+| 2 | **Talk & Play** | **Talk & Play** in the sidebar | Chat in text with automatic voice replies, turn a reply into a video, or press **Voice chat** for a live spoken call |
+| 3 | **Personas & Casting Room** | **Cast a new character** | Start from a template or build from scratch: photo, look, preset or cloned voice with consent, memory and enabled jobs |
+| 4 | **Practice** | **Practice** in the sidebar | Pick an interview, presentation, hard conversation or language goal, rehearse and get scored feedback with a plan and next drill |
+| 5 | **Present** | **Present** in the sidebar | Choose a template, write or import a script, preview and render captioned talking-head clips with translations, variants, Shows, projects and provenanced exports |
+| 6 | **Ask** | **Ask** in the sidebar | Upload TXT, Markdown, PDF or PPTX files and get grounded answers with clickable citations, sources, suggested questions, notes and reminders |
+| 7 | **Memoir Studio** | **Studios → Memoir Studio** | Answer a weekly prompt by recording or typing, add photos and captions, order chapters, share a read-only family link, export the book and configure legacy settings |
+| 8 | **Storybook Studio** | **Studios → Storybook Studio** | Reuse a saved voice or add a parent voice, create a themed bedtime story, listen with word highlighting and export it; child faces and voices are never cloned |
+| 9 | **Curator Docent** | **Studios → Curator Docent** | Approve venue notes, preview visitor answers, build a QR poster/table tent/NFC kit, run the visitor kiosk and review coverage and transparency |
+| 10 | **Care sessions** | **Studios → Care sessions** | Run a staff-facilitated reminiscence session with camera always off, usage stats only by default and a handoff card for the next carer |
+| 11 | **Library** | **Library** in the sidebar | Browse everything you made — clips, chats, notes, reminders, shares and receipts — to replay, reuse, share, revoke or back up |
+| 12 | **Settings & Labs** | **Settings** or **Labs & API** in the sidebar | Tune models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses |
 
 ### The first minute
 
-1. Open `/` — just a photo picker, one line to say and **Create my clip**.
+1. Open the studio — just a photo picker, one line to say and **Create my clip**.
 2. The clip renders with the photo as a new persona (**My clip star**); the result page has
    **Download MP4**, **Share clip**, subtitles, provenance and **Turn into video** in chat.
 3. A ranked **Try next** shelf then appears with ten distinct next things — add your voice, Talk &
    Play, Storybook, Practice, Ask, Memoir, Docent, Care, another clip, Settings/Labs. Every card
-   leads somewhere different, and the full studio (`/home`) keeps every tool one click away.
+   leads somewhere different, and the full studio Home keeps every tool one click away.
 
 ### One persona across all of it
 
@@ -55,10 +55,10 @@ they all share the same personas, face, voice and memory.
 - **Memory:** explicit notes, accepted proposals, conversation summary, grounded document answers
   and a memory drawer per persona.
 - **Trust:** AI-generated labels, watermarks, AIGC metadata and signed provenance on generated
-  media; approval cards for tools and actions; `/verify` checks exports. Real recordings and
-  synthetic media are always labelled separately.
+  media; approval cards for tools and actions; a public verify page checks exports. Real recordings
+  and synthetic media are always labelled separately.
 - **Interfaces:** desktop + mobile responsive studio, installable PWA, public share pages,
-  `<avatar-stage>` embeds, `/kiosk` and `/docent/{pack_id}`, `/overlay`, `/verify`.
+  embeddable stage widget, visitor kiosk and docent pages, stream overlay and export verification.
 
 ## Quick start
 
