@@ -33,14 +33,14 @@ tools, plus a few **utilities** in the same sidebar.
 
 ## Core Avatar
 
-These are what "Avatar" means: a character you can see and hear.
+The character core — a face, a voice and a memory you can see and hear.
 
 | # | Scenario | How to start | What you get |
 | --- | --- | --- | --- |
 | 1 | **Photo Clip** | Start on the first screen, or **Create → Photo clip** | Upload a photo, type one line, pick a man / woman voice and frame — get a captioned, AI-labelled lip-sync clip to download or share |
-| 2 | **Talk & Play** | **Talk & Play** in the sidebar | Chat in text with automatic voice replies, turn a reply into a video, or press **Voice chat** for a live spoken call with memory |
-| 3 | **Personas & Casting Room** | **Cast a new character** | Build a character from a template or scratch: photo, look, preset or consented cloned voice, memory and enabled jobs |
-| 4 | **Present** | **Present** in the sidebar | Turn a script into a captioned talking-head clip with templates, translations, variants (16:9 + 9:16), Shows, projects and provenanced exports |
+| 2 | **Talk & Play** | **Talk & Play** in the sidebar | Chat in text with automatic voice replies, turn a reply into a talking head video, or press **Voice chat** for a live spoken call with memory |
+| 3 | **Personas & Casting Room** | **Cast a new character** | Start from a template or build from scratch: photo, look, preset or consented cloned voice, memory and enabled jobs |
+| 4 | **Present** | **Present** in the sidebar | Turn a script into a captioned talking head video with templates, translations, 16:9 and 9:16 variants, Shows, projects and exports with signed provenance |
 
 <p align="center">
   <img src="docs/assets/readme/04-home.jpg" alt="Studio Home with the active persona and job cards" width="49%" />
@@ -51,7 +51,8 @@ These are what "Avatar" means: a character you can see and hear.
 
 1. Open the studio — just a photo picker, one line to say and **Create my clip**.
 2. The clip renders with the photo as a new persona (**My clip star**); the result page has
-   **Download MP4**, **Share clip**, subtitles, provenance and **Turn into video** in chat.
+   **Download MP4**, **Share clip**, **Download SRT/VTT** subtitles, **Verify provenance** and a
+   **Your voice** block to remake the clip in your own voice.
 3. A ranked **Try next** shelf then appears with ten distinct next things — add your voice, Talk &
    Play, a bedtime story, Practice, Ask, Memoir, Docent, Care, another clip, Settings/Labs. The
    full studio Home keeps every tool one click away.
@@ -59,7 +60,7 @@ These are what "Avatar" means: a character you can see and hear.
 ### How the core works
 
 - **Face:** a photo on camera; the optional MuseTalk renderer creates lip-synced video replies and
-  Present renders.
+  Present talking head videos.
 - **Voice:** the optional GPU worker runs faster-whisper STT and Qwen3-TTS — ten languages, nine
   preset voices and consented local voice cloning (first clip or reply may take longer while the
   model loads; replies are cached for instant replay).
@@ -71,15 +72,15 @@ These are what "Avatar" means: a character you can see and hear.
 
 ## Avatar Studios
 
-Separate workflows that run on the same engine. They are not "Avatar" itself, but they live on the
-**Studios** shelf and reuse its voice, storage and AI labelling.
+Separate tools that run on the same engine. They are not the character core, but they live on the
+**Studios** shelf and reuse Avatar's voice, storage and AI labelling.
 
 | # | Studio | How to start | What you get |
 | --- | --- | --- | --- |
-| 5 | **Practice** | **Practice** in the sidebar | Rehearse an interview, presentation, hard conversation or language goal and get scored feedback with a practice plan, next drill and reflection |
-| 6 | **Storybook Studio** | **Studios → Storybook Studio** | Reuse a saved voice or add a parent voice, create a themed bedtime story, listen with word highlighting and export it; child faces and voices are never cloned |
-| 7 | **Curator Docent** | **Studios → Curator Docent** | Approve venue notes, preview visitor answers, build a QR poster / table tent / NFC kit, run the visitor kiosk and review coverage and transparency |
-| 8 | **Care sessions** | **Studios → Care sessions** | Run a staff-facilitated reminiscence session with camera always off, usage stats only by default and a handoff card for the next carer |
+| 5 | **Practice** | **Practice** in the sidebar | Rehearse for an interview, presentation, hard conversation or language goal and get scored feedback with a practice plan, next drill and reflection |
+| 6 | **Storybook Studio** | **Studios → Storybook Studio** | Reuse a saved voice or add a parent voice, create a themed bedtime story, listen with word highlighting and export it as HTML, PDF or ZIP; child faces and voices are never cloned |
+| 7 | **Curator Docent** | **Studios → Curator Docent** | Approve venue notes, preview visitor answers, build a QR poster, table tent and NFC kit, open the visitor kiosk and review coverage and transparency |
+| 8 | **Care sessions** | **Studios → Care sessions** | Run a staff-facilitated reminiscence session with the camera always off, usage stats only by default, and a handoff card for the next carer |
 | 9 | **Memoir Studio** | **Studios → Memoir Studio** | Answer a weekly prompt by recording or typing, add photos and captions, order chapters, share a read-only family link, export the book and configure legacy settings |
 
 <p align="center">
