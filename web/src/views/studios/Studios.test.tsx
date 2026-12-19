@@ -240,9 +240,23 @@ const reminHandoff = {
 };
 
 describe('Studios shelf', () => {
-  it('lists built studios and an honest Labs strip without unbuilt cards', () => {
-    renderWithProviders(<StudiosView />);
+  it('groups built and planned studios by category and keeps Other tools and Labs links', () => {
+    const { container } = renderWithProviders(<StudiosView />);
     expect(screen.getByRole('heading', { name: 'Longer projects, one shelf' })).toBeInTheDocument();
+    for (const heading of [
+      'Stage & Play',
+      'Stories & Memory',
+      'Work, Learning & Commerce',
+      'Access & Trust',
+      '3D & Venues',
+    ]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    }
+    expect(container.querySelectorAll('[data-studio]')).toHaveLength(26);
+    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(6);
+    expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(20);
+    expect(screen.getAllByText('Planned studio').length).toBeGreaterThan(0);
+
     expect(screen.getByRole('link', { name: 'Open Memoir Studio' })).toHaveAttribute(
       'href',
       '/studios/memoir',
@@ -274,6 +288,36 @@ describe('Studios shelf', () => {
     expect(screen.queryByRole('link', { name: 'Open Curator Docent' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Labs & API' })).toHaveAttribute('href', '/labs');
     expect(screen.queryByText(/Coming soon/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Music Video Studio')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Music Video Studio/ })).not.toBeInTheDocument();
+  });
+
+  it('filters studios by category and search through URL state', async () => {
+    const { unmount } = renderWithProviders(<StudiosView />, {
+      route: '/studios?category=access-trust',
+    });
+    expect(screen.getByRole('heading', { name: 'Access & Trust' })).toBeInTheDocument();
+    expect(screen.getByText('Access Studio')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open Memoir Studio' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Access & Trust/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    unmount();
+
+    const { user } = renderWithProviders(<StudiosView />, { route: '/studios' });
+    await user.click(screen.getByRole('button', { name: /Stage & Play/ }));
+    expect(screen.getByRole('heading', { name: 'Stage & Play' })).toBeInTheDocument();
+    expect(screen.getByText('Music Video Studio')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open Memoir Studio' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /All studios/ }));
+    await user.type(screen.getByLabelText('Search studios'), 'memoir');
+    expect(screen.getByRole('link', { name: 'Open Memoir Studio' })).toHaveAttribute(
+      'href',
+      '/studios/memoir',
+    );
+    expect(screen.queryByText('Music Video Studio')).not.toBeInTheDocument();
   });
 });
 

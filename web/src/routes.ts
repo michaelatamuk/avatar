@@ -1,6 +1,7 @@
 export const ROUTES = {
   start: '/',
   home: '/home',
+  apps: '/apps',
   chat: '/chat',
   talk: '/talk',
   welcome: '/welcome',
@@ -36,6 +37,7 @@ export const ROUTES = {
 export const APP_ROUTE_PATTERNS = [
   '/',
   '/home',
+  '/apps',
   '/studio',
   '/welcome',
   '/welcome/memoir',
@@ -96,6 +98,7 @@ export function isAppRoute(pathname: string): boolean {
     clean.startsWith('/welcome/') ||
     [
       '/home',
+      '/apps',
       '/welcome',
       '/login',
       '/register',

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 import { makeConversation, makePersona } from '../test/fixtures';
 import { renderWithProviders } from '../test/render';
@@ -34,10 +34,13 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     expect(nav.querySelector('a[href="/studios"]')).toHaveClass('is-active');
     expect(nav.querySelector('a[href="/home"]')).not.toHaveClass('is-active');
-    expect(nav.querySelector('a[href="/imagine"]')).toHaveTextContent('Imagine');
-    expect(nav.querySelector('a[href="/animate"]')).toHaveTextContent('Animate');
-    expect(nav.querySelector('a[href="/look"]')).toHaveTextContent('Look');
-    expect(nav.querySelector('a[href="/sing"]')).toHaveTextContent('Sing');
+    expect(nav.querySelector('a[href="/apps"]')).toHaveTextContent('Apps');
+    expect(nav.querySelector('a[href="/imagine"]')).toBeNull();
+    const quick = screen.getByRole('navigation', { name: 'Quick apps' });
+    expect(quick.querySelector('a[href="/imagine"]')).toHaveTextContent('Imagine');
+    expect(quick.querySelector('a[href="/present/quick"]')).toHaveTextContent('Photo Clip');
+    expect(quick.querySelector('a[href="/talk"]')).toHaveTextContent('Talk & Play');
+    expect(quick.querySelector('a[href="/present"]')).toHaveTextContent('Present');
     expect(screen.getByText('Speaking coach')).toBeInTheDocument();
     expect(screen.getByText('On this device')).toBeInTheDocument();
 
@@ -63,6 +66,37 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     await user.click(screen.getByRole('button', { name: 'Create new' }));
     await user.click(screen.getByRole('menuitem', { name: 'Sing a song' }));
     expect(onCreate).toHaveBeenCalledWith('sing');
+  });
+
+  it('marks the Apps hub active for apps that are not pinned to the sidebar', () => {
+    renderWithProviders(
+      <AppShell personas={personas}>
+        <LocationProbe />
+      </AppShell>,
+      { route: '/animate' },
+    );
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(nav.querySelector('a[href="/apps"]')).toHaveClass('is-active');
+    expect(nav.querySelector('a[href="/home"]')).not.toHaveClass('is-active');
+    expect(
+      screen.getByRole('navigation', { name: 'Quick apps' }).querySelector('a[href="/animate"]'),
+    ).toBeNull();
+  });
+
+  it('keeps the mobile bottom nav compact with a search button', async () => {
+    const { user } = renderWithProviders(
+      <AppShell personas={personas}>
+        <LocationProbe />
+      </AppShell>,
+      { route: '/apps' },
+    );
+    const mobileNav = screen.getByRole('navigation', { name: 'Primary mobile navigation' });
+    const labels = Array.from(mobileNav.querySelectorAll('a, button')).map((node) =>
+      (node.textContent ?? '').trim(),
+    );
+    expect(labels).toEqual(['Home', 'Apps', 'Studios', 'Other tools', 'Search']);
+    await user.click(within(mobileNav).getByRole('button', { name: 'Search' }));
+    expect(await screen.findByRole('dialog', { name: 'Command palette' })).toBeInTheDocument();
   });
 
   it('shows a mobile persona and chats sheet with settings access', async () => {
@@ -96,6 +130,7 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
 
   it('resolves contextual titles for app paths', () => {
     expect(titleForPath('/')).toBe('Home');
+    expect(titleForPath('/apps')).toBe('Apps');
     expect(titleForPath('/practice/s/1/review')).toBe('Practice');
     expect(titleForPath('/imagine')).toBe('Imagine');
     expect(titleForPath('/animate')).toBe('Animate');

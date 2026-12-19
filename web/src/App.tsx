@@ -15,6 +15,7 @@ import { usePersonas } from './state/PersonasProvider';
 import { ViewBoundary } from './ui/ErrorBoundary';
 import { AskView } from './views/ask/AskView';
 import { HomeView } from './views/home/HomeView';
+import { AppsHubView } from './views/apps/AppsHubView';
 import { ImagineStudio } from './views/imagine/ImagineStudio';
 import { AnimateStudio } from './views/animate/AnimateStudio';
 import { LookStudio } from './views/look/LookStudio';
@@ -126,6 +127,7 @@ export default function App() {
       <Route path={ROUTES.legacyStudio} element={<Navigate to={ROUTES.home} replace />} />
       <Route element={<AppProviders><NewShellLayout /></AppProviders>}>
         <Route path="/home" element={<HomeView />} />
+        <Route path="/apps" element={<AppsHubView />} />
         <Route path="/login" element={<HomeView />} />
         <Route path="/register" element={<HomeView />} />
         <Route path="/chat" element={<TalkView />} />

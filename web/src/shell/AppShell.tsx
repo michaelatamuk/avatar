@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { appIdForPath } from '../apps/catalog';
 import { ROUTES } from '../routes';
+import { recordRecentApp } from '../state/appPrefs';
 import type { Conversation, Persona } from '../types';
 import { Icon, type IconName } from '../ui/Icon';
 import { CommandPalette } from './CommandPalette';
@@ -9,18 +11,13 @@ import { Sidebar, type CreateOutcome } from './Sidebar';
 
 const MOBILE_NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, label: 'Home', icon: 'home', end: true },
-  { to: ROUTES.presentQuick, label: 'Photo Clip', icon: 'image' },
-  { to: ROUTES.talk, label: 'Talk & Play', icon: 'sparkles' },
-  { to: ROUTES.imagine, label: 'Imagine', icon: 'palette' },
-  { to: ROUTES.animate, label: 'Animate', icon: 'film' },
-  { to: ROUTES.look, label: 'Look', icon: 'eye' },
-  { to: ROUTES.sing, label: 'Sing', icon: 'music' },
-  { to: ROUTES.present, label: 'Present', icon: 'play' },
+  { to: ROUTES.apps, label: 'Apps', icon: 'apps' },
   { to: ROUTES.studios, label: 'Studios', icon: 'studios' },
   { to: '/tools', label: 'Other tools', icon: 'book' },
 ];
 
 const TITLES: { prefix: string; title: string }[] = [
+  { prefix: '/apps', title: 'Apps' },
   { prefix: '/practice', title: 'Practice' },
   { prefix: '/imagine', title: 'Imagine' },
   { prefix: '/animate', title: 'Animate' },
@@ -84,6 +81,11 @@ export function AppShell({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  useEffect(() => {
+    const appId = appIdForPath(location.pathname);
+    if (appId) recordRecentApp(appId);
+  }, [location.pathname]);
+
   return (
     <div className="app-shell-v2">
       <a className="ui-sr-only" href="#main-content">
@@ -124,6 +126,14 @@ export function AppShell({
             {item.label}
           </NavLink>
         ))}
+        <button
+          type="button"
+          className="ui-bottom-nav-link ui-bottom-nav-button"
+          onClick={() => setPaletteOpen(true)}
+        >
+          <Icon name="search" size={20} />
+          Search
+        </button>
       </nav>
 
       <CommandPalette

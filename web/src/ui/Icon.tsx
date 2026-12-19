@@ -18,6 +18,7 @@ export type IconName =
   | 'film'
   | 'eye'
   | 'music'
+  | 'apps'
   | 'plus'
   | 'home'
   | 'search'
@@ -97,6 +98,14 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M9 18V5l11-2v13" />
       <circle cx="6.5" cy="18" r="2.5" />
       <circle cx="17.5" cy="16" r="2.5" />
+    </>
+  ),
+  apps: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.8" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.8" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.8" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.8" />
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,

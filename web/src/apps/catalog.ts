@@ -1,0 +1,183 @@
+import { ROUTES } from '../routes';
+import type { IconName } from '../ui/Icon';
+
+export type AppCategoryId =
+  | 'stage'
+  | 'visual'
+  | 'motion'
+  | 'vision'
+  | 'audio'
+  | 'identity';
+
+export interface AppCategory {
+  id: AppCategoryId;
+  title: string;
+  description: string;
+  plannedModes: string[];
+}
+
+export interface AppCatalogEntry {
+  id: string;
+  title: string;
+  description: string;
+  to: string;
+  icon: IconName;
+  category: AppCategoryId;
+  keywords: string;
+  labelKey?: string;
+  cta?: string;
+}
+
+export const APP_CATEGORIES: AppCategory[] = [
+  {
+    id: 'stage',
+    title: 'Stage & talk',
+    description: 'Face, voice and camera: the everyday stage apps.',
+    plannedModes: ['Interpreter (live)'],
+  },
+  {
+    id: 'visual',
+    title: 'Visual',
+    description: 'Pictures from prompts, edits and restoration.',
+    plannedModes: ['Edit', 'Enhance', 'Cutout', 'Restyle'],
+  },
+  {
+    id: 'motion',
+    title: 'Motion & 3D',
+    description: 'Living photos, motion capture and 3D.',
+    plannedModes: ['Mirror', 'Gesture', 'Sculpt', 'Capture'],
+  },
+  {
+    id: 'vision',
+    title: 'Vision & documents',
+    description: 'Looking at photos, video and text.',
+    plannedModes: ['Watch', 'Scan', 'Verify'],
+  },
+  {
+    id: 'audio',
+    title: 'Audio & music',
+    description: 'Songs, sound and voice performance.',
+    plannedModes: ['Sound', 'Clean', 'Revoice'],
+  },
+  {
+    id: 'identity',
+    title: 'Identity',
+    description: 'The character that powers every other app.',
+    plannedModes: ['Voice Design'],
+  },
+];
+
+export const APP_CATALOG: AppCatalogEntry[] = [
+  {
+    id: 'photo-clip',
+    title: 'Photo Clip',
+    description: 'One photo + one line → a lip-synced talking clip with captions.',
+    to: ROUTES.presentQuick,
+    icon: 'image',
+    category: 'stage',
+    keywords: 'photo talking clip lipsync quick video',
+    labelKey: 'nav.photoClip',
+    cta: 'Open Photo Clip',
+  },
+  {
+    id: 'talk',
+    title: 'Talk & Play',
+    description: 'Chat by text or voice, start a live call and watch video replies.',
+    to: ROUTES.talk,
+    icon: 'sparkles',
+    category: 'stage',
+    keywords: 'chat voice call memory persona',
+    labelKey: 'nav.talk',
+    cta: 'Open Talk & Play',
+  },
+  {
+    id: 'present',
+    title: 'Present',
+    description: 'Script → a captioned talking presenter video with signed provenance.',
+    to: ROUTES.present,
+    icon: 'play',
+    category: 'stage',
+    keywords: 'presenter video script captions render broadcast',
+    labelKey: 'nav.present',
+    cta: 'Open Present',
+  },
+  {
+    id: 'imagine',
+    title: 'Imagine',
+    description: 'Describe a picture and let a local image model draw it — with optional reference.',
+    to: ROUTES.imagine,
+    icon: 'palette',
+    category: 'visual',
+    keywords: 'image picture draw generate style local',
+    labelKey: 'nav.imagine',
+    cta: 'Open Imagine',
+  },
+  {
+    id: 'animate',
+    title: 'Animate',
+    description: 'Bring a photo to life with motion presets — a silent clip or living-portrait loop.',
+    to: ROUTES.animate,
+    icon: 'film',
+    category: 'motion',
+    keywords: 'animate motion video loop living portrait',
+    labelKey: 'nav.animate',
+    cta: 'Open Animate',
+  },
+  {
+    id: 'look',
+    title: 'Look',
+    description: 'Show a picture and let your persona answer in character, aloud or on video.',
+    to: ROUTES.look,
+    icon: 'eye',
+    category: 'vision',
+    keywords: 'vision see picture describe answer persona',
+    labelKey: 'nav.look',
+    cta: 'Open Look',
+  },
+  {
+    id: 'sing',
+    title: 'Sing',
+    description: 'Write a few lines and let a local music model sing them — listen or make a clip.',
+    to: ROUTES.sing,
+    icon: 'music',
+    category: 'audio',
+    keywords: 'song music vocals lyrics sing',
+    labelKey: 'nav.sing',
+    cta: 'Open Sing',
+  },
+  {
+    id: 'personas',
+    title: 'Personas & Casting Room',
+    description: 'Set a character’s photo, voice, memory and roles once; reuse it everywhere.',
+    to: '/personas/new',
+    icon: 'studios',
+    category: 'identity',
+    keywords: 'persona character casting photo voice memory roles',
+    cta: 'Open Personas & Casting Room',
+  },
+];
+
+export const DEFAULT_PINNED_APP_IDS = ['photo-clip', 'talk', 'imagine', 'present'];
+export const MAX_PINNED_APPS = 4;
+
+export function findApp(appId: string): AppCatalogEntry | undefined {
+  return APP_CATALOG.find((app) => app.id === appId);
+}
+
+export function categoryById(categoryId: AppCategoryId): AppCategory {
+  return APP_CATEGORIES.find((category) => category.id === categoryId) ?? APP_CATEGORIES[0];
+}
+
+/** Map a route path to the app id that owns it, or null for non-app routes. */
+export function appIdForPath(pathname: string): string | null {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === ROUTES.presentQuick) return 'photo-clip';
+  if (path === ROUTES.talk || path === '/chat') return 'talk';
+  if (path === ROUTES.present || path.startsWith('/present/')) return 'present';
+  if (path === ROUTES.imagine || path.startsWith('/imagine/')) return 'imagine';
+  if (path === ROUTES.animate || path.startsWith('/animate/')) return 'animate';
+  if (path === ROUTES.look || path.startsWith('/look/')) return 'look';
+  if (path === ROUTES.sing || path.startsWith('/sing/')) return 'sing';
+  if (path === '/personas' || path.startsWith('/personas/')) return 'personas';
+  return null;
+}

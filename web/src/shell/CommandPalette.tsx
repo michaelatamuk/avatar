@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '../routes';
+import {
+  STUDIO_CATALOG,
+  studioCategoryById,
+} from '../views/studios/studioCatalog';
 import type { Persona } from '../types';
 import { Modal } from '../ui/Modal';
 import { personaDisplayName } from './personaRole';
@@ -46,11 +50,25 @@ export function CommandPalette({
         run: go(ROUTES.home),
       },
       {
+        id: 'nav-apps',
+        label: 'Browse all apps',
+        hint: 'Navigate',
+        keywords: 'apps hub catalog all modes',
+        run: go(ROUTES.apps),
+      },
+      {
         id: 'action-photo-clip',
         label: 'Make a clip from my photo',
         hint: 'Action',
         keywords: 'photo picture lip sync quick talking clip',
         run: go(ROUTES.presentQuick),
+      },
+      {
+        id: 'nav-personas',
+        label: 'Open Personas & Casting Room',
+        hint: 'App · Identity',
+        keywords: 'persona character casting photo voice memory roles',
+        run: go('/personas/new'),
       },
       {
         id: 'nav-practice',
@@ -136,6 +154,15 @@ export function CommandPalette({
         keywords: 'memoir storybook docent',
         run: go(ROUTES.studios),
       },
+      ...STUDIO_CATALOG.filter((studio) => studio.status === 'available' && studio.to).map(
+        (studio) => ({
+          id: `studio-${studio.id}`,
+          label: `Open ${studio.title}`,
+          hint: `Studio · ${studioCategoryById(studio.category).title}`,
+          keywords: `${studio.headline ?? ''} ${studio.description} ${studio.keywords ?? ''}`,
+          run: go(studio.to as string),
+        }),
+      ),
       {
         id: 'nav-library',
         label: 'Go to Library',

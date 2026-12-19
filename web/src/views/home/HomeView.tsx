@@ -1,159 +1,18 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Icon, type IconName } from '../../ui/Icon';
+import { categoryById, findApp, type AppCatalogEntry } from '../../apps/catalog';
+import { usePinnedApps } from '../../state/appPrefs';
+import { Icon } from '../../ui/Icon';
 import { SetupChecklist } from '../../shell/SetupChecklist';
 import { StagePresence } from '../../shell/StagePresence';
 import { TruthPill } from '../../shell/TruthPill';
 import { personaDisplayName, personaRoleLabel } from '../../shell/personaRole';
 import { usePersonas } from '../../state/PersonasProvider';
-import { useEffect, useState } from 'react';
 import { listCoachPlans } from '../../api/coach';
 import { api } from '../../api';
 import type { CoachPlan } from '../../types';
 import { useResumeItem } from './useResumeItem';
 import { NextStepsShelf } from './NextStepsShelf';
-
-const PLAY_CARDS: {
-  to: string;
-  play: string;
-  eyebrow: string;
-  title: string;
-  description: string;
-  action: string;
-  icon: IconName;
-  note: string;
-}[] = [
-  {
-    to: '/talk',
-    play: 'talk',
-    eyebrow: 'Talk & Play · The lounge',
-    title: 'Hang out with your persona.',
-    description: 'Chat by text or voice, start a live call and watch lip-synced reply videos on stage.',
-    action: 'Play with your persona',
-    icon: 'sparkles',
-    note: 'Lights up',
-  },
-  {
-    to: '/imagine',
-    play: 'imagine',
-    eyebrow: 'Imagine · New picture',
-    title: 'Picture your persona anywhere.',
-    description:
-      'Describe a scene, pick a style and generate a picture locally — with your persona photo as the reference.',
-    action: 'Open Imagine',
-    icon: 'palette',
-    note: 'Fresh canvas',
-  },
-  {
-    to: '/animate',
-    play: 'animate',
-    eyebrow: 'Animate · Living portrait',
-    title: 'Make a photo move.',
-    description:
-      'Pick a motion and get a short silent clip — a breathing portrait loop, a nod, a smile or a slow push-in.',
-    action: 'Open Animate',
-    icon: 'film',
-    note: 'Roll motion',
-  },
-  {
-    to: '/look',
-    play: 'look',
-    eyebrow: 'Look · New eyes',
-    title: 'Show your persona a picture.',
-    description:
-      'Upload a photo, ask a question and get an answer about what is in the image — spoken or turned into a video reply.',
-    action: 'Open Look',
-    icon: 'eye',
-    note: 'Lights on',
-  },
-  {
-    to: '/sing',
-    play: 'sing',
-    eyebrow: 'Sing · New song',
-    title: 'Give your persona a song.',
-    description:
-      'Write a few lines, pick a style and let a local music model sing it — then turn it into a lip-synced clip.',
-    action: 'Open Sing',
-    icon: 'music',
-    note: 'On stage',
-  },
-  {
-    to: '/present/quick',
-    play: 'quick',
-    eyebrow: 'Photo Clip · One photo',
-    title: 'Turn a photo into a talking clip.',
-    description:
-      'Upload one photo, type one line and pick a voice — a lip-synced clip is ready in about a minute.',
-    action: 'Open Photo Clip',
-    icon: 'image',
-    note: 'One line',
-  },
-  {
-    to: '/personas/new',
-    play: 'cast',
-    eyebrow: 'Casting Room · New character',
-    title: 'Cast a new character.',
-    description:
-      'Storybook narrator, family interviewer, venue docent or companion — start from a fun template and make it yours.',
-    action: 'Open the Casting Room',
-    icon: 'studios',
-    note: 'Curtain up',
-  },
-  {
-    to: '/present/new',
-    play: 'clip',
-    eyebrow: 'Present · Quick clip',
-    title: 'Put your persona on camera.',
-    description: 'Type a line, pick a voice and turn your character into a captioned talking-head clip.',
-    action: 'Make a talking clip',
-    icon: 'play',
-    note: 'Roll camera',
-  },
-];
-
-const JOB_CARDS: {
-  to: string;
-  job: string;
-  eyebrow: string;
-  title: string;
-  description: string;
-  action: string;
-  icon: IconName;
-  note: string;
-}[] = [
-  {
-    to: '/practice',
-    job: 'practice',
-    eyebrow: 'Practice · Rehearsal room',
-    title: 'Rehearse the big moment.',
-    description: 'Five minutes with a speaking coach, then specific feedback you can use.',
-    action: 'Start a practice',
-    icon: 'masks',
-    note: 'Spotlight on',
-  },
-  {
-    to: '/present',
-    job: 'present',
-    eyebrow: 'Present · Broadcast booth',
-    title: 'Make a talking-head clip.',
-    description: 'Turn a script into a labelled video with captions and provenance.',
-    action: 'Create a clip',
-    icon: 'play',
-    note: 'On air',
-  },
-  {
-    to: '/ask',
-    job: 'ask',
-    eyebrow: 'Ask · Reading room',
-    title: 'Ask your own documents.',
-    description: 'Grounded answers with sources, notes and approved reminders.',
-    action: 'Ask a question',
-    icon: 'book',
-    note: 'Open the books',
-  },
-];
-
-const ENABLED_STUDIOS: { id: string; title: string; description: string; to: string }[] = [];
 
 function HomePlanCard() {
   const [plan, setPlan] = useState<CoachPlan | null>(null);
@@ -195,6 +54,10 @@ export function HomeView() {
   const { activePersona } = usePersonas();
   const { loading, item, error } = useResumeItem();
   const [hasClip, setHasClip] = useState(false);
+  const pinnedIds = usePinnedApps();
+  const pinnedApps = pinnedIds
+    .map((appId) => findApp(appId))
+    .filter((app): app is AppCatalogEntry => Boolean(app));
   const activeName = activePersona?.name ?? null;
 
   useEffect(() => {
@@ -308,81 +171,70 @@ export function HomeView() {
 
       <NextStepsShelf hasClip={hasClip} />
 
-      <section className="home-play" aria-labelledby="home-play-title">
-        <div className="home-section-head">
-          <p className="eyebrow">Start with fun</p>
-          <h2 id="home-play-title">Play with your persona</h2>
+      <section className="home-apps-section" aria-labelledby="home-apps-title">
+        <div className="home-section-head home-section-head-row">
+          <div>
+            <p className="eyebrow">Start with fun</p>
+            <h2 id="home-apps-title">Your apps</h2>
+          </div>
+          <Link className="home-all-apps" to="/apps">
+            All apps
+            <Icon name="arrowRight" size={15} />
+          </Link>
         </div>
-        <div className="home-play-grid">
-          {PLAY_CARDS.map((card, index) => (
-            <article
-              key={card.to}
-              className={`home-play-card home-play-${card.play}`}
-              style={{ '--play-index': index } as CSSProperties}
-            >
-              <div className="home-play-aura" aria-hidden="true" />
-              <div className="home-job-top">
-                <span className="home-job-icon" aria-hidden="true">
-                  <Icon name={card.icon} size={26} />
-                </span>
-                <span className="home-job-note">{card.note}</span>
-              </div>
-              <p className="eyebrow">{card.eyebrow}</p>
-              <h3>{card.title}</h3>
-              <p>{card.description}</p>
-              <Link className="home-job-enter" to={card.to}>
-                {card.play === 'talk' && activeName ? `Play with ${activeName}` : card.action}
-                <Icon name="arrowRight" size={16} />
-              </Link>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-work" aria-labelledby="home-work-title">
-        <div className="home-section-head">
-          <p className="eyebrow">Then put your persona to work</p>
-          <h2 id="home-work-title">When you want to get things done</h2>
-        </div>
-        <div className="home-jobs" aria-label="Put your persona to work">
-          {JOB_CARDS.map((card, index) => (
-            <article
-              key={card.to}
-              className={`home-job-card home-job-${card.job}`}
-              style={{ '--job-index': index } as CSSProperties}
-            >
-              <div className="home-job-aura" aria-hidden="true" />
-              <div className="home-job-top">
-                <span className="home-job-icon" aria-hidden="true">
-                  <Icon name={card.icon} size={26} />
-                </span>
-                <span className="home-job-note">{card.note}</span>
-              </div>
-              <p className="eyebrow">{card.eyebrow}</p>
-              <h3>{card.title}</h3>
-              <p>{card.description}</p>
-              <Link className="home-job-enter" to={card.to}>
-                {card.action}
-                <Icon name="arrowRight" size={16} />
-              </Link>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {ENABLED_STUDIOS.length > 0 && (
-        <section className="home-studios" aria-label="Studios">
-          <p className="eyebrow">Studios</p>
-          <div className="home-studio-grid">
-            {ENABLED_STUDIOS.map((studio) => (
-              <Link key={studio.id} to={studio.to} className="home-studio-card">
-                <strong>{studio.title}</strong>
-                <span>{studio.description}</span>
-              </Link>
+        {pinnedApps.length > 0 ? (
+          <div className="home-apps-grid">
+            {pinnedApps.map((app) => (
+              <article key={app.id} className="home-app-card" data-app={app.id}>
+                <div className="home-app-card-top">
+                  <span className="home-app-icon" aria-hidden="true">
+                    <Icon name={app.icon} size={22} />
+                  </span>
+                  <span className="home-app-cat">{categoryById(app.category).title}</span>
+                </div>
+                <h3>{app.title}</h3>
+                <p>{app.description}</p>
+                <Link to={app.to}>
+                  {app.id === 'talk' && activeName
+                    ? `Play with ${activeName}`
+                    : (app.cta ?? `Open ${app.title}`)}
+                  <Icon name="arrowRight" size={15} />
+                </Link>
+              </article>
             ))}
           </div>
-        </section>
-      )}
+        ) : (
+          <p className="field-hint">
+            No quick apps pinned yet. <Link to="/apps">Choose apps</Link> to pin up to four.
+          </p>
+        )}
+      </section>
+
+      <section className="home-apps-section" aria-labelledby="home-work-title">
+        <div className="home-section-head">
+          <p className="eyebrow">Then put your persona to work</p>
+          <h2 id="home-work-title">More in the studio</h2>
+        </div>
+        <div className="home-quick-links">
+          <Link to="/present">Create a clip</Link>
+          <Link to="/practice">Start a practice</Link>
+          <Link to="/ask">Ask a question</Link>
+          <Link to="/apps">All apps</Link>
+          <Link to="/studios">All studios</Link>
+          <Link to="/tools">Other tools</Link>
+        </div>
+      </section>
+
+      <section className="home-studios-band" aria-label="Studios">
+        <p>
+          Longer projects live on the Studios shelf — rehearsals, stories and books, dubbing,
+          lessons and more.
+        </p>
+        <Link className="home-all-apps" to="/studios">
+          Open Studios
+          <Icon name="arrowRight" size={15} />
+        </Link>
+      </section>
 
       <footer className="home-footer">
         <span>

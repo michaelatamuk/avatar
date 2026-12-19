@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { OverflowMenu, type OverflowMenuGroup } from '../components/OverflowMenu';
+import { appIdForPath, findApp, type AppCatalogEntry } from '../apps/catalog';
 import { useI18n } from '../i18n';
 import type { Locale } from '../i18n/messages';
 import { ROUTES } from '../routes';
 import type { Persona } from '../types';
 import { Icon, type IconName } from '../ui/Icon';
 import { Avatar } from '../ui/primitives';
+import { usePinnedApps } from '../state/appPrefs';
 import { applyStudioTheme, readStudioTheme, writeStudioTheme, type StudioTheme } from '../state/theme';
 import { personaDisplayName, personaRoleLabel } from './personaRole';
 
@@ -23,13 +25,7 @@ export type CreateOutcome =
 
 const PRIMARY_NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
   { to: ROUTES.home, key: 'nav.home', icon: 'home', end: true },
-  { to: ROUTES.presentQuick, key: 'nav.photoClip', icon: 'image' },
-  { to: ROUTES.talk, key: 'nav.talk', icon: 'sparkles' },
-  { to: ROUTES.imagine, key: 'nav.imagine', icon: 'palette' },
-  { to: ROUTES.animate, key: 'nav.animate', icon: 'film' },
-  { to: ROUTES.look, key: 'nav.look', icon: 'eye' },
-  { to: ROUTES.sing, key: 'nav.sing', icon: 'music' },
-  { to: ROUTES.present, key: 'nav.present', icon: 'play' },
+  { to: ROUTES.apps, key: 'nav.apps', icon: 'apps' },
   { to: ROUTES.studios, key: 'nav.studios', icon: 'studios' },
   { to: '/tools', key: 'nav.otherTools', icon: 'book' },
 ];
@@ -69,6 +65,14 @@ export function Sidebar({
 
   const { locale, setLocale, t, options } = useI18n();
   const location = useLocation();
+  const pinnedIds = usePinnedApps();
+  const quickApps = pinnedIds
+    .map((appId) => findApp(appId))
+    .filter((app): app is AppCatalogEntry => Boolean(app));
+  const activeAppId = appIdForPath(location.pathname);
+  const appsActive =
+    location.pathname === ROUTES.apps ||
+    (activeAppId !== null && !pinnedIds.includes(activeAppId));
   const [theme, setTheme] = useState<StudioTheme>(() => readStudioTheme());
   useEffect(() => {
     applyStudioTheme(theme);
@@ -112,9 +116,7 @@ export function Sidebar({
             to={item.to}
             end={item.end}
             className={({ isActive }) => {
-              const active =
-                isActive &&
-                !(item.to === ROUTES.present && location.pathname.startsWith('/present/quick'));
+              const active = item.to === ROUTES.apps ? isActive || appsActive : isActive;
               return `ui-sidebar-link ${active ? 'is-active' : ''}`.trim();
             }}
           >
@@ -123,6 +125,28 @@ export function Sidebar({
           </NavLink>
         ))}
       </nav>
+
+      {quickApps.length > 0 && (
+        <div className="ui-sidebar-quick">
+          <p className="ui-sidebar-label">{t('nav.quickApps')}</p>
+          <nav className="ui-sidebar-nav" aria-label={t('nav.quickApps')}>
+            {quickApps.map((app) => {
+              const active = activeAppId === app.id;
+              return (
+                <Link
+                  key={app.id}
+                  to={app.to}
+                  className={`ui-sidebar-link ${active ? 'is-active' : ''}`.trim()}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <Icon name={app.icon} size={18} />
+                  {app.labelKey ? t(app.labelKey) : app.title}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      )}
 
       <div className="ui-sidebar-divider" role="separator" />
 

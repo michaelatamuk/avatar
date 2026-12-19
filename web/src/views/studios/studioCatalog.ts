@@ -1,0 +1,326 @@
+export type StudioCategoryId =
+  | 'stage-play'
+  | 'stories-memory'
+  | 'work-learning'
+  | 'access-trust'
+  | '3d-venues';
+
+export type StudioStatus = 'available' | 'planned';
+
+export interface StudioCategory {
+  id: StudioCategoryId;
+  title: string;
+  description: string;
+}
+
+export interface StudioCatalogEntry {
+  id: string;
+  title: string;
+  headline?: string;
+  description: string;
+  category: StudioCategoryId;
+  status: StudioStatus;
+  to?: string;
+  actionKey?: string;
+  keywords?: string;
+}
+
+export const STUDIO_CATEGORIES: StudioCategory[] = [
+  {
+    id: 'stage-play',
+    title: 'Stage & Play',
+    description: 'Shows, music videos, clips, tabletop and play.',
+  },
+  {
+    id: 'stories-memory',
+    title: 'Stories & Memory',
+    description: 'Books, memoirs, archives and branching stories.',
+  },
+  {
+    id: 'work-learning',
+    title: 'Work, Learning & Commerce',
+    description: 'Practice, lessons, interviews, translation, briefings and campaigns.',
+  },
+  {
+    id: 'access-trust',
+    title: 'Access & Trust',
+    description: 'Accessibility and media provenance.',
+  },
+  {
+    id: '3d-venues',
+    title: '3D & Venues',
+    description: 'Exhibits, dioramas and immersive spaces.',
+  },
+];
+
+export const STUDIO_CATALOG: StudioCatalogEntry[] = [
+  /* Stories & Memory — available */
+  {
+    id: 'storybook',
+    title: 'Storybook Studio',
+    headline: 'Bedtime stories in a parent voice',
+    description:
+      'Record about one minute of a parent voice, pick a theme and a value, and listen with word highlighting. The child avatar is always an illustration, never a clone.',
+    category: 'stories-memory',
+    status: 'available',
+    to: '/studios/storybook',
+    actionKey: 'studios.openStorybook',
+    keywords: 'bedtime story child parent voice narration',
+  },
+  {
+    id: 'memoir',
+    title: 'Memoir Studio',
+    headline: 'Keep the stories in your own voice',
+    description:
+      'A weekly prompt, real recordings with photos, a printable book and an audiobook pack. Family links open one chapter read-only.',
+    category: 'stories-memory',
+    status: 'available',
+    to: '/studios/memoir',
+    actionKey: 'studios.openMemoir',
+    keywords: 'memoir memories family book audiobook real voice',
+  },
+  /* Stories & Memory — planned */
+  {
+    id: 'family-archive',
+    title: 'Family Archive / Restoration Studio',
+    description:
+      'Collect old photos, restore and colourise them, record real memories in your own voice and make a book or slideshow film.',
+    category: 'stories-memory',
+    status: 'planned',
+    keywords: 'archive restore enhance colorize photos family',
+  },
+  {
+    id: 'documentary',
+    title: 'Documentary / Biopic Studio',
+    description:
+      'Turn real interviews and family archives into a short documentary with honest real-vs-synthetic labels.',
+    category: 'stories-memory',
+    status: 'planned',
+    keywords: 'documentary biopic interview film archive',
+  },
+  {
+    id: 'storyboard',
+    title: 'Storyboard / Animatic Studio',
+    description:
+      'Break a script into panels, cast personas, generate consistent panel images and preview an animatic with voices.',
+    category: 'stories-memory',
+    status: 'planned',
+    keywords: 'storyboard animatic panels script comic',
+  },
+  {
+    id: 'visual-novel',
+    title: 'Interactive Story / Visual Novel Studio',
+    description:
+      'Create a branching illustrated story with voiced characters, choices and a playable export.',
+    category: 'stories-memory',
+    status: 'planned',
+    keywords: 'visual novel branching story game choices',
+  },
+  /* Work, Learning & Commerce — available */
+  {
+    id: 'practice',
+    title: 'Practice Studio',
+    headline: 'Rehearse real conversations',
+    description:
+      'Practise an interview, presentation or hard conversation with a coach and get scored feedback and a practice plan.',
+    category: 'work-learning',
+    status: 'available',
+    to: '/practice',
+    actionKey: 'studios.openPractice',
+    keywords: 'practice interview coach rehearse conversation',
+  },
+  {
+    id: 'lesson',
+    title: 'Lesson Studio',
+    headline: 'Turn a topic or notes into a short lesson',
+    description:
+      'Get a plain-language summary, key points and a quick quiz, listen in a persona voice or render a talking-head lesson.',
+    category: 'work-learning',
+    status: 'available',
+    to: '/studios/lesson',
+    actionKey: 'studios.openLesson',
+    keywords: 'lesson learn quiz teach notes summary',
+  },
+  {
+    id: 'podcast',
+    title: 'Podcast / Interview Studio',
+    headline: 'Record an interview with a persona host',
+    description:
+      'The host asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas.',
+    category: 'work-learning',
+    status: 'available',
+    to: '/studios/podcast',
+    actionKey: 'studios.openPodcast',
+    keywords: 'podcast interview host episode show notes',
+  },
+  {
+    id: 'dub',
+    title: 'Dub Studio',
+    headline: 'Dub a video into another language',
+    description:
+      'Paste the script, translate it, hear it in a persona voice and render a talking-head version in the target language.',
+    category: 'work-learning',
+    status: 'available',
+    to: '/studios/dub',
+    actionKey: 'studios.openDub',
+    keywords: 'dub translate language voice video',
+  },
+  /* Work, Learning & Commerce — planned */
+  {
+    id: 'briefing',
+    title: 'Briefing / Meeting Intelligence Studio',
+    description:
+      'Upload a meeting or interview for speaker-labelled transcripts, chapters, decisions, action items and a persona summary video.',
+    category: 'work-learning',
+    status: 'planned',
+    keywords: 'meeting briefing transcript speakers action items notes',
+  },
+  {
+    id: 'language',
+    title: 'Language Studio',
+    description:
+      'Practise a language with a persona: roleplay, pronunciation feedback, micro-lessons and songs.',
+    category: 'work-learning',
+    status: 'planned',
+    keywords: 'language learn pronunciation speak practice',
+  },
+  {
+    id: 'lookbook',
+    title: 'Fashion / Lookbook Studio',
+    description:
+      'Build a persona wardrobe, try garments on the persona, generate looks and export a lookbook or runway clip.',
+    category: 'work-learning',
+    status: 'planned',
+    keywords: 'fashion lookbook style try-on dress lookbook',
+  },
+  {
+    id: 'campaign',
+    title: 'Campaign / Ad Studio',
+    description:
+      'One product brief turns into presenter ads in several lengths, formats and languages.',
+    category: 'work-learning',
+    status: 'planned',
+    keywords: 'campaign ads marketing product presenter formats',
+  },
+  /* Stage & Play — planned */
+  {
+    id: 'music-video',
+    title: 'Music Video Studio',
+    description:
+      'Turn a Sing song into a music video: scenes, animated persona, sound effects and export.',
+    category: 'stage-play',
+    status: 'planned',
+    keywords: 'music video song scenes sing animate clip',
+  },
+  {
+    id: 'shorts',
+    title: 'Shorts / Clip Studio',
+    description:
+      'Turn a long video or podcast into chapters and vertical short clips with captions and optional dubbing.',
+    category: 'stage-play',
+    status: 'planned',
+    keywords: 'shorts clips vertical captions repurpose podcast',
+  },
+  {
+    id: 'live-show',
+    title: 'Live Show / Stream Studio',
+    description:
+      'Run a recurring persona-hosted show with cue sheets, overlays, sound stings and automatic highlights.',
+    category: 'stage-play',
+    status: 'planned',
+    keywords: 'live show stream host overlays episodes',
+  },
+  {
+    id: 'choreo',
+    title: 'Choreo / Dance Studio',
+    description:
+      'Let a persona dance to a song or copy a reference move, then export a loop or a step-by-step tutorial.',
+    category: 'stage-play',
+    status: 'planned',
+    keywords: 'dance choreo motion transfer loop tutorial',
+  },
+  {
+    id: 'karaoke',
+    title: 'Karaoke / Cover Studio',
+    description:
+      'Separate a song, convert the lead vocal to a consented persona voice and export a cover with synced lyrics.',
+    category: 'stage-play',
+    status: 'planned',
+    keywords: 'karaoke cover sing voice conversion lyrics',
+  },
+  {
+    id: 'tabletop',
+    title: 'Game Master / Tabletop Studio',
+    description:
+      'Run a tabletop campaign with a persona host, NPC cast, illustrated scenes, ambience and session recaps.',
+    category: 'stage-play',
+    status: 'planned',
+    keywords: 'tabletop game master rpg campaign dice roleplay',
+  },
+  {
+    id: 'puppet',
+    title: 'Puppet Theater / Kids Play Studio',
+    description:
+      'A safe puppet theater for children with an approved cast, songs, sound effects and guardian controls.',
+    category: 'stage-play',
+    status: 'planned',
+    keywords: 'puppet kids children theater play songs safe',
+  },
+  /* Access & Trust — planned */
+  {
+    id: 'access',
+    title: 'Access Studio',
+    description:
+      'Make video, audio or documents accessible: captions, audio description, easy-read summary and optional signing avatar.',
+    category: 'access-trust',
+    status: 'planned',
+    keywords: 'accessibility captions audio description easy read sign',
+  },
+  {
+    id: 'audio-description',
+    title: 'Audio Description Studio',
+    description:
+      'Generate timed audio descriptions for films and clips, edit them and export a narration track.',
+    category: 'access-trust',
+    status: 'planned',
+    keywords: 'audio description accessibility film narration',
+  },
+  {
+    id: 'provenance',
+    title: 'Provenance / Media Desk Studio',
+    description:
+      'For museums, archives and newsrooms: verify incoming media, attach sources and licences and publish disclosure pages.',
+    category: 'access-trust',
+    status: 'planned',
+    keywords: 'provenance verify media desk disclosure sources audit',
+  },
+  /* 3D & Venues — planned */
+  {
+    id: 'exhibit',
+    title: '3D Exhibit / Diorama Studio',
+    description:
+      'Turn object photos into 3D models with curator-approved facts and a persona guide for kiosks and embeds.',
+    category: '3d-venues',
+    status: 'planned',
+    keywords: '3d exhibit diorama museum docent guide sculpt',
+  },
+  {
+    id: 'venue',
+    title: 'Immersive Venue / Space Studio',
+    description:
+      'Capture a room, gallery or garden as a 3D walkthrough with a persona guide and an accessible text version.',
+    category: '3d-venues',
+    status: 'planned',
+    keywords: 'venue space immersive 3d capture walkthrough',
+  },
+];
+
+export function findStudio(studioId: string): StudioCatalogEntry | undefined {
+  return STUDIO_CATALOG.find((studio) => studio.id === studioId);
+}
+
+export function studioCategoryById(categoryId: StudioCategoryId): StudioCategory {
+  return (
+    STUDIO_CATEGORIES.find((category) => category.id === categoryId) ?? STUDIO_CATEGORIES[0]
+  );
+}

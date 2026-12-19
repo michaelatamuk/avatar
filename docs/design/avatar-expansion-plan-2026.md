@@ -51,9 +51,14 @@ persona, face or voice; they share local storage, LLM, search, shares, trust and
   persona.
 - Sing's built-in fallback is an honest local demo melody (synth lead, not real vocals); real
   sung vocals require the local ACE-Step worker.
-- Navigation currently: Home, Photo Clip, Talk & Play, Imagine, Animate, Look, Sing, Present,
-  Studios, Other tools (desktop sidebar fits without scroll at 1000 px; mobile bottom nav scrolls
-  horizontally). Home shows 8 app cards in a 4x2 grid.
+- Navigation foundation is now implemented: primary sidebar nav is `Home · Apps · Studios ·
+  Other tools` plus a `Quick apps` group (default pinned: Photo Clip, Talk & Play, Imagine,
+  Present; users can unpin/pin up to four in `/apps`). `/apps` is the searchable catalog of all
+  eight apps grouped by modality with planned-mode hints and Recently used; Home shows pinned app
+  cards plus quick links and a Studios band instead of a card wall; the mobile bottom nav has five
+  items (Home, Apps, Studios, Other tools, Search); `Ctrl+K` indexes apps, studios and categories.
+  The Studios shelf is grouped into five categories with search/filter URL state, available vs
+  planned status (6 available, 20 planned) and an honest "Planned studio" badge.
 
 ## Product rules for every new ability
 

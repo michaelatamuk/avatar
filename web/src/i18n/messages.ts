@@ -9,6 +9,8 @@ export const LOCALE_OPTIONS: { id: Locale; label: string }[] = [
 export const MESSAGES: Record<Locale, Record<string, string>> = {
   en: {
     'nav.home': 'Home',
+    'nav.apps': 'Apps',
+    'nav.quickApps': 'Quick apps',
     'nav.photoClip': 'Photo Clip',
     'nav.talk': 'Talk & Play',
     'nav.imagine': 'Imagine',
@@ -68,6 +70,8 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
   },
   ru: {
     'nav.home': 'Главная',
+    'nav.apps': 'Приложения',
+    'nav.quickApps': 'Быстрый доступ',
     'nav.photoClip': 'Фото-клип',
     'nav.talk': 'Общение и игра',
     'nav.imagine': 'Картины',
@@ -127,6 +131,8 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
   },
   zh: {
     'nav.home': '首页',
+    'nav.apps': '应用',
+    'nav.quickApps': '快捷应用',
     'nav.photoClip': '照片片段',
     'nav.talk': '聊天与互动',
     'nav.imagine': '想象',
