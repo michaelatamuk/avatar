@@ -5,6 +5,13 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Conversation rename endpoint
+
+- `PATCH /api/conversations/{id}` (`{title}`) normalizes whitespace, caps at 120 characters,
+  updates `updated_at`, returns the conversation and audits `conversation_renamed` (id + length
+  only); 422 on blank/too-long titles, 404 on unknown ids.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_conversation_rename.py`.
+
 ### Added ? Conversation message search
 
 - `GET /api/conversations/search?q=&limit=` searches message content case-insensitively and

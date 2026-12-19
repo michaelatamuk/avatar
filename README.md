@@ -144,6 +144,8 @@ suggestions to the persona's type.
   locally and SSRF-guarded. The machine-readable API description lives at `/api/openapi.json`.
 - **Health probes.** `GET /api/health` is a liveness check; `GET /api/health/ready` verifies the
   database, a writable home directory and free disk space for orchestrators (200 / 503).
+- **Conversation rename.** `PATCH /api/conversations/{id}` with `{title}` renames a chat
+  (normalized, 120 chars, audited).
 - **Conversation search.** `GET /api/conversations/search?q=?` finds past messages across
   conversations and returns snippets with conversation and persona ids.
 - **Audit trail.** The local hash-chained audit log can be verified at `GET /api/audit/verify`

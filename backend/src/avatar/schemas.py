@@ -97,6 +97,10 @@ class ConversationCreate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
 
 
+class ConversationRename(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+
+
 class ConversationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -95,6 +95,7 @@ from avatar.schemas import (
     ConversationCreate,
     ConversationDetail,
     ConversationRead,
+    ConversationRename,
     EmbedAbilityCallRead,
     EmbedAbilityRead,
     EmbedChannelInfo,
@@ -5389,6 +5390,30 @@ def create_conversation(
     session.add(conversation)
     session.commit()
     session.refresh(conversation)
+    return conversation
+
+
+@router.patch("/conversations/{conversation_id}", response_model=ConversationRead)
+def rename_conversation(
+    conversation_id: str,
+    payload: ConversationRename,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> Conversation:
+    """Rename a conversation (whitespace-normalized, 120-character limit)."""
+    conversation = _get_conversation(session, conversation_id)
+    title = " ".join(payload.title.split())
+    if not title:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Title cannot be empty"
+        )
+    conversation.title = title[:120]
+    conversation.updated_at = _now()
+    session.commit()
+    session.refresh(conversation)
+    AuditLog(settings.home).record(
+        "conversation_renamed", conversation_id=conversation.id, characters=len(conversation.title)
+    )
     return conversation
 
 
