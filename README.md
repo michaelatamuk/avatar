@@ -152,6 +152,8 @@ suggestions to the persona's type.
   `DELETE /api/notes/{id}` removes it (strict `note-*.md` filenames only).
 - **Conversation search.** `GET /api/conversations/search?q=?` finds past messages across
   conversations and returns snippets with conversation and persona ids.
+- **Audit filter.** `GET /api/audit?event=memory_added&limit=20` filters the local audit log
+  by event name while keeping newest-first ordering.
 - **Audit trail.** The local hash-chained audit log can be verified at `GET /api/audit/verify`
   and downloaded in full as JSON Lines at `GET /api/audit/export`.
 - **Backup and restore.** `avatar backup [--output backup.zip]` snapshots the local database,

@@ -1830,8 +1830,13 @@ NOTE_FILENAME = re.compile(r"^note-[A-Za-z0-9-]+\.md$")
 def list_audit(
     settings: Settings = Depends(get_settings),
     limit: int = Query(default=100, ge=1, le=500),
+    event: str | None = Query(default=None, max_length=64),
 ) -> list[dict[str, Any]]:
-    return AuditLog(settings.home).recent(limit)
+    audit = AuditLog(settings.home)
+    if event:
+        items = audit.recent(100000)
+        return [item for item in items if item.get("event") == event][:limit]
+    return audit.recent(limit)
 
 
 @router.get("/audit/verify")

@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Audit event filter
+
+- `GET /api/audit` accepts an optional `event` query parameter (max 64 chars) and returns only
+  matching audit entries (newest first, capped by `limit`); unfiltered behaviour is unchanged.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_audit_filter.py`.
+
 ### Added ? Single task read endpoint
 
 - `GET /api/tasks/{task_id}` returns one task-centre item (404 when missing), placed after
