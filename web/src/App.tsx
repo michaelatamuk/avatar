@@ -1665,6 +1665,8 @@ function PresenterModal({
   const [translating, setTranslating] = useState(false);
   const [sourceInput, setSourceInput] = useState('');
   const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [audioBusy, setAudioBusy] = useState(false);
   const [aspect, setAspect] = useState<'original' | '16:9' | '9:16'>('original');
   const [captions, setCaptions] = useState<'none' | 'burned'>('none');
   const [sourcing, setSourcing] = useState(false);
@@ -1790,6 +1792,30 @@ function PresenterModal({
       setError(errorMessage(sourceError));
     } finally {
       setSourcing(false);
+    }
+  }
+
+  function handleAudioFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setAudioFile(file);
+    setError(null);
+  }
+
+  async function transcribeAudio() {
+    if (!audioFile || audioBusy) return;
+    setAudioBusy(true);
+    setError(null);
+    try {
+      const result = await api.presenterFromAudio(persona.id, audioFile, styleId, 'transcript');
+      setScript(result.script.slice(0, 2000));
+      setScriptLanguage(
+        result.language && result.language !== 'auto' ? result.language : null,
+      );
+      setAudioFile(null);
+    } catch (audioError) {
+      setError(errorMessage(audioError));
+    } finally {
+      setAudioBusy(false);
     }
   }
 
@@ -2181,6 +2207,32 @@ function PresenterModal({
           </button>
         </div>
 
+        <div className="presenter-source-row presenter-file-row" aria-label="Transcribe audio or video">
+          <label className="field">
+            <span className="field-label">Transcribe audio or video</span>
+            <input
+              type="file"
+              accept=".wav,.mp3,.m4a,.ogg,.oga,.aac,.flac,.webm,audio/*,video/webm"
+              onChange={handleAudioFile}
+              disabled={audioBusy || sourcing || generating || translating}
+            />
+            <span className="field-hint">
+              Upload a recording (WebM, WAV, MP3, M4A, OGG, AAC or FLAC, up to 25 MB). The local
+              speech recognizer writes the transcript into the script so you can proofread,
+              translate and dub it with the persona’s voice.
+            </span>
+          </label>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => void transcribeAudio()}
+            disabled={!audioFile || audioBusy || sourcing || generating || translating}
+            title="Transcribe an audio or video upload locally and use it as the Presenter script"
+          >
+            {audioBusy ? 'Transcribing…' : 'Transcribe'}
+          </button>
+        </div>
+
         <div className="field">
           <div className="presenter-script-head">
             <label className="field-label" htmlFor="presenter-script">
@@ -2267,8 +2319,8 @@ function PresenterModal({
         </div>
         {scriptLanguage && (
           <p className="field-hint dub-language-note">
-            Script language set to <strong>{scriptLanguage}</strong> by translation — rendering and
-            queued clips will speak it in this language.{' '}
+            Script language set to <strong>{scriptLanguage}</strong> by translation or
+            transcription — rendering and queued clips will speak it in this language.{' '}
             <button
               type="button"
               className="text-button"

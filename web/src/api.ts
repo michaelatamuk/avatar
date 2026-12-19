@@ -296,19 +296,47 @@ export const api = {
     source: { url?: string; text?: string },
     style = 'neutral',
   ) =>
-    request<{ script: string; source_chars: number; title: string }>(
-      '/api/presenter/from-source',
-      { method: 'POST', ...jsonBody({ persona_id: personaId, style, ...source }) },
-    ),
+    request<{
+      script: string;
+      source_chars: number;
+      title: string;
+      language?: string;
+      duration_seconds?: number | null;
+    }>('/api/presenter/from-source', {
+      method: 'POST',
+      ...jsonBody({ persona_id: personaId, style, ...source }),
+    }),
   presenterFromFile: (personaId: string, file: File, style = 'neutral') => {
     const form = new FormData();
     form.append('persona_id', personaId);
     form.append('style', style);
     form.append('file', file, file.name);
-    return request<{ script: string; source_chars: number; title: string }>(
-      '/api/presenter/from-file',
-      { method: 'POST', body: form },
-    );
+    return request<{
+      script: string;
+      source_chars: number;
+      title: string;
+      language?: string;
+      duration_seconds?: number | null;
+    }>('/api/presenter/from-file', { method: 'POST', body: form });
+  },
+  presenterFromAudio: (
+    personaId: string,
+    file: File,
+    style = 'neutral',
+    mode: 'transcript' | 'script' = 'transcript',
+  ) => {
+    const form = new FormData();
+    form.append('persona_id', personaId);
+    form.append('style', style);
+    form.append('mode', mode);
+    form.append('file', file, file.name);
+    return request<{
+      script: string;
+      source_chars: number;
+      title: string;
+      language?: string;
+      duration_seconds?: number | null;
+    }>('/api/presenter/from-audio', { method: 'POST', body: form });
   },
   translatePresenter: (personaId: string, text: string, targetLanguage: string, glossary = '') =>
     request<{ text: string; target_language: string }>('/api/presenter/translate', {

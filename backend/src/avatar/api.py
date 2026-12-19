@@ -1869,6 +1869,8 @@ def _draft_presenter_script(
     host: str = "",
     kind: str = "text",
     title: str = "",
+    language: str = "",
+    duration_seconds: float | None = None,
     extra_audit: dict[str, Any] | None = None,
 ) -> PresenterSourceRead:
     guard = scan_text(source_text)
@@ -1926,7 +1928,13 @@ def _draft_presenter_script(
         flagged=guard.flagged,
         **(extra_audit or {}),
     )
-    return PresenterSourceRead(script=cleaned, source_chars=len(source_text), title=title[:200])
+    return PresenterSourceRead(
+        script=cleaned,
+        source_chars=len(source_text),
+        title=title[:200],
+        language=language,
+        duration_seconds=duration_seconds,
+    )
 
 
 @router.post("/presenter/from-source", response_model=PresenterSourceRead)
@@ -2008,6 +2016,96 @@ async def presenter_from_file(
         kind=kind,
         title=title,
         extra_audit={"file_kind": kind, "bytes": len(data)},
+    )
+
+
+AUDIO_EXTENSION_TYPES = {
+    ".wav": "audio/wav",
+    ".mp3": "audio/mpeg",
+    ".m4a": "audio/mp4",
+    ".mp4": "audio/mp4",
+    ".ogg": "audio/ogg",
+    ".oga": "audio/ogg",
+    ".aac": "audio/aac",
+    ".flac": "audio/flac",
+    ".webm": "video/webm",
+}
+
+
+@router.post("/presenter/from-audio", response_model=PresenterSourceRead)
+async def presenter_from_audio(
+    file: UploadFile = File(...),
+    persona_id: str = Form(..., max_length=36),
+    style: str = Form(default="neutral", max_length=32),
+    mode: Literal["transcript", "script"] = Form(default="transcript"),
+    session: Session = Depends(get_session),
+    llm: LLMProvider = Depends(get_llm),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> PresenterSourceRead:
+    """Transcribe an uploaded audio/video clip into the Presenter script (plan D5)."""
+    persona = _get_persona(session, persona_id.strip())
+    filename = (file.filename or "recording.webm")[:200]
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if not content_type or content_type == "application/octet-stream":
+        content_type = AUDIO_EXTENSION_TYPES.get(PurePath(filename).suffix.lower(), "")
+    if content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Unsupported audio or video type",
+        )
+    data = await file.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio or video upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Upload is empty")
+    try:
+        result = voice.transcribe(data, filename=filename, content_type=content_type)
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    transcript = " ".join(str(result.get("text") or "").split())
+    if not transcript:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="No speech was recognized in the audio",
+        )
+    language = str(result.get("language") or "").strip().lower()[:16]
+    raw_duration = result.get("duration_seconds")
+    duration_seconds = float(raw_duration) if isinstance(raw_duration, int | float) else None
+    title = (PurePath(filename).stem or "Audio recording")[:120]
+    AuditLog(settings.home).record(
+        "presenter_transcribed",
+        persona_id=persona.id,
+        mode=mode,
+        language=language or None,
+        source_chars=len(transcript),
+        bytes=len(data),
+        duration_seconds=duration_seconds,
+    )
+    if mode == "script":
+        return _draft_presenter_script(
+            settings,
+            llm,
+            persona,
+            transcript[:6000],
+            style,
+            kind="audio",
+            title=title,
+            language=language,
+            duration_seconds=duration_seconds,
+            extra_audit={"bytes": len(data), "duration_seconds": duration_seconds},
+        )
+    return PresenterSourceRead(
+        script=transcript[:2000],
+        source_chars=len(transcript),
+        title=title,
+        language=language,
+        duration_seconds=duration_seconds,
     )
 
 

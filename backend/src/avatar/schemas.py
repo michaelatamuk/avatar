@@ -233,6 +233,8 @@ class PresenterSourceRead(BaseModel):
     script: str
     source_chars: int = 0
     title: str = ""
+    language: str = ""
+    duration_seconds: float | None = None
 
 
 class PresenterTranslateRequest(BaseModel):

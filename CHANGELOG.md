@@ -5,6 +5,26 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Presenter audio/video transcription into the script (plan D5, first slice)
+
+- `POST /api/presenter/from-audio` (multipart `file`, `persona_id`, `style?`,
+  `mode=transcript|script`): accepts WebM/WAV/MP3/M4A/MP4/OGG/AAC/FLAC (validates the MIME type
+  and infers it from the filename extension when generic), enforces `max_audio_upload_bytes`,
+  transcribes locally through the worker `/v1/stt` faster-whisper pipeline, collapses whitespace
+  and returns `PresenterSourceRead` with `script` (verbatim transcript capped at 2000 chars, or an
+  LLM-drafted script when `mode=script`), `source_chars`, `title` (filename stem), `language` and
+  `duration_seconds`. Errors: 415 unsupported type, 413 too large, 400 empty upload, 404 unknown
+  persona, 422 empty transcript/invalid mode, 503 worker unavailable. Audits
+  `presenter_transcribed` (mode, language, chars, bytes, duration — never transcript text).
+- `PresenterSourceRead` now exposes optional `language` and `duration_seconds` (also for
+  from-source/from-file where they stay empty).
+- Studio Presenter modal: new **Transcribe audio or video** upload row with accepted formats,
+  size hint and **Transcribe** button; the transcript replaces the script, sets the detected
+  script language for rendering/translation and clears the selected file.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_presenter_audio.py` (transcript mode for
+  audio and WebM, extension fallback, truncation, script-draft mode + audit, validation, size
+  limit, empty transcript and worker failure).
+
 ### Added — Visitor channel hardening: IP allowlist, per-IP rate limit, concurrency cap and token rotation (plan E1)
 
 - New `services/channel_limits.py`: `normalize_cidrs` (validates/normalises up to 50 IPv4/IPv6
