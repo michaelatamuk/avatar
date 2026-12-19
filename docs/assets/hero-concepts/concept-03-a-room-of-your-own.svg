@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="c3-title c3-desc">
+  <title id="c3-title">Avatar — A face. A voice. A memory. Yours. On your machine.</title>
+  <desc id="c3-desc">Hero concept “A Room of Your Own”: night-studio backdrop with the Avatar logo and a PRIVATE · SELF-HOSTED pill, the headline “A face. A voice. A memory. Yours. On your machine.”, a warm subline about a private AI presence that listens, speaks, remembers and keeps you in charge, and three friendly chips (A friendly chat, Practice &amp; feedback, Help with tasks). On the right, a soft mint-dashed boundary frames a panel titled “Your own private space” holding a smiling studio portrait labelled SPEAKING with a waveform, plus three cards: “Remembers what matters”, “Consent first” with a ticked promise that a voice is cloned only with permission, and “You stay in charge” with the promise “It asks before it acts.”, the example “buy milk and call mom”, and Decline and Approve buttons.</desc>
+  <defs>
+    <linearGradient id="c3-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c0b10"/>
+      <stop offset="0.55" stop-color="#12101a"/>
+      <stop offset="1" stop-color="#0c0b10"/>
+    </linearGradient>
+    <radialGradient id="c3-glow-rose" gradientUnits="userSpaceOnUse" cx="150" cy="80" r="430">
+      <stop offset="0" stop-color="#ff5d8f" stop-opacity="0.17"/>
+      <stop offset="1" stop-color="#ff5d8f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="c3-glow-mint" gradientUnits="userSpaceOnUse" cx="930" cy="300" r="470">
+      <stop offset="0" stop-color="#8fe3c8" stop-opacity="0.17"/>
+      <stop offset="0.6" stop-color="#8fe3c8" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#8fe3c8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="c3-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f5f0e8" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="c3-top-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5d8f"/>
+      <stop offset="0.5" stop-color="#ff83a8"/>
+      <stop offset="1" stop-color="#8fe3c8"/>
+    </linearGradient>
+    <linearGradient id="c3-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff83a8"/>
+      <stop offset="0.55" stop-color="#ff5d8f"/>
+      <stop offset="1" stop-color="#b72c62"/>
+    </linearGradient>
+    <linearGradient id="c3-scrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c0b10" stop-opacity="0"/>
+      <stop offset="0.6" stop-color="#0c0b10" stop-opacity="0.82"/>
+      <stop offset="1" stop-color="#0c0b10" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="c3-wave" gradientUnits="userSpaceOnUse" x1="700" y1="0" x2="796" y2="0">
+      <stop offset="0" stop-color="#ff5d8f"/>
+      <stop offset="0.5" stop-color="#ffa3c0"/>
+      <stop offset="1" stop-color="#8fe3c8"/>
+    </linearGradient>
+    <clipPath id="c3-p-clip">
+      <rect x="680" y="132" width="200" height="324" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <!-- Night studio backdrop -->
+  <rect width="1200" height="600" fill="#0c0b10"/>
+  <rect width="1200" height="600" fill="url(#c3-bg)"/>
+  <rect width="1200" height="600" fill="url(#c3-glow-rose)"/>
+  <rect width="1200" height="600" fill="url(#c3-glow-mint)"/>
+  <rect width="1200" height="600" fill="url(#c3-grid)"/>
+  <rect width="1200" height="4" fill="url(#c3-top-line)"/>
+
+  <!-- Brand lockup -->
+  <g>
+    <rect x="72" y="44" width="46" height="46" rx="14" fill="url(#c3-tile)"/>
+    <circle cx="95" cy="62" r="8.8" fill="none" stroke="#1a0b12" stroke-width="2.9"/>
+    <circle cx="95" cy="62" r="2.9" fill="#fff7ef"/>
+    <path d="M 83 78 C 84.8 71.6 89.2 69 95 69 C 100.8 69 105.2 71.6 107 78" fill="none" stroke="#1a0b12" stroke-width="2.9" stroke-linecap="round"/>
+    <text x="132" y="75" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" letter-spacing="5">AVATAR</text>
+    <rect x="272" y="53" width="196" height="28" rx="14" fill="#8fe3c8" fill-opacity="0.08" stroke="#8fe3c8" stroke-opacity="0.38"/>
+    <text x="370" y="71.5" fill="#8fe3c8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" letter-spacing="1.7" text-anchor="middle">PRIVATE · SELF-HOSTED</text>
+  </g>
+
+  <!-- Headline -->
+  <g font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="57" font-weight="800" letter-spacing="-1.5" fill="#f5f0e8">
+    <text x="70" y="168">A <tspan fill="#ff83a8">face</tspan>. A <tspan fill="#8fe3c8">voice</tspan>.</text>
+    <text x="70" y="234">A memory. Yours.</text>
+    <text x="70" y="300">On <tspan fill="#8fe3c8">your machine</tspan>.</text>
+  </g>
+
+  <!-- Subhead -->
+  <g fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="18">
+    <text x="73" y="348">A private AI presence that listens, speaks, and remembers</text>
+    <text x="73" y="372">what matters — and always keeps you in charge.</text>
+  </g>
+
+  <!-- Chips: what you can do together -->
+  <g font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#f5f0e8">
+    <rect x="72" y="406" width="160" height="36" rx="18" fill="#f5f0e8" fill-opacity="0.05" stroke="#2c2738"/>
+    <circle cx="92" cy="424" r="3.5" fill="#ff5d8f"/>
+    <text x="104" y="428.5">A friendly chat</text>
+
+    <rect x="240" y="406" width="190" height="36" rx="18" fill="#f5f0e8" fill-opacity="0.05" stroke="#2c2738"/>
+    <circle cx="260" cy="424" r="3.5" fill="#8fe3c8"/>
+    <text x="272" y="428.5">Practice &amp; feedback</text>
+
+    <rect x="438" y="406" width="164" height="36" rx="18" fill="#f5f0e8" fill-opacity="0.05" stroke="#2c2738"/>
+    <circle cx="458" cy="424" r="3.5" fill="#f5c26b"/>
+    <text x="470" y="428.5">Help with tasks</text>
+  </g>
+  <text x="74" y="490" fill="#92899d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="15">Pick a persona — or dream up someone new.</text>
+
+  <!-- The private-space boundary -->
+  <rect x="642" y="50" width="500" height="500" rx="42" fill="#8fe3c8" fill-opacity="0.04" stroke="#8fe3c8" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="5 9"/>
+  <rect x="656" y="64" width="472" height="472" rx="32" fill="#13111b" stroke="#2c2738" stroke-width="1.5"/>
+
+  <!-- Panel header -->
+  <circle cx="688" cy="95.5" r="3.6" fill="#8fe3c8"/>
+  <text x="700" y="100" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="700">Your own private space</text>
+  <text x="1104" y="99.5" fill="#8fe3c8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="1.4" text-anchor="end">PRIVATE BY DESIGN</text>
+  <line x1="680" y1="116" x2="1104" y2="116" stroke="#2c2738" stroke-width="1"/>
+
+  <!-- Portrait window -->
+  <rect x="680" y="132" width="200" height="324" rx="22" fill="#1b1825"/>
+  <g clip-path="url(#c3-p-clip)">
+    <image href="https://michaelatamuk.github.io/assets/photos/1CAM0786-800.jpg" xlink:href="https://michaelatamuk.github.io/assets/photos/1CAM0786-800.jpg" x="546" y="132" width="486" height="324" preserveAspectRatio="xMidYMid slice"/>
+    <rect x="680" y="352" width="200" height="104" fill="url(#c3-scrim)"/>
+  </g>
+  <rect x="680" y="132" width="200" height="324" rx="22" fill="none" stroke="#4a4260" stroke-width="1.5"/>
+  <rect x="692" y="144" width="108" height="26" rx="13" fill="#2a1521" fill-opacity="0.86" stroke="#ff5d8f" stroke-opacity="0.62"/>
+  <circle cx="706" cy="157" r="3.6" fill="#ff5d8f"/>
+  <text x="715" y="160.5" fill="#ffc2d3" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9" font-weight="700" letter-spacing="1.3">SPEAKING</text>
+  <g fill="url(#c3-wave)">
+    <rect x="700" y="395" width="3.6" height="6" rx="1.8"/>
+    <rect x="707.6" y="392" width="3.6" height="12" rx="1.8"/>
+    <rect x="715.2" y="388" width="3.6" height="20" rx="1.8"/>
+    <rect x="722.8" y="384" width="3.6" height="28" rx="1.8"/>
+    <rect x="730.4" y="390" width="3.6" height="16" rx="1.8"/>
+    <rect x="738" y="395" width="3.6" height="6" rx="1.8"/>
+    <rect x="745.6" y="387" width="3.6" height="22" rx="1.8"/>
+    <rect x="753.2" y="381" width="3.6" height="34" rx="1.8"/>
+    <rect x="760.8" y="386" width="3.6" height="24" rx="1.8"/>
+    <rect x="768.4" y="392" width="3.6" height="12" rx="1.8"/>
+    <rect x="776" y="388" width="3.6" height="20" rx="1.8"/>
+    <rect x="783.6" y="385" width="3.6" height="26" rx="1.8"/>
+    <rect x="791.2" y="393" width="3.6" height="10" rx="1.8"/>
+  </g>
+  <text x="680" y="481" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700">Michael</text>
+  <text x="743" y="481" fill="#92899d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="12">your host</text>
+
+  <!-- Memory card -->
+  <rect x="896" y="132" width="208" height="98" rx="16" fill="#1a1724" stroke="#2c2738" stroke-width="1.3"/>
+  <circle cx="915" cy="153" r="3.5" fill="#ff83a8"/>
+  <text x="925" y="157" fill="#ff9dbb" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="1.5">MEMORY</text>
+  <text x="914" y="182" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="600">Remembers what matters</text>
+  <text x="914" y="203" fill="#92899d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="11.5">the little things you share</text>
+
+  <!-- Consent card -->
+  <rect x="896" y="240" width="208" height="100" rx="16" fill="#1a1724" stroke="#2c2738" stroke-width="1.3"/>
+  <circle cx="915" cy="261" r="3.5" fill="#8fe3c8"/>
+  <text x="925" y="265" fill="#8fe3c8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="1.5">CONSENT FIRST</text>
+  <rect x="914" y="277" width="15" height="15" rx="4.5" fill="#8fe3c8"/>
+  <path d="M 917.8 284.6 L 920.8 287.6 L 925.4 281.6" fill="none" stroke="#0c0b10" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="935" y="289" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="11.2">A voice is cloned only</text>
+  <text x="935" y="303" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="11.2">with your permission.</text>
+  <text x="914" y="326" fill="#8fe3c8" fill-opacity="0.8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="0.4">change or remove it anytime</text>
+
+  <!-- Approval card -->
+  <rect x="896" y="350" width="208" height="120" rx="16" fill="#1c1820" stroke="#5a4a2e" stroke-width="1.3"/>
+  <circle cx="915" cy="371" r="3.5" fill="#f5c26b"/>
+  <text x="925" y="375" fill="#f5c26b" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="1.5">YOU STAY IN CHARGE</text>
+  <text x="914" y="397" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600">It asks before it acts.</text>
+  <text x="914" y="413" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="12">“buy milk and call mom”</text>
+  <rect x="914" y="426" width="76" height="28" rx="10" fill="none" stroke="#4a4260" stroke-width="1.3"/>
+  <text x="952" y="444" fill="#b3aabd" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">Decline</text>
+  <rect x="998" y="426" width="90" height="28" rx="10" fill="#8fe3c8"/>
+  <text x="1043" y="444" fill="#0c0b10" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Approve</text>
+
+  <!-- Panel footer -->
+  <line x1="680" y1="488" x2="1104" y2="488" stroke="#2c2738" stroke-width="1"/>
+  <text x="680" y="512" fill="#8d8499" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10" letter-spacing="0.2">your conversations, memories, photos and voice — kept close</text>
+</svg>

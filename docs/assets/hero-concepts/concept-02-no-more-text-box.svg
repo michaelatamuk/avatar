@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="c2-title c2-desc">
+  <title id="c2-title">Avatar — Most AI assistants stop at the text box. Avatar steps out of it.</title>
+  <desc id="c2-desc">Hero concept “No More Text Box”: on a night-studio backdrop, the muted line “Most AI assistants stop at the text box.” sits above the large headline “Avatar steps out of it.” and a warm subline. Below, a faded dashed chat card labelled THE TEXT BOX sits on the left with a plain grey exchange and a rounded arrow points right to a large, smiling studio portrait labelled AVATAR, framed by camera brackets, with a SPEAKING pill, a voice waveform and a greeting bubble reading “Good evening. Ready when you are.”</desc>
+  <defs>
+    <linearGradient id="c2-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0a0f"/>
+      <stop offset="0.5" stop-color="#12101a"/>
+      <stop offset="1" stop-color="#0c0b10"/>
+    </linearGradient>
+    <radialGradient id="c2-glow-rose" gradientUnits="userSpaceOnUse" cx="900" cy="430" r="520">
+      <stop offset="0" stop-color="#ff5d8f" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#ff5d8f" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#ff5d8f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="c2-glow-mint" gradientUnits="userSpaceOnUse" cx="150" cy="520" r="440">
+      <stop offset="0" stop-color="#8fe3c8" stop-opacity="0.1"/>
+      <stop offset="0.6" stop-color="#8fe3c8" stop-opacity="0.02"/>
+      <stop offset="1" stop-color="#8fe3c8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="c2-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f5f0e8" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="c2-top-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5d8f"/>
+      <stop offset="0.5" stop-color="#ff83a8"/>
+      <stop offset="1" stop-color="#8fe3c8"/>
+    </linearGradient>
+    <linearGradient id="c2-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff83a8"/>
+      <stop offset="0.55" stop-color="#ff5d8f"/>
+      <stop offset="1" stop-color="#b72c62"/>
+    </linearGradient>
+    <linearGradient id="c2-step" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff6f9c"/>
+      <stop offset="0.4" stop-color="#ff9dbb"/>
+      <stop offset="0.76" stop-color="#8fe3c8"/>
+      <stop offset="1" stop-color="#8fe3c8"/>
+    </linearGradient>
+    <linearGradient id="c2-arrow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5d8f"/>
+      <stop offset="1" stop-color="#8fe3c8"/>
+    </linearGradient>
+    <linearGradient id="c2-scrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c0b10" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#0c0b10" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#0c0b10" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="c2-wave" gradientUnits="userSpaceOnUse" x1="916" y1="0" x2="1108" y2="0">
+      <stop offset="0" stop-color="#ff5d8f"/>
+      <stop offset="0.5" stop-color="#ffa3c0"/>
+      <stop offset="1" stop-color="#8fe3c8"/>
+    </linearGradient>
+    <clipPath id="c2-card-clip">
+      <rect x="544" y="302" width="584" height="272" rx="28"/>
+    </clipPath>
+    <filter id="c2-shadow" x="-20%" y="-30%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <!-- Night studio backdrop -->
+  <rect width="1200" height="600" fill="#0c0b10"/>
+  <rect width="1200" height="600" fill="url(#c2-bg)"/>
+  <rect width="1200" height="600" fill="url(#c2-glow-rose)"/>
+  <rect width="1200" height="600" fill="url(#c2-glow-mint)"/>
+  <rect width="1200" height="600" fill="url(#c2-grid)"/>
+  <rect width="1200" height="4" fill="url(#c2-top-line)"/>
+
+  <!-- Brand lockup -->
+  <g>
+    <rect x="72" y="40" width="46" height="46" rx="14" fill="url(#c2-tile)"/>
+    <circle cx="95" cy="58" r="8.8" fill="none" stroke="#1a0b12" stroke-width="2.9"/>
+    <circle cx="95" cy="58" r="2.9" fill="#fff7ef"/>
+    <path d="M 83 74 C 84.8 67.6 89.2 65 95 65 C 100.8 65 105.2 67.6 107 74" fill="none" stroke="#1a0b12" stroke-width="2.9" stroke-linecap="round"/>
+    <text x="132" y="71" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" letter-spacing="5">AVATAR</text>
+    <rect x="272" y="49" width="196" height="28" rx="14" fill="#8fe3c8" fill-opacity="0.08" stroke="#8fe3c8" stroke-opacity="0.38"/>
+    <text x="370" y="67.5" fill="#8fe3c8" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" letter-spacing="1.7" text-anchor="middle">PRIVATE · SELF-HOSTED</text>
+  </g>
+
+  <!-- Headline -->
+  <g font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+    <text x="72" y="142" fill="#a79eb3" font-size="30" font-weight="700" letter-spacing="-0.3">Most AI assistants stop at the text box.</text>
+    <text x="70" y="214" fill="#f5f0e8" font-size="66" font-weight="800" letter-spacing="-1.8">Avatar <tspan fill="url(#c2-step)">steps out</tspan> of it.</text>
+    <text x="73" y="254" fill="#b3aabd" font-size="18.5">A private AI presence with a face, a voice and a memory — on your machine, under your control.</text>
+  </g>
+
+  <!-- Band labels -->
+  <g font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" letter-spacing="1.8">
+    <rect x="72" y="279" width="8" height="8" rx="2" fill="#5a5268"/>
+    <text x="88" y="288" fill="#8d8499">THE TEXT BOX</text>
+    <circle cx="560" cy="284" r="4.2" fill="#ff5d8f"/>
+    <text x="572" y="288" fill="#ff9dbb">AVATAR</text>
+  </g>
+
+  <!-- Left: the ordinary text box -->
+  <g>
+    <rect x="72" y="302" width="356" height="272" rx="24" fill="#100e16" stroke="#443c58" stroke-width="1.5" stroke-dasharray="7 7"/>
+    <circle cx="100" cy="330" r="3.5" fill="#3a3349"/>
+    <circle cx="114" cy="330" r="3.5" fill="#3a3349"/>
+    <circle cx="128" cy="330" r="3.5" fill="#3a3349"/>
+    <text x="404" y="334" fill="#6f6780" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" letter-spacing="1.6" text-anchor="end">JUST TEXT</text>
+
+    <rect x="270" y="360" width="134" height="34" rx="12" fill="#252030"/>
+    <text x="337" y="382" fill="#a79eb3" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" text-anchor="middle">Hi there</text>
+
+    <text x="96" y="446" fill="#8d8499" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="600">Hello! How can I</text>
+    <text x="96" y="474" fill="#8d8499" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="600">help you today?</text>
+    <rect x="96" y="490" width="44" height="5" rx="2.5" fill="#3a3349"/>
+    <rect x="148" y="490" width="22" height="5" rx="2.5" fill="#2c2738"/>
+
+    <rect x="96" y="514" width="308" height="42" rx="13" fill="#17141f" stroke="#2c2738"/>
+    <text x="112" y="540" fill="#6f6780" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13.5">Type a message…</text>
+    <circle cx="380" cy="535" r="13" fill="#2c2738"/>
+    <path d="M 380 541 L 380 530 M 375.5 534 L 380 529.5 L 384.5 534" fill="none" stroke="#6f6780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Transition arrow -->
+  <g>
+    <line x1="446" y1="440" x2="520" y2="440" stroke="url(#c2-arrow)" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 511 430 L 523 440 L 511 450 Z" fill="#8fe3c8"/>
+    <circle cx="446" cy="440" r="4.5" fill="#ff5d8f"/>
+  </g>
+
+  <!-- Camera brackets around the Avatar card -->
+  <g fill="none" stroke="#ff83a8" stroke-width="2.6" stroke-linecap="round">
+    <path d="M 534 312 L 534 292 L 552 292"/>
+    <path d="M 1138 292 L 1156 292 L 1156 310" stroke="#8fe3c8"/>
+    <path d="M 534 550 L 534 566 L 552 566" stroke="#8fe3c8"/>
+    <path d="M 1138 566 L 1156 566 L 1156 548"/>
+  </g>
+
+  <!-- Right: the Avatar card steps out -->
+  <rect x="544" y="302" width="584" height="272" rx="28" fill="#13111b"/>
+  <g clip-path="url(#c2-card-clip)">
+    <image href="https://michaelatamuk.github.io/assets/photos/1CAM0786-800.jpg" xlink:href="https://michaelatamuk.github.io/assets/photos/1CAM0786-800.jpg" x="555" y="276" width="584" height="389" preserveAspectRatio="xMidYMid slice"/>
+    <rect x="544" y="392" width="584" height="182" fill="url(#c2-scrim)"/>
+  </g>
+  <rect x="544" y="302" width="584" height="272" rx="28" fill="none" stroke="#4a4260" stroke-width="1.5"/>
+
+  <!-- Speaking pill -->
+  <rect x="568" y="322" width="132" height="30" rx="15" fill="#2a1521" fill-opacity="0.84" stroke="#ff5d8f" stroke-opacity="0.62"/>
+  <circle cx="587" cy="337" r="4.2" fill="#ff5d8f"/>
+  <text x="599" y="341" fill="#ffc2d3" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" letter-spacing="1.6">SPEAKING</text>
+
+  <!-- Voice waveform -->
+  <g fill="url(#c2-wave)">
+    <rect x="916" y="502" width="5" height="8" rx="2.5"/>
+    <rect x="927" y="498" width="5" height="16" rx="2.5"/>
+    <rect x="938" y="492" width="5" height="28" rx="2.5"/>
+    <rect x="949" y="486" width="5" height="40" rx="2.5"/>
+    <rect x="960" y="494" width="5" height="24" rx="2.5"/>
+    <rect x="971" y="500" width="5" height="12" rx="2.5"/>
+    <rect x="982" y="490" width="5" height="32" rx="2.5"/>
+    <rect x="993" y="482" width="5" height="48" rx="2.5"/>
+    <rect x="1004" y="487" width="5" height="38" rx="2.5"/>
+    <rect x="1015" y="495" width="5" height="22" rx="2.5"/>
+    <rect x="1026" y="501" width="5" height="10" rx="2.5"/>
+    <rect x="1037" y="493" width="5" height="26" rx="2.5"/>
+    <rect x="1048" y="485" width="5" height="42" rx="2.5"/>
+    <rect x="1059" y="490" width="5" height="32" rx="2.5"/>
+    <rect x="1070" y="497" width="5" height="18" rx="2.5"/>
+    <rect x="1081" y="502" width="5" height="8" rx="2.5"/>
+  </g>
+
+  <!-- Floating greeting bubble -->
+  <g filter="url(#c2-shadow)">
+    <rect x="560" y="506" width="342" height="52" rx="17" fill="#1b1825" stroke="#4a4260" stroke-width="1.2"/>
+  </g>
+  <circle cx="581" cy="532" r="4.2" fill="#ff5d8f"/>
+  <text x="596" y="538" fill="#f5f0e8" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="17">“Good evening. Ready when you are.”</text>
+</svg>
