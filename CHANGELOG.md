@@ -11,8 +11,8 @@ project uses Semantic Versioning.
   card for personas without a photo: blinking eyes, idle gaze drift, soft float, talking mouth
   while `is-speaking`, and emotion-driven brows/cheeks/mouth from the existing side-channel
   classes; card gesture animations and calm/reduced-motion rules continue to apply.
-- Fully original vector artwork (no third-party assets or Live2D/VRM runtime); CPU-only and
-  accessible (`role="img"`, labelled per persona). Decision and deferred Live2D/VRM evaluation
+- Fully original vector artwork (no third-party assets or rigged 2D/3D runtime runtime); CPU-only and
+  accessible (`role="img"`, labelled per persona). Decision and deferred rigged 2D/3D runtime evaluation
   recorded in `docs/decisions/0003-companion-face.md`.
 - Frontend build + existing tests; live browser check of the illustrated stage on demo presets.
 

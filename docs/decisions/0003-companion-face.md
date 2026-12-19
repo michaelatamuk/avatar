@@ -5,7 +5,7 @@
   The plan asks to evaluate a lighter 2D/3D companion mode alongside the photo + MuseTalk video
   pipeline (plan H3).
 - **Options considered:**
-  1. Bundle a Live2D or VRM runtime and sample models — richer motion, but adds heavy runtime
+  1. Bundle a external rigged 2D/3D runtime and sample models — richer motion, but adds heavy runtime
      dependencies, model-specific licences and asset provenance requirements; sample models
      cannot be shipped without separate licence review.
   2. Ship an original inline SVG illustrated face driven by the existing presence state and
@@ -22,6 +22,6 @@
 - **Accessibility:** the SVG exposes `role="img"` with an `aria-label` naming the persona; calm
   mode hides the presence panel as before, and the global `prefers-reduced-motion` rule
   effectively disables the animations.
-- **Deferred:** a pluggable Live2D/VRM engine remains a future option behind an explicit
+- **Deferred:** a pluggable rigged 2D/3D runtime engine remains a future option behind an explicit
   asset/licence review; the side-channel vocabulary (`emotion`, `intensity`, `gesture`, `pause`)
   is already engine-agnostic so another renderer can consume it later without changing chat.
