@@ -5,6 +5,33 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Presenter export pack: thumbnails, per-clip subtitles and batch ZIP (plan E4)
+
+- `services/presenter_export.py`: thumbnails for ready renders (`GET
+  /api/presenter/jobs/{id}/thumbnail`, JPEG) extracted from the first video frame with ffmpeg when
+  available (`AVATAR_FFMPEG_PATH` setting, `FFMPEG_PATH`/PATH and the bundled
+  `third_party/MuseTalk/ffmpeg-static/ffmpeg` probe), with a Pillow fallback poster cropped to the
+  clip's framing (original capped at 640px wide, 16:9 640×360, 9:16 360×640) and a burned-in
+  **AI-generated content** label. Thumbnails are cached beside the render, invalidated when the
+  video changes, refreshed with `?refresh=true`, and removed when the job is deleted.
+- `GET /api/presenter/jobs/{id}/subtitles?format=srt|vtt` returns estimated SRT/WebVTT subtitles
+  for a clip's script as a download (`application/x-subrip` / `text/vtt`). `RenderJobRead` now
+  exposes `thumbnail_url` for ready clips.
+- `POST /api/presenter/export` (`{job_ids: [...], include_video: true}`, 1–10 unique ids) builds
+  a ZIP pack in memory: `videos/NN-slug-id.mp4` (optional, `include_video=false` skips them),
+  `thumbnails/NN-slug-id.jpg`, `subtitles/NN-slug-id.srt` and `.vtt`, signed
+  `provenance/NN-slug-id.json` manifests, and `manifest.json` with the AI-generated content label,
+  app/version, exported timestamp, sorted file list and per-job metadata (video sha256/bytes,
+  thumbnail, subtitle and provenance paths). Unknown ids return 404, non-ready clips 409, missing
+  video files 404 when videos are requested; exports are audited as `presenter_exported`.
+- Studio Presenter queue: ready jobs show a thumbnail preview with **Thumbnail**, **SRT** and
+  **VTT** download actions; **Export pack (.zip)** downloads every ready clip as one pack, with
+  busy/error states.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_presenter_export.py` (poster fallback
+  sizes/cache/refresh/delete, non-ready conflicts, per-job subtitles, batch ZIP contents,
+  signature verification, `include_video=false`, dedupe, validation, missing-video handling and
+  audit).
+
 ### Added — Conversation export pack: subtitles, summary and media bundle (plan D9)
 
 - `GET /api/conversations/{id}/export` now supports `format=zip`, `srt` and `vtt` alongside

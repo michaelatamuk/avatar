@@ -5249,6 +5249,34 @@ body {
   width: min(460px, 100%);
 }
 
+/* Presenter export pack (E4) */
+
+.presenter-queue-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.presenter-queue-head .text-button {
+  font-size: 11px;
+}
+
+.job-thumb {
+  width: 42px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  flex: none;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.job-item .job-copy {
+  flex: 1;
+}
+
 @media (max-width: 560px) {
   .wellbeing-quiet-row {
     grid-template-columns: 1fr;

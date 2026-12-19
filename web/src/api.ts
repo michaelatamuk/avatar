@@ -361,6 +361,35 @@ export const api = {
     }),
   deletePresenterJob: (jobId: string) =>
     request<void>(`/api/presenter/jobs/${jobId}`, { method: 'DELETE' }),
+  presenterJobSubtitles: async (
+    jobId: string,
+    format: 'srt' | 'vtt',
+  ): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch(`/api/presenter/jobs/${jobId}/subtitles?format=${format}`);
+    await ensureOk(response);
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    return {
+      blob: await response.blob(),
+      filename: match?.[1] ?? `clip-subtitles.${format}`,
+    };
+  },
+  exportPresenterPack: async (
+    jobIds: string[],
+    includeVideo = true,
+  ): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch('/api/presenter/export', {
+      method: 'POST',
+      ...jsonBody({ job_ids: jobIds, include_video: includeVideo }),
+    });
+    await ensureOk(response);
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    return {
+      blob: await response.blob(),
+      filename: match?.[1] ?? 'presenter-export.zip',
+    };
+  },
   shares: (resourceType?: string, resourceId?: string) => {
     const params = new URLSearchParams();
     if (resourceType) params.set('resource_type', resourceType);

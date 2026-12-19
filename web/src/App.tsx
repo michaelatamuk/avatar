@@ -1670,6 +1670,8 @@ function PresenterModal({
   const [sourcing, setSourcing] = useState(false);
   const [scriptLanguage, setScriptLanguage] = useState<string | null>(null);
   const [subtitleBusy, setSubtitleBusy] = useState<'srt' | 'vtt' | null>(null);
+  const [exportPackBusy, setExportPackBusy] = useState(false);
+  const [jobSubtitleBusy, setJobSubtitleBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const videoUrlRef = useRef<string | null>(null);
@@ -1972,6 +1974,37 @@ function PresenterModal({
       );
     } catch (manifestError) {
       setError(errorMessage(manifestError));
+    }
+  }
+
+  async function downloadJobSubtitles(jobId: string, format: 'srt' | 'vtt') {
+    if (jobSubtitleBusy) return;
+    setJobSubtitleBusy(`${jobId}:${format}`);
+    setError(null);
+    try {
+      const { blob, filename } = await api.presenterJobSubtitles(jobId, format);
+      downloadBlob(blob, filename);
+    } catch (subtitleError) {
+      setError(errorMessage(subtitleError));
+    } finally {
+      setJobSubtitleBusy(null);
+    }
+  }
+
+  async function exportPack() {
+    const readyIds = jobs
+      .filter((job) => job.status === 'ready' && job.video_url)
+      .map((job) => job.id);
+    if (readyIds.length === 0 || exportPackBusy) return;
+    setExportPackBusy(true);
+    setError(null);
+    try {
+      const { blob, filename } = await api.exportPresenterPack(readyIds);
+      downloadBlob(blob, filename);
+    } catch (packError) {
+      setError(errorMessage(packError));
+    } finally {
+      setExportPackBusy(false);
     }
   }
 
@@ -2279,7 +2312,20 @@ function PresenterModal({
         <section className="presenter-queue" aria-label="Render queue">
           <div className="presenter-queue-head">
             <span className="field-label">Render queue</span>
-            <button
+            <div className="presenter-queue-actions">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void exportPack()}
+                disabled={
+                  exportPackBusy ||
+                  !jobs.some((job) => job.status === 'ready' && job.video_url)
+                }
+                title="Download every ready clip with thumbnails, SRT/VTT subtitles, signed provenance and a manifest as one ZIP"
+              >
+                {exportPackBusy ? 'Preparing pack…' : 'Export pack (.zip)'}
+              </button>
+              <button
               type="button"
               className="ghost-button"
               onClick={() => void addToQueue()}
@@ -2291,7 +2337,8 @@ function PresenterModal({
               }
             >
               {queueBusy ? 'Adding…' : '＋ Add to queue'}
-            </button>
+              </button>
+            </div>
           </div>
           <p className="field-hint">
             Clips render one at a time in the background and appear here when ready. Put a line
@@ -2303,6 +2350,14 @@ function PresenterModal({
             <ul className="job-list">
               {jobs.map((job) => (
                 <li key={job.id} className="job-item">
+                  {job.status === 'ready' && job.thumbnail_url && (
+                    <img
+                      className="job-thumb"
+                      src={job.thumbnail_url}
+                      alt={`Thumbnail for ${job.title}`}
+                      loading="lazy"
+                    />
+                  )}
                   <div className="job-copy">
                     <span className="job-title">{job.title}</span>
                     <span className="note-meta">
@@ -2321,6 +2376,38 @@ function PresenterModal({
                       >
                         Download
                       </a>
+                    )}
+                    {job.status === 'ready' && job.thumbnail_url && (
+                      <a
+                        className="text-button"
+                        href={job.thumbnail_url}
+                        download={`${slug}-${job.id.slice(0, 6)}-thumb.jpg`}
+                        title="Download the JPEG thumbnail for this clip"
+                      >
+                        Thumbnail
+                      </a>
+                    )}
+                    {job.status === 'ready' && (
+                      <>
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => void downloadJobSubtitles(job.id, 'srt')}
+                          disabled={jobSubtitleBusy !== null}
+                          title="Download estimated SRT subtitles for this clip"
+                        >
+                          {jobSubtitleBusy === `${job.id}:srt` ? '…' : 'SRT'}
+                        </button>
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => void downloadJobSubtitles(job.id, 'vtt')}
+                          disabled={jobSubtitleBusy !== null}
+                          title="Download estimated WebVTT subtitles for this clip"
+                        >
+                          {jobSubtitleBusy === `${job.id}:vtt` ? '…' : 'VTT'}
+                        </button>
+                      </>
                     )}
                     {job.status === 'ready' && (
                       <button

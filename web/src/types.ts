@@ -286,6 +286,7 @@ export interface RenderJob {
   created_at: string;
   updated_at: string;
   video_url: string | null;
+  thumbnail_url?: string | null;
 }
 
 export interface ShareLink {

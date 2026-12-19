@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     max_persona_prompt_chars: int = 4000
     context_messages: int = 20
 
+    # Optional ffmpeg binary (e.g. for Presenter thumbnails); auto-detected when empty.
+    ffmpeg_path: str = ""
+
     # Optional built web studio directory
     web_dist: Path | None = None
 

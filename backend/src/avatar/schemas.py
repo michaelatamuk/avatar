@@ -289,6 +289,12 @@ class RenderJobRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     video_url: str | None = None
+    thumbnail_url: str | None = None
+
+
+class PresenterExportRequest(BaseModel):
+    job_ids: list[str] = Field(min_length=1, max_length=10)
+    include_video: bool = True
 
 
 class PresenterScriptCreate(BaseModel):

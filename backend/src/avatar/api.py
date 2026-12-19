@@ -134,6 +134,7 @@ from avatar.schemas import (
     PresenterBatchCreate,
     PresenterDraftRead,
     PresenterDraftRequest,
+    PresenterExportRequest,
     PresenterJobCreate,
     PresenterScriptCreate,
     PresenterScriptRead,
@@ -316,6 +317,12 @@ from avatar.services.presenter import (
     resolve_speech_language,
     style_instructions,
     translate_instruction,
+)
+from avatar.services.presenter_export import (
+    build_presenter_export,
+    ensure_thumbnail,
+    safe_export_name,
+    thumbnail_path,
 )
 from avatar.services.provenance import (
     build_persona_manifest,
@@ -2636,6 +2643,7 @@ def _delete_persona_renders(session: Session, settings: Settings, persona_id: st
 
 def _job_read(job: RenderJob) -> RenderJobRead:
     video_url = f"/api/presenter/jobs/{job.id}/video" if job.status == "ready" else None
+    thumbnail_url = f"/api/presenter/jobs/{job.id}/thumbnail" if job.status == "ready" else None
     return RenderJobRead(
         id=job.id,
         persona_id=job.persona_id,
@@ -2651,6 +2659,7 @@ def _job_read(job: RenderJob) -> RenderJobRead:
         created_at=job.created_at,
         updated_at=job.updated_at,
         video_url=video_url,
+        thumbnail_url=thumbnail_url,
     )
 
 
@@ -2832,6 +2841,7 @@ def delete_presenter_job(
             detail="This clip is rendering right now; try again when it finishes",
         )
     render_job_path(settings, job.id).unlink(missing_ok=True)
+    thumbnail_path(settings, job.id).unlink(missing_ok=True)
     session.execute(
         delete(ShareLink).where(
             ShareLink.resource_type == "render", ShareLink.resource_id == job.id
@@ -2873,6 +2883,102 @@ def presenter_job_video(
             status_code=status.HTTP_404_NOT_FOUND, detail="Rendered video not found"
         )
     return FileResponse(path, media_type="video/mp4", filename=f"{job.id}.mp4")
+
+
+@router.get("/presenter/jobs/{job_id}/thumbnail")
+def presenter_job_thumbnail(
+    job_id: str,
+    refresh: bool = Query(default=False),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    """JPEG thumbnail for a ready clip (first video frame, or a labeled photo poster)."""
+    job = session.get(RenderJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
+    if job.status != "ready":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Render job is {job.status}",
+        )
+    persona = _get_persona(session, job.persona_id)
+    try:
+        path = ensure_thumbnail(settings, persona, job, refresh=refresh)
+    except PresenterError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    return FileResponse(path, media_type="image/jpeg", filename=f"{job.id}.jpg")
+
+
+@router.get("/presenter/jobs/{job_id}/subtitles")
+def presenter_job_subtitles(
+    job_id: str,
+    format: Literal["srt", "vtt"] = Query(default="srt"),
+    session: Session = Depends(get_session),
+) -> Response:
+    job = session.get(RenderJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
+    body = generate_subtitles(job.script, format)
+    media_type = (
+        "application/x-subrip; charset=utf-8" if format == "srt" else "text/vtt; charset=utf-8"
+    )
+    filename = f"{safe_export_name(job.title)}-{job.id[:6]}.{format}"
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/presenter/export")
+def export_presenter_pack(
+    payload: PresenterExportRequest,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Batch export ready Presenter clips with thumbnails, subtitles, provenance and manifest."""
+    ordered_ids: list[str] = []
+    for job_id in payload.job_ids:
+        if job_id not in ordered_ids:
+            ordered_ids.append(job_id)
+    jobs: list[RenderJob] = []
+    for job_id in ordered_ids:
+        job = session.get(RenderJob, job_id)
+        if job is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Render job not found: {job_id}",
+            )
+        if job.status != "ready":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(f"“{job.title}” is {job.status}; wait until every clip is ready to export"),
+            )
+        if payload.include_video and not render_job_path(settings, job.id).is_file():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Rendered video not found for “{job.title}”",
+            )
+        jobs.append(job)
+    now = _now()
+    pack = build_presenter_export(
+        session,
+        settings,
+        jobs,
+        exported_at=now.isoformat(timespec="seconds"),
+        include_video=payload.include_video,
+    )
+    AuditLog(settings.home).record(
+        "presenter_exported",
+        job_ids=[job.id for job in jobs],
+        include_video=payload.include_video,
+    )
+    filename = f"presenter-export-{now.strftime('%Y%m%d-%H%M%S')}.zip"
+    return Response(
+        content=pack,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 def _share_read(share: ShareLink) -> ShareLinkRead:
