@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import re
+import shutil
 import sys
 import time
 import uuid
@@ -543,6 +544,54 @@ def health(settings: Settings = Depends(get_settings)) -> HealthRead:
         version=__version__,
         llm_provider=settings.llm_provider,
         llm_configured=settings.llm_configured,
+    )
+
+
+@router.get("/health/ready")
+def health_ready(
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Readiness probe: database reachable, home writable and free disk space."""
+    checks: dict[str, Any] = {
+        "database": False,
+        "home_writable": False,
+        "worker_configured": settings.worker_configured,
+    }
+    try:
+        session.execute(select(Persona.id).limit(1))
+        checks["database"] = True
+    except Exception:
+        session.rollback()
+    probe = settings.home / f".ready-{uuid.uuid4().hex}.tmp"
+    try:
+        probe.write_bytes(b"ok")
+        checks["home_writable"] = probe.is_file()
+    except OSError:
+        checks["home_writable"] = False
+    finally:
+        probe.unlink(missing_ok=True)
+    try:
+        usage = shutil.disk_usage(settings.home)
+        checks["disk_free_mb"] = round(usage.free / (1024 * 1024), 1)
+        checks["disk_total_mb"] = round(usage.total / (1024 * 1024), 1)
+    except OSError:
+        checks["disk_free_mb"] = None
+        checks["disk_total_mb"] = None
+    free_mb = checks["disk_free_mb"]
+    ready = bool(
+        checks["database"] and checks["home_writable"] and (free_mb is None or float(free_mb) > 0)
+    )
+    payload = {
+        "status": "ready" if ready else "not_ready",
+        "app": APP_NAME,
+        "version": __version__,
+        "checks": checks,
+    }
+    return Response(
+        content=json.dumps(payload),
+        media_type="application/json",
+        status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
     )
 
 

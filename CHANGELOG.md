@@ -5,6 +5,13 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Readiness probe endpoint (plan G1)
+
+- `GET /api/health/ready` checks the database, writes/removes a probe file in the Avatar home and
+  reports free/total disk space plus worker configuration; returns `200 ready` or
+  `503 not_ready` with a `checks` object.
+- Docs/tests: CHANGELOG/README; new `backend/tests/test_readiness.py`.
+
 ### Added — Audit log verification and JSON Lines export (plan F7)
 
 - `AuditLog.summary()` returns verified/entries/tail hash; `GET /api/audit/verify` exposes the
