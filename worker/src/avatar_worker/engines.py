@@ -852,6 +852,160 @@ class VisionEngine:
                 raise EngineError(f"Vision failed: {exc.__class__.__name__}") from exc
 
 
+class SingEngine:
+    """Optional local song generation engine backed by diffusers (no cloud calls)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.sing_model
+        self._pipe: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.sing_backend.strip().lower()
+        return backend not in {"", "none", "disabled"} and bool(self.model_name.strip())
+
+    def load(self) -> None:
+        try:
+            import diffusers  # noqa: F401
+            import torch  # noqa: F401
+        except ImportError as exc:  # pragma: no cover - requires sing extra
+            raise EngineError(
+                "Singing is not installed: add the worker 'sing' extra "
+                "(diffusers, torch, torchaudio)"
+            ) from exc
+        try:
+            import diffusers
+            import torch
+
+            dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
+            pipeline_cls = getattr(diffusers, "AceStepPipeline", None)
+            if pipeline_cls is not None:
+                try:
+                    pipe = pipeline_cls.from_pretrained(self.model_name, torch_dtype=dtype)
+                except Exception:
+                    pipe = diffusers.DiffusionPipeline.from_pretrained(
+                        self.model_name, torch_dtype=dtype
+                    )
+            else:
+                pipe = diffusers.DiffusionPipeline.from_pretrained(
+                    self.model_name, torch_dtype=dtype
+                )
+            self._pipe = pipe.to(self.device)
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load music model: {exc.__class__.__name__}") from exc
+
+    @staticmethod
+    def _wav_from_audio(audio: Any, sample_rate: int) -> bytes:
+        import wave
+
+        try:
+            import numpy as np
+
+            if hasattr(audio, "detach"):
+                audio = audio.detach().cpu().numpy()
+            if isinstance(audio, (list, tuple)) and len(audio) == 1:
+                audio = audio[0]
+            array = np.asarray(audio)
+            if array.ndim == 1:
+                mono = array
+            elif array.ndim == 2:
+                if array.shape[0] <= 2 and array.shape[1] > array.shape[0]:
+                    mono = array.mean(axis=0)
+                elif array.shape[1] <= 2 and array.shape[0] > array.shape[1]:
+                    mono = array.mean(axis=1)
+                else:
+                    mono = array[0]
+            else:
+                squeezed = np.squeeze(array)
+                if squeezed.ndim == 2 and squeezed.shape[0] <= 2:
+                    mono = squeezed.mean(axis=0)
+                else:
+                    mono = squeezed.reshape(-1)
+            if mono.dtype.kind in {"i", "u"}:
+                scale = 32768.0 if mono.dtype.itemsize >= 2 else 128.0
+                mono = mono.astype(np.float32) / scale
+            else:
+                mono = mono.astype(np.float32)
+            peak = float(np.max(np.abs(mono))) if mono.size else 0.0
+            if peak > 1.0:
+                mono = mono / peak * 0.98
+            pcm = np.clip(mono * 32767.0, -32767, 32767).astype("<i2")
+            buffer = io.BytesIO()
+            with wave.open(buffer, "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(int(sample_rate))
+                handle.writeframes(pcm.tobytes())
+            return buffer.getvalue()
+        except Exception as exc:
+            raise EngineError(f"Could not encode generated song: {exc.__class__.__name__}") from exc
+
+    def generate(
+        self,
+        lyrics: str,
+        prompt: str,
+        duration: int = 20,
+        seed: int | None = None,
+    ) -> bytes:
+        if not self.available():
+            raise EngineError("Singing is disabled on this worker")
+        with self._lock:
+            if self._pipe is None:
+                self.load()
+            try:
+                import torch
+
+                signature = inspect.signature(self._pipe.__call__)
+                params = signature.parameters
+                accepts_kwargs = any(
+                    param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
+                )
+
+                def accepts(name: str) -> bool:
+                    return name in params or accepts_kwargs
+
+                kwargs: dict[str, Any] = {}
+                if accepts("prompt"):
+                    kwargs["prompt"] = prompt
+                if accepts("lyrics"):
+                    kwargs["lyrics"] = lyrics
+                for duration_name in ("audio_duration", "duration", "seconds"):
+                    if duration_name in params:
+                        kwargs[duration_name] = int(duration)
+                        break
+                if "num_inference_steps" in params:
+                    kwargs["num_inference_steps"] = int(self.settings.sing_steps or 30)
+                if "generator" in params and seed is not None:
+                    kwargs["generator"] = torch.Generator(device=self.device).manual_seed(
+                        int(seed)
+                    )
+                result = self._pipe(**kwargs)
+                audio: Any = None
+                for attribute in ("audios", "audio"):
+                    value = getattr(result, attribute, None)
+                    if value is not None:
+                        audio = value
+                        break
+                if audio is None and isinstance(result, (list, tuple)) and result:
+                    audio = result[0]
+                if audio is None:
+                    raise EngineError("Music model returned no audio")
+                if isinstance(audio, (list, tuple)) and len(audio) == 1:
+                    audio = audio[0]
+                sample_rate = int(
+                    getattr(self._pipe, "sampling_rate", 0)
+                    or getattr(self._pipe, "sample_rate", 0)
+                    or 44100
+                )
+                return self._wav_from_audio(audio, sample_rate)
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Singing failed: {exc.__class__.__name__}") from exc
+
+
 def build_stt(settings: WorkerSettings) -> STTEngine | None:
     backend = settings.stt_backend.strip().lower()
     if backend in {"", "none", "disabled"}:

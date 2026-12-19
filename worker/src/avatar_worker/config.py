@@ -54,6 +54,13 @@ class WorkerSettings(BaseSettings):
     vision_max_new_tokens: int = 256
     vision_max_side: int = 1280
 
+    # Optional local singing (Sing app): diffusers ACE-Step pipeline, no cloud APIs.
+    # sing_backend: "diffusers" (default) or "none" to disable.
+    sing_backend: str = "diffusers"
+    sing_model: str = "ACE-Step/ACE-Step-v1-3.5B"
+    sing_steps: int = 0  # 0 = auto (30)
+    sing_max_duration: int = 90
+
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False

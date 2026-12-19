@@ -2793,8 +2793,8 @@
 
 .home-play-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
   align-items: stretch;
 }
 
@@ -2882,6 +2882,22 @@
   background: radial-gradient(circle, rgba(110, 231, 183, 0.45), transparent 68%);
 }
 
+.home-play-sing .home-play-aura {
+  width: 260px;
+  height: 260px;
+  right: -96px;
+  top: -90px;
+  background: radial-gradient(circle, rgba(255, 122, 168, 0.48), transparent 68%);
+}
+
+.home-play-quick .home-play-aura {
+  width: 260px;
+  height: 260px;
+  left: -96px;
+  bottom: -110px;
+  background: radial-gradient(circle, rgba(255, 154, 118, 0.45), transparent 68%);
+}
+
 .home-play-card:hover .home-play-aura {
   transform: scale(1.14);
   opacity: 1;
@@ -2917,6 +2933,29 @@
   color: #0b2b22;
 }
 
+.home-play-sing .home-job-icon {
+  background: linear-gradient(140deg, #ffd1e3, #ff7aa8);
+  color: #350b1e;
+}
+
+.home-play-quick .home-job-icon {
+  background: linear-gradient(140deg, #ffe0c2, #ff9a76);
+  color: #33140a;
+}
+
+.home-play-card {
+  padding: 20px;
+  min-height: 280px;
+}
+
+.home-play-card h3 {
+  font-size: clamp(1.3rem, 1.65vw, 1.65rem);
+}
+
+.home-play-card p:not(.eyebrow) {
+  font-size: 12.8px;
+}
+
 .home-play-card .eyebrow {
   margin: 4px 0 0;
 }
@@ -2950,7 +2989,7 @@
   background: rgba(255, 255, 255, 0.18);
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1360px) {
   .home-play-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3104,9 +3143,9 @@
   margin-left: auto;
 }
 
-/* Compact sidebar so Talk & Play fits on a 900px-tall screen */
+/* Compact sidebar so every Avatar App fits on a 900px-tall screen */
 .ui-sidebar {
-  gap: 9px;
+  gap: 7px;
   padding: 14px 12px 10px;
 }
 
@@ -3115,11 +3154,11 @@
 }
 
 .ui-sidebar-nav {
-  gap: 2px;
+  gap: 1px;
 }
 
 .ui-sidebar-link {
-  min-height: 38px;
+  min-height: 36px;
 }
 
 .ui-persona-cast-button {

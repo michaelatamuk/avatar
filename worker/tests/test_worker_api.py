@@ -19,6 +19,7 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["capabilities"]["image"] is True
     assert body["capabilities"]["animate"] is True
     assert body["capabilities"]["vision"] is True
+    assert body["capabilities"]["sing"] is True
     assert body["models"]["stt"]["state"] == "ready"
     assert body["models"]["tts"]["state"] == "ready"
     assert body["models"]["image"]["state"] == "ready"
@@ -27,6 +28,8 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["models"]["animate"]["model"] == "fake-video"
     assert body["models"]["vision"]["state"] == "ready"
     assert body["models"]["vision"]["model"] == "fake-vision"
+    assert body["models"]["sing"]["state"] == "ready"
+    assert body["models"]["sing"]["model"] == "fake-sing"
 
 
 def test_voices_lists_qwen3_presets(client: TestClient) -> None:
@@ -527,3 +530,41 @@ def test_vision_validation_and_size_limits() -> None:
         files={"image": ("pic.png", b"0123456789", "image/png")},
     )
     assert too_big.status_code == 413
+
+
+def test_sing_generates_and_forwards_lyrics_and_style() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/sing",
+        data={
+            "lyrics": "  Rooftop lights are calling\nCity hums a tune  ",
+            "prompt": "  upbeat   pop song, female vocals ",
+            "duration": "18",
+            "seed": "11",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/wav"
+    assert response.content == b"RIFFfake-song-wav"
+    calls = client.app.state.service._sing_engine.calls
+    assert calls[0]["lyrics"] == "Rooftop lights are calling\nCity hums a tune"
+    assert calls[0]["prompt"] == "upbeat pop song, female vocals"
+    assert calls[0]["duration"] == 18
+    assert calls[0]["seed"] == 11
+
+
+def test_sing_validation_limits() -> None:
+    client, _, _ = make_client()
+    assert client.post("/v1/sing", data={"lyrics": "   "}).status_code == 422
+    assert client.post("/v1/sing", data={"lyrics": "x" * 2001}).status_code == 422
+    assert client.post("/v1/sing", data={"lyrics": "la la", "prompt": "  "}).status_code == 422
+    assert (
+        client.post("/v1/sing", data={"lyrics": "la la", "prompt": "x" * 601}).status_code == 422
+    )
+    assert (
+        client.post("/v1/sing", data={"lyrics": "la la", "duration": "2"}).status_code == 422
+    )
+    assert (
+        client.post("/v1/sing", data={"lyrics": "la la", "duration": "500"}).status_code == 422
+    )
+    assert client.post("/v1/sing", data={}).status_code == 422

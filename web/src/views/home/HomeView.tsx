@@ -67,6 +67,28 @@ const PLAY_CARDS: {
     note: 'Lights on',
   },
   {
+    to: '/sing',
+    play: 'sing',
+    eyebrow: 'Sing · New song',
+    title: 'Give your persona a song.',
+    description:
+      'Write a few lines, pick a style and let a local music model sing it — then turn it into a lip-synced clip.',
+    action: 'Open Sing',
+    icon: 'music',
+    note: 'On stage',
+  },
+  {
+    to: '/present/quick',
+    play: 'quick',
+    eyebrow: 'Photo Clip · One photo',
+    title: 'Turn a photo into a talking clip.',
+    description:
+      'Upload one photo, type one line and pick a voice — a lip-synced clip is ready in about a minute.',
+    action: 'Open Photo Clip',
+    icon: 'image',
+    note: 'One line',
+  },
+  {
     to: '/personas/new',
     play: 'cast',
     eyebrow: 'Casting Room · New character',

@@ -17,6 +17,7 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Imagine local images](imagine.md) - local-only image generation, reference photos, worker models and `/v1/image`.
 - [Animate local clips](animate.md) - local-only image-to-video, motion presets, worker models and `/v1/animate`.
 - [Look local vision](look.md) - local-only image understanding, loopback vision endpoints and `/v1/vision`.
+- [Sing local songs](sing.md) - local-only song generation, ACE-Step worker model, local demo melody and `/v1/sing`.
 - [Avatar engines](avatar-engines.md) - default MuseTalk, optional external HTTP adapter, fallback.
 - [Media engine option](media-engine.md) - native beta option, OpenH264 caveat, jitter/pacing scoring.
 

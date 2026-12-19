@@ -643,6 +643,109 @@
   box-shadow: 0 0 0 1px var(--ds-accent);
 }
 
+/* Sing — local songs */
+
+.sing-title {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.sing-lyrics {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--ds-line);
+  background: var(--ds-subtle);
+}
+
+.sing-lyrics p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  font-size: 13.5px;
+}
+
+.sing-clip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sing-clip-video {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  border-radius: 16px;
+  border: 1px solid var(--ds-line);
+  background: #08070d;
+}
+
+.sing-gallery-card {
+  gap: 14px;
+}
+
+.sing-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.sing-thumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--ds-line);
+  background: var(--ds-subtle);
+  color: var(--ds-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--ds-motion-base) var(--ds-ease-out),
+    transform var(--ds-motion-base) var(--ds-ease-out);
+}
+
+.sing-thumb:hover {
+  transform: translateY(-2px);
+}
+
+.sing-thumb.is-active {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 1px var(--ds-accent);
+}
+
+.sing-thumb-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(140deg, #e4dcff, #ffb1c7);
+  color: #26102a;
+}
+
+.sing-thumb-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sing-thumb-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+.sing-thumb-copy small {
+  font-size: 10.5px;
+  color: var(--ds-ink-secondary);
+}
+
 @media (max-width: 900px) {
   .imagine-grid {
     grid-template-columns: 1fr;

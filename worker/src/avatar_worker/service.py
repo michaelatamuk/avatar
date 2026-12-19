@@ -14,6 +14,7 @@ from avatar_worker.engines import (
     AnimateEngine,
     EngineError,
     ImageEngine,
+    SingEngine,
     STTEngine,
     Transcript,
     TTSEngine,
@@ -45,6 +46,7 @@ class WorkerService:
         image_engine: ImageEngine | None = None,
         animate_engine: AnimateEngine | None = None,
         vision_engine: VisionEngine | None = None,
+        sing_engine: SingEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -77,6 +79,11 @@ class WorkerService:
             state="ready" if vision_engine is not None else "not_loaded",
             model=getattr(vision_engine, "model_name", settings.vision_model),
         )
+        self._sing_engine: SingEngine | None = sing_engine
+        self._sing_state = _EngineSlot(
+            state="ready" if sing_engine is not None else "not_loaded",
+            model=getattr(sing_engine, "model_name", settings.sing_model),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -94,6 +101,11 @@ class WorkerService:
         if self._vision_engine is None:
             self._vision_engine = VisionEngine(self.settings)
         return self._vision_engine
+
+    def _get_sing_engine(self) -> SingEngine:
+        if self._sing_engine is None:
+            self._sing_engine = SingEngine(self.settings)
+        return self._sing_engine
 
     def _get_lipsync(self) -> MuseTalkLipsync:
         if self._lipsync is None:
@@ -134,6 +146,7 @@ class WorkerService:
             "image": self._get_image_engine().available(),
             "animate": self._get_animate_engine().available(),
             "vision": self._get_vision_engine().available(),
+            "sing": self._get_sing_engine().available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -172,6 +185,12 @@ class WorkerService:
                     backend=self.settings.vision_backend,
                     model=self._vision_state.model,
                     error=self._vision_state.error,
+                ),
+                "sing": ModelStatus(
+                    state=self._sing_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.sing_backend,
+                    model=self._sing_state.model,
+                    error=self._sing_state.error,
                 ),
             },
         )
@@ -322,6 +341,31 @@ class WorkerService:
         self._vision_state.state = "ready"
         self._vision_state.error = None
         return answer
+
+    def sing_song(
+        self,
+        lyrics: str,
+        prompt: str,
+        duration: int = 20,
+        seed: int | None = None,
+    ) -> bytes:
+        engine = self._get_sing_engine()
+        if not engine.available():
+            raise WorkerError("Singing is not available on this worker")
+        self._sing_state.state = "loading"
+        try:
+            audio = engine.generate(lyrics, prompt, duration=duration, seed=seed)
+        except EngineError as exc:
+            self._sing_state.state = "error"
+            self._sing_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._sing_state.state = "error"
+            self._sing_state.error = exc.__class__.__name__
+            raise WorkerError(f"Singing failed: {exc.__class__.__name__}") from exc
+        self._sing_state.state = "ready"
+        self._sing_state.error = None
+        return audio
 
     def transcribe(self, audio_path: Path) -> Transcript:
         self._ensure_engines()

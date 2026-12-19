@@ -18,6 +18,7 @@ import { HomeView } from './views/home/HomeView';
 import { ImagineStudio } from './views/imagine/ImagineStudio';
 import { AnimateStudio } from './views/animate/AnimateStudio';
 import { LookStudio } from './views/look/LookStudio';
+import { SingStudio } from './views/sing/SingStudio';
 import { StartView } from './views/start/StartView';
 import { LabsLayout } from './views/labs/LabsLayout';
 import { LibraryView } from './views/library/LibraryView';
@@ -91,6 +92,7 @@ function NewShellLayout() {
           else if (outcome === 'imagine') navigate('/imagine');
           else if (outcome === 'animate') navigate('/animate');
           else if (outcome === 'look') navigate('/look');
+          else if (outcome === 'sing') navigate('/sing');
           else if (outcome === 'practice') navigate('/practice');
           else if (outcome === 'ask') navigate('/ask');
           else navigate('/personas/new');
@@ -135,6 +137,7 @@ export default function App() {
         <Route path="/imagine" element={<ImagineStudio />} />
         <Route path="/animate" element={<AnimateStudio />} />
         <Route path="/look" element={<LookStudio />} />
+        <Route path="/sing" element={<SingStudio />} />
         <Route path="/present" element={<PresentHome />} />
         <Route path="/present/quick" element={<QuickClipStudio />} />
         <Route path="/present/new" element={<PresentStudio />} />

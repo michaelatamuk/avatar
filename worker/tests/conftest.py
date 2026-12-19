@@ -92,6 +92,19 @@ class FakeVision:
         return "A red square on a pale background."
 
 
+@dataclass
+class FakeSing:
+    model_name: str = "fake-sing"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, lyrics: str, prompt: str, **kwargs: Any) -> bytes:
+        self.calls.append({"lyrics": lyrics, "prompt": prompt, **kwargs})
+        return b"RIFFfake-song-wav"
+
+
 def make_client(
     token: str = "",
     max_audio_bytes: int = 1024 * 1024,
@@ -101,6 +114,7 @@ def make_client(
     image: FakeImage | None = None,
     animate: FakeAnimate | None = None,
     vision: FakeVision | None = None,
+    sing: FakeSing | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
     settings = WorkerSettings(
         token=token,
@@ -118,6 +132,7 @@ def make_client(
         image_engine=image or FakeImage(),
         animate_engine=animate or FakeAnimate(),
         vision_engine=vision or FakeVision(),
+        sing_engine=sing or FakeSing(),
     )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 

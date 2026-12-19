@@ -1702,3 +1702,11 @@ class PodcastEpisodeCreate(BaseModel):
 
 class PodcastTurnCreate(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+
+
+class SingSongCreate(BaseModel):
+    title: str = Field(default="", max_length=120)
+    style: str = Field(default="pop", max_length=32)
+    voice: str = Field(default="any", max_length=24)
+    lyrics: str = Field(min_length=1, max_length=1200)
+    persona_id: str = Field(default="", max_length=80)

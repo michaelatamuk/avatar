@@ -447,6 +447,50 @@ def create_app(
             ) from exc
         return VisionResponse(text=answer, model=settings.vision_model)
 
+    @app.post("/v1/sing", dependencies=[Depends(verify_token)])
+    async def sing(
+        lyrics: str = Form(...),
+        prompt: str = Form(default="pop song, clear vocals"),
+        duration: int = Form(default=20),
+        seed: int | None = Form(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        cleaned_lyrics = lyrics.strip()
+        if not cleaned_lyrics:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Lyrics cannot be empty",
+            )
+        if len(cleaned_lyrics) > 2000:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Lyrics are longer than 2000 characters",
+            )
+        cleaned_prompt = " ".join(prompt.split())
+        if not cleaned_prompt:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Style prompt cannot be empty",
+            )
+        if len(cleaned_prompt) > 600:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Style prompt is longer than 600 characters",
+            )
+        if duration < 5 or duration > settings.sing_max_duration:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid song duration"
+            )
+        try:
+            wav = svc.sing_song(
+                cleaned_lyrics, cleaned_prompt, duration=duration, seed=seed
+            )
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=wav, media_type="audio/wav")
+
     return app
 
 

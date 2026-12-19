@@ -37,6 +37,7 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     expect(nav.querySelector('a[href="/imagine"]')).toHaveTextContent('Imagine');
     expect(nav.querySelector('a[href="/animate"]')).toHaveTextContent('Animate');
     expect(nav.querySelector('a[href="/look"]')).toHaveTextContent('Look');
+    expect(nav.querySelector('a[href="/sing"]')).toHaveTextContent('Sing');
     expect(screen.getByText('Speaking coach')).toBeInTheDocument();
     expect(screen.getByText('On this device')).toBeInTheDocument();
 
@@ -58,6 +59,10 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     await user.click(screen.getByRole('button', { name: 'Create new' }));
     await user.click(screen.getByRole('menuitem', { name: 'Look at a photo' }));
     expect(onCreate).toHaveBeenCalledWith('look');
+
+    await user.click(screen.getByRole('button', { name: 'Create new' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Sing a song' }));
+    expect(onCreate).toHaveBeenCalledWith('sing');
   });
 
   it('shows a mobile persona and chats sheet with settings access', async () => {
@@ -95,6 +100,7 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     expect(titleForPath('/imagine')).toBe('Imagine');
     expect(titleForPath('/animate')).toBe('Animate');
     expect(titleForPath('/look')).toBe('Look');
+    expect(titleForPath('/sing')).toBe('Sing');
     expect(titleForPath('/present/new')).toBe('Present');
     expect(titleForPath('/ask/t/1')).toBe('Ask');
     expect(titleForPath('/personas/p1/memory')).toBe('Persona');

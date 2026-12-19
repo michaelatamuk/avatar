@@ -16,6 +16,7 @@ export type CreateOutcome =
   | 'imagine'
   | 'animate'
   | 'look'
+  | 'sing'
   | 'practice'
   | 'ask'
   | 'persona';
@@ -27,6 +28,7 @@ const PRIMARY_NAV: { to: string; key: string; icon: IconName; end?: boolean }[] 
   { to: ROUTES.imagine, key: 'nav.imagine', icon: 'palette' },
   { to: ROUTES.animate, key: 'nav.animate', icon: 'film' },
   { to: ROUTES.look, key: 'nav.look', icon: 'eye' },
+  { to: ROUTES.sing, key: 'nav.sing', icon: 'music' },
   { to: ROUTES.present, key: 'nav.present', icon: 'play' },
   { to: ROUTES.studios, key: 'nav.studios', icon: 'studios' },
   { to: '/tools', key: 'nav.otherTools', icon: 'book' },
@@ -57,6 +59,7 @@ export function Sidebar({
         { id: 'imagine', label: 'Imagine a picture', onSelect: () => onCreate?.('imagine') },
         { id: 'animate', label: 'Animate a photo', onSelect: () => onCreate?.('animate') },
         { id: 'look', label: 'Look at a photo', onSelect: () => onCreate?.('look') },
+        { id: 'sing', label: 'Sing a song', onSelect: () => onCreate?.('sing') },
         { id: 'practice', label: 'Start a practice', onSelect: () => onCreate?.('practice') },
         { id: 'ask', label: 'Ask a question', onSelect: () => onCreate?.('ask') },
         { id: 'persona', label: 'New persona', onSelect: () => onCreate?.('persona') },

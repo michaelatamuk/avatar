@@ -138,6 +138,7 @@ from avatar.schemas import (
     LessonCreate,
     PodcastEpisodeCreate,
     PodcastTurnCreate,
+    SingSongCreate,
     DramaEpisodesRequest,
     EmbedAbilityCallRead,
     EmbedAbilityRead,
@@ -477,6 +478,15 @@ from avatar.services.look import (
     image_path as look_image_path,
     list_sessions as list_look_sessions,
     look_info,
+)
+from avatar.services.sing import (
+    audio_path as sing_audio_path,
+    create_song as sing_create_song,
+    delete_song as delete_sing_song,
+    list_songs as sing_list_songs,
+    list_styles as sing_list_styles,
+    list_voices as sing_list_voices,
+    worker_status as sing_worker_status,
 )
 from avatar.services.doctor import run_doctor
 from avatar.services.drama import build_episodes as build_drama_episodes
@@ -11255,6 +11265,122 @@ def live_transport() -> dict[str, Any]:
             "this transport."
         ),
     }
+
+
+# ---------------------------------------------------------------- Sing (local songs)
+
+
+@router.get("/sing/presets")
+def sing_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {
+        "styles": sing_list_styles(),
+        "voices": sing_list_voices(),
+        "label": "AI-generated",
+        "local_only": True,
+        "worker": sing_worker_status(settings),
+        "note": (
+            "Sing runs only on this machine: a local music worker when available, otherwise "
+            "the built-in local synth melody. No cloud music service is called."
+        ),
+    }
+
+
+@router.get("/sing/songs")
+def sing_songs(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"songs": sing_list_songs(settings)}
+
+
+@router.post("/sing/songs", status_code=status.HTTP_201_CREATED)
+def sing_song_create(
+    payload: SingSongCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return sing_create_song(
+            settings,
+            title=payload.title,
+            style=payload.style,
+            voice=payload.voice,
+            lyrics=payload.lyrics,
+            persona_id=payload.persona_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/sing/songs/{song_id}")
+def sing_song_file(song_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    try:
+        path = sing_audio_path(settings, song_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Song not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.delete("/sing/songs/{song_id}", status_code=status.HTTP_204_NO_CONTENT)
+def sing_song_delete(song_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not delete_sing_song(settings, song_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Song not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/sing/songs/{song_id}/clip")
+def sing_song_clip(
+    song_id: str,
+    persona_id: str = Form(...),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> Response:
+    try:
+        audio_file = sing_audio_path(settings, song_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Song not found"
+        ) from exc
+    persona = _get_persona(session, persona_id.strip())
+    if not persona.photo_path:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a photo to this persona to make a lip-sync clip",
+        )
+    media_root = settings.media_root.resolve()
+    photo_path = (settings.media_root / persona.photo_path).resolve()
+    if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Persona photo not found")
+    suffix = photo_path.suffix.lower()
+    if suffix == ".png":
+        photo_type = "image/png"
+    elif suffix == ".webp":
+        photo_type = "image/webp"
+    else:
+        photo_type = "image/jpeg"
+    try:
+        video = voice.lipsync(
+            photo_path.read_bytes(),
+            f"avatar{suffix or '.png'}",
+            photo_type,
+            audio_file.read_bytes(),
+            "song.wav",
+            "audio/wav",
+        )
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if not video:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The lip-sync worker returned an empty video",
+        )
+    return Response(content=video, media_type="video/mp4")
 
 
 # ---------------------------------------------------------------- Animate (local image-to-video)

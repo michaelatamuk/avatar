@@ -102,6 +102,20 @@ export function CommandPalette({
         run: go(ROUTES.look),
       },
       {
+        id: 'nav-sing',
+        label: 'Go to Sing',
+        hint: 'Navigate',
+        keywords: 'song music lyrics vocals sing local',
+        run: go(ROUTES.sing),
+      },
+      {
+        id: 'action-sing',
+        label: 'Sing a song',
+        hint: 'Action',
+        keywords: 'new song music lyrics vocals sing local',
+        run: go(ROUTES.sing),
+      },
+      {
         id: 'nav-present',
         label: 'Go to Present',
         hint: 'Navigate',
