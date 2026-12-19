@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from avatar import APP_NAME, __version__
@@ -64,6 +64,10 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     app.add_middleware(RateLimitMiddleware, settings=settings)
     app.add_middleware(EmbedCorsMiddleware, session_factory=session_factory)
     app.include_router(api_router, prefix="/api")
+
+    @app.get("/api/openapi.json", include_in_schema=False)
+    def api_openapi() -> JSONResponse:
+        return JSONResponse(app.openapi())
 
     if settings.web_dist is not None and settings.web_dist.is_dir():
         index_file = settings.web_dist / "index.html"

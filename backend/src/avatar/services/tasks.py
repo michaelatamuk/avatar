@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import threading
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -12,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from avatar.config import Settings
 from avatar.models import BackgroundTask
 from avatar.services.audit import AuditLog
+from avatar.services.webhooks import enqueue_event as enqueue_webhook_event
 
 MAX_TITLE_CHARS = 300
 MAX_REMINDER_MINUTES = 7 * 24 * 60
@@ -76,6 +78,7 @@ class TaskScheduler:
         self._stop = threading.Event()
         self._wake = threading.Event()
         self._lock = threading.Lock()
+        self.webhook_transport: Any = None
 
     def start(self) -> None:
         with self._lock:
@@ -106,6 +109,7 @@ class TaskScheduler:
             )
             tasks = list(session.scalars(stmt))
             audit = AuditLog(self._settings.home)
+            due_events: list[dict[str, Any]] = []
             for task in tasks:
                 task.status = "done"
                 task.completed_at = moment
@@ -118,10 +122,27 @@ class TaskScheduler:
                 }
                 if task.kind == "reminder":
                     audit.record("reminder_due", **payload)
+                    due_events.append(
+                        {
+                            "task_id": task.id,
+                            "persona_id": task.persona_id,
+                            "conversation_id": task.conversation_id,
+                            "title": task.title,
+                            "due_at": task.due_at.isoformat(timespec="seconds"),
+                        }
+                    )
                 else:
                     audit.record("task_completed", **payload)
             if tasks:
                 session.commit()
+            for event_payload in due_events:
+                enqueue_webhook_event(
+                    self._session_factory,
+                    self._settings,
+                    "reminder.due",
+                    event_payload,
+                    transport=self.webhook_transport,
+                )
             return processed
         except Exception:
             session.rollback()

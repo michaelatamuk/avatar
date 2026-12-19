@@ -839,3 +839,86 @@ class McpApprovalRead(BaseModel):
     status: str = "pending"
     expires_at: datetime
     created_at: datetime
+
+
+WebhookEventName = Literal["chat.reply", "render.completed", "reminder.due", "share.viewed", "*"]
+
+
+WEBHOOK_EVENT_NAMES = {"chat.reply", "render.completed", "reminder.due", "share.viewed"}
+
+
+def _validate_webhook_events(events: list[str]) -> list[str]:
+    for item in events:
+        if item != "*" and item not in WEBHOOK_EVENT_NAMES:
+            raise ValueError(f"Unknown webhook event: {item!r}")
+    cleaned = list(dict.fromkeys(events))
+    if not cleaned:
+        raise ValueError("Select at least one webhook event")
+    if len(cleaned) > 10:
+        raise ValueError("Too many webhook events")
+    return cleaned
+
+
+class WebhookEndpointCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    url: str = Field(min_length=1, max_length=500)
+    events: list[str] = Field(default_factory=lambda: ["*"], min_length=1, max_length=10)
+    enabled: bool = True
+
+    @model_validator(mode="after")
+    def _valid(self) -> WebhookEndpointCreate:
+        self.name = " ".join(self.name.split())
+        self.url = self.url.strip()
+        self.events = _validate_webhook_events(self.events)
+        return self
+
+
+class WebhookEndpointUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    url: str | None = Field(default=None, min_length=1, max_length=500)
+    events: list[str] | None = Field(default=None, min_length=1, max_length=10)
+    enabled: bool | None = None
+
+    @model_validator(mode="after")
+    def _valid(self) -> WebhookEndpointUpdate:
+        if self.name is not None:
+            self.name = " ".join(self.name.split())
+        if self.url is not None:
+            self.url = self.url.strip()
+        if self.events is not None:
+            self.events = _validate_webhook_events(self.events)
+        return self
+
+
+class WebhookEndpointRead(BaseModel):
+    id: str
+    name: str
+    url: str
+    events: list[str] = Field(default_factory=list)
+    enabled: bool = True
+    last_status: str = ""
+    last_delivery_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class WebhookEndpointCreated(WebhookEndpointRead):
+    secret: str
+
+
+class WebhookSecretRead(BaseModel):
+    secret: str
+
+
+class WebhookDeliveryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    endpoint_id: str
+    event: str
+    status: str
+    status_code: int | None = None
+    attempts: int = 0
+    error: str = ""
+    duration_ms: int = 0
+    created_at: datetime

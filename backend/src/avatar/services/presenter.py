@@ -24,6 +24,7 @@ from avatar.services.watermark import (
     record_watermark,
     unique_token,
 )
+from avatar.services.webhooks import enqueue_event as enqueue_webhook_event
 
 PRESENTER_STYLES: list[dict[str, str]] = [
     {
@@ -315,6 +316,7 @@ class RenderQueue:
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._stop = False
+        self.webhook_transport: Any = None
 
     def start(self) -> None:
         with self._lock:
@@ -354,6 +356,7 @@ class RenderQueue:
 
     def process_job(self, job_id: str) -> None:
         session = self._session_factory()
+        event_payload: dict[str, Any] | None = None
         try:
             job = session.get(RenderJob, job_id)
             if job is None:
@@ -416,8 +419,23 @@ class RenderQueue:
                 job.error = str(exc)[:480] or exc.__class__.__name__
             job.updated_at = datetime.now(UTC)
             session.commit()
+            event_payload = {
+                "job_id": job.id,
+                "persona_id": job.persona_id,
+                "title": job.title,
+                "status": job.status,
+                "error": (job.error or "")[:300],
+            }
         finally:
             session.close()
+        if event_payload is not None:
+            enqueue_webhook_event(
+                self._session_factory,
+                self._settings,
+                "render.completed",
+                event_payload,
+                transport=self.webhook_transport,
+            )
 
     def _run(self) -> None:
         while not self._stop:

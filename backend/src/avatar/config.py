@@ -63,6 +63,8 @@ class Settings(BaseSettings):
 
     # Remote MCP connectors (Streamable HTTP JSON-RPC), managed in the studio.
     mcp_timeout_seconds: float = 10.0
+    # Signed outbound webhooks (local integrations; empty registry by default).
+    webhook_timeout_seconds: float = 5.0
 
     # One-shot "Look at this" vision (OpenAI-compatible vision model). Empty model disables it
     # except in offline mock mode. Base URL/key fall back to the LLM ones when empty.

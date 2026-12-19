@@ -5,6 +5,7 @@ from __future__ import annotations
 import array
 import asyncio
 import base64
+import contextlib
 import hashlib
 import importlib.util
 import io
@@ -65,6 +66,8 @@ from avatar.models import (
     ShareLink,
     User,
     WatermarkRecord,
+    WebhookDelivery,
+    WebhookEndpoint,
 )
 from avatar.modes import MODES
 from avatar.schemas import (
@@ -158,6 +161,12 @@ from avatar.schemas import (
     VoiceOption,
     VoicesRead,
     VoiceStatus,
+    WebhookDeliveryRead,
+    WebhookEndpointCreate,
+    WebhookEndpointCreated,
+    WebhookEndpointRead,
+    WebhookEndpointUpdate,
+    WebhookSecretRead,
 )
 from avatar.services.analytics import (
     clear_events as clear_analytics_events,
@@ -328,6 +337,16 @@ from avatar.services.watermark import (
     watermark_wav_audio,
 )
 from avatar.services.web_extract import WebExtractError, fetch_url_text
+from avatar.services.webhooks import (
+    WebhookError,
+    new_webhook_secret,
+    validate_webhook_url,
+)
+from avatar.services.webhooks import deliver_test as deliver_webhook_test
+from avatar.services.webhooks import dump_events as dump_webhook_events
+from avatar.services.webhooks import endpoint_read as webhook_endpoint_read
+from avatar.services.webhooks import enqueue_event as enqueue_webhook_event
+from avatar.services.webhooks import load_events as load_webhook_events
 
 router = APIRouter()
 
@@ -697,6 +716,165 @@ def cancel_task(
     task.completed_at = _now()
     session.commit()
     AuditLog(settings.home).record("task_cancelled", task_id=task.id)
+
+
+# --- Signed outbound webhooks (B12) ---------------------------------------------
+
+
+def _webhook_endpoint_or_404(session: Session, endpoint_id: str) -> WebhookEndpoint:
+    endpoint = session.get(WebhookEndpoint, endpoint_id)
+    if endpoint is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Webhook endpoint not found"
+        )
+    return endpoint
+
+
+def _webhook_read(endpoint: WebhookEndpoint) -> WebhookEndpointRead:
+    return WebhookEndpointRead(**webhook_endpoint_read(endpoint))
+
+
+def _webhook_transport(request: Request) -> Any:
+    return getattr(request.app.state, "webhook_transport", None)
+
+
+def _enqueue_webhook(request: Request, event: str, data: dict[str, Any]) -> None:
+    with contextlib.suppress(Exception):
+        enqueue_webhook_event(
+            request.app.state.session_factory,
+            request.app.state.settings,
+            event,
+            data,
+            getattr(request.app.state, "webhook_transport", None),
+        )
+
+
+@router.get("/webhooks", response_model=list[WebhookEndpointRead])
+def list_webhooks(session: Session = Depends(get_session)) -> list[WebhookEndpointRead]:
+    stmt = select(WebhookEndpoint).order_by(WebhookEndpoint.created_at.desc()).limit(100)
+    return [_webhook_read(endpoint) for endpoint in session.scalars(stmt)]
+
+
+@router.post(
+    "/webhooks", response_model=WebhookEndpointCreated, status_code=status.HTTP_201_CREATED
+)
+def create_webhook(
+    payload: WebhookEndpointCreate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> WebhookEndpointCreated:
+    try:
+        url = validate_webhook_url(payload.url, settings)
+    except WebhookError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    secret = new_webhook_secret()
+    endpoint = WebhookEndpoint(
+        name=payload.name,
+        url=url,
+        secret=secret,
+        events=dump_webhook_events(list(payload.events)),
+        enabled=payload.enabled,
+    )
+    session.add(endpoint)
+    session.commit()
+    session.refresh(endpoint)
+    AuditLog(settings.home).record(
+        "webhook_created",
+        endpoint_id=endpoint.id,
+        enabled=endpoint.enabled,
+        events=load_webhook_events(endpoint),
+    )
+    data = webhook_endpoint_read(endpoint)
+    return WebhookEndpointCreated(**data, secret=secret)
+
+
+@router.patch("/webhooks/{endpoint_id}", response_model=WebhookEndpointRead)
+def update_webhook(
+    endpoint_id: str,
+    payload: WebhookEndpointUpdate,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> WebhookEndpointRead:
+    endpoint = _webhook_endpoint_or_404(session, endpoint_id)
+    updates = payload.model_dump(exclude_unset=True)
+    if "url" in updates and updates["url"] is not None:
+        try:
+            updates["url"] = validate_webhook_url(str(updates["url"]), settings)
+        except WebhookError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    if "events" in updates and updates["events"] is not None:
+        updates["events"] = dump_webhook_events(list(updates["events"]))
+    changed: list[str] = []
+    for key, value in updates.items():
+        if value is None:
+            continue
+        setattr(endpoint, key, value)
+        changed.append(key)
+    endpoint.updated_at = _now()
+    session.commit()
+    session.refresh(endpoint)
+    AuditLog(settings.home).record(
+        "webhook_updated",
+        endpoint_id=endpoint.id,
+        changed=sorted(set(changed)),
+        enabled=endpoint.enabled,
+    )
+    return _webhook_read(endpoint)
+
+
+@router.delete("/webhooks/{endpoint_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_webhook(
+    endpoint_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    endpoint = _webhook_endpoint_or_404(session, endpoint_id)
+    session.execute(delete(WebhookDelivery).where(WebhookDelivery.endpoint_id == endpoint.id))
+    session.delete(endpoint)
+    session.commit()
+    AuditLog(settings.home).record("webhook_deleted", endpoint_id=endpoint_id)
+
+
+@router.post("/webhooks/{endpoint_id}/rotate", response_model=WebhookSecretRead)
+def rotate_webhook_secret(
+    endpoint_id: str,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> WebhookSecretRead:
+    endpoint = _webhook_endpoint_or_404(session, endpoint_id)
+    endpoint.secret = new_webhook_secret()
+    endpoint.updated_at = _now()
+    session.commit()
+    AuditLog(settings.home).record("webhook_secret_rotated", endpoint_id=endpoint.id)
+    return WebhookSecretRead(secret=endpoint.secret)
+
+
+@router.get("/webhooks/{endpoint_id}/deliveries", response_model=list[WebhookDeliveryRead])
+def list_webhook_deliveries(
+    endpoint_id: str,
+    limit: int = Query(default=50, ge=1, le=200),
+    session: Session = Depends(get_session),
+) -> list[WebhookDelivery]:
+    _webhook_endpoint_or_404(session, endpoint_id)
+    stmt = (
+        select(WebhookDelivery)
+        .where(WebhookDelivery.endpoint_id == endpoint_id)
+        .order_by(WebhookDelivery.created_at.desc())
+        .limit(limit)
+    )
+    return list(session.scalars(stmt).all())
+
+
+@router.post("/webhooks/{endpoint_id}/test", response_model=WebhookDeliveryRead)
+def test_webhook(
+    endpoint_id: str,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> WebhookDeliveryRead:
+    endpoint = _webhook_endpoint_or_404(session, endpoint_id)
+    delivery = deliver_webhook_test(session, settings, endpoint, _webhook_transport(request))
+    return WebhookDeliveryRead.model_validate(delivery)
 
 
 # --- Opt-in local analytics (E5) ------------------------------------------------
@@ -2674,6 +2852,7 @@ def _get_valid_share(session: Session, token: str, password: str | None) -> Shar
 @router.get("/share/{token}", response_model=ShareConversationRead | ShareRenderRead)
 def read_share(
     token: str,
+    request: Request,
     password: str | None = Query(default=None, max_length=128),
     session: Session = Depends(get_session),
 ) -> ShareConversationRead | ShareRenderRead:
@@ -2694,6 +2873,17 @@ def read_share(
             resource_id=conversation.id,
         )
         session.commit()
+        _enqueue_webhook(
+            request,
+            "share.viewed",
+            {
+                "resource_type": "conversation",
+                "resource_id": conversation.id,
+                "share_id": share.id,
+                "persona_id": conversation.persona_id,
+                "views": share.views,
+            },
+        )
         return ShareConversationRead(
             title=conversation.title,
             persona_name=persona.name if persona else "Avatar",
@@ -2718,6 +2908,17 @@ def read_share(
         resource_id=job.id,
     )
     session.commit()
+    _enqueue_webhook(
+        request,
+        "share.viewed",
+        {
+            "resource_type": "render",
+            "resource_id": job.id,
+            "share_id": share.id,
+            "persona_id": job.persona_id,
+            "views": share.views,
+        },
+    )
     video_url = f"/api/share/{token}/video"
     if password:
         video_url += f"?password={quote(password, safe='')}"
@@ -4249,6 +4450,18 @@ def post_message(
             conversation_id=conversation.id,
             language=card.get("language", "en"),
         )
+    if pending is None:
+        _enqueue_webhook(
+            request,
+            "chat.reply",
+            {
+                "conversation_id": conversation.id,
+                "persona_id": persona.id,
+                "user_message_id": user_message.id,
+                "assistant_message_id": assistant_message.id,
+                "reply": assistant_message.content[:4000],
+            },
+        )
     return ChatResponse(
         conversation=ConversationRead.model_validate(conversation),
         user_message=MessageRead.model_validate(user_message),
@@ -4360,6 +4573,17 @@ async def look_at_image(
         flagged=guard.flagged,
     )
     safety_card = SafetyCardRead(**crisis_card(prompt_text)) if crisis else None  # type: ignore[arg-type]
+    _enqueue_webhook(
+        request,
+        "chat.reply",
+        {
+            "conversation_id": conversation.id,
+            "persona_id": persona.id,
+            "user_message_id": user_message.id,
+            "assistant_message_id": assistant_message.id,
+            "reply": assistant_message.content[:4000],
+        },
+    )
     return ChatResponse(
         conversation=ConversationRead.model_validate(conversation),
         user_message=MessageRead.model_validate(user_message),
@@ -4493,6 +4717,17 @@ def approve_action(
     session.commit()
     session.refresh(assistant_message)
     session.refresh(conversation)
+    if pending_out is None:
+        _enqueue_webhook(
+            request,
+            "chat.reply",
+            {
+                "conversation_id": conversation.id,
+                "persona_id": conversation.persona_id,
+                "assistant_message_id": assistant_message.id,
+                "reply": assistant_message.content[:4000],
+            },
+        )
     return ApprovalResponse(
         conversation=ConversationRead.model_validate(conversation),
         assistant_message=MessageRead.model_validate(assistant_message),

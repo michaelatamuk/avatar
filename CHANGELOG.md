@@ -5,6 +5,30 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Signed outbound webhooks and OpenAPI 3.1 endpoint (plan B12, first slice)
+
+- New `webhook_endpoints` / `webhook_deliveries` tables (no endpoints exist by default).
+  Subscription API: `GET/POST /api/webhooks`, `PATCH/DELETE /api/webhooks/{id}`,
+  `POST .../rotate` (returns a new `whsec_…` secret), `POST .../test` (synchronous
+  `avatar.webhook.test` delivery), `GET .../deliveries` (metadata log). Secrets appear only at
+  creation/rotation; URL validation refuses non-http(s), credentials, localhost/`.local`/metadata
+  hosts, non-global IP literals and hosts outside the egress allowlist.
+- `services/webhooks.py`: CloudEvents 1.0 envelopes (`avatar.<event>` with event data), Standard
+  Webhooks-style `webhook-id` / `webhook-timestamp` / `webhook-signature`
+  (`v1,base64 HMAC-SHA256` over `id.timestamp.body`), `X-Avatar-Event`, no redirects, 5s timeout,
+  one retry on network errors/5xx (no retry on 4xx), per-endpoint delivery log and metadata-only
+  audit events `webhook_created/updated/deleted/secret_rotated/delivered/failed`. Exported
+  `verify_signature` / `verify_webhook` helpers for consumers.
+- Event dispatch on background daemon threads: `chat.reply` (regular chat, vision and approval
+  replies), `share.viewed` (conversation and render share pages), `render.completed` (Presenter
+  queue success/failure) and `reminder.due` (task-centre scheduler).
+- OpenAPI 3.1 spec also exposed at `/api/openapi.json` in addition to `/openapi.json` and `/docs`.
+- Docs/tests: new `docs/integrations/webhooks.md` (API, events, envelope, signature verification
+  snippet, URL safety, privacy), CHANGELOG/README; tests in `backend/tests/test_webhooks.py`
+  (URL rules, CRUD/secret rotation/audit privacy, signed test delivery verification, retry on
+  5xx/network, no retry on 4xx, delivery logs, dispatched chat/share/render/reminder events with
+  event filtering, OpenAPI 3.1 endpoint).
+
 ### Added — Burned-in video captions for Presenter renders and video replies (plan D3, third slice)
 
 - `render_jobs.captions` (`none` | `burned`, additive SQLite migration) and `captions` on
