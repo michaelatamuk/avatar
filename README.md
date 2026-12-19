@@ -25,7 +25,7 @@ tools, plus a few **utilities** in the same sidebar.
 
 <p align="center">
   <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Upload a photo, type one line, pick a voice — press Create my clip" width="49%" />
-  <img src="docs/assets/video-reply-demo.gif" alt="The talking clip: your photo speaks with lip-sync" width="49%" />
+  <img src="docs/assets/readme/talking-clip-demo.gif" alt="The talking clip: your photo speaks with lip-sync" width="49%" />
 </p>
 
 <p align="center"><i>Photo + one line in — a lip-sync talking clip out.
@@ -44,11 +44,7 @@ These are what "Avatar" means: a character you can see and hear.
 
 <p align="center">
   <img src="docs/assets/readme/04-home.jpg" alt="Studio Home with the active persona and job cards" width="49%" />
-  <img src="docs/assets/readme/05-talk.jpg" alt="Talk & Play text chat with voice replies" width="49%" />
-</p>
-
-<p align="center">
-  <img src="docs/assets/readme/07-present-studio.jpg" alt="Present studio: script, presenter and preview steps" width="98%" />
+  <img src="docs/assets/readme/07-present-studio.jpg" alt="Present studio: Turn a script into a talking head video" width="49%" />
 </p>
 
 ### The first minute

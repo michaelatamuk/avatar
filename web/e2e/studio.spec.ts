@@ -140,7 +140,7 @@ test('onboarding paths open Present templates, Ask with a sample, Memoir consent
   await page.goto('/welcome');
   await page.getByRole('link', { name: /Make a talking-head clip/ }).click();
   await expect(page).toHaveURL(/\/present\/new\?template=course-intro/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a video' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a talking head video' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Script' })).toHaveValue(/Welcome to the course/);
 
   await page.goto('/welcome');
@@ -277,12 +277,12 @@ test('practice flows from a goal through the room to scorecard feedback', async 
 test('present flows from a template through preview and render to the clip result', async ({ page }) => {
   await page.goto('/present');
   await expect(
-    page.getByRole('heading', { level: 1, name: /Turn a script into a talking-head clip/ }),
+    page.getByRole('heading', { level: 1, name: /Turn a script into a talking head video/ }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: /Course intro/ }).first()).toBeVisible();
   await page.getByRole('link', { name: 'New clip' }).click();
   await expect(page).toHaveURL(/\/present\/new\?template=course-intro$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a video' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a talking head video' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Script' })).toHaveValue(/Welcome to the course/);
   await page.getByLabel('Brief').fill('A short course intro');
   await page.getByRole('button', { name: 'Draft my script' }).click();
@@ -651,7 +651,7 @@ test('visual snapshots: Home, Present studio, Practice room and Ask', async ({ p
 
   await page.goto('/present/new?template=course-intro');
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a video' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a talking head video' })).toBeVisible();
   await expect(page).toHaveScreenshot('present-studio.png', { animations: 'disabled', maxDiffPixelRatio: 0.03 });
 
   await page.goto('/practice');

@@ -222,7 +222,7 @@ describe('Present v2 shows, projects and aspect variants', () => {
       { route: '/present/new?template=course-intro' },
     );
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Turn a script into a video' }),
+      await screen.findByRole('heading', { level: 1, name: 'Turn a script into a talking head video' }),
     ).toBeInTheDocument();
     const scriptField = screen.getByLabelText('Script') as HTMLTextAreaElement;
     await waitFor(() => expect(scriptField.value).toContain('Welcome to the course.'));

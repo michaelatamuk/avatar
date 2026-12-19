@@ -86,7 +86,7 @@ test('capture README screenshots', async ({ page }) => {
   await shot(page, '06-practice.jpg');
 
   await page.goto('/present/new?template=course-intro');
-  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a talking-head clip' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Turn a script into a talking head video' })).toBeVisible();
   await shot(page, '07-present-studio.jpg');
 
   await page.goto('/ask');

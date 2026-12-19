@@ -73,10 +73,15 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
   const templateParam = searchParams.get('template');
   const scriptParam = searchParams.get('script');
   const projectParam = searchParams.get('project');
+  const personaParam = searchParams.get('persona');
+  const requestedPersona = personaParam
+    ? personas.find((persona) => persona.id === personaParam)
+    : undefined;
   const initialTemplate = findPresenterTemplate(templateParam);
   const locationState = (location.state ?? {}) as StudioLocationState;
 
   const defaultPersona =
+    requestedPersona ??
     personas.find((persona) => persona.mode === 'presenter') ??
     personas.find((persona) => persona.id === activePersonaId) ??
     personas[0] ??
@@ -452,7 +457,7 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
             <span className="stage-kicker-dot" aria-hidden="true" />
             Present studio
           </p>
-          <h1>Turn a script into a video</h1>
+          <h1>Turn a script into a talking head video</h1>
         </div>
       </header>
 

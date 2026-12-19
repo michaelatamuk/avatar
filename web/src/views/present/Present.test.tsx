@@ -179,7 +179,7 @@ describe('PresentHome', () => {
       { route: '/present' },
     );
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Turn a script into a talking-head clip/ }),
+      await screen.findByRole('heading', { level: 1, name: /Turn a script into a talking head video/ }),
     ).toBeInTheDocument();
     expect(screen.getByText('Draft-only mode')).toBeInTheDocument();
     expect(
@@ -247,7 +247,7 @@ describe('PresentStudio', () => {
       { route: '/present/new?template=course-intro' },
     );
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Turn a script into a video' }),
+      await screen.findByRole('heading', { level: 1, name: 'Turn a script into a talking head video' }),
     ).toBeInTheDocument();
     const scriptField = screen.getByLabelText('Script') as HTMLTextAreaElement;
     await waitFor(() => expect(scriptField.value).toContain('Welcome to the course.'));
@@ -338,7 +338,7 @@ describe('PresentStudio', () => {
       </Providers>,
       { route: '/present/new?template=course-intro' },
     );
-    await screen.findByRole('heading', { level: 1, name: 'Turn a script into a video' });
+    await screen.findByRole('heading', { level: 1, name: 'Turn a script into a talking head video' });
     const scriptField = (await screen.findByRole('textbox', { name: 'Script' })) as HTMLTextAreaElement;
     await waitFor(() => expect(scriptField.value).toContain('Welcome to the course.'));
 
@@ -401,7 +401,7 @@ describe('PresentStudio', () => {
       </Providers>,
       { route: '/present/new?template=course-intro' },
     );
-    await screen.findByRole('heading', { level: 1, name: 'Turn a script into a video' });
+    await screen.findByRole('heading', { level: 1, name: 'Turn a script into a talking head video' });
     await user.click(screen.getByRole('button', { name: /Next: Presenter/ }));
     expect(await screen.findByText(/Renderer not connected/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Next: Preview/ }));
