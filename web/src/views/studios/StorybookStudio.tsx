@@ -12,10 +12,12 @@ import {
   STORYBOOK_CONSENT_PROMPT,
   updateStorybookStory,
   uploadStorybookVoice,
+  useStorybookPersonaVoice,
   type Story,
   type StorybookTheme,
   type StoryParentVoice,
 } from '../../api/studios';
+import { usePersonas } from '../../state/PersonasProvider';
 import { startAudioRecording, type ActiveRecorder } from './recorder';
 import { triggerBlobDownload } from './utils';
 
@@ -23,11 +25,11 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
 
-function offlineKey(storyId: string): string {
-  return `avatar.storybook.offline.${storyId}`;
-}
-
 export function StorybookStudio() {
+  const { personas } = usePersonas();
+  const voicePersonas = personas.filter((persona) => persona.voice_ready);
+  const savedVoicePersona =
+    voicePersonas.find((persona) => persona.name === 'My clip star') ?? voicePersonas[0] ?? null;
   const [themes, setThemes] = useState<StorybookTheme[]>([]);
   const [voice, setVoice] = useState<StoryParentVoice | null>(null);
   const [stories, setStories] = useState<Story[]>([]);
@@ -41,7 +43,10 @@ export function StorybookStudio() {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
   const [recordingVoice, setRecordingVoice] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [voiceSeconds, setVoiceSeconds] = useState(0);
   const recorderRef = useRef<ActiveRecorder | null>(null);
+  const recordingTimerRef = useRef<number | null>(null);
 
   const [theme, setTheme] = useState('bedtime');
   const [childName, setChildName] = useState('');
@@ -56,9 +61,10 @@ export function StorybookStudio() {
   const [editMessage, setEditMessage] = useState<string | null>(null);
   const [storyError, setStoryError] = useState<string | null>(null);
   const [narrating, setNarrating] = useState(false);
+  const [autoPlayId, setAutoPlayId] = useState<string | null>(null);
   const [currentMs, setCurrentMs] = useState(0);
+  const narrationAudioRef = useRef<HTMLAudioElement | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
-  const [offlineMessage, setOfflineMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -100,9 +106,17 @@ export function StorybookStudio() {
 
   useEffect(() => {
     return () => {
+      if (recordingTimerRef.current !== null) window.clearInterval(recordingTimerRef.current);
       recorderRef.current?.cancel();
     };
   }, []);
+
+  useEffect(() => {
+    if (!autoPlayId || !selected?.narration) return;
+    if (selected.narration.id !== autoPlayId) return;
+    setAutoPlayId(null);
+    void narrationAudioRef.current?.play().catch(() => undefined);
+  }, [autoPlayId, selected]);
 
   function patchStory(updated: Story) {
     setStories((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
@@ -135,26 +149,59 @@ export function StorybookStudio() {
     }
   }
 
+  async function reuseSavedVoice(persona: { id: string; name: string }) {
+    if (voiceBusy) return;
+    setVoiceBusy(true);
+    setVoiceError(null);
+    setVoiceMessage(null);
+    try {
+      const updated = await useStorybookPersonaVoice(persona.id);
+      setVoice(updated);
+      setVoiceBlob(null);
+      setVoiceMessage(`Using ${persona.name}'s saved voice for stories.`);
+    } catch (caught) {
+      setVoiceError(errorMessage(caught));
+    } finally {
+      setVoiceBusy(false);
+    }
+  }
+
+  function clearRecordingTimer() {
+    if (recordingTimerRef.current !== null) {
+      window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+  }
+
   async function toggleRecordVoice() {
     if (recordingVoice) {
       const recorder = recorderRef.current;
+      const elapsed = recordingSeconds;
       recorderRef.current = null;
+      clearRecordingTimer();
       setRecordingVoice(false);
       if (!recorder) return;
       try {
         const blob = await recorder.stop();
         setVoiceBlob(blob);
         setVoiceFilename('parent-recording.webm');
-        setVoiceMessage('Recording kept. Add consent and save the parent voice.');
+        setVoiceSeconds(elapsed);
+        setVoiceMessage(`Recording kept (${elapsed}s). Tick the consent box, then save.`);
       } catch (caught) {
         setVoiceError(errorMessage(caught));
       }
       return;
     }
     setVoiceError(null);
+    setVoiceMessage(null);
     try {
       recorderRef.current = await startAudioRecording();
       setRecordingVoice(true);
+      setRecordingSeconds(0);
+      clearRecordingTimer();
+      recordingTimerRef.current = window.setInterval(() => {
+        setRecordingSeconds((value) => value + 1);
+      }, 1000);
     } catch (caught) {
       setVoiceError(errorMessage(caught));
     }
@@ -222,12 +269,22 @@ export function StorybookStudio() {
 
   async function listen() {
     if (!selected || narrating) return;
-    setNarrating(true);
     setStoryError(null);
+    if (selected.narration) {
+      setCurrentMs(0);
+      try {
+        await narrationAudioRef.current?.play();
+      } catch {
+        setStoryError('Tap the play button on the audio player to listen.');
+      }
+      return;
+    }
+    setNarrating(true);
     try {
       const narration = await narrateStorybookStory(selected.id, 'en');
       patchStory({ ...selected, narration });
       setCurrentMs(0);
+      setAutoPlayId(narration.id);
     } catch (caught) {
       setStoryError(errorMessage(caught));
     } finally {
@@ -248,27 +305,17 @@ export function StorybookStudio() {
     }
   }
 
-  function saveOfflineCopy(story: Story) {
-    try {
-      window.localStorage.setItem(offlineKey(story.id), JSON.stringify(story));
-      setOfflineMessage('Saved an offline copy of this story on this device.');
-    } catch {
-      setOfflineMessage('Offline storage is not available in this browser.');
-    }
-  }
+  const voiceSaved = Boolean(voice?.available);
 
   return (
-    <div className="storybook-studio">
+    <div className="storybook-board">
       <div className="studios-breadcrumb">
         <Link to="/studios">← All studios</Link>
       </div>
-      <header className="studios-view-head">
+      <header className="storybook-simple-head">
         <p className="eyebrow">Storybook Studio</p>
         <h1>Bedtime stories in a parent voice</h1>
-        <p className="studios-shelf-sub">
-          A consented parent voice reads short illustrated stories. The child avatar is always an
-          illustration — child faces and voices are never cloned.
-        </p>
+        <p className="storybook-simple-sub">Add a parent voice, create a story, press Listen.</p>
       </header>
 
       {error && (
@@ -278,20 +325,21 @@ export function StorybookStudio() {
       )}
       {loading && <p className="field-hint">Opening Storybook Studio…</p>}
 
-      <section className="storybook-voice-card" aria-label="Parent voice">
-        <p className="eyebrow">Step 1</p>
-        <h2>Parent voice sample</h2>
-        <p className="storybook-safety-note">
-          Child faces and voices are never cloned. Record only a parent or guardian; the child
-          avatar stays an illustration.
-        </p>
-        {voice?.available ? (
-          <div className="storybook-voice-status">
-            <span className="memoir-mode-badge">Parent voice on file</span>
-            <span className="field-hint">
-              {voice.consent ? 'Consent recorded' : 'Consent missing'}
-              {voice.created_at ? ` · saved ${voice.created_at}` : ''}
-            </span>
+      <section className="storybook-step" aria-label={voiceSaved ? 'Parent voice saved' : 'Parent voice'}>
+        {voiceSaved ? (
+          <div className="storybook-voice-bar">
+            <div>
+              <span className="voice-saved-pill">✓ Parent voice saved</span>
+              {voiceMessage && (
+                <p className="settings-saved" role="status">
+                  {voiceMessage}
+                </p>
+              )}
+              <p className="field-hint">
+                Child faces and voices are never cloned — the child avatar is always an
+                illustration.
+              </p>
+            </div>
             <button
               type="button"
               className="text-button danger-text"
@@ -302,143 +350,200 @@ export function StorybookStudio() {
             </button>
           </div>
         ) : (
-          <p className="field-hint">No parent voice sample yet. {voice?.sample_hint}</p>
+          <>
+            <div className="storybook-step-head">
+              <span className="storybook-step-num">1</span>
+              <div>
+                <h2>Add a parent voice</h2>
+                <p className="field-hint">About one minute of clear speech. Upload or record it.</p>
+              </div>
+            </div>
+            <form className="storybook-voice-form" onSubmit={(event) => void saveVoice(event)}>
+              {savedVoicePersona && (
+                <>
+                  <div className="storybook-reuse">
+                    <div>
+                      <strong>Already saved your voice?</strong>
+                      <p className="field-hint">
+                        Use the same voice you recorded for {savedVoicePersona.name} — no need to
+                        record it again. Storybook only borrows that sample to read stories.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={voiceBusy}
+                      onClick={() => void reuseSavedVoice(savedVoicePersona)}
+                    >
+                      {voiceBusy ? 'Using…' : `Use ${savedVoicePersona.name}'s voice`}
+                    </button>
+                  </div>
+                  <div className="storybook-or" aria-hidden="true">
+                    <span>or add a different voice</span>
+                  </div>
+                </>
+              )}
+              <div className="storybook-pick-row">
+                <label className="storybook-upload-card" htmlFor="storybook-voice-file">
+                  <input
+                    id="storybook-voice-file"
+                    className="start-photo-input"
+                    type="file"
+                    accept="audio/wav,audio/webm,audio/mpeg,audio/mp4,audio/ogg"
+                    aria-label="Upload about one minute of clear speech"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      setVoiceBlob(file);
+                      setVoiceFilename(file?.name ?? 'parent.wav');
+                    }}
+                  />
+                  <span className="storybook-pick-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 16V4" />
+                      <path d="M7 9l5-5 5 5" />
+                      <path d="M4 20h16" />
+                    </svg>
+                  </span>
+                  <strong>Upload a voice sample</strong>
+                  <span className="field-hint">MP3, WAV, M4A, WebM or OGG</span>
+                </label>
+                <button
+                  type="button"
+                  className={`storybook-record-card ${recordingVoice ? 'is-recording' : ''}`.trim()}
+                  onClick={() => void toggleRecordVoice()}
+                >
+                  <span className="storybook-pick-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="9" y="3" width="6" height="11" rx="3" />
+                      <path d="M5 11a7 7 0 0 0 14 0" />
+                      <path d="M12 18v3" />
+                    </svg>
+                  </span>
+                  <strong>{recordingVoice ? 'Stop recording' : 'Record a parent voice'}</strong>
+                  {recordingVoice ? (
+                    <>
+                      <span className="storybook-rec-timer" role="timer">
+                        {Math.floor(recordingSeconds / 60)}:
+                        {String(recordingSeconds % 60).padStart(2, '0')}
+                      </span>
+                      <span className="field-hint">Aim for 40–60 seconds, then tap to stop</span>
+                    </>
+                  ) : (
+                    <span className="field-hint">About 1 minute</span>
+                  )}
+                </button>
+              </div>
+              {voiceBlob && (
+                <p className="storybook-ready-file">
+                  ✓ {voiceFilename}
+                  {voiceSeconds > 0 ? ` · ${voiceSeconds}s` : ''} — tick consent, then save
+                </p>
+              )}
+              <label className="checkbox-inline storybook-consent">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(event) => setConsent(event.target.checked)}
+                />
+                <span>{STORYBOOK_CONSENT_PROMPT}</span>
+              </label>
+              {voiceError && (
+                <p className="form-error" role="alert">
+                  {voiceError}
+                </p>
+              )}
+              {voiceMessage && (
+                <p className="settings-saved" role="status">
+                  {voiceMessage}
+                </p>
+              )}
+              <button
+                type="submit"
+                className="primary-button storybook-save-voice"
+                disabled={voiceBusy || !voiceBlob || !consent}
+              >
+                {voiceBusy ? 'Saving…' : 'Save voice'}
+              </button>
+              <p className="field-hint">Child faces and voices are never cloned.</p>
+            </form>
+          </>
         )}
-        <form className="storybook-voice-form" onSubmit={(event) => void saveVoice(event)}>
-          <label className="field">
-            <span className="field-label">Upload about one minute of clear speech</span>
-            <input
-              type="file"
-              accept="audio/wav,audio/webm,audio/mpeg,audio/mp4,audio/ogg"
-              onChange={(event) => {
-                const file = event.target.files?.[0] ?? null;
-                setVoiceBlob(file);
-                setVoiceFilename(file?.name ?? 'parent.wav');
-              }}
-            />
-          </label>
-          <div className="persona-action-row">
-            <button
-              type="button"
-              className="ui-button ui-button-secondary"
-              onClick={() => void toggleRecordVoice()}
-            >
-              {recordingVoice ? 'Stop recording' : 'Record parent voice'}
-            </button>
-          </div>
-          {voiceBlob && (
-            <p className="field-hint">
-              Ready to save: {voiceFilename}
-              {voiceBlob instanceof File ? ` (${Math.round(voiceBlob.size / 1024)} KB)` : ''}
-            </p>
-          )}
-          <label className="checkbox-inline">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(event) => setConsent(event.target.checked)}
-            />
-            <span>{STORYBOOK_CONSENT_PROMPT}</span>
-          </label>
-          {voiceError && (
-            <p className="form-error" role="alert">
-              {voiceError}
-            </p>
-          )}
-          {voiceMessage && (
-            <p className="settings-saved" role="status">
-              {voiceMessage}
-            </p>
-          )}
-          <div className="persona-action-row">
-            <button type="submit" className="primary-button" disabled={voiceBusy}>
-              {voiceBusy ? 'Saving…' : 'Save parent voice'}
-            </button>
-          </div>
-        </form>
       </section>
 
-      <section className="storybook-create-card" aria-label="Create a story">
-        <p className="eyebrow">Step 2</p>
-        <h2>Pick a theme and a value</h2>
-        <form className="storybook-create-form" onSubmit={(event) => void createStory(event)}>
-          <label className="field">
-            <span className="field-label">Theme</span>
-            <select value={theme} onChange={(event) => setTheme(event.target.value)}>
-              {themes.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span className="field-label">Child&apos;s name (optional, illustration only)</span>
-            <input
-              type="text"
-              value={childName}
-              maxLength={30}
-              onChange={(event) => setChildName(event.target.value)}
-              placeholder="Mia"
-              required
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">Value to practise</span>
-            <input
-              type="text"
-              value={lesson}
-              maxLength={120}
-              onChange={(event) => setLesson(event.target.value)}
-              placeholder="small steps count"
-            />
-          </label>
-          {createError && (
-            <p className="form-error" role="alert">
-              {createError}
-            </p>
-          )}
-          <div className="persona-action-row">
+      {voiceSaved && (
+        <section className="storybook-step" aria-label="Create a story">
+          <div className="storybook-step-head">
+            <span className="storybook-step-num">2</span>
+            <div>
+              <h2>Create a story</h2>
+              <p className="field-hint">Pick a theme, name the child and add the value.</p>
+            </div>
+          </div>
+          <form className="storybook-simple-form" onSubmit={(event) => void createStory(event)}>
+            <div className="storybook-fields">
+              <label className="field">
+                <span className="field-label">Theme</span>
+                <select value={theme} onChange={(event) => setTheme(event.target.value)}>
+                  {themes.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Child&apos;s name</span>
+                <input
+                  type="text"
+                  value={childName}
+                  maxLength={30}
+                  onChange={(event) => setChildName(event.target.value)}
+                  placeholder="e.g. Mia"
+                  required
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Value to practise</span>
+                <input
+                  type="text"
+                  value={lesson}
+                  maxLength={120}
+                  onChange={(event) => setLesson(event.target.value)}
+                  placeholder="e.g. small steps count"
+                />
+              </label>
+            </div>
+            {createError && (
+              <p className="form-error" role="alert">
+                {createError}
+              </p>
+            )}
             <button
               type="submit"
               className="primary-button"
               disabled={creating || !childName.trim()}
             >
-              {creating ? 'Writing…' : 'Create story draft'}
+              {creating ? 'Writing…' : 'Create story'}
             </button>
-          </div>
-        </form>
-      </section>
+          </form>
+        </section>
+      )}
 
-      <section className="storybook-shelf" aria-label="Bedtime shelf">
-        <p className="eyebrow">Step 3</p>
-        <h2>Bedtime shelf</h2>
-        {stories.length === 0 ? (
-          <p className="field-hint">
-            No stories yet. Create a draft above and it will appear on the bedtime shelf.
-          </p>
-        ) : (
-          <ul className="storybook-shelf-list">
+      {voiceSaved && stories.length > 0 && selected && (
+        <section className="storybook-step" aria-label="Bedtime shelf">
+          <div className="storybook-shelf-chips" role="group" aria-label="Bedtime shelf">
             {stories.map((story) => (
-              <li key={story.id}>
-                <button
-                  type="button"
-                  className={`storybook-shelf-card ${story.id === selectedId ? 'is-active' : ''}`.trim()}
-                  aria-pressed={story.id === selectedId}
-                  onClick={() => setSelectedId(story.id)}
-                >
-                  <strong>{story.title}</strong>
-                  <span className="field-hint">
-                    {story.theme_title} · {story.lines.length} lines
-                    {story.narration ? ' · narrated' : ' · not narrated yet'}
-                  </span>
-                </button>
-              </li>
+              <button
+                key={story.id}
+                type="button"
+                className={`storybook-shelf-chip ${story.id === selectedId ? 'is-active' : ''}`.trim()}
+                aria-pressed={story.id === selectedId}
+                onClick={() => setSelectedId(story.id)}
+              >
+                {story.title}
+              </button>
             ))}
-          </ul>
-        )}
-
-        {selected && (
+          </div>
           <article className="storybook-player" aria-label="Story player">
             <div className="storybook-player-head">
               <img
@@ -446,39 +551,21 @@ export function StorybookStudio() {
                 src={storybookIllustrationUrl(selected.id)}
                 alt={`Illustrated child avatar for ${selected.child_name}, never a cloned face`}
               />
-              <div>
-                <span className="memoir-mode-badge">Illustrated child avatar · never cloned</span>
-                <p className="field-hint">{selected.illustration.note}</p>
-                {!selected.narration && (
-                  <p className="field-hint">
-                    Listen once to narrate with the consented parent voice and enable word
-                    highlighting.
-                  </p>
-                )}
-                <div className="persona-action-row">
+              <div className="storybook-player-info">
+                <span className="voice-saved-pill">Illustrated avatar · never a clone</span>
+                <h2>{selected.title}</h2>
+                <p className="field-hint">
+                  {selected.theme_title} · {selected.lines.length} lines
+                  {selected.narration ? ' · narrated' : ''}
+                </p>
+                <div className="storybook-main-actions">
                   <button
                     type="button"
                     className="primary-button"
                     disabled={narrating}
                     onClick={() => void listen()}
                   >
-                    {narrating ? 'Narrating…' : selected.narration ? 'Listen again' : 'Listen'}
-                  </button>
-                  <button
-                    type="button"
-                    className="ui-button ui-button-secondary"
-                    disabled={exporting !== null}
-                    onClick={() => void exportStory(selected.id, 'html')}
-                  >
-                    {exporting === 'html' ? 'Exporting…' : 'Export HTML'}
-                  </button>
-                  <button
-                    type="button"
-                    className="ui-button ui-button-secondary"
-                    disabled={exporting !== null}
-                    onClick={() => void exportStory(selected.id, 'pdf')}
-                  >
-                    {exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}
+                    {narrating ? 'Preparing audio…' : 'Listen'}
                   </button>
                   <button
                     type="button"
@@ -486,46 +573,86 @@ export function StorybookStudio() {
                     disabled={exporting !== null}
                     onClick={() => void exportStory(selected.id, 'zip')}
                   >
-                    {exporting === 'zip' ? 'Preparing…' : 'Offline download (ZIP)'}
-                  </button>
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => saveOfflineCopy(selected)}
-                  >
-                    Save offline copy
+                    {exporting === 'zip' ? 'Preparing…' : 'Download story'}
                   </button>
                 </div>
-                {offlineMessage && (
-                  <p className="settings-saved" role="status">
-                    {offlineMessage}
+                {narrating && (
+                  <p className="field-hint" role="status">
+                    Making the audio with your saved voice — this can take up to a minute, then it
+                    plays automatically.
                   </p>
                 )}
+                {storyError && (
+                  <p className="form-error" role="alert">
+                    {storyError}
+                  </p>
+                )}
+                <details className="storybook-more">
+                  <summary>Edit story</summary>
+                  <div className="storybook-more-actions">
+                    <button
+                      type="button"
+                      className="ui-button ui-button-secondary ui-button-sm"
+                      disabled={exporting !== null}
+                      onClick={() => void exportStory(selected.id, 'html')}
+                    >
+                      {exporting === 'html' ? 'Exporting…' : 'Export HTML'}
+                    </button>
+                    <button
+                      type="button"
+                      className="ui-button ui-button-secondary ui-button-sm"
+                      disabled={exporting !== null}
+                      onClick={() => void exportStory(selected.id, 'pdf')}
+                    >
+                      {exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}
+                    </button>
+                  </div>
+                  <form className="storybook-edit-form" onSubmit={(event) => void saveStoryEdit(event)}>
+                    <label className="field">
+                      <span className="field-label">Title</span>
+                      <input
+                        type="text"
+                        value={editTitle}
+                        maxLength={120}
+                        onChange={(event) => setEditTitle(event.target.value)}
+                      />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">Story lines (one per line)</span>
+                      <textarea
+                        rows={5}
+                        value={editLines}
+                        onChange={(event) => setEditLines(event.target.value)}
+                      />
+                    </label>
+                    {editMessage && (
+                      <p className="settings-saved" role="status">
+                        {editMessage}
+                      </p>
+                    )}
+                    <button type="submit" className="primary-button" disabled={savingEdit}>
+                      {savingEdit ? 'Saving…' : 'Save changes'}
+                    </button>
+                  </form>
+                </details>
               </div>
             </div>
-
-            {storyError && (
-              <p className="form-error" role="alert">
-                {storyError}
-              </p>
-            )}
 
             {selected.narration && (
               <div className="storybook-listen">
                 <audio
+                  ref={narrationAudioRef}
                   controls
                   src={selected.narration.audio_url}
                   aria-label={`${selected.title} narration`}
                   onTimeUpdate={(event) => setCurrentMs(event.currentTarget.currentTime * 1000)}
                   onEnded={() => setCurrentMs(0)}
                 />
-                <p className="field-hint">{selected.narration.label}</p>
                 <div className="storybook-lines" aria-label="Story with word highlighting">
                   {selected.narration.lines.map((line, lineIndex) => (
                     <p key={lineIndex} className="story-line">
                       {line.words.map((word, wordIndex) => {
-                        const active =
-                          currentMs >= word.start_ms && currentMs < word.end_ms;
+                        const active = currentMs >= word.start_ms && currentMs < word.end_ms;
                         return (
                           <span
                             key={`${word.start_ms}-${wordIndex}`}
@@ -541,40 +668,9 @@ export function StorybookStudio() {
                 </div>
               </div>
             )}
-
-            <form className="storybook-edit-form" onSubmit={(event) => void saveStoryEdit(event)}>
-              <h3>Edit story draft</h3>
-              <label className="field">
-                <span className="field-label">Title</span>
-                <input
-                  type="text"
-                  value={editTitle}
-                  maxLength={120}
-                  onChange={(event) => setEditTitle(event.target.value)}
-                />
-              </label>
-              <label className="field">
-                <span className="field-label">Story lines (one per line)</span>
-                <textarea
-                  rows={6}
-                  value={editLines}
-                  onChange={(event) => setEditLines(event.target.value)}
-                />
-              </label>
-              {editMessage && (
-                <p className="settings-saved" role="status">
-                  {editMessage}
-                </p>
-              )}
-              <div className="persona-action-row">
-                <button type="submit" className="primary-button" disabled={savingEdit}>
-                  {savingEdit ? 'Saving…' : 'Save changes'}
-                </button>
-              </div>
-            </form>
           </article>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

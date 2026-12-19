@@ -158,6 +158,7 @@ function OverviewTab({
 }
 
 function LookVoiceTab({ personaId }: { personaId: string }) {
+  const navigate = useNavigate();
   const {
     personas,
     updatePersona,
@@ -171,6 +172,9 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
   const { voiceReady: capabilityVoiceReady } = useCapabilities();
   const [photoBusy, setPhotoBusy] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
+  const [remakeBusy, setRemakeBusy] = useState(false);
+  const [readyClips, setReadyClips] = useState<RenderJob[]>([]);
+  const [selectedClipId, setSelectedClipId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [voiceFile, setVoiceFile] = useState<{ blob: Blob; filename: string } | null>(null);
   const [voicePreview, setVoicePreview] = useState<string | null>(null);
@@ -186,7 +190,52 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
     [],
   );
 
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .presenterJobs(personaId)
+      .then((jobs) => {
+        if (cancelled) return;
+        const ready = jobs.filter((job) => job.status === 'ready');
+        setReadyClips(ready);
+        setSelectedClipId((current) =>
+          current && ready.some((job) => job.id === current) ? current : ready[0]?.id ?? '',
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [personaId]);
+
   if (!persona) return null;
+
+  const selectedClip =
+    readyClips.find((job) => job.id === selectedClipId) ?? readyClips[0] ?? null;
+
+  async function remakeSelectedClip() {
+    if (!selectedClip || remakeBusy) return;
+    setRemakeBusy(true);
+    setError(null);
+    try {
+      const created = await api.createPresenterJob({
+        persona_id: selectedClip.persona_id,
+        title: selectedClip.title,
+        script: selectedClip.script,
+        language: selectedClip.language || 'en',
+        voice_id: 'default',
+        style: selectedClip.style || 'neutral',
+        aspect: selectedClip.aspect || 'original',
+        captions: selectedClip.captions || 'none',
+      });
+      navigate(`/present/${encodeURIComponent(created.id)}?quick=1`);
+    } catch (remakeError) {
+      setError(
+        remakeError instanceof Error ? remakeError.message : 'Could not remake the clip right now.',
+      );
+      setRemakeBusy(false);
+    }
+  }
 
   async function onPhotoSelected(file: File | null) {
     if (!file) return;
@@ -333,11 +382,66 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
         )}
 
         {persona.voice_ready ? (
-          <div className="persona-action-row">
-            <span>Custom voice is on file with a consent record.</span>
-            <Button
-              size="sm"
-              variant="ghost"
+          <div className="voice-saved-panel">
+            <div className="voice-saved-head">
+              <span className="voice-saved-pill">✓ Voice saved</span>
+              <p className="voice-saved-desc">
+                New clips with {persona.name} use your own voice.
+              </p>
+            </div>
+            {selectedClip ? (
+              <div className="voice-remake">
+                {readyClips.length > 1 ? (
+                  <label className="voice-remake-picker">
+                    <span className="voice-remake-label">Clip to remake</span>
+                    <span className="voice-select-wrap">
+                      <select
+                        value={selectedClip.id}
+                        onChange={(event) => setSelectedClipId(event.target.value)}
+                      >
+                        {readyClips.map((job) => (
+                          <option key={job.id} value={job.id}>
+                            {job.title} —{' '}
+                            {new Date(job.created_at).toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                            })}
+                          </option>
+                        ))}
+                      </select>
+                    </span>
+                  </label>
+                ) : (
+                  <div className="voice-remake-picker">
+                    <span className="voice-remake-label">Clip</span>
+                    <strong className="voice-remake-title">{selectedClip.title}</strong>
+                  </div>
+                )}
+                <div className="voice-remake-actions">
+                  <Button disabled={remakeBusy} onClick={() => void remakeSelectedClip()}>
+                    {remakeBusy ? 'Making your clip…' : 'Remake with my voice'}
+                  </Button>
+                  <Link
+                    className="ui-button ui-button-secondary ui-button-sm"
+                    to={`/present/${selectedClip.id}`}
+                  >
+                    Open clip
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="voice-remake-actions">
+                <Link
+                  className="ui-button ui-button-primary ui-button-sm"
+                  to={`/present/new?persona=${personaId}`}
+                >
+                  Make a clip with my voice
+                </Link>
+              </div>
+            )}
+            <button
+              type="button"
+              className="voice-remove-button"
               disabled={voiceBusy}
               onClick={() => {
                 setVoiceBusy(true);
@@ -349,7 +453,7 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
               }}
             >
               Remove custom voice
-            </Button>
+            </button>
           </div>
         ) : (
           <div className="persona-voice-flow">

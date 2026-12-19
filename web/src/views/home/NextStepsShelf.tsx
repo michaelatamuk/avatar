@@ -28,15 +28,9 @@ export function NextStepsShelf({ hasClip = false }: NextStepsShelfProps) {
       done: voiceReady,
     },
     {
-      id: 'live',
-      title: 'Start a live call',
-      description: 'Talk by voice in real time with lip-synced reactions.',
-      to: '/talk',
-    },
-    {
-      id: 'chat',
-      title: 'Chat and video replies',
-      description: 'Send a message and turn any reply into a talking video.',
+      id: 'talk',
+      title: 'Talk & Play',
+      description: 'Chat, make video replies or start a live call.',
       to: '/talk',
     },
     {
@@ -76,26 +70,23 @@ export function NextStepsShelf({ hasClip = false }: NextStepsShelfProps) {
       to: '/studios/care',
     },
     {
+      id: 'another-clip',
+      title: 'Make another clip',
+      description: 'Turn another photo and line into a talking clip.',
+      to: '/present/quick',
+    },
+    {
       id: 'settings',
       title: 'Tune models, privacy and Labs',
       description: 'Models, data, compliance, MCP connectors and more in one place.',
       to: '/settings',
     },
   ];
-  const suggestedId = steps.find((step) => !step.done)?.id ?? 'live';
+  const suggestedId = steps.find((step) => !step.done)?.id ?? 'talk';
 
   return (
     <section className="next-steps-shelf" aria-label="Try next">
-      <div className="next-steps-head">
-        <div>
-          <p className="eyebrow">Try next</p>
-          <h2>Your first clip is done. What sounds fun now?</h2>
-          <p className="field-hint">
-            Ordered by what usually hooks people next — everything stays one click away in the
-            sidebar too.
-          </p>
-        </div>
-      </div>
+      <p className="eyebrow">Try next</p>
       <ol className="next-steps-list">
         {steps.map((step, index) => (
           <li
@@ -103,17 +94,14 @@ export function NextStepsShelf({ hasClip = false }: NextStepsShelfProps) {
             className={`next-step-card ${step.id === suggestedId ? 'is-suggested' : ''} ${
               step.done ? 'is-done' : ''
             }`.trim()}
+            title={step.description}
           >
             <Link to={step.to} className="next-step-link">
               <span className="next-step-number" aria-hidden="true">
                 {step.done ? '✓' : index + 1}
               </span>
-              <span className="next-step-copy">
-                <strong>{step.title}</strong>
-                <span>{step.description}</span>
-              </span>
+              <strong>{step.title}</strong>
               {step.id === suggestedId && <em className="next-step-badge">Suggested next</em>}
-              {step.done && step.id !== suggestedId && <em className="next-step-done">Done</em>}
             </Link>
           </li>
         ))}

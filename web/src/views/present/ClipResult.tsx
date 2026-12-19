@@ -40,6 +40,8 @@ export function ClipResult({ pollIntervalMs = 2000 }: ClipResultProps) {
   const [manifest, setManifest] = useState<ProvenanceManifest | null>(null);
   const [provenanceError, setProvenanceError] = useState<string | null>(null);
   const [projectTitle, setProjectTitle] = useState<string | null>(null);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
 
   const persona = personas.find((item) => item.id === job?.persona_id) ?? null;
   const personaName = persona?.name ?? 'Presenter';
@@ -65,6 +67,31 @@ export function ClipResult({ pollIntervalMs = 2000 }: ClipResultProps) {
       cancelled = true;
     };
   }, [provenanceOpen, job]);
+
+  async function remakeWithMyVoice() {
+    if (!job || voiceBusy) return;
+    setVoiceBusy(true);
+    setVoiceError(null);
+    try {
+      const created = await api.createPresenterJob({
+        persona_id: job.persona_id,
+        title: job.title,
+        script: job.script,
+        language: job.language || 'en',
+        voice_id: 'default',
+        style: job.style || 'neutral',
+        aspect: job.aspect || 'original',
+        captions: job.captions || 'none',
+      });
+      showToast('Making your clip with your voice', 'success');
+      navigate(`/present/${encodeURIComponent(created.id)}?quick=1`);
+    } catch (caught) {
+      setVoiceError(
+        caught instanceof Error ? caught.message : 'Could not remake the clip right now.',
+      );
+      setVoiceBusy(false);
+    }
+  }
 
   async function addAnotherClip() {
     if (!job) return;
@@ -167,7 +194,8 @@ export function ClipResult({ pollIntervalMs = 2000 }: ClipResultProps) {
               <div className="clip-result-waiting" role="status">
                 <Spinner label={`${jobStatusLabel(job.status)} — this page updates by itself.`} />
                 <p className="field-hint">
-                  Rendering runs on your GPU worker and usually takes 20–30 seconds per clip.
+                  Your clip is being made — this page updates by itself. It usually takes about
+                  30 seconds.
                 </p>
               </div>
             ) : (
@@ -193,10 +221,10 @@ export function ClipResult({ pollIntervalMs = 2000 }: ClipResultProps) {
             </span>
             <ProvenanceChip persona={persona} />
           </div>
-          <details className="present-more">
-            <summary>Script used for this clip</summary>
+          <div className="clip-result-script-block">
+            <span className="field-label">What your clip says</span>
             <p className="clip-result-script">{job.script}</p>
-          </details>
+          </div>
         </section>
 
         <aside className="clip-result-actions-card" aria-label="Clip actions">
@@ -268,6 +296,37 @@ export function ClipResult({ pollIntervalMs = 2000 }: ClipResultProps) {
               {exporter.error}
             </p>
           )}
+          <div className="clip-result-voice" aria-label="Your voice">
+            <span className="field-label">Your voice</span>
+            {ready && persona?.voice_ready ? (
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={voiceBusy}
+                  onClick={() => void remakeWithMyVoice()}
+                >
+                  {voiceBusy ? 'Making your clip…' : 'Remake with my voice'}
+                </Button>
+                <span className="field-hint">
+                  Your recorded voice is on file. Remake this clip to hear it in your own voice.
+                </span>
+              </>
+            ) : ready && persona ? (
+              <>
+                <Link className="text-button" to={`/personas/${persona.id}/look`}>
+                  Add your voice
+                </Link>
+                <span className="field-hint">
+                  Record a short voice sample once; new clips use it automatically.
+                </span>
+              </>
+            ) : null}
+            {voiceError && (
+              <p className="form-error" role="alert">
+                {voiceError}
+              </p>
+            )}
+          </div>
           <div className="clip-result-next" aria-label="Next steps">
             <span className="field-label">Keep going</span>
             <Button variant="secondary" onClick={() => void addAnotherClip()}>

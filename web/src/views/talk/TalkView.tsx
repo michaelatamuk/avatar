@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { MemoryDrawer } from '../persona/MemoryDrawer';
 import { api } from '../../api';
 import { ApprovalCard } from '../../components/ApprovalCard';
 import { LiveCallModal } from '../../components/LiveCallModal';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { JobCapabilityNotice } from '../../shell/JobCapabilityNotice';
-import { PersonaPicker } from '../../shell/PersonaPicker';
-import { personaRoleLabel } from '../../shell/personaRole';
-import { StagePresence } from '../../shell/StagePresence';
 import { useCapabilities } from '../../state/CapabilitiesProvider';
 import { useConversations } from '../../state/ConversationsProvider';
 import { usePersonas } from '../../state/PersonasProvider';
@@ -16,8 +13,6 @@ import { useVoice } from '../../state/VoiceProvider';
 import type { Message } from '../../types';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
-import { useToast } from '../../ui/Toast';
-import { MemoryDrawer } from '../persona/MemoryDrawer';
 
 const STARTERS = [
   'Tell me a story',
@@ -29,7 +24,6 @@ const STARTERS = [
 export function TalkView() {
   const {
     conversations,
-    activeConversationId,
     messages,
     pendingAction,
     busy,
@@ -40,27 +34,27 @@ export function TalkView() {
     resolveApproval,
     resetConversation,
   } = useConversations();
-  const { personas, activePersona, selectPersona } = usePersonas();
-  const { voiceStatus, voiceReady } = useCapabilities();
-  const { voiceEnabled, toggleVoice, synthesize, transcribe, defaultVoiceId } = useVoice();
-  const { showToast } = useToast();
-  const canRecord = Boolean(voiceStatus?.available && voiceStatus.stt);
+  const { activePersona, selectPersona } = usePersonas();
+  const { voiceReady } = useCapabilities();
+  const { synthesize, defaultVoiceId } = useVoice();
 
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [draft, setDraft] = useDraft('avatar.talkDraft', '');
   const [error, setError] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
+  const [replyAudioStatus, setReplyAudioStatus] = useState<'idle' | 'preparing' | 'playing'>('idle');
+  const [audioMessageId, setAudioMessageId] = useState<string | null>(null);
+  const [cachedIds, setCachedIds] = useState<string[]>([]);
+  const [needsPlayId, setNeedsPlayId] = useState<string | null>(null);
+  const audioCacheRef = useRef<Record<string, string>>({});
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [liveCallId, setLiveCallId] = useState<string | null>(null);
   const [videoBusy, setVideoBusy] = useState(false);
+  const [videoBusyMessageId, setVideoBusyMessageId] = useState<string | null>(null);
+  const [videoSeconds, setVideoSeconds] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [videoMessageId, setVideoMessageId] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoUrlRef = useRef<string | null>(null);
 
@@ -119,14 +113,22 @@ export function TalkView() {
     if (node) node.scrollTop = node.scrollHeight;
   }, [messages.length, busy, videoUrl, pendingAction]);
 
+  useEffect(() => {
+    if (!videoBusyMessageId) {
+      setVideoSeconds(0);
+      return undefined;
+    }
+    setVideoSeconds(0);
+    const timer = window.setInterval(() => setVideoSeconds((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [videoBusyMessageId]);
+
   useEffect(
     () => () => {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-        recorderRef.current.stop();
-      }
       audioRef.current?.pause();
       if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+      Object.values(audioCacheRef.current).forEach((url) => URL.revokeObjectURL(url));
+      audioCacheRef.current = {};
     },
     [],
   );
@@ -136,7 +138,7 @@ export function TalkView() {
       audioRef.current.pause();
       audioRef.current = null;
     }
-    setSpeaking(false);
+    setReplyAudioStatus('idle');
   }
 
   async function ensureConversation(): Promise<string | null> {
@@ -147,9 +149,36 @@ export function TalkView() {
     return created.id;
   }
 
-  async function playReply(text: string) {
+  async function playReply(text: string, messageId?: string) {
     if (!persona) return;
     stopAudio();
+    setNeedsPlayId(null);
+    setAudioMessageId(messageId ?? null);
+    const cachedUrl = messageId ? audioCacheRef.current[messageId] : undefined;
+    const playBlobUrl = async (url: string, cached: boolean) => {
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      setReplyAudioStatus('playing');
+      const finish = () => {
+        setReplyAudioStatus('idle');
+        setAudioMessageId(null);
+        if (audioRef.current === audio) audioRef.current = null;
+        if (!cached) URL.revokeObjectURL(url);
+      };
+      audio.onended = finish;
+      audio.onerror = finish;
+      try {
+        await audio.play();
+      } catch {
+        finish();
+        if (messageId) setNeedsPlayId(messageId);
+      }
+    };
+    if (cachedUrl) {
+      await playBlobUrl(cachedUrl, true);
+      return;
+    }
+    setReplyAudioStatus('preparing');
     try {
       const blob = await synthesize(
         text,
@@ -158,19 +187,17 @@ export function TalkView() {
         persona.voice_ready ? 'custom' : persona.voice_id || defaultVoiceId,
       );
       const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      setSpeaking(true);
-      const finish = () => {
-        setSpeaking(false);
-        if (audioRef.current === audio) audioRef.current = null;
-        URL.revokeObjectURL(url);
-      };
-      audio.onended = finish;
-      audio.onerror = finish;
-      await audio.play().catch(finish);
+      let cached = false;
+      if (messageId) {
+        audioCacheRef.current[messageId] = url;
+        cached = true;
+        setCachedIds((previous) => (previous.includes(messageId) ? previous : [...previous, messageId]));
+      }
+      await playBlobUrl(url, cached);
     } catch {
-      // VoiceProvider reports the helper status; text replies stay readable.
+      setReplyAudioStatus('idle');
+      setAudioMessageId(null);
+      if (messageId) setNeedsPlayId(messageId);
     }
   }
 
@@ -183,24 +210,12 @@ export function TalkView() {
       const targetId = await ensureConversation();
       if (!targetId) return;
       const response = await sendMessage(targetId, text, false, 'talk');
-      if (voiceEnabled && voiceReady && response.assistant_message?.content) {
-        void playReply(response.assistant_message.content);
+      if (voiceReady && response.assistant_message?.content) {
+        void playReply(response.assistant_message.content, response.assistant_message.id);
       }
     } catch (sendError) {
       setDraft(text);
       setError(sendError instanceof Error ? sendError.message : 'Could not send message.');
-    }
-  }
-
-  async function remember(message: Message) {
-    if (!conversationId || !persona) return;
-    try {
-      await api.rememberMessage(conversationId, message.id);
-      showToast(`Saved to ${persona.name}'s memory`, 'success');
-    } catch (rememberError) {
-      setError(
-        rememberError instanceof Error ? rememberError.message : 'Could not save that memory.',
-      );
     }
   }
 
@@ -213,6 +228,7 @@ export function TalkView() {
     stopAudio();
     clearVideo();
     setVideoBusy(true);
+    setVideoBusyMessageId(message.id);
     setError(null);
     try {
       const blob = await api.renderVideo(
@@ -227,9 +243,14 @@ export function TalkView() {
       setVideoUrl(url);
       setVideoMessageId(message.id);
     } catch (videoError) {
-      setError(videoError instanceof Error ? videoError.message : 'Could not render the video reply.');
+      setError(
+        videoError instanceof Error
+          ? videoError.message
+          : 'Could not make the video — the voice or video helper may be busy. Try again.',
+      );
     } finally {
       setVideoBusy(false);
+      setVideoBusyMessageId(null);
     }
   }
 
@@ -250,407 +271,235 @@ export function TalkView() {
     setError(null);
     setConversationId(null);
     resetConversation();
+    if (persona) selectPersona(persona.id);
     textareaRef.current?.focus();
-  }
-
-  async function startListening() {
-    if (!canRecord || listening) return;
-    setError(null);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const recorder = new MediaRecorder(stream);
-      chunksRef.current = [];
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) chunksRef.current.push(event.data);
-      };
-      recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-        if (blob.size === 0) return;
-        void transcribe(blob)
-          .then((result) => {
-            setDraft((previous) => (previous.trim() ? `${previous.trim()} ${result.text}` : result.text));
-            textareaRef.current?.focus();
-          })
-          .catch((transcribeError: unknown) => {
-            setError(
-              transcribeError instanceof Error
-                ? transcribeError.message
-                : 'Speech recognition failed.',
-            );
-          });
-      };
-      recorderRef.current = recorder;
-      recorder.start();
-      setListening(true);
-    } catch {
-      setError('Microphone access was not granted. You can type instead.');
-    }
-  }
-
-  function stopListening() {
-    if (!listening) return;
-    setListening(false);
-    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop();
-    }
   }
 
   const shownError = error || conversationError;
 
   return (
-    <div className="practice-room practice-stage-room talk-view">
-      <header className="practice-room-header practice-room-topbar">
-        <div className="practice-room-context">
-          <p className="stage-kicker">
-            <span className="stage-kicker-dot" aria-hidden="true" />
-            Talk &amp; Play
-            <span className="stage-kicker-muted">the lounge</span>
-          </p>
-          <h1 className="practice-room-title">
-            {persona ? `${persona.name} is on stage` : 'Talk & Play'}
-          </h1>
-          <span className="practice-room-session">
-            {persona
-              ? `${personaRoleLabel(persona)} · same face, voice and memories everywhere`
-              : 'Choose a persona to light up the stage'}
-          </span>
+    <div className="talk-simple-view">
+      <header className="talk-simple-head">
+        <div>
+          <p className="eyebrow">Talk &amp; Play</p>
+          <h1>{persona ? `Chat with ${persona.name}` : 'Talk & Play'}</h1>
         </div>
-        <div className="practice-room-tools">
-          {persona && (
-            <Button size="sm" variant="ghost" onClick={() => setMemoryOpen(true)}>
-              {persona.name} remembers
-            </Button>
+        <div className="talk-simple-head-actions">
+          {persona && voiceReady && (
+            <button
+              type="button"
+              className="ui-button ui-button-secondary ui-button-sm talk-call-button"
+              onClick={() => void startLiveCall()}
+              disabled={Boolean(liveCallId)}
+              title={`Talk live by voice with ${persona.name}`}
+            >
+              <Icon name="mic" size={15} /> Voice chat
+            </button>
           )}
-          <Button size="sm" variant="secondary" onClick={startNewChat}>
+          <button
+            type="button"
+            className="ui-button ui-button-secondary ui-button-sm"
+            onClick={startNewChat}
+          >
             <Icon name="plus" size={14} /> New chat
-          </Button>
+          </button>
         </div>
       </header>
 
-      <div className="practice-room-body">
-        <aside
-          className="practice-presence talk-presence"
-          aria-label={`${persona?.name ?? 'Your persona'} on stage`}
-        >
-          {persona ? (
-            <StagePresence
-              name={persona.name}
-              roleLabel={personaRoleLabel(persona)}
-              mode={persona.mode}
-              photoUrl={persona.photo_url}
-              size="stage"
-              state={listening ? 'listening' : busy ? 'thinking' : speaking ? 'speaking' : 'idle'}
-              kicker="On stage with you"
-            />
-          ) : (
-            <p className="field-hint">Loading your persona…</p>
-          )}
-          {videoUrl && (
-            <div className="talk-video-reply">
-              <video
-                controls
-                autoPlay
-                src={videoUrl}
-                aria-label={`${persona?.name ?? 'Persona'} video reply`}
-              />
-              <span className="field-hint">AI-generated video reply</span>
-            </div>
-          )}
-          <div className="talk-lounge-actions">
-            <Button
-              className="talk-live-button"
-              variant="primary"
-              onClick={() => void startLiveCall()}
-              disabled={!persona || !voiceReady || Boolean(liveCallId)}
-              title={voiceReady ? undefined : 'Add the voice helper for live calls'}
-            >
-              <Icon name="mic" size={16} />
-              {liveCallId ? 'Live call open' : 'Start a live call'}
-            </Button>
-            {persona && (
-              <Link className="text-button talk-look-link" to={`/personas/${persona.id}/look`}>
-                Change look &amp; voice
-              </Link>
-            )}
-          </div>
-        </aside>
+      <JobCapabilityNotice persona={persona} job="talk" />
+      {shownError && (
+        <p className="form-error" role="alert">
+          {shownError}
+        </p>
+      )}
 
-        <section className="practice-conversation talk-conversation" aria-label="Talk & Play conversation">
-          <div className="practice-room-picker">
-            <PersonaPicker
-              personas={personas}
-              activePersonaId={persona?.id ?? ''}
-              onSelect={(nextId) => {
-                setConversationId(null);
-                selectPersona(nextId);
-              }}
-              disabled={busy}
-            />
-            {personaConversations.length > 0 && (
-              <div className="talk-thread-bar" aria-label="Recent chats">
-                {personaConversations.slice(0, 4).map((conversation) => (
+      <section className="talk-simple-card" aria-label="Talk & Play conversation">
+        {persona && (
+          <button
+            type="button"
+            className="talk-simple-persona"
+            onClick={() => setMemoryOpen(true)}
+            title={`${persona.name} remembers`}
+          >
+            {persona.photo_url ? (
+              <img src={persona.photo_url} alt="" />
+            ) : (
+              <span className="talk-simple-persona-fallback" aria-hidden="true">
+                {persona.name.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <span>{persona.name}</span>
+          </button>
+        )}
+        <div
+          ref={transcriptRef}
+          className={`talk-simple-transcript ${messages.length === 0 ? 'is-empty' : ''}`.trim()}
+          role="log"
+          aria-live="polite"
+          aria-label="Talk & Play transcript"
+        >
+          {messages.length === 0 ? (
+            <div className="talk-empty">
+              <p className="talk-empty-title">
+                {persona ? `Say hi to ${persona.name}.` : 'Pick a persona to start.'}
+              </p>
+              <p className="field-hint">Type a message and press Send.</p>
+              <div className="talk-suggestions" role="group" aria-label="Conversation starters">
+                {STARTERS.slice(0, 3).map((prompt) => (
                   <button
-                    key={conversation.id}
+                    key={prompt}
                     type="button"
-                    className={`talk-thread-chip ${
-                      conversation.id === (conversationId ?? activeConversationId) ? 'is-active' : ''
-                    }`.trim()}
+                    className="talk-suggestion"
                     onClick={() => {
-                      setConversationId(conversation.id);
-                      clearVideo();
-                      void openConversation(conversation.id).catch((loadError: unknown) => {
-                        setError(
-                          loadError instanceof Error ? loadError.message : 'Could not open this chat.',
-                        );
-                      });
+                      setDraft(prompt);
+                      textareaRef.current?.focus();
                     }}
                   >
-                    {conversation.title || 'Chat'}
+                    {prompt}
                   </button>
                 ))}
               </div>
-            )}
-          </div>
-
-          <JobCapabilityNotice persona={persona} job="talk" />
-          {shownError && (
-            <p className="form-error" role="alert">
-              {shownError}
-            </p>
-          )}
-
-          <div className="practice-transcript-wrap">
-            <span className="transcript-spotlight" aria-hidden="true" />
-            <div
-              ref={transcriptRef}
-              className="practice-transcript"
-              role="log"
-              aria-live="polite"
-              aria-label="Talk & Play transcript"
-            >
-              {messages.length === 0 ? (
-                <div className="talk-empty">
-                  <p className="talk-empty-title">
-                    {persona ? `Say hi to ${persona.name}.` : 'Pick a persona to start playing.'}
-                  </p>
-                  <p className="field-hint">
-                    Chat by text or voice, start a live call, or ask for a video reply. Type or
-                    hold to speak.
-                  </p>
-                  <div className="talk-suggestions" role="group" aria-label="Conversation starters">
-                    {STARTERS.map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        className="talk-suggestion"
-                        onClick={() => {
-                          setDraft(prompt);
-                          textareaRef.current?.focus();
-                        }}
-                      >
-                        {prompt}
-                      </button>
-                    ))}
+            </div>
+          ) : (
+            messages
+              .filter((message) => message.role !== 'system')
+              .map((message) => (
+                <article key={message.id} className={`message message-${message.role}`}>
+                  <div className="message-meta">
+                    <span>{message.role === 'assistant' ? persona?.name ?? 'Persona' : 'You'}</span>
+                    {message.role === 'assistant' && persona && (
+                      <ProvenanceChip persona={persona} label="AI-generated" />
+                    )}
                   </div>
-                </div>
-              ) : (
-                messages
-                  .filter((message) => message.role !== 'system')
-                  .map((message) => (
-                    <article key={message.id} className={`message message-${message.role}`}>
-                      <div className="message-meta">
-                        <span>{message.role === 'assistant' ? persona?.name ?? 'Persona' : 'You'}</span>
-                        {message.role === 'assistant' && persona && (
-                          <ProvenanceChip persona={persona} label="AI-generated" />
-                        )}
-                      </div>
-                      <p className="message-content">{message.content}</p>
-                      {message.role === 'assistant' && persona && (
-                        <div className="talk-message-actions">
-                          <button
-                            type="button"
-                            className="text-button"
-                            onClick={() => void playReply(message.content)}
-                            disabled={!voiceReady}
-                            title={voiceReady ? undefined : 'Add the voice helper to hear replies'}
-                          >
-                            {speaking ? 'Speaking…' : 'Hear it'}
-                          </button>
-                          {lastAssistant?.id === message.id && (
-                            <button
-                              type="button"
-                              className="text-button"
-                              onClick={() => void makeVideo(message)}
-                              disabled={videoBusy}
-                              title={
-                                persona.photo_url
-                                  ? undefined
-                                  : 'Add a photo in Look & voice to render a video reply'
-                              }
-                            >
-                              {videoBusy
-                                ? 'Rendering video…'
-                                : videoMessageId === message.id
-                                  ? 'Video reply ready'
-                                  : 'Make a video reply'}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="text-button"
-                            onClick={() => void remember(message)}
-                          >
-                            Remember
-                          </button>
-                        </div>
+                  <p className="message-content">{message.content}</p>
+                  {message.role === 'assistant' && persona && lastAssistant?.id === message.id && (
+                    <div className="talk-message-actions">
+                      {audioMessageId === message.id && replyAudioStatus !== 'idle' && (
+                        <span className="talk-inline-status" role="status">
+                          <span className="status-dot is-live" aria-hidden="true" />
+                          {replyAudioStatus === 'preparing' ? 'Making voice reply…' : 'Playing reply…'}
+                        </span>
                       )}
-                    </article>
-                  ))
-              )}
-              {busy && (
-                <div className="thinking-row" aria-label="Thinking">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              )}
-              {pendingAction && (
-                <ApprovalCard
-                  action={pendingAction}
-                  busy={busy}
-                  onApprove={(args) => {
-                    if (conversationId) void resolveApproval(conversationId, true, args);
-                  }}
-                  onDecline={() => {
-                    if (conversationId) void resolveApproval(conversationId, false);
-                  }}
-                />
-              )}
-            </div>
-          </div>
-
-          {messages.length > 0 && (
-            <div className="talk-suggestions talk-suggestions-inline" role="group" aria-label="Conversation starters">
-              {STARTERS.slice(0, 3).map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  className="talk-suggestion"
-                  onClick={() => {
-                    setDraft(prompt);
-                    textareaRef.current?.focus();
-                  }}
-                >
-                  {prompt}
-                </button>
-              ))}
+                      {voiceReady && replyAudioStatus === 'idle' && (
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => void playReply(message.content, message.id)}
+                          title="Play this reply in the persona's voice"
+                        >
+                          {cachedIds.includes(message.id)
+                            ? 'Play again'
+                            : needsPlayId === message.id
+                              ? 'Play reply'
+                              : 'Play voice'}
+                        </button>
+                      )}
+                      {videoBusyMessageId === message.id ? (
+                        <span className="talk-inline-status" role="status">
+                          <span className="status-dot is-live" aria-hidden="true" />
+                          Making video… {videoSeconds > 0 ? `${videoSeconds}s` : ''} (up to a minute)
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => void makeVideo(message)}
+                          disabled={videoBusy}
+                          title={
+                            persona.photo_url
+                              ? 'Turn this reply into a talking video'
+                              : 'Add a photo in Look & voice to render a video'
+                          }
+                        >
+                          {videoMessageId === message.id ? 'Make video again' : 'Turn into video'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {videoUrl && videoMessageId === message.id && (
+                    <div className="talk-simple-video">
+                      <video
+                        controls
+                        autoPlay
+                        src={videoUrl}
+                        aria-label={`${persona?.name ?? 'Persona'} video reply`}
+                      />
+                      <span className="field-hint">AI-generated video reply</span>
+                    </div>
+                  )}
+                </article>
+              ))
+          )}
+          {busy && (
+            <div className="thinking-row" aria-label="Thinking">
+              <span />
+              <span />
+              <span />
             </div>
           )}
+          {pendingAction && (
+            <ApprovalCard
+              action={pendingAction}
+              busy={busy}
+              onApprove={(args) => {
+                if (conversationId) void resolveApproval(conversationId, true, args);
+              }}
+              onDecline={() => {
+                if (conversationId) void resolveApproval(conversationId, false);
+              }}
+            />
+          )}
+        </div>
 
-          <form
-            className="composer practice-composer"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submit();
-            }}
-          >
-            <div className="practice-composer-field">
-              <label className="sr-only" htmlFor="talk-composer-input">
-                Message {persona?.name ?? 'your persona'}
-              </label>
-              <textarea
-                id="talk-composer-input"
-                ref={textareaRef}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault();
-                    void submit();
-                  }
+        {messages.length > 0 && (
+          <div className="talk-suggestions talk-suggestions-inline" role="group" aria-label="Conversation starters">
+            {STARTERS.slice(0, 3).map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                className="talk-suggestion"
+                onClick={() => {
+                  setDraft(prompt);
+                  textareaRef.current?.focus();
                 }}
-                placeholder={`Message ${persona?.name ?? 'your persona'}…`}
-                rows={1}
-                maxLength={8000}
-                disabled={busy || !persona}
-              />
-              <Button
-                type="submit"
-                className="practice-send-button"
-                disabled={busy || !persona || !draft.trim()}
-                title="Send message"
               >
-                Send
-              </Button>
-            </div>
-            <button
-              type="button"
-              className={`mic-button practice-mic-orb ${listening ? 'is-recording' : ''}`}
-              aria-label="Hold to speak"
-              aria-pressed={listening}
-              title={canRecord ? 'Hold to speak, release to transcribe' : 'Voice input is unavailable'}
-              disabled={!canRecord || busy || !persona}
-              onPointerDown={(event) => {
-                event.preventDefault();
-                void startListening();
-              }}
-              onPointerUp={(event) => {
-                event.preventDefault();
-                stopListening();
-              }}
-              onPointerLeave={() => stopListening()}
-              onPointerCancel={() => stopListening()}
-              onKeyDown={(event) => {
-                if (event.key === ' ' || event.key === 'Enter') {
-                  event.preventDefault();
-                  void startListening();
-                }
-              }}
-              onKeyUp={(event) => {
-                if (event.key === ' ' || event.key === 'Enter') {
-                  event.preventDefault();
-                  stopListening();
-                }
-              }}
-            >
-              <span className="mic-orb-ring" aria-hidden="true" />
-              <span className="mic-orb-ring mic-orb-ring-two" aria-hidden="true" />
-              <span className="mic-orb-core" aria-hidden="true">
-                <Icon name="mic" size={22} />
-              </span>
-              <span className="mic-orb-label" aria-hidden="true">
-                {listening ? 'Listening…' : 'Hold to speak'}
-              </span>
-            </button>
-          </form>
-          <div className="practice-room-toggles">
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => textareaRef.current?.focus()}
-              disabled={!persona}
-            >
-              Type instead
-            </button>
-            <label className="checkbox-inline">
-              <input
-                type="checkbox"
-                checked={voiceEnabled}
-                onChange={() => toggleVoice()}
-                disabled={!voiceReady}
-                title={voiceReady ? undefined : 'Add the voice helper to hear replies aloud.'}
-              />
-              <span>Audio replies{voiceReady ? '' : ' (voice helper offline)'}</span>
-            </label>
-            <span className="field-hint talk-toggle-note">
-              Same face, voice and memory as Practice, Present and Ask.
-            </span>
+                {prompt}
+              </button>
+            ))}
           </div>
-        </section>
-      </div>
+        )}
+
+        <form
+          className="talk-simple-composer"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <label className="sr-only" htmlFor="talk-composer-input">
+            Message {persona?.name ?? 'your persona'}
+          </label>
+          <textarea
+            id="talk-composer-input"
+            ref={textareaRef}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                void submit();
+              }
+            }}
+            placeholder={`Message ${persona?.name ?? 'your persona'}…`}
+            rows={1}
+            maxLength={8000}
+            disabled={busy || !persona}
+          />
+          <Button type="submit" disabled={busy || !persona || !draft.trim()} title="Send message">
+            Send
+          </Button>
+        </form>
+      </section>
 
       {persona && memoryOpen && (
         <MemoryDrawer

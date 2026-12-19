@@ -324,6 +324,13 @@ export function uploadStorybookVoice(
   return request<StoryParentVoice>('/api/storybook/voices', { method: 'POST', body: form });
 }
 
+export function useStorybookPersonaVoice(personaId: string): Promise<StoryParentVoice> {
+  return request<StoryParentVoice>('/api/storybook/voices/from-persona', {
+    method: 'POST',
+    ...jsonBody({ persona_id: personaId }),
+  });
+}
+
 export function deleteStorybookVoice(): Promise<void> {
   return request<void>('/api/storybook/voices/parent-1', { method: 'DELETE' });
 }

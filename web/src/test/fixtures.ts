@@ -23,7 +23,7 @@ export function makeMeta(overrides: Partial<Meta> = {}): Meta {
       { id: 'companion', label: 'Just talk', description: 'Casual conversation.' },
       { id: 'coach', label: 'Practice & feedback', description: 'Rehearse and get feedback.' },
       { id: 'assistant', label: 'Get a task done', description: 'Plan and draft.' },
-      { id: 'presenter', label: 'Speak or present', description: 'Turn a brief into a video.' },
+      { id: 'presenter', label: 'Speak or present', description: 'Turn a brief into a talking-head clip.' },
     ],
     provider: {
       llm_provider: 'mock',

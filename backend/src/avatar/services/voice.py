@@ -58,7 +58,8 @@ class VoiceClient:
         if not self.configured:
             return result
         try:
-            with self._client(5.0) as client:
+            # A busy GPU worker can take a few seconds to answer /health while rendering audio.
+            with self._client(12.0) as client:
                 response = client.get(f"{self._base_url}/health", headers=self._headers())
         except httpx.HTTPError as exc:
             result["error"] = f"Voice worker unreachable ({exc.__class__.__name__})"

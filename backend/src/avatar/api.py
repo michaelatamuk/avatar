@@ -236,6 +236,7 @@ from avatar.schemas import (
     StoryCreateRequest,
     StoryNarrateRequest,
     StoryUpdateRequest,
+    StoryVoiceFromPersonaRequest,
     SwarmChatRead,
     SwarmChatRequest,
     SwarmStatusRead,
@@ -652,6 +653,7 @@ from avatar.services.storybook import list_stories as list_storybook_stories
 from avatar.services.storybook import list_themes as list_storybook_themes
 from avatar.services.storybook import narrate_story as narrate_storybook_story
 from avatar.services.storybook import narration_audio_path as storybook_narration_path
+from avatar.services.storybook import store_persona_voice_sample as store_storybook_persona_voice
 from avatar.services.storybook import update_settings as update_storybook_settings
 from avatar.services.storybook import update_story as update_storybook_story
 from avatar.services.storybook import voice_status as storybook_voice_status
@@ -3342,6 +3344,9 @@ def persona_video(
         content_id=content_id,
         persona_id=persona.id,
     )
+    # Commit before the slow TTS + lip-sync render; otherwise the SQLite write transaction stays
+    # open for the whole render and every other request fails with "database is locked".
+    session.commit()
     compliance_profile = load_compliance(settings)["profile"]
     try:
         video = render_persona_video(
@@ -4717,6 +4722,44 @@ async def storybook_voice_upload(
         ) from exc
     AuditLog(settings.home).record(
         "storybook_voice", bytes=voice_info.get("bytes", 0), consent=True
+    )
+    return voice_info
+
+
+@router.post("/storybook/voices/from-persona", status_code=status.HTTP_201_CREATED)
+def storybook_voice_from_persona(
+    payload: StoryVoiceFromPersonaRequest,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Reuse a persona's consented voice sample for story narration (no re-recording)."""
+    persona = session.get(Persona, payload.persona_id)
+    if persona is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Persona not found")
+    sample = read_persona_voice(settings.media_root, persona.id, persona.voice_sample_path)
+    if sample is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="This persona has no consented voice sample yet.",
+        )
+    data, filename, content_type, _ = sample
+    try:
+        voice_info = store_storybook_persona_voice(
+            settings,
+            filename=filename,
+            content_type=content_type,
+            data=data,
+            persona_id=persona.id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record(
+        "storybook_voice_from_persona",
+        persona_id=persona.id,
+        bytes=voice_info.get("bytes", 0),
+        consent=True,
     )
     return voice_info
 

@@ -15,6 +15,7 @@ import { usePersonas } from './state/PersonasProvider';
 import { ViewBoundary } from './ui/ErrorBoundary';
 import { AskView } from './views/ask/AskView';
 import { HomeView } from './views/home/HomeView';
+import { StartView } from './views/start/StartView';
 import { LabsLayout } from './views/labs/LabsLayout';
 import { LibraryView } from './views/library/LibraryView';
 import { CreatePersonaView } from './views/persona/CreatePersonaView';
@@ -104,6 +105,7 @@ function NewShellLayout() {
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<AppProviders><StartView /></AppProviders>} />
       <Route path="/welcome" element={<WelcomeView />} />
       <Route path="/welcome/memoir" element={<MemoirWelcome />} />
       <Route path={ROUTES.verify} element={<VerifyPage />} />
@@ -111,7 +113,7 @@ export default function App() {
       <Route path="/embed/:token" element={<EmbedRoute />} />
       <Route path={ROUTES.legacyStudio} element={<Navigate to={ROUTES.home} replace />} />
       <Route element={<AppProviders><NewShellLayout /></AppProviders>}>
-        <Route path="/" element={<HomeView />} />
+        <Route path="/home" element={<HomeView />} />
         <Route path="/login" element={<HomeView />} />
         <Route path="/register" element={<HomeView />} />
         <Route path="/chat" element={<TalkView />} />

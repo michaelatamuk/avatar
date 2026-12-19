@@ -32,11 +32,18 @@ interface NavigatorWithWakeLock {
 
 const STATE_LABEL: Record<CallState, string> = {
   connecting: 'Connecting…',
-  listening: 'Listening…',
-  thinking: 'Thinking…',
-  speaking: 'Speaking — start talking to interrupt',
+  listening: 'Your turn — speak now',
+  thinking: 'One moment…',
+  speaking: 'Speaking…',
   ended: 'Call ended',
   error: 'Call unavailable',
+};
+
+const STATE_HINT: Partial<Record<CallState, string>> = {
+  connecting: 'Allow the microphone if your browser asks.',
+  listening: 'Just say hi. Pause when you finish and the reply will play.',
+  thinking: 'Making the voice reply — about 30 seconds with your saved voice.',
+  speaking: 'Listen — or start talking to interrupt.',
 };
 
 function resampleTo16k(input: Float32Array, inputRate: number): Int16Array {
@@ -67,6 +74,7 @@ function rmsOf(samples: Float32Array): number {
 
 export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }: LiveCallModalProps) {
   const [callState, setCallState] = useState<CallState>('connecting');
+  const [waitSeconds, setWaitSeconds] = useState(0);
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
@@ -439,6 +447,16 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
   }, [captions]);
 
   useEffect(() => {
+    if (callState !== 'thinking') {
+      setWaitSeconds(0);
+      return undefined;
+    }
+    setWaitSeconds(0);
+    const timer = window.setInterval(() => setWaitSeconds((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [callState]);
+
+  useEffect(() => {
     return () => cleanup();
   }, [cleanup]);
 
@@ -468,61 +486,68 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
     endCall();
   }
 
+  const headline =
+    callState === 'speaking' ? `${persona.name} is speaking…` : STATE_LABEL[callState];
+  const baseHint =
+    callState === 'listening' && muted
+      ? 'Microphone is muted — tap Unmute mic to talk.'
+      : STATE_HINT[callState];
+  const hint =
+    baseHint && callState === 'thinking' && waitSeconds > 0
+      ? `${baseHint} (${waitSeconds}s)`
+      : baseHint;
+
   return (
-    <Modal titleId="live-title" className="live-modal" onClose={requestEnd}>
+    <Modal titleId="live-title" className="live-modal live-call" onClose={requestEnd}>
         <div className="modal-head">
           <div>
-            <p className="eyebrow">Live conversation · audio-first</p>
+            <p className="eyebrow">Live call</p>
             <h2 id="live-title">Talk with {persona.name}</h2>
           </div>
           <button type="button" className="icon-button" onClick={requestEnd} aria-label="End call">
             <Icon name="close" size={18} />
           </button>
         </div>
-        <div className={`live-state live-state-${callState}`} role="status" aria-live="polite">
-          <span className={`status-dot ${active ? 'is-live' : ''}`} />
-          {STATE_LABEL[callState]}
-        </div>
         {audioBlocked && (
           <div className="live-audio-banner" role="alert">
-            <span>
-              Audio was interrupted — for example after switching apps or locking the screen. Tap
-              to reconnect your microphone and playback.
-            </span>
+            <span>Audio paused after switching apps.</span>
             <button
               type="button"
               className="primary-button small-button"
               onClick={() => void reconnectAudioRef.current()}
             >
-              Tap to reconnect audio
+              Reconnect audio
             </button>
           </div>
         )}
-        <p className="field-hint">
-          Headphones are recommended so {persona.name} doesn&apos;t hear the speakers. Just start
-          talking to interrupt while they speak. Each finished turn is saved to this conversation.
-          On iPhone/iPad, keep the tab in the foreground; after switching apps tap the reconnect
-          banner when you return.
-        </p>
-        <div className="live-wave" aria-hidden="true">
-          <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 8)})` }} />
-          <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 6)})` }} />
-          <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 10)})` }} />
-          <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 7)})` }} />
-          <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 9)})` }} />
+        <div className={`live-call-stage live-state-${callState}`} role="status" aria-live="polite">
+          <div className={`live-call-orb ${active ? 'is-live' : ''}`.trim()} aria-hidden="true">
+            <span className="live-call-orb-ring" />
+            <span className="live-call-orb-core">{persona.name.slice(0, 1).toUpperCase()}</span>
+          </div>
+          <p className="live-call-headline">
+            <span className={`status-dot ${active ? 'is-live' : ''}`} />
+            {headline}
+          </p>
+          {hint && <p className="live-call-hint">{hint}</p>}
+          <div className="live-wave" aria-hidden="true">
+            <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 8)})` }} />
+            <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 6)})` }} />
+            <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 10)})` }} />
+            <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 7)})` }} />
+            <span style={{ transform: `scaleY(${Math.min(1, 0.15 + level * 9)})` }} />
+          </div>
         </div>
-        <div className="live-transcript" ref={transcriptRef} aria-label="Live captions">
-          {captions.length === 0 ? (
-            <p className="field-hint">Say something — your words will appear here as captions.</p>
-          ) : (
-            captions.map((caption, index) => (
+        {captions.length > 0 && (
+          <div className="live-transcript" ref={transcriptRef} aria-label="Live captions">
+            {captions.map((caption, index) => (
               <p key={index} className={`live-caption live-caption-${caption.role}`}>
                 <strong>{caption.role === 'user' ? 'You' : persona.name}:</strong> {caption.text}
                 {caption.mood && <span className="live-mood">{caption.mood}</span>}
               </p>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {captions.length > 0
             ? `${captions[captions.length - 1].role === 'user' ? 'You' : persona.name}: ${captions[captions.length - 1].text}`
@@ -550,7 +575,7 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
             </div>
           </div>
         )}
-        <div className="modal-actions">
+        <div className="modal-actions live-call-actions">
           <button type="button" className="ghost-button" onClick={toggleMute} disabled={!active}>
             {muted ? 'Unmute mic' : 'Mute mic'}
           </button>
@@ -558,6 +583,14 @@ export function LiveCallModal({ persona, conversationId, onClose, onTurnSaved }:
             End call
           </button>
         </div>
+        <details className="live-call-tips">
+          <summary>Tips for a better call</summary>
+          <p>
+            Headphones help {persona.name} not hear the speakers. Just start talking to interrupt.
+            Each finished turn saves to this conversation. On iPhone/iPad keep this tab in front;
+            if audio pauses after switching apps, tap Reconnect audio.
+          </p>
+        </details>
     </Modal>
   );
 }

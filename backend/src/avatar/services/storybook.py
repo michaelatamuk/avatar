@@ -258,6 +258,45 @@ def store_parent_voice(
     return voice_status(settings)
 
 
+def store_persona_voice_sample(
+    settings: Settings,
+    *,
+    filename: str,
+    content_type: str,
+    data: bytes,
+    persona_id: str,
+) -> dict[str, Any]:
+    """Reuse a persona's already-consented voice sample for family story narration."""
+    clean_persona = persona_id.strip()
+    if not clean_persona:
+        raise ValueError("persona_id cannot be empty")
+    extension = AUDIO_EXTENSIONS.get(content_type)
+    if extension is None:
+        extension = Path(filename).suffix.lower()[:6] or ".bin"
+    if len(data) < 512:
+        raise ValueError("Voice sample is too short; record about one minute of speech")
+    directory = _voice_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    for old in directory.glob("parent-voice.*"):
+        old.unlink(missing_ok=True)
+    target = directory / f"parent-voice{extension}"
+    target.write_bytes(data)
+    meta = {
+        "voice_id": "parent-1",
+        "filename": target.name,
+        "content_type": content_type,
+        "bytes": len(data),
+        "consent": True,
+        "attestation": "Reused the consented voice sample saved on the persona",
+        "source": "persona",
+        "persona_id": clean_persona,
+        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "scope": "local narration of stories for this family only",
+    }
+    _write_json(directory / "voice.json", meta)
+    return voice_status(settings)
+
+
 def delete_parent_voice(settings: Settings, voice_id: str = "parent-1") -> bool:
     if voice_id != "parent-1":
         return False
@@ -429,31 +468,38 @@ def narrate_story(
         sample_path.read_bytes(),
         str(meta.get("content_type") or "audio/wav"),
     )
-    combined_frames: list[bytes] = []
-    wav_params: tuple[int, int, int] | None = None
+    lines: list[str] = [str(line) for line in story["lines"]]
+    if not lines:
+        raise VoiceUnavailable("Nothing was narrated")
+    # One synthesis call for the whole story: voice cloning per line took over a minute for four
+    # short lines, which made the Listen button feel broken. Timings are distributed across lines
+    # by character share of the spoken text so highlighting still follows the audio.
+    spoken_text = " ".join(lines)
+    try:
+        audio = voice.synthesize(
+            spoken_text,
+            language=language.strip()[:16] or "en",
+            voice_id="default",
+            reference_audio=reference_audio,
+        )
+    except VoiceUnavailable:
+        raise
+    parsed = _wav_duration_ms(audio)
+    if parsed is None:
+        raise VoiceUnavailable("Narration engine returned a non-WAV clip")
+    duration_ms, (channels, sampwidth, framerate), frames = parsed
+    total_ms = max(len(lines), int(round(duration_ms)))
     line_meta: list[dict[str, Any]] = []
+    weights = [max(1, len(line)) for line in lines]
+    total_weight = sum(weights)
     cursor_ms = 0
-    for line in story["lines"]:
-        try:
-            audio = voice.synthesize(
-                line,
-                language=language.strip()[:16] or "en",
-                voice_id="default",
-                reference_audio=reference_audio,
-            )
-        except VoiceUnavailable:
-            raise
-        parsed = _wav_duration_ms(audio)
-        if parsed is None:
-            raise VoiceUnavailable("Narration engine returned a non-WAV clip")
-        duration_ms, params, frames = parsed
-        if wav_params is None:
-            wav_params = params
-        elif params != wav_params:
-            raise VoiceUnavailable("Narration clips returned mismatched audio formats")
-        combined_frames.append(frames)
+    allocated = 0
+    for index, line in enumerate(lines):
+        share = max(1, int(round(total_ms * weights[index] / total_weight)))
+        if index == len(lines) - 1:
+            share = max(1, total_ms - allocated)
         start_ms = cursor_ms
-        end_ms = cursor_ms + max(1, int(round(duration_ms)))
+        end_ms = start_ms + share
         line_meta.append(
             {
                 "text": line,
@@ -463,15 +509,14 @@ def narrate_story(
             }
         )
         cursor_ms = end_ms
-    if wav_params is None:
-        raise VoiceUnavailable("Nothing was narrated")
-    channels, sampwidth, framerate = wav_params
+        allocated += share
+    cursor_ms = total_ms
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as handle:
         handle.setnchannels(channels)
         handle.setsampwidth(sampwidth)
         handle.setframerate(framerate)
-        handle.writeframes(b"".join(combined_frames))
+        handle.writeframes(frames)
     narration_id = f"narration-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
     narration_dir = _root(settings) / "narrations"
     narration_dir.mkdir(parents=True, exist_ok=True)

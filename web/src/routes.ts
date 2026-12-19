@@ -1,5 +1,6 @@
 export const ROUTES = {
-  home: '/',
+  start: '/',
+  home: '/home',
   chat: '/chat',
   talk: '/talk',
   welcome: '/welcome',
@@ -30,6 +31,7 @@ export const ROUTES = {
 /** React Router path patterns for the app shell routes (everything renders Studio for now). */
 export const APP_ROUTE_PATTERNS = [
   '/',
+  '/home',
   '/studio',
   '/welcome',
   '/welcome/memoir',
@@ -77,9 +79,11 @@ export function isAppRoute(pathname: string): boolean {
   if (PUBLIC_ROUTE_PATTERNS.some((pattern) => matchPattern(pattern, clean))) return false;
   return (
     clean === '/' ||
+    clean === '/home' ||
     clean === '/welcome' ||
     clean.startsWith('/welcome/') ||
     [
+      '/home',
       '/welcome',
       '/login',
       '/register',

@@ -20,7 +20,10 @@ def create_db_engine(home: Path) -> Engine:
     db_path = home / "avatar.db"
     engine = create_engine(
         f"sqlite:///{db_path.as_posix()}",
-        connect_args={"check_same_thread": False},
+        # Background workers (live calls, clips, memory extraction) share this SQLite file with
+        # request handlers; give writers time to finish instead of failing with "database is
+        # locked" after sqlite's short default 5s busy timeout.
+        connect_args={"check_same_thread": False, "timeout": 30},
         future=True,
     )
 
@@ -30,6 +33,8 @@ def create_db_engine(home: Path) -> Engine:
         try:
             cursor.execute("PRAGMA foreign_keys=ON")
             cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA busy_timeout=30000")
+            cursor.execute("PRAGMA synchronous=NORMAL")
         finally:
             cursor.close()
 

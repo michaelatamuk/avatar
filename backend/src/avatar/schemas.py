@@ -1361,6 +1361,10 @@ class StoryCreateRequest(BaseModel):
     lesson: str = Field(default="", max_length=140)
 
 
+class StoryVoiceFromPersonaRequest(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+
+
 class StoryUpdateRequest(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     lines: list[str] | None = Field(default=None, max_length=12)

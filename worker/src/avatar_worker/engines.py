@@ -117,6 +117,65 @@ def resolve_voice_id(voice_id: str, default_voice: str) -> str:
     return cleaned
 
 
+def reference_audio_to_wav(audio_path: Path, target_rate: int = 24000) -> Path:
+    """Decode any recorded reference clip (WebM/Opus, M4A, OGG, MP3) into a mono WAV file.
+
+    Qwen3-TTS voice cloning loads the reference with librosa/soundfile, which cannot decode
+    browser WebM/Opus recordings (audioread raises NoBackendError). PyAV is already a worker
+    dependency for STT, so use it to produce a clean 24 kHz PCM16 WAV reference.
+    """
+
+    try:
+        import av
+        import tempfile
+        import wave
+
+        import numpy as np
+    except ImportError as exc:  # pragma: no cover - requires GPU extras
+        raise EngineError("Reference audio decoding dependencies are not installed") from exc
+
+    chunks: list[bytes] = []
+    try:
+        with av.open(str(audio_path)) as container:
+            if not container.streams.audio:
+                raise EngineError("Reference audio has no audio stream")
+            stream = container.streams.audio[0]
+            resampler = av.AudioResampler(format="s16", layout="mono", rate=target_rate)
+
+            def _collect(result: Any) -> None:
+                if result is None:
+                    return
+                frames = result if isinstance(result, (list, tuple)) else [result]
+                for frame in frames:
+                    samples = frame.to_ndarray().reshape(-1)
+                    chunks.append(samples.astype("<i2", copy=False).tobytes())
+
+            for frame in container.decode(stream):
+                _collect(resampler.resample(frame))
+            _collect(resampler.resample(None))
+    except EngineError:
+        raise
+    except Exception as exc:  # pragma: no cover - decoder runtime dependent
+        raise EngineError(
+            f"Reference audio decoding failed: {exc.__class__.__name__}"
+        ) from exc
+    if not chunks:
+        raise EngineError("Reference audio contains no decodable samples")
+    handle = tempfile.NamedTemporaryFile(delete=False, suffix=".wav")
+    handle.close()
+    target = Path(handle.name)
+    try:
+        with wave.open(str(target), "wb") as writer:
+            writer.setnchannels(1)
+            writer.setsampwidth(2)
+            writer.setframerate(target_rate)
+            writer.writeframes(b"".join(chunks))
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    return target
+
+
 def decode_audio_16k(audio_path: Path) -> Any:
     """Decode any audio format supported by PyAV into mono float32 at 16 kHz.
 
@@ -288,13 +347,18 @@ class Qwen3TTS:
         instruct: str = "",
     ) -> bytes:
         language_name = resolve_qwen3_language(language)
+        converted_reference: Path | None = None
         try:
             if reference_audio_path is not None:
+                ref_path = reference_audio_path
+                if reference_audio_path.suffix.lower() != ".wav":
+                    converted_reference = reference_audio_to_wav(reference_audio_path)
+                    ref_path = converted_reference
                 self._load_clone_model()
                 kwargs: dict[str, Any] = {
                     "text": text,
                     "language": language_name,
-                    "ref_audio": str(reference_audio_path),
+                    "ref_audio": str(ref_path),
                 }
                 if reference_text.strip():
                     kwargs["ref_text"] = reference_text.strip()
@@ -322,6 +386,9 @@ class Qwen3TTS:
             raise
         except Exception as exc:  # pragma: no cover - model runtime dependent
             raise EngineError(f"Speech synthesis failed: {exc.__class__.__name__}") from exc
+        finally:
+            if converted_reference is not None:
+                converted_reference.unlink(missing_ok=True)
 
 
 def build_stt(settings: WorkerSettings) -> STTEngine | None:

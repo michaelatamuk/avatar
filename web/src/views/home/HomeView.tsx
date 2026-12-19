@@ -162,22 +162,23 @@ export function HomeView() {
           <p className="stage-kicker">
             <span className="stage-kicker-dot" aria-hidden="true" />
             The Open Studio
-            <span className="stage-kicker-muted">start with your photo</span>
+            <span className="stage-kicker-muted">a stage for one persona</span>
           </p>
           <h1>
             Say hi to <em>your persona.</em>
           </h1>
           <p className="home-subtitle">
-            Upload your photo, type one line and get a lip-sync talking clip in about a minute.
-            Then add your voice, call your persona, play, or get real work done together.
+            Give your character a face, a voice, a memory and a personality — then chat, call, play
+            and make videos together. When you want to get things done, your persona is ready for
+            that too.
           </p>
           <div className="home-hero-actions">
-            <Link className="home-hero-primary home-hero-photo-clip" to="/present/quick">
-              Make a clip from my photo
+            <Link className="home-hero-primary" to="/talk">
+              {activeName ? `Play with ${activeName}` : 'Start playing'}
               <Icon name="arrowRight" size={18} />
             </Link>
-            <Link className="home-hero-talk" to="/talk">
-              {activeName ? `Play with ${activeName}` : 'Start playing'}
+            <Link className="home-hero-talk" to="/present">
+              Make a video clip
             </Link>
             <Link className="text-button home-hero-cast" to="/personas/new">
               Cast a new character <span aria-hidden="true">→</span>

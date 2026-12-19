@@ -66,6 +66,32 @@ export function CapabilitiesProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  // The voice worker can be briefly busy while it renders audio; a single failed first check
+  // must not leave Hold to speak / Audio replies disabled. Re-check periodically and on focus.
+  useEffect(() => {
+    let cancelled = false;
+    const refreshVoice = () => {
+      api
+        .voiceStatus()
+        .then((result) => {
+          if (!cancelled && result) setVoiceStatus(result);
+        })
+        .catch(() => undefined);
+    };
+    const timer = window.setInterval(refreshVoice, 10000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshVoice();
+    };
+    window.addEventListener('focus', refreshVoice);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshVoice);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
   const value = useMemo<CapabilitiesContextValue>(() => {
     const voiceReady = Boolean(voiceStatus?.available && voiceStatus.tts);
     const lipsyncReady = Boolean(voiceStatus?.available && voiceStatus.lipsync);

@@ -118,10 +118,10 @@ export function usePresenterJob(jobId: string, pollMs = 2000): PresenterJobState
 
   useEffect(() => {
     if (!active) return undefined;
-    const timer = window.setTimeout(() => {
+    const timer = window.setInterval(() => {
       void refresh();
     }, pollMs);
-    return () => window.clearTimeout(timer);
+    return () => window.clearInterval(timer);
   }, [active, pollMs, refresh]);
 
   const retry = useCallback(async () => {

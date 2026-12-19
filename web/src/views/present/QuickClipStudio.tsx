@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api } from '../../api';
 import { usePersonas } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
 import { useToast } from '../../ui/Toast';
+import { createPhotoClip } from './quickClip';
 
 const DEFAULT_LINE = 'Hi! I just made my first talking clip in Avatar.';
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -23,11 +23,21 @@ export function QuickClipStudio() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [line, setLine] = useState(DEFAULT_LINE);
-  const [voiceId, setVoiceId] = useState(defaultVoiceId || voices[0]?.id || 'default');
+  const [voiceId, setVoiceId] = useState('');
   const [aspect, setAspect] = useState<'9:16' | '16:9' | 'original'>('9:16');
   const [captionsOn, setCaptionsOn] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (voiceId) return;
+    const preferred =
+      voices.find((voice) => voice.id === 'aiden') ??
+      voices.find((voice) => /male/i.test(voice.name) && !/female/i.test(voice.name)) ??
+      voices.find((voice) => voice.id === defaultVoiceId) ??
+      voices[0];
+    setVoiceId(preferred?.id ?? 'default');
+  }, [voiceId, voices, defaultVoiceId]);
 
   useEffect(() => {
     if (!photo) {
@@ -68,29 +78,10 @@ export function QuickClipStudio() {
     setBusy(true);
     setError(null);
     try {
-      let star = personas.find((persona) => persona.name === 'My clip star');
-      if (!star) {
-        star = await createPersona({
-          name: 'My clip star',
-          tagline: 'Made from my photo',
-          mode: 'presenter',
-          language: 'en',
-          system_prompt: 'A friendly star made from my own photo.',
-          voice_id: voiceId,
-        });
-      }
-      await uploadPersonaPhoto(star.id, photo, photo.name || 'photo.jpg');
-      const script = line.trim();
-      const job = await api.createPresenterJob({
-        persona_id: star.id,
-        title: script.slice(0, 64),
-        script,
-        language: 'en',
-        voice_id: voiceId || 'default',
-        style: 'neutral',
-        aspect,
-        captions: captionsOn ? 'burned' : 'none',
-      });
+      const job = await createPhotoClip(
+        { personas, createPersona, uploadPersonaPhoto },
+        { photo, line, voiceId, aspect, captionsOn },
+      );
       showToast('Your clip is rendering', 'success');
       navigate(`/present/${encodeURIComponent(job.id)}?quick=1`);
     } catch (caught) {
@@ -128,17 +119,24 @@ export function QuickClipStudio() {
       {step === 1 ? (
         <section className="quick-clip-card" aria-label="Photo step">
           <label className="quick-clip-drop" htmlFor="quick-clip-photo">
-            <span className="field-label">Choose your photo</span>
+            <span className="start-photo-pick-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="4" />
+                <circle cx="9" cy="10" r="2" />
+                <path d="M4 17l5-4 4 3 3-2 4 3" />
+              </svg>
+            </span>
             <input
               id="quick-clip-photo"
+              className="start-photo-input"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               aria-label="Choose your photo"
               onChange={(event) => choosePhoto(event.target.files?.[0] ?? null)}
             />
+            <span className="start-photo-pick-cta">Upload a photo</span>
             <span className="field-hint">
-              A clear, front-facing face works best. JPG, PNG or WebP, up to 8 MB. The photo stays
-              in your studio.
+              A clear, front-facing face works best. JPG, PNG or WebP, up to 8 MB.
             </span>
           </label>
           {previewUrl && (

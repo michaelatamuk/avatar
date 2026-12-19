@@ -471,6 +471,9 @@ class RenderQueue:
                     content_id=job.id,
                     persona_id=job.persona_id,
                 )
+                # Release the SQLite write lock before the slow render so live calls, chats and
+                # uploads never hit "database is locked" while a clip is rendering.
+                session.commit()
                 compliance_profile = load_compliance(self._settings)["profile"]
                 video = render_persona_video(
                     self._settings,
