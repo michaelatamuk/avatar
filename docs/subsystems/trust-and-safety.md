@@ -98,3 +98,17 @@ Consequential actions never run silently or from voice approval:
   partial-conformance statement.
 - **Local only** - all trust/safety services operate on local files; no policy text or chat content
   is sent anywhere by these modules.
+
+## Egress summary, provenance chips and approvals (December 2026)
+
+- `GET /api/egress/summary` lists configured destinations (LLM, voice worker, JiuwenSwarm bridge,
+  one-shot vision, embeddings), local-only status and egress receipt count; the Truth pill opens
+  this sheet and labels local, cloud-model and private-server contexts.
+- `GET /api/meta` includes capability `reasons` (voice worker, renderer, agent extra, vision model)
+  and `GET /api/system/availability` returns the Labs availability manifest (Available, Needs
+  setup, Contract only).
+- Approval cards are shared across the legacy room, Practice and Talk & Play: plain-intent title,
+  summary first, editable supported arguments, **Approve once** / **Decline**, a note that
+  approvals happen on this screen only, and a Details disclosure (tool, risk, expiry, arguments).
+- Assistant messages, clip results, share pages and embed footers show an "AI-generated · How this
+  was made" provenance chip that opens the provenance sheet or links to `/verify`.

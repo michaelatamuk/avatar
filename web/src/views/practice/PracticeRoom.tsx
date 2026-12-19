@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { listCoachSessions, scoreCoachConversation } from '../../api/coach';
+import { ApprovalCard } from '../../components/ApprovalCard';
 import { OverflowMenu, type OverflowMenuGroup } from '../../components/OverflowMenu';
+import { JobCapabilityNotice } from '../../shell/JobCapabilityNotice';
 import { PersonaPicker } from '../../shell/PersonaPicker';
 import { personaRoleLabel } from '../../shell/personaRole';
 import { StagePresence } from '../../shell/StagePresence';
@@ -181,7 +183,7 @@ export function PracticeRoom() {
     setError(null);
     setDraft('');
     try {
-      const response = await sendMessage(id, text, realTalk);
+      const response = await sendMessage(id, text, realTalk, 'practice');
       if (voiceEnabled && voiceReady && response.assistant_message?.content) {
         void playReply(response.assistant_message.content);
       }
@@ -330,6 +332,7 @@ export function PracticeRoom() {
               </span>
             )}
           </div>
+          <JobCapabilityNotice persona={persona} job="practice" />
 
           {paused && (
             <p className="calm-note practice-paused-note" role="note">
@@ -374,21 +377,16 @@ export function PracticeRoom() {
               </div>
             )}
             {pendingAction && (
-              <div className="approval-card" role="group" aria-label="Approval required">
-                <p className="approval-title">Approval required · {pendingAction.tool_name}</p>
-                <p className="approval-summary">{pendingAction.summary}</p>
-                <div className="approval-actions">
-                  <Button size="sm" onClick={() => void resolveApproval(id, true)} disabled={busy}>
-                    Approve
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => void resolveApproval(id, false)} disabled={busy}>
-                    Decline
-                  </Button>
-                </div>
-                <p className="approval-note">
-                  Decisions only happen on this screen - never by voice or automatically.
-                </p>
-              </div>
+              <ApprovalCard
+                action={pendingAction}
+                busy={busy}
+                onApprove={(args) => {
+                  if (id) void resolveApproval(id, true, args);
+                }}
+                onDecline={() => {
+                  if (id) void resolveApproval(id, false);
+                }}
+              />
             )}
             </div>
           </div>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../../api';
+import type { AnalyticsSummary } from '../../types';
 import { PRESENTER_TEMPLATES } from '../../presenterTemplates';
 import { formatTime } from '../../format';
 import { PersonaPicker } from '../../shell/PersonaPicker';
@@ -29,7 +31,9 @@ function durationHint(template: (typeof PRESENTER_TEMPLATES)[number]): string {
 export function PresentHome() {
   const navigate = useNavigate();
   const { personas, activePersonaId, selectPersona } = usePersonas();
-  const { rendererAvailable, voiceReady, whyUnavailable } = useCapabilities();
+  const { rendererAvailable, voiceReady, whyUnavailable, refresh: refreshCapabilities } = useCapabilities();
+  const [checkingSetup, setCheckingSetup] = useState(false);
+  const [insights, setInsights] = useState<AnalyticsSummary | null>(null);
   const { jobs, loading: jobsLoading, error: jobsError, retry, remove } = usePresenterJobs(undefined);
   const presenterPersona =
     personas.find((persona) => persona.mode === 'presenter') ??
@@ -45,6 +49,28 @@ export function PresentHome() {
       setLocalDraft('');
     }
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .analyticsSummary(30)
+      .then((summary) => {
+        if (!cancelled) setInsights(summary);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function recheckSetup() {
+    setCheckingSetup(true);
+    try {
+      await refreshCapabilities();
+    } finally {
+      setCheckingSetup(false);
+    }
+  }
 
   const personaName = (id: string) => personas.find((persona) => persona.id === id)?.name ?? 'Persona';
 
@@ -101,9 +127,22 @@ export function PresentHome() {
               rendering unlocks when the video renderer is connected.
             </p>
           </div>
-          <Link className="ui-button ui-button-secondary" to="/settings/models">
-            Models &amp; device
-          </Link>
+          <div className="present-renderer-actions">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void recheckSetup()}
+              disabled={checkingSetup}
+            >
+              {checkingSetup ? 'Checking...' : 'Check again'}
+            </Button>
+            <Link className="ui-button ui-button-secondary" to="/settings/models">
+              Models &amp; device
+            </Link>
+            <a className="text-button" href="/docs/guides/README.md" target="_blank" rel="noreferrer">
+              Setup guide
+            </a>
+          </div>
         </section>
       )}
 
@@ -302,6 +341,32 @@ export function PresentHome() {
           </ul>
         )}
       </section>
+      <section className="present-insights-section" aria-label="Local insights">
+        <div className="present-section-head">
+          <p className="eyebrow">Local insights</p>
+          <h2>What your studio is paying attention to</h2>
+        </div>
+        {insights?.enabled ? (
+          <div className="present-insights-grid">
+            <span className="settings-stat-chip">{insights.share_views} share views</span>
+            <span className="settings-stat-chip">{insights.embed_opens} embed opens</span>
+            <span className="settings-stat-chip">{insights.live_calls} live calls</span>
+            {insights.top_questions.slice(0, 3).map((item) => (
+              <span key={item.question} className="settings-stat-chip">
+                {item.question} ({item.count})
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="field-hint">
+            Local insights are off by default and stay in your studio database.{' '}
+            <Link className="text-button" to="/settings/local-insights">
+              Turn on local insights
+            </Link>
+          </p>
+        )}
+      </section>
+
     </div>
   );
 }

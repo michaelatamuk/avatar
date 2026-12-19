@@ -36,6 +36,8 @@ export function buildPersonaInputFromTemplate(
     role_label: template.roleLabel,
     purpose: template.purpose,
     default_jobs: template.defaultJobs,
+    enabled_jobs: template.defaultJobs,
+    tools_enabled: template.defaultJobs.includes('tools'),
   };
 }
 

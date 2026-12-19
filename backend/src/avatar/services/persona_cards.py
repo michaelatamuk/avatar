@@ -13,6 +13,7 @@ import re
 from typing import Any
 
 from avatar.models import Memory, MemoryProvenance, Persona
+from avatar.services.capabilities import JOB_IDS, default_jobs_for_mode, normalize_jobs
 
 CARD_FORMAT = "avatar-persona"
 CARD_VERSION = 1
@@ -45,6 +46,8 @@ def export_persona_card(
     provenance: dict[str, MemoryProvenance],
     include_memories: bool = True,
 ) -> dict[str, Any]:
+    stored_jobs = normalize_jobs(getattr(persona, "enabled_jobs", "[]"))
+    effective_jobs = stored_jobs or default_jobs_for_mode(persona.mode)
     card: dict[str, Any] = {
         "format": CARD_FORMAT,
         "version": CARD_VERSION,
@@ -52,6 +55,12 @@ def export_persona_card(
             "name": persona.name,
             "tagline": persona.tagline,
             "mode": persona.mode,
+            "role_label": getattr(persona, "role_label", "") or "",
+            "purpose": getattr(persona, "purpose", "") or "",
+            "enabled_jobs": effective_jobs,
+            "tools_enabled": bool(
+                getattr(persona, "tools_enabled", False) or "tools" in effective_jobs
+            ),
             "language": persona.language,
             "system_prompt": persona.system_prompt,
             "voice_id": persona.voice_id if persona.voice_id != "custom" else "",
@@ -119,10 +128,20 @@ def _from_avatar_card(payload: dict[str, Any]) -> dict[str, Any]:
     voice_id = str(raw.get("voice_id", "")).strip()
     if not VOICE_ID_PATTERN.match(voice_id):
         voice_id = ""
+    raw_jobs = normalize_jobs(raw.get("enabled_jobs"))
+    jobs = raw_jobs or default_jobs_for_mode(mode)
+    raw_tools = raw.get("tools_enabled")
+    tools_enabled = bool(raw_tools) if isinstance(raw_tools, bool) else "tools" in jobs
+    if "tools" in jobs:
+        tools_enabled = True
     return {
         "name": name,
         "tagline": _bounded_text(raw.get("tagline", ""), 120, "tagline"),
         "mode": mode,
+        "role_label": _bounded_text(raw.get("role_label", ""), 80, "role_label"),
+        "purpose": _bounded_text(raw.get("purpose", ""), 400, "purpose"),
+        "enabled_jobs": [job for job in JOB_IDS if job in jobs],
+        "tools_enabled": tools_enabled,
         "language": language,
         "system_prompt": _bounded_text(raw.get("system_prompt", ""), 4000, "instructions"),
         "voice_id": voice_id,
@@ -147,6 +166,10 @@ def _from_character_card(payload: dict[str, Any]) -> dict[str, Any]:
         "name": name,
         "tagline": "Imported character card",
         "mode": "companion",
+        "role_label": "",
+        "purpose": "",
+        "enabled_jobs": default_jobs_for_mode("companion"),
+        "tools_enabled": False,
         "language": "auto",
         "system_prompt": prompt,
         "voice_id": "",

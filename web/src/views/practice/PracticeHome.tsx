@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { listCoachSessions, startCoachSession } from '../../api/coach';
 import { formatTime } from '../../format';
+import { JobCapabilityNotice } from '../../shell/JobCapabilityNotice';
 import { PersonaPicker } from '../../shell/PersonaPicker';
-import { personaRoleLabel } from '../../shell/personaRole';
+import { personaHasJob, personaRoleLabel } from '../../shell/personaRole';
 import { StagePresence } from '../../shell/StagePresence';
 import { useConversations } from '../../state/ConversationsProvider';
 import { usePersonas } from '../../state/PersonasProvider';
@@ -41,6 +42,7 @@ function PlanBuilder({
   const [personaId, setPersonaId] = useState(defaultPersona?.id ?? '');
   const [topic, setTopic] = useState('');
   const [hardest, setHardest] = useState<string[]>([]);
+  const selectedPersona = personas.find((persona) => persona.id === personaId) ?? null;
 
   useEffect(() => {
     if (personaId && personas.some((persona) => persona.id === personaId)) return;
@@ -93,14 +95,18 @@ function PlanBuilder({
         }}
         disabled={busy}
       />
+      <JobCapabilityNotice persona={selectedPersona} job="practice" />
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
       <div className="persona-action-row">
-        <Button disabled={busy || !personaId} onClick={() => onStart(personaId, topic, hardest)}>
-          {busy ? 'Starting…' : 'Start my first 5 minutes'}
+        <Button
+          disabled={busy || !personaId || !selectedPersona || !personaHasJob(selectedPersona, 'practice')}
+          onClick={() => onStart(personaId, topic, hardest)}
+        >
+          {busy ? 'Starting?' : 'Start my first 5 minutes'}
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>
           Cancel

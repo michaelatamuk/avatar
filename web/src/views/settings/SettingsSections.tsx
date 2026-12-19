@@ -154,8 +154,8 @@ export function CareSection() {
             }}
           />
           <span>
-            <strong>Real talk default</strong> — new conversations start with plain, out-of-character
-            replies you can still toggle in the room.
+            <strong>Real talk default</strong> — new conversations start with plain, out-of-character replies: the persona
+            answers honestly as an AI, without role-play or pressure, and you can toggle it in any room.
           </span>
         </label>
         <label className="checkbox-inline">
@@ -503,6 +503,7 @@ function formatBytes(bytes: number): string {
 
 export function DataPrivacySection() {
   const { personas, activePersona } = usePersonas();
+  const { showToast } = useToast();
   const [personaId, setPersonaId] = useState(activePersona?.id ?? personas[0]?.id ?? '');
   const persona = personas.find((item) => item.id === personaId) ?? activePersona ?? personas[0] ?? null;
   const [summary, setSummary] = useState<PersonaDataSummary | null>(null);
@@ -512,6 +513,10 @@ export function DataPrivacySection() {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [receipts, setReceipts] = useState<ForgetReceipt[]>([]);
   const [exportBusy, setExportBusy] = useState<'archive' | 'report' | null>(null);
+  const [backupBusy, setBackupBusy] = useState<'download' | 'restore' | null>(null);
+  const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const [restoreConfirm, setRestoreConfirm] = useState(false);
+  const [restoreStatus, setRestoreStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (!activePersona && personas[0]) setPersonaId(personas[0].id);
@@ -568,11 +573,51 @@ export function DataPrivacySection() {
       const receipt = await api.forgetPersonaData(persona.id, scopes);
       setReceipts((previous) => [receipt, ...previous].slice(0, 5));
       setConfirming(null);
+      const removed = Object.values(receipt.deleted).reduce((sum, value) => sum + Number(value || 0), 0);
+      showToast(`Forgotten: ${removed} item${removed === 1 ? '' : 's'} removed · receipt saved below`, 'success');
       await refresh(persona.id);
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
       setBusyScope(null);
+    }
+  }
+
+  async function downloadBackup() {
+    if (backupBusy) return;
+    setBackupBusy('download');
+    setError(null);
+    try {
+      const { blob, filename } = await api.downloadDataBackup();
+      downloadBlob(blob, filename);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBackupBusy(null);
+    }
+  }
+
+  async function restoreBackup() {
+    if (!restoreFile || backupBusy) return;
+    if (!restoreConfirm) {
+      setRestoreConfirm(true);
+      return;
+    }
+    setBackupBusy('restore');
+    setError(null);
+    setRestoreStatus(null);
+    try {
+      const result = await api.restoreDataBackup(restoreFile, true);
+      setRestoreStatus(
+        `Backup restored: ${result.restored_files} files. Your previous studio folder was kept aside. Reload the page to see it.`,
+      );
+      setRestoreConfirm(false);
+      setRestoreFile(null);
+      showToast('Backup restored. Reload the studio to see the restored data.', 'success');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBackupBusy(null);
     }
   }
 
@@ -704,10 +749,13 @@ export function DataPrivacySection() {
                     {receipt.scopes.join(', ')} · {formatTime(receipt.created_at)}
                   </strong>
                   <span className="note-meta">
-                    Deleted{' '}
-                    {Object.entries(receipt.deleted)
-                      .map(([key, value]) => `${value} ${key.replace(/_/g, ' ')}`)
-                      .join(' · ') || 'nothing'}
+                    {(() => {
+                      const total = Object.values(receipt.deleted).reduce((sum, value) => sum + Number(value || 0), 0);
+                      const parts = Object.entries(receipt.deleted)
+                        .filter(([, value]) => Number(value) > 0)
+                        .map(([key, value]) => `${value} ${key.replace(/_/g, ' ')}`);
+                      return `${total} item${total === 1 ? '' : 's'} deleted${parts.length ? ` (${parts.join(', ')})` : ''}`;
+                    })()}
                   </span>
                 </div>
                 <Button
@@ -741,6 +789,52 @@ export function DataPrivacySection() {
           <Button size="sm" variant="secondary" disabled={exportBusy !== null} onClick={() => void download('archive')}>
             {exportBusy === 'archive' ? 'Preparing archive…' : 'Download data archive (.zip)'}
           </Button>
+        </div>
+        <div className="settings-backup-block">
+          <span className="field-label">Full studio backup and restore</span>
+          <p className="field-hint">
+            A backup ZIP contains the studio database plus media, notes and renders with checksums.
+            Restoring keeps the current studio folder aside so nothing is lost.
+          </p>
+          <div className="backup-restore-row">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={backupBusy !== null}
+              onClick={() => void downloadBackup()}
+            >
+              {backupBusy === 'download' ? 'Preparing backup.' : 'Download full backup (.zip)'}
+            </Button>
+            <input
+              type="file"
+              accept=".zip,application/zip"
+              aria-label="Backup file to restore"
+              onChange={(event) => {
+                setRestoreFile(event.target.files?.[0] ?? null);
+                setRestoreConfirm(false);
+                setRestoreStatus(null);
+              }}
+            />
+            {restoreFile && (
+              <Button
+                size="sm"
+                variant={restoreConfirm ? 'danger' : 'secondary'}
+                disabled={backupBusy !== null}
+                onClick={() => void restoreBackup()}
+              >
+                {backupBusy === 'restore'
+                  ? 'Restoring...'
+                  : restoreConfirm
+                    ? 'Confirm: restore backup and keep current folder aside'
+                    : 'Restore from backup'}
+              </Button>
+            )}
+          </div>
+          {restoreStatus && (
+            <p className="settings-saved" role="status">
+              {restoreStatus}
+            </p>
+          )}
         </div>
       </details>
     </div>

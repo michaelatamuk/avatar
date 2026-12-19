@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError, api } from '../api';
 import { formatTime, initials } from '../format';
 import type { SharedConversation, SharedRender } from '../types';
@@ -152,7 +153,10 @@ export function SharePage({ token }: { token: string }) {
               </span>
               <p className="field-hint">
                 This page was shared read-only from a self-hosted Avatar studio. It is labelled
-                AI-generated; please think before forwarding.
+                AI-generated; please think before forwarding.{' '}
+                <Link className="provenance-chip" to="/verify">
+                  AI-generated · How this was made
+                </Link>
               </p>
             </footer>
           </article>

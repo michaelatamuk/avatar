@@ -88,3 +88,13 @@ Feature stores use small helpers in each service:
 - **Retention** — feature stores keep bounded history, journal files are markdown notes, estate
   settings support multi-decade retention years, and the optional `traces/` store is opt-in and
   capped at 200 turns.
+
+## Data archive, backup download and restore (December 2026)
+
+- `GET /api/data/export` returns the ZIP data archive; `GET /api/data/deletion-report` returns the
+  audit-verified deletion report.
+- `GET /api/data/backup` streams a checksummed full-home backup ZIP (SQLite snapshot, media,
+  notes, renders) and `POST /api/data/restore` restores an uploaded backup ZIP, keeping an
+  existing studio folder aside as a pre-restore copy and recording the restore in the audit log.
+- Settings -> Data & privacy exposes both actions with a two-step restore confirmation and keeps
+  deletion receipts downloadable as JSON.

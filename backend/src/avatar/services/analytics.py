@@ -1,7 +1,7 @@
 """Opt-in local analytics: event recording, summaries, CSV export and deletion.
 
 Everything lives in the local SQLite database and is only recorded when the studio toggle is
-explicitly enabled (disabled by default, zero telemetry). Questions are stored only for
+explicitly enabled (off by default; events stay in the local database). Questions are stored only for
 successful ``embed_message`` events, trimmed and capped, so operators can review top questions
 locally.
 """

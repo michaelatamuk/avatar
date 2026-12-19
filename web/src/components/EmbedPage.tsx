@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 
 /** Full-page host for the <avatar-stage standalone> web component at /embed/:token. */
 export function EmbedPage({ token }: { token: string }) {
@@ -45,6 +46,11 @@ export function EmbedPage({ token }: { token: string }) {
         </div>
       </header>
       <main className="embed-page-stage" ref={containerRef} />
+      <footer className="embed-page-footer">
+        <Link className="provenance-chip" to="/verify">
+          AI-generated · How this was made
+        </Link>
+      </footer>
     </div>
   );
 }

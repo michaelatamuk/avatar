@@ -103,6 +103,16 @@ def apply_light_migrations(engine: Engine) -> None:
                 connection.execute(
                     text("ALTER TABLE personas ADD COLUMN photo_fingerprint VARCHAR(16)")
                 )
+        capability_columns = {
+            "role_label": "VARCHAR(80) NOT NULL DEFAULT ''",
+            "purpose": "VARCHAR(400) NOT NULL DEFAULT ''",
+            "enabled_jobs": "TEXT NOT NULL DEFAULT '[]'",
+            "tools_enabled": "BOOLEAN NOT NULL DEFAULT 0",
+        }
+        for column, ddl in capability_columns.items():
+            if column not in columns:
+                with engine.begin() as connection:
+                    connection.execute(text(f"ALTER TABLE personas ADD COLUMN {column} {ddl}"))
     with engine.begin() as connection:
         connection.execute(
             text(

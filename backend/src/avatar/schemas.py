@@ -8,6 +8,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ModeName = Literal["companion", "coach", "assistant", "presenter"]
+JobName = Literal["practice", "present", "ask", "talk", "tools"]
+WorkspaceName = Literal["practice", "present", "ask", "talk", "tools"]
 MessageRole = Literal["user", "assistant", "system"]
 
 
@@ -15,6 +17,10 @@ class PersonaBase(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     tagline: str = Field(default="", max_length=120)
     mode: ModeName = "companion"
+    role_label: str = Field(default="", max_length=80)
+    purpose: str = Field(default="", max_length=400)
+    enabled_jobs: list[JobName] = Field(default_factory=list)
+    tools_enabled: bool = False
     language: str = Field(default="auto", min_length=1, max_length=16)
     system_prompt: str = Field(default="", max_length=4000)
     voice_id: str = Field(default="", max_length=80)
@@ -28,6 +34,10 @@ class PersonaUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=60)
     tagline: str | None = Field(default=None, max_length=120)
     mode: ModeName | None = None
+    role_label: str | None = Field(default=None, max_length=80)
+    purpose: str | None = Field(default=None, max_length=400)
+    enabled_jobs: list[JobName] | None = None
+    tools_enabled: bool | None = None
     language: str | None = Field(default=None, min_length=1, max_length=16)
     system_prompt: str | None = Field(default=None, max_length=4000)
     voice_id: str | None = Field(default=None, max_length=80)
@@ -41,6 +51,10 @@ class PersonaRead(BaseModel):
     name: str
     tagline: str
     mode: ModeName
+    role_label: str = ""
+    purpose: str = ""
+    enabled_jobs: list[JobName] = Field(default_factory=list)
+    tools_enabled: bool = False
     language: str
     system_prompt: str
     voice_id: str
@@ -133,6 +147,7 @@ class ConversationDetail(ConversationRead):
 class MessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
     out_of_character: bool = False
+    workspace: WorkspaceName | None = None
 
 
 class HelplineRead(BaseModel):
@@ -573,6 +588,7 @@ class Capabilities(BaseModel):
     vision: bool = False
     tools: bool = False
     presenter_export: bool = False
+    reasons: dict[str, str] = Field(default_factory=dict)
 
 
 class MetaRead(BaseModel):

@@ -50,6 +50,7 @@ import {
 } from './coachFeedback';
 import { EmbedPage } from './components/EmbedPage';
 import { LiveCallModal } from './components/LiveCallModal';
+import { ApprovalCard } from './components/ApprovalCard';
 import { ProvenanceModal } from './components/ProvenanceModal';
 import { ShareDialog } from './components/ShareDialog';
 import { SharePage } from './components/SharePage';
@@ -307,7 +308,6 @@ function Studio() {
   const [coachFeedbackError, setCoachFeedbackError] = useState<string | null>(null);
   const [liveOpen, setLiveOpen] = useState(false);
   const [preflightOpen, setPreflightOpen] = useState(false);
-  const [approvalDraft, setApprovalDraft] = useState('');
   const [rememberedIds, setRememberedIds] = useState<Set<string>>(new Set());
   const [safetyCard, setSafetyCard] = useState<SafetyCard | null>(null);
   const [realTalk, setRealTalk] = useState(() => readRealTalkDefault());
@@ -545,15 +545,6 @@ function Studio() {
       window.removeEventListener('beforeinstallprompt', onInstall);
     };
   }, []);
-
-  useEffect(() => {
-    if (!pendingAction) {
-      setApprovalDraft('');
-      return;
-    }
-    const initial = pendingAction.arguments?.note;
-    setApprovalDraft(typeof initial === 'string' ? initial : '');
-  }, [pendingAction]);
 
   useEffect(() => {
     try {
@@ -1188,21 +1179,6 @@ function Studio() {
       event.preventDefault();
       void sendMessage();
     }
-  }
-
-  function approveWithEdits() {
-    if (!pendingAction) return;
-    const original = pendingAction.arguments?.note;
-    if (typeof original === 'string' && (pendingAction.editable_fields ?? []).includes('note')) {
-      const edited = approvalDraft.trim();
-      if (!edited) {
-        setError('Note text cannot be empty. Edit it or decline.');
-        return;
-      }
-      void resolveApproval(true, edited === original ? undefined : { note: edited });
-      return;
-    }
-    void resolveApproval(true);
   }
 
 
@@ -2012,8 +1988,7 @@ function Studio() {
               )}
               {realTalk && (activePersona.mode === 'companion' || activePersona.mode === 'coach') && (
                 <p className="real-talk-note" role="note">
-                  Real talk is on — {activePersona.name} will answer plainly, out of character, with
-                  no role-play or pressure. Turn it off from the room menu.
+                  Real talk is on - {activePersona.name} answers plainly as an AI, out of character, with no role-play or pressure. Turn it off from the room menu.
                 </p>
               )}
               <div
@@ -2172,60 +2147,13 @@ function Studio() {
                     </section>
                   )}
                 {pendingAction && (
-                  <div className="approval-card" role="group" aria-label="Approval required">
-                    <p className="approval-title">
-                      Approval required · {pendingAction.tool_name}
-                      {pendingAction.risk && (
-                        <span className={`risk-badge risk-${pendingAction.risk}`}>
-                          {pendingAction.risk === 'safe'
-                            ? 'read-only'
-                            : pendingAction.risk === 'dangerous'
-                              ? 'high risk'
-                              : 'needs approval'}
-                        </span>
-                      )}
-                    </p>
-                    <p className="approval-summary">{pendingAction.summary}</p>
-                    {typeof pendingAction.arguments?.note === 'string' &&
-                      (pendingAction.editable_fields ?? []).includes('note') && (
-                        <label className="field approval-edit">
-                          <span className="field-label">Note to save (editable before approving)</span>
-                          <textarea
-                            value={approvalDraft}
-                            onChange={(event) => setApprovalDraft(event.target.value)}
-                            rows={2}
-                            maxLength={2000}
-                            disabled={approving}
-                          />
-                        </label>
-                      )}
-                    {pendingAction.expires_at && (
-                      <p className="approval-expiry">
-                        Ask again if not decided by {formatTime(pendingAction.expires_at)}
-                      </p>
-                    )}
-                    <div className="approval-actions">
-                      <button
-                        type="button"
-                        className="primary-button"
-                        onClick={() => approveWithEdits()}
-                        disabled={approving}
-                      >
-                        {approving ? 'Working…' : 'Approve'}
-                      </button>
-                      <button
-                        type="button"
-                        className="ghost-button"
-                        onClick={() => void resolveApproval(false)}
-                        disabled={approving}
-                      >
-                        Decline
-                      </button>
-                    </div>
-                    <p className="approval-note">
-                      Decisions only happen on this screen - never by voice or automatically.
-                    </p>
-                  </div>
+                  <ApprovalCard
+                    action={pendingAction}
+                    busy={approving}
+                    error={error}
+                    onApprove={(args) => void resolveApproval(true, args)}
+                    onDecline={() => void resolveApproval(false)}
+                  />
                 )}
                 {safetyCard && (
                   <section className="safety-card" role="region" aria-label="Support resources">
@@ -2312,8 +2240,8 @@ function Studio() {
                         disabled={lookBusy}
                       />
                       <span>
-                        Send this one image to the configured vision model for this request. It is
-                        not stored or reused.
+                        Share this single image with the configured vision model for this one
+                        request only. Avatar does not save the image or reuse it later.
                       </span>
                     </label>
                     {lookError && (

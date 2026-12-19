@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
+import { ApprovalCard } from '../../components/ApprovalCard';
 import { LiveCallModal } from '../../components/LiveCallModal';
+import { ProvenanceChip } from '../../components/ProvenanceChip';
+import { JobCapabilityNotice } from '../../shell/JobCapabilityNotice';
 import { PersonaPicker } from '../../shell/PersonaPicker';
 import { personaRoleLabel } from '../../shell/personaRole';
 import { StagePresence } from '../../shell/StagePresence';
@@ -179,7 +182,7 @@ export function TalkView() {
     try {
       const targetId = await ensureConversation();
       if (!targetId) return;
-      const response = await sendMessage(targetId, text);
+      const response = await sendMessage(targetId, text, false, 'talk');
       if (voiceEnabled && voiceReady && response.assistant_message?.content) {
         void playReply(response.assistant_message.content);
       }
@@ -412,6 +415,7 @@ export function TalkView() {
             )}
           </div>
 
+          <JobCapabilityNotice persona={persona} job="talk" />
           {shownError && (
             <p className="form-error" role="alert">
               {shownError}
@@ -459,6 +463,9 @@ export function TalkView() {
                     <article key={message.id} className={`message message-${message.role}`}>
                       <div className="message-meta">
                         <span>{message.role === 'assistant' ? persona?.name ?? 'Persona' : 'You'}</span>
+                        {message.role === 'assistant' && persona && (
+                          <ProvenanceChip persona={persona} label="AI-generated" />
+                        )}
                       </div>
                       <p className="message-content">{message.content}</p>
                       {message.role === 'assistant' && persona && (
@@ -511,30 +518,16 @@ export function TalkView() {
                 </div>
               )}
               {pendingAction && (
-                <div className="approval-card" role="group" aria-label="Approval required">
-                  <p className="approval-title">Approval required · {pendingAction.tool_name}</p>
-                  <p className="approval-summary">{pendingAction.summary}</p>
-                  <div className="approval-actions">
-                    <Button
-                      size="sm"
-                      onClick={() => conversationId && void resolveApproval(conversationId, true)}
-                      disabled={busy}
-                    >
-                      Approve
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => conversationId && void resolveApproval(conversationId, false)}
-                      disabled={busy}
-                    >
-                      Decline
-                    </Button>
-                  </div>
-                  <p className="approval-note">
-                    Decisions happen on this screen, with your click.
-                  </p>
-                </div>
+                <ApprovalCard
+                  action={pendingAction}
+                  busy={busy}
+                  onApprove={(args) => {
+                    if (conversationId) void resolveApproval(conversationId, true, args);
+                  }}
+                  onDecline={() => {
+                    if (conversationId) void resolveApproval(conversationId, false);
+                  }}
+                />
               )}
             </div>
           </div>

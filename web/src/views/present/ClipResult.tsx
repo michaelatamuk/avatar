@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
+import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { ShareDialog } from '../../components/ShareDialog';
 import { formatTime } from '../../format';
 import { usePersonas } from '../../state/PersonasProvider';
@@ -174,6 +175,7 @@ export function ClipResult({ pollIntervalMs = 2000 }: ClipResultProps) {
               {job.language || 'auto'} · {formatDuration(estimateSeconds(job.script))} script ·{' '}
               {job.captions === 'burned' ? 'captions burned in' : 'captions separate'}
             </span>
+            <ProvenanceChip persona={persona} />
           </div>
           <details className="present-more">
             <summary>Script used for this clip</summary>

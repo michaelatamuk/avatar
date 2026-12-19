@@ -46,12 +46,28 @@ def test_coach_scenarios_and_session_lifecycle(client: TestClient) -> None:
         assert item["rubric"] and item["description"] and item["title"]
 
     persona_id = _coach_persona(client)
+    talk_only = client.post(
+        "/api/personas",
+        json={
+            "name": "Talk only companion",
+            "mode": "companion",
+            "enabled_jobs": ["talk"],
+            "language": "en",
+        },
+    ).json()
+    refused = client.post(
+        "/api/coach/sessions", json={"persona_id": talk_only["id"], "scenario_id": "interview"}
+    )
+    assert refused.status_code == 400
+    assert "Enable Practice" in refused.json()["detail"]
+
+    # Any persona with Practice capability can run a scenario, whatever its legacy mode is.
     other = client.get("/api/personas").json()
-    companion = next(p for p in other if p["mode"] != "coach")
-    not_coach = client.post(
+    companion = next(p for p in other if p["mode"] != "coach" and "practice" in p["enabled_jobs"])
+    allowed = client.post(
         "/api/coach/sessions", json={"persona_id": companion["id"], "scenario_id": "interview"}
     )
-    assert not_coach.status_code == 400
+    assert allowed.status_code == 201
 
     started = client.post(
         "/api/coach/sessions", json={"persona_id": persona_id, "scenario_id": "interview"}

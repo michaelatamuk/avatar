@@ -104,3 +104,42 @@ def policy_snapshot(settings: Settings, limit: int = 50) -> dict[str, Any]:
         "redact_cloud": settings.redact_cloud,
         "receipts": receipts,
     }
+
+
+def summary_snapshot(settings: Settings, limit: int = 50) -> dict[str, Any]:
+    """Egress summary for the trust pill and Settings: configured destinations and reasons."""
+    snapshot = policy_snapshot(settings, limit=limit)
+    entries = list(snapshot["destinations"])
+    if settings.vision_base_url or settings.vision_model:
+        entries.append(
+            {
+                "component": "vision",
+                "configured": bool(settings.vision_base_url and settings.vision_model),
+                "host": url_host(settings.vision_base_url) if settings.vision_base_url else None,
+                "endpoint": settings.vision_base_url.rstrip("/") if settings.vision_base_url else None,
+                "provider": "one-shot vision (per request)",
+            }
+        )
+    if settings.embedding_url:
+        entries.append(
+            {
+                "component": "embeddings",
+                "configured": True,
+                "host": url_host(settings.embedding_url),
+                "endpoint": settings.embedding_url.rstrip("/"),
+                "provider": settings.embedding_model or "embeddings",
+            }
+        )
+    configured = [item for item in entries if item.get("configured")]
+    snapshot["destinations"] = entries
+    snapshot["configured"] = configured
+    snapshot["local_only"] = len(configured) == 0
+    snapshot["provider"] = settings.llm_provider
+    snapshot["mock"] = settings.llm_provider == "mock"
+    snapshot["vision"] = {
+        "configured": bool(settings.vision_base_url and settings.vision_model),
+        "host": url_host(settings.vision_base_url) if settings.vision_base_url else None,
+        "per_request": True,
+    }
+    snapshot["egress_receipts"] = len(snapshot["receipts"])
+    return snapshot

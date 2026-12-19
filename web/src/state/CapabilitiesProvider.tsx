@@ -87,9 +87,14 @@ export function CapabilitiesProvider({ children }: { children: ReactNode }) {
           ? null
           : voiceStatus?.configured && !voiceStatus.available
             ? 'The voice helper is configured but not reachable.'
-            : 'Add the voice helper to hear replies aloud.',
-        lipsync: lipsyncReady ? null : 'Lip-sync video is not set up yet.',
-        renderer: rendererAvailable ? null : 'The video renderer is not connected.',
+            : meta?.capabilities.reasons?.voice ?? 'Add the voice helper to hear replies aloud.',
+        lipsync: lipsyncReady
+          ? null
+          : meta?.capabilities.reasons?.renderer ?? 'Connect the voice worker and MuseTalk renderer for lip-sync video.',
+        renderer:
+          rendererAvailable
+            ? null
+            : meta?.capabilities.reasons?.renderer ?? 'The video renderer is not connected.',
       },
       refresh,
     };

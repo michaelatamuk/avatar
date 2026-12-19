@@ -138,3 +138,19 @@ approval-gated `save_note`, note deletion and reminder creation).
 | Blocked claim or moderation hit | Safe refusal or spoken-output block; audit stores category and hash only. |
 | Crisis cue | Support card shown, tools and memory extraction skipped for that turn. |
 | Tool approval pending | Turn pauses; no assistant speech until resolved. |
+
+## Job-aware workspaces and capabilities (December 2026)
+
+- Personas expose `role_label`, `purpose`, `enabled_jobs` (practice, present, ask, talk, tools)
+  and `tools_enabled`; when a persona has no explicit job list, defaults derive from its legacy
+  `mode` (companion -> talk + practice presets, coach -> practice + talk, assistant -> ask + talk
+  + tools, presenter -> present + talk).
+- `POST /api/conversations/{id}/messages` accepts an optional `workspace` (`practice`, `present`,
+  `ask`, `talk`, `tools`). The capability resolver maps it to the matching mode addendum, checks
+  the persona has that job, and selects the openJiuwen ReActAgent path for Ask/Tools workspaces
+  when the Tools capability, agent runtime and real model are ready. Requests without a workspace
+  keep the legacy mode mapping.
+- Coach sessions require the Practice capability (any legacy mode works once enabled); Presenter
+  endpoints accept any persona with Present capability and keep the presenter prompt guidance.
+- `GET /api/persona-templates` returns the curated starter catalog with role labels, purposes,
+  default jobs, voices, looks, starter prompts and built-in examples.

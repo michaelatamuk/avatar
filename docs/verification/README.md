@@ -59,3 +59,19 @@ After deploying an API or web change, verify from the operator machine (or Playw
 - Accessibility conformance is locally reviewed, not independently certified.
 - Some backlog items are implemented at the service/API contract level with explicit caveats in
   CHANGELOG and subsystem guides; those caveats are part of the verification record.
+
+## Measurement plan (local-only, opt-in)
+
+**Weekly Completed Outcomes (WCO)** is reviewed from data that never leaves the studio:
+
+- **Source:** local insights are off by default; when the operator enables them, events are
+  stored in the local SQLite database (`analytics` service) and exported with `Export CSV` in
+  Settings -> Local insights. No telemetry, remote logging or third-party analytics is sent.
+- **Outcomes counted per week:** completed Practice sessions with feedback, Presenter clips
+  rendered ready, Ask answers with at least one source, Talk conversations with an accepted
+  memory (or audio reply), and shared links/embeds opened.
+- **Review ritual:** once a week the operator opens Settings -> Local insights (30-day view),
+  records counts in their own notes, and marks one thing to keep, change or retire. Nothing is
+  uploaded by Avatar.
+- **Privacy check:** clearing local events (`Clear local events`) removes every stored event; the
+  Settings page explains the off default, and no other product analytics exist in the codebase.

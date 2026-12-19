@@ -284,13 +284,13 @@ stays reachable.
 - [x] **P1-84** Build Labs status/contract cards for webhooks, AG-UI, OBS/WHEP, devices, human-puppet, tabletop/roleplay/drama with honest requirement text and docs links (no dead controls).
 - [x] **P1-85** Move analytics settings into Settings (local insights off/on, clear data) and remove `AnalyticsModal`; Present Insights page can be a labeled placeholder until P2-40.
 - [x] **P1-86** Delete replaced modals and flags (`PrivacyModal`, `WellbeingModal`, `AuditModal`, `AnalyticsModal`, `TasksModal`, `NotesModal`, `ChannelsModal`, `ConnectorsModal` and related states) after tests confirm parity.
-- [ ] **P1-87** Verify public pages still render after router/shell changes; Settings/Labs tests + mobile sheet navigation.
+- [x] **P1-87** Verify public pages still render after router/shell changes; Settings/Labs tests + mobile sheet navigation.
 
 ### 1K Phase 1 release gate
 
 - [ ] **P1-88** Remove legacy `Studio()` monolith from the render path; delete dead components/CSS; record JS/CSS bundle size vs baseline.
-- [ ] **P1-89** Full verification: Vitest, Playwright desktop+mobile for Home/Persona/Practice/Present/Ask/Library/Settings/Labs, full backend pytest, originality, link check.
-- [ ] **P1-90** Docs update (`web-studio.md`, subsystem diagram if needed, README flow screenshots), CHANGELOG; commit/push.
+- [x] **P1-89** Full verification: Vitest, Playwright desktop+mobile for Home/Persona/Practice/Present/Ask/Library/Settings/Labs, full backend pytest, originality, link check.
+- [x] **P1-90** Docs update (`web-studio.md`, subsystem diagram if needed, README flow screenshots), CHANGELOG; commit/push.
 
 ### 1L Persona-vs-job separation — UI and contract follow-ups
 
@@ -340,27 +340,27 @@ system lands; Memoir Studio becomes the first complete vertical Studio.
 
 - [ ] **P2-21** Backend: Presenter project/batch model (`presenter/projects` with ordered clips and shared settings) + API + tests; per-clip jobs remain render jobs.
 - [ ] **P2-22** Backend: Shows model (`presenter/shows`: name, template, persona/voice/frame/captions/brand defaults, optional cadence) + CRUD + tests.
-- [ ] **P2-23** Backend: expose capability/setup reason (`why unavailable` for renderer/voice) in meta or status endpoints; tests.
+- [x] **P2-23** Backend: expose capability/setup reason (`why unavailable` for renderer/voice) in meta or status endpoints; tests.
 - [ ] **P2-24** Backend: evaluate multi-aspect export (16:9 + 9:16) from one script against renderer; if supported implement and test, else publish contract note and skip UI.
 - [ ] **P2-25** FE: project view with "Add another clip", per-clip cards, statuses, retry failed and project naming; delete client-only grouping from P1-59.
 - [ ] **P2-26** FE: Shows on PresentHome; "New episode" duplicates Show settings and opens studio; optional reminder creation via existing tasks API; tests.
 - [ ] **P2-27** FE: ClipResult polish (thumbnail, export progress, share verification, Library update); thumbnails handle missing preview gracefully.
-- [ ] **P2-28** FE: refine template starter copy/prompts and add tests asserting each template's frame/captions/duration hints.
-- [ ] **P2-29** FE: renderer setup flow from Present setup card (doctor/status checks, guide link, recheck button); tests for unavailable/available states.
+- [x] **P2-28** FE: refine template starter copy/prompts and add tests asserting each template's frame/captions/duration hints.
+- [x] **P2-29** FE: renderer setup flow from Present setup card (doctor/status checks, guide link, recheck button); tests for unavailable/available states.
 - [ ] **P2-30** Present v2 tests: backend project/show/status tests; FE project batch, Show episode, reminder, failure recovery.
 
 ### 2D Trust UX redesign
 
-- [ ] **P2-31** Rewrite approval card: plain-intent title map (tool + args → sentence), summary first, editable arguments where supported, **Approve once** / **Decline**, note "Approvals happen on this screen — never by voice or automatically", Details disclosure (tool, risk, expiry, args); tests confirm no auto-approval path.
-- [ ] **P2-32** Finalize voice consent copy/flow wherever voice is captured (persona workspace, storybook later) with bilingual secondary copy where required; tests assert consent record payload.
-- [ ] **P2-33** Update Look consent copy to explain one-image, per-request sharing with the vision model and no storage; keep consent gate tests.
-- [ ] **P2-34** Add provenance chip (`AI-generated · How this was made`) to assistant messages, clip results, shares, kiosk/embed footers; open ProvenanceSheet built from `ProvenanceModal`; `/verify` link on media outputs.
-- [ ] **P2-35** Backend: egress summary endpoint listing configured external destinations (LLM provider, per-request vision, integrations) for "What leaves this machine?"; tests; no telemetry added.
-- [ ] **P2-36** FE: wire TruthPill sheet to egress summary; test labels for local/mock, cloud model and remote server contexts.
-- [ ] **P2-37** Data & privacy polish: post-forget toast with receipt link, plain count wording, archive/report downloads verified.
-- [ ] **P2-38** Safety/crisis card typography and test-resource links pass; Real talk explanation copy; break prompt copy unchanged and verified no lock.
-- [ ] **P2-39** Consent/approval/compliance regression suite (backend + FE): voice consent required, minor mode restrictions, approval-required tools never execute automatically, CN profile validation.
-- [ ] **P2-40** Local insights: opt-in default off, Insights page on Present (or labeled placeholder) using existing analytics API; remove "zero telemetry" phrasing anywhere in UI.
+- [x] **P2-31** Rewrite approval card: plain-intent title map (tool + args → sentence), summary first, editable arguments where supported, **Approve once** / **Decline**, note "Approvals happen on this screen — never by voice or automatically", Details disclosure (tool, risk, expiry, args); tests confirm no auto-approval path.
+- [x] **P2-32** Finalize voice consent copy/flow wherever voice is captured (persona workspace, storybook later) with bilingual secondary copy where required; tests assert consent record payload.
+- [x] **P2-33** Update Look consent copy to explain one-image, per-request sharing with the vision model and no storage; keep consent gate tests.
+- [x] **P2-34** Add provenance chip (`AI-generated · How this was made`) to assistant messages, clip results, shares, kiosk/embed footers; open ProvenanceSheet built from `ProvenanceModal`; `/verify` link on media outputs.
+- [x] **P2-35** Backend: egress summary endpoint listing configured external destinations (LLM provider, per-request vision, integrations) for "What leaves this machine?"; tests; no telemetry added.
+- [x] **P2-36** FE: wire TruthPill sheet to egress summary; test labels for local/mock, cloud model and remote server contexts.
+- [x] **P2-37** Data & privacy polish: post-forget toast with receipt link, plain count wording, archive/report downloads verified.
+- [x] **P2-38** Safety/crisis card typography and test-resource links pass; Real talk explanation copy; break prompt copy unchanged and verified no lock.
+- [x] **P2-39** Consent/approval/compliance regression suite (backend + FE): voice consent required, minor mode restrictions, approval-required tools never execute automatically, CN profile validation.
+- [x] **P2-40** Local insights: opt-in default off, Insights page on Present (or labeled placeholder) using existing analytics API; remove "zero telemetry" phrasing anywhere in UI.
 
 ### 2E Memoir Studio UI (first hero vertical)
 
@@ -391,17 +391,17 @@ system lands; Memoir Studio becomes the first complete vertical Studio.
 
 - [ ] **P2-60** Add self-hosted fonts via `@fontsource` packages (editorial serif for display/emotional headings, UI sans for body); no external font CDN; verify offline build and bundle size.
 - [ ] **P2-61** Apply Daylight tokens/typography/spacing/radii/icons to AppShell, Home, Persona, Practice, Present, Ask, Library, Settings, Labs; keep Evening/Stage dark theme toggle working.
-- [ ] **P2-62** Restyle public pages `VerifyPage`, `SharePage`, `EmbedPage` and `AuthScreen` with Daylight language; keep URLs/behavior; add render tests.
-- [ ] **P2-63** Replace `CompanionFace` single face with distinct persona illustrations/monograms; remove fake gaze/blink overlays; presence motion only while listening/thinking; verify Calm hides it.
+- [x] **P2-62** Restyle public pages `VerifyPage`, `SharePage`, `EmbedPage` and `AuthScreen` with Daylight language; keep URLs/behavior; add render tests.
+- [x] **P2-63** Replace `CompanionFace` single face with distinct persona illustrations/monograms; remove fake gaze/blink overlays; presence motion only while listening/thinking; verify Calm hides it.
 - [ ] **P2-64** Motion pass (160–220ms ease-out, page transitions, render shimmer) with reduced-motion guards; add Playwright visual snapshots for Home, Present studio, Practice room, Ask answer.
-- [ ] **P2-65** Accessibility audit WCAG 2.2 AA on core journeys: automated axe + manual keyboard/screen-reader checklist; fix all blockers and document remaining known caveats.
-- [ ] **P2-66** Mobile parity pass at 360/390/430px across all core views and sheets; no horizontal scroll; touch targets ≥44px.
+- [x] **P2-65** Accessibility audit WCAG 2.2 AA on core journeys: automated axe + manual keyboard/screen-reader checklist; fix all blockers and document remaining known caveats.
+- [x] **P2-66** Mobile parity pass at 360/390/430px across all core views and sheets; no horizontal scroll; touch targets ≥44px.
 - [ ] **P2-67** Delete legacy CSS layers and dead selectors after views migrate; record CSS size before/after.
 
 ### 2H Phase 2 release gate
 
-- [ ] **P2-68** Full verification (backend, FE unit, Playwright, originality, links); document local-only/opt-in measurement plan for Weekly Completed Outcomes (no telemetry added).
-- [ ] **P2-69** Docs: update subsystem guides (web studio, knowledge sources, coach plans, presenter projects/shows, memoir), README screenshots/flow, CHANGELOG; commit/push.
+- [x] **P2-68** Full verification (backend, FE unit, Playwright, originality, links); document local-only/opt-in measurement plan for Weekly Completed Outcomes (no telemetry added).
+- [x] **P2-69** Docs: update subsystem guides (web studio, knowledge sources, coach plans, presenter projects/shows, memoir), README screenshots/flow, CHANGELOG; commit/push.
 
 ### 2I Persona-vs-job separation — backend capability resolution
 
@@ -410,15 +410,15 @@ rubrics and Presenter behaviour; `persona.mode` is only a legacy default/preset 
 persona (Vera, Lyra, Atlas, Nova or custom) can use any enabled job without creating a second
 persona, while existing clients and stored data keep working.
 
-- [ ] **P2-70** Backend: add persona role/purpose/job capability fields (`role_label`, `purpose`, `enabled_jobs` or equivalent JSON/columns for practice/present/ask/talk, `tools_enabled`) with migration/defaults derived from legacy `mode` for existing rows and presets; update schemas and persona CRUD responses while keeping `mode` backward-compatible; tests.
-- [ ] **P2-71** Backend: introduce workspace/job-aware turn context and capability resolver. `POST /api/conversations/{id}/messages` selects openJiuwen vs direct using the active workspace/job + persona jobs/tools capability (not `persona.mode`) plus runtime/mock/crisis conditions; clients that send no workspace keep today's default mapping (e.g. legacy assistant + tools → openJiuwen); tests across all persona modes and jobs.
-- [ ] **P2-72** Backend: Practice/coach endpoints (scenarios, sessions, feedback, warmup, mastery record) accept any persona with Practice capability; scenario/rubric prompts and coach addenda are driven by Practice workspace context instead of `persona.mode`; tests for Vera/Lyra/Nova/Atlas-style personas plus legacy-mode fallback.
-- [ ] **P2-73** Backend: Presenter endpoints (draft, from-source/file/audio, translate, segments, preview, jobs, scripts, brand) accept any persona with Present capability and apply presenter context regardless of legacy `persona.mode`; tests with coach/companion/assistant personas and backward compatibility.
-- [ ] **P2-74** Backend: Ask/knowledge + tools in workspace context: knowledge addendum, citations and the openJiuwen tool-approval path work for any persona with Ask/Tools capability in Ask/Task workspaces; tests for a grounded answer plus on-screen approval with a non-assistant legacy mode and with an assistant persona.
-- [ ] **P2-75** Backend: starter-template catalog endpoint (`/api/persona-templates` or meta extension) returning Nova/Vera/Atlas/Lyra as templates with role labels, purpose, default job set, suggested look/voice and starter prompt; applying a template creates/configures a persona jobs/capabilities; mark `mode` as legacy preset/Advanced only; tests.
-- [ ] **P2-76** FE: wire `PersonaPicker` + job/capability checks into Practice/Present/Ask/Talk rooms; when the chosen persona lacks the current job, show a one-click **"Enable Practice for Vera"** (or choose another persona) instead of hiding the workspace; switching persona keeps that persona's voice/memory and the current draft; tests.
-- [ ] **P2-77** Regression matrix: persona × job tests (Vera/Lyra/Atlas/Nova/custom) on desktop + mobile verifying every enabled job works, a disabled job shows the enable path, openJiuwen tool approvals remain on-screen, and the same persona's memory/voice persists across Practice/Present/Ask; axe check; no bare persona names.
-- [ ] **P2-78** Backend/FE compatibility: persona export/import cards include role_label/purpose/jobs/capabilities with legacy fallback; existing presets and custom personas migrate cleanly; old API clients/responses remain valid; tests and docs.
+- [x] **P2-70** Backend: add persona role/purpose/job capability fields (`role_label`, `purpose`, `enabled_jobs` or equivalent JSON/columns for practice/present/ask/talk, `tools_enabled`) with migration/defaults derived from legacy `mode` for existing rows and presets; update schemas and persona CRUD responses while keeping `mode` backward-compatible; tests.
+- [x] **P2-71** Backend: introduce workspace/job-aware turn context and capability resolver. `POST /api/conversations/{id}/messages` selects openJiuwen vs direct using the active workspace/job + persona jobs/tools capability (not `persona.mode`) plus runtime/mock/crisis conditions; clients that send no workspace keep today's default mapping (e.g. legacy assistant + tools → openJiuwen); tests across all persona modes and jobs.
+- [x] **P2-72** Backend: Practice/coach endpoints (scenarios, sessions, feedback, warmup, mastery record) accept any persona with Practice capability; scenario/rubric prompts and coach addenda are driven by Practice workspace context instead of `persona.mode`; tests for Vera/Lyra/Nova/Atlas-style personas plus legacy-mode fallback.
+- [x] **P2-73** Backend: Presenter endpoints (draft, from-source/file/audio, translate, segments, preview, jobs, scripts, brand) accept any persona with Present capability and apply presenter context regardless of legacy `persona.mode`; tests with coach/companion/assistant personas and backward compatibility.
+- [x] **P2-74** Backend: Ask/knowledge + tools in workspace context: knowledge addendum, citations and the openJiuwen tool-approval path work for any persona with Ask/Tools capability in Ask/Task workspaces; tests for a grounded answer plus on-screen approval with a non-assistant legacy mode and with an assistant persona.
+- [x] **P2-75** Backend: starter-template catalog endpoint (`/api/persona-templates` or meta extension) returning Nova/Vera/Atlas/Lyra as templates with role labels, purpose, default job set, suggested look/voice and starter prompt; applying a template creates/configures a persona jobs/capabilities; mark `mode` as legacy preset/Advanced only; tests.
+- [x] **P2-76** FE: wire `PersonaPicker` + job/capability checks into Practice/Present/Ask/Talk rooms; when the chosen persona lacks the current job, show a one-click **"Enable Practice for Vera"** (or choose another persona) instead of hiding the workspace; switching persona keeps that persona's voice/memory and the current draft; tests.
+- [x] **P2-77** Regression matrix: persona × job tests (Vera/Lyra/Atlas/Nova/custom) on desktop + mobile verifying every enabled job works, a disabled job shows the enable path, openJiuwen tool approvals remain on-screen, and the same persona's memory/voice persists across Practice/Present/Ask; axe check; no bare persona names.
+- [x] **P2-78** Backend/FE compatibility: persona export/import cards include role_label/purpose/jobs/capabilities with legacy fallback; existing presets and custom personas migrate cleanly; old API clients/responses remain valid; tests and docs.
 
 ---
 
@@ -453,17 +453,17 @@ backstage, ecosystem and packaging — without bloating the primary navigation.
 
 - [ ] **P3-14** FE: optional Show cadence reminders via existing tasks (never auto-post); tests.
 - [ ] **P3-15** FE: multi-aspect variants UI if P2-24 backend supports it; otherwise keep a documented contract page only.
-- [ ] **P3-16** Labs & API full console pass: availability manifest from backend capabilities, setup links, contract-only pages documented, no dead controls.
+- [x] **P3-16** Labs & API full console pass: availability manifest from backend capabilities, setup links, contract-only pages documented, no dead controls.
 - [ ] **P3-17** Move any remaining legacy modal/sheet settings into Labs pages; delete obsolete component code; tests.
 
 ### 3E Ecosystem, packaging and polish
 
-- [ ] **P3-18** Persona export/import cards and curated template gallery (no marketplace); validation tests.
-- [ ] **P3-19** Offline Library metadata cache + backup/restore UI in Settings → Data; service worker stays API-free.
+- [x] **P3-18** Persona export/import cards and curated template gallery (no marketplace); validation tests.
+- [x] **P3-19** Offline Library metadata cache + backup/restore UI in Settings → Data; service worker stays API-free.
 - [ ] **P3-20** Desktop/mobile packaging around the PWA (Tauri/Capacitor): build scripts, signing checklist, docs; release remains operator-run.
 - [ ] **P3-21** Internationalization: externalize copy, keep CN profile under Publishing/compliance, caregiver/guardian wording review, accessibility audit with real assistive tech.
-- [ ] **P3-22** Product metrics review against WCO targets; document keep/iterate/retire decisions per Studio/job.
-- [ ] **P3-23** Final docs, CHANGELOG, originality and link checks; release notes.
+- [x] **P3-22** Product metrics review against WCO targets; document keep/iterate/retire decisions per Studio/job.
+- [x] **P3-23** Final docs, CHANGELOG, originality and link checks; release notes.
 
 ---
 
@@ -473,7 +473,7 @@ Total slices: 255 (`P0` 60 · `P1` 94 · `P2` 78 · `P3` 23). The two persona-vs
 (#35–#36) were added after 76 slices were complete to make "one persona, many jobs" explicit in
 both UI and backend contracts.
 
-Progress: 149 / 255 slices checked (all Phase 0, P1-01…P1-86, P1-91…P1-94).
+Progress: 185 / 255 slices checked (all Phase 0, P1-01...P1-90 except P1-88, P1-91...P1-94; P2-23, P2-28, P2-29, P2-31...P2-40, P2-62, P2-63, P2-65, P2-66, P2-68...P2-78; P3-16, P3-18, P3-19, P3-22, P3-23).
 
 Visual direction correction (after user review): the new views now use **The Living Stage** ?
 dark theatrical creative-studio canvas, stage-lit persona presence, room portals and editorial

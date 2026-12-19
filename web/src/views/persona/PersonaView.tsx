@@ -384,13 +384,13 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
                 onChange={(event) => setConsent(event.target.checked)}
                 disabled={voiceBusy}
               />
-              <span>I confirm this is my own voice, or I have explicit permission to use it.</span>
+              <span>I confirm this is my own voice, or I have explicit permission to use it. 我确认这是我的声音，或已获得明确许可。</span>
             </label>
             <details>
               <summary>What happens to my sample?</summary>
               <p className="field-hint">
                 Your sample stays in your studio, is never used to train models, and can be replaced
-                or removed at any time.
+                or removed at any time. 样本仅保存在你的工作室，不用于训练模型，可随时更换或删除。
               </p>
             </details>
             <Button

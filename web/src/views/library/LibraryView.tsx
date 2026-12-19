@@ -21,6 +21,7 @@ import { Button, Spinner, Tabs } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
 import { GENERAL_THREAD_LABEL, isGeneralThread } from '../ask/askMarkers';
 import { jobStatusLabel } from '../present/presentUtils';
+import { readLibraryCache, writeLibraryCache } from './libraryCache';
 import {
   LIBRARY_TABS,
   auditEventLabel,
@@ -59,6 +60,7 @@ function LibraryEmpty({
 
 function ClipsPanel() {
   const [jobs, setJobs] = useState<RenderJob[] | null>(null);
+  const [offlineCopy, setOfflineCopy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { personas } = usePersonas();
 
@@ -67,10 +69,20 @@ function ClipsPanel() {
     api
       .presenterJobs()
       .then((items) => {
-        if (!cancelled) setJobs(items);
+        if (cancelled) return;
+        setJobs(items);
+        setOfflineCopy(false);
+        writeLibraryCache('clips', items);
       })
       .catch((caught: unknown) => {
-        if (!cancelled) setError(caught instanceof Error ? caught.message : 'Could not load clips.');
+        if (cancelled) return;
+        const cached = readLibraryCache<RenderJob[]>('clips');
+        if (cached) {
+          setJobs(cached);
+          setOfflineCopy(true);
+        } else {
+          setError(caught instanceof Error ? caught.message : 'Could not load clips.');
+        }
       });
     return () => {
       cancelled = true;
@@ -79,8 +91,8 @@ function ClipsPanel() {
 
   const personaName = (id: string) => personas.find((persona) => persona.id === id)?.name ?? 'Persona';
 
-  if (error) return <p className="form-error" role="alert">{error}</p>;
-  if (!jobs) return <Spinner label="Loading clips…" />;
+    if (error) return <p className="form-error" role="alert">{error}</p>;
+  if (!jobs) return <Spinner label="Loading clips..." />;
   if (jobs.length === 0) {
     return (
       <LibraryEmpty
@@ -91,7 +103,10 @@ function ClipsPanel() {
     );
   }
   return (
-    <div className="present-clip-grid library-clip-grid">
+    <>
+    {offlineCopy && (<p className="library-offline-note" role="status">Offline copy: showing clips saved on this device.</p>)}
+    <div
+      data-offline={offlineCopy ? "true" : undefined} className="present-clip-grid library-clip-grid">
       {jobs.map((job) => (
         <article key={job.id} className={`present-clip-card status-${job.status}`}>
           <Link className="present-clip-thumb" to={`/present/${job.id}`} aria-label={`Open clip ${job.title}`}>
@@ -121,6 +136,7 @@ function ClipsPanel() {
         </article>
       ))}
     </div>
+    </>
   );
 }
 
@@ -295,6 +311,7 @@ function NotesSection() {
   const [notes, setNotes] = useState<SavedNote[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [offlineCopy, setOfflineCopy] = useState(false);
   const { conversations } = useConversations();
 
   useEffect(() => {
@@ -302,10 +319,20 @@ function NotesSection() {
     api
       .notes()
       .then((items) => {
-        if (!cancelled) setNotes(items);
+        if (cancelled) return;
+        setNotes(items);
+        setOfflineCopy(false);
+        writeLibraryCache('notes', items);
       })
       .catch((caught: unknown) => {
-        if (!cancelled) setError(caught instanceof Error ? caught.message : 'Could not load notes.');
+        if (cancelled) return;
+        const cached = readLibraryCache<SavedNote[]>('notes');
+        if (cached) {
+          setNotes(cached);
+          setOfflineCopy(true);
+        } else {
+          setError(caught instanceof Error ? caught.message : 'Could not load notes.');
+        }
       });
     return () => {
       cancelled = true;
@@ -337,6 +364,11 @@ function NotesSection() {
 
   return (
     <section className="library-notes" aria-label="Saved notes">
+      {offlineCopy && (
+        <p className="library-offline-note" role="status">
+          Offline copy: showing notes saved on this device.
+        </p>
+      )}
       <div className="library-group-head">
         <span className="eyebrow">Saved notes</span>
         <span className="note-meta">{notes?.length ?? 0}</span>
@@ -616,16 +648,27 @@ function RemindersPanel() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [offlineCopy, setOfflineCopy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     api
       .tasks()
       .then((items) => {
-        if (!cancelled) setTasks(items);
+        if (cancelled) return;
+        setTasks(items);
+        setOfflineCopy(false);
+        writeLibraryCache('tasks', items);
       })
       .catch((caught: unknown) => {
-        if (!cancelled) setError(caught instanceof Error ? caught.message : 'Could not load reminders.');
+        if (cancelled) return;
+        const cached = readLibraryCache<BackgroundTask[]>('tasks');
+        if (cached) {
+          setTasks(cached);
+          setOfflineCopy(true);
+        } else {
+          setError(caught instanceof Error ? caught.message : 'Could not load reminders.');
+        }
       });
     return () => {
       cancelled = true;
@@ -679,6 +722,11 @@ function RemindersPanel() {
 
   return (
     <div className="library-reminders">
+      {offlineCopy && (
+        <p className="library-offline-note" role="status">
+          Offline copy: showing reminders saved on this device.
+        </p>
+      )}
       <form className="library-reminder-form" onSubmit={(event) => void create(event)}>
         <label className="field">
           <span className="field-label">Reminder title</span>

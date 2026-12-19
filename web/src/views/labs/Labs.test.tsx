@@ -52,6 +52,16 @@ const baseRoutes: MockRoute[] = [
   { path: '/api/conversations', body: [] },
   { path: '/api/mcp/connectors', body: [] },
   { path: '/api/mcp/approvals', body: [] },
+  {
+    path: '/api/system/availability',
+    body: {
+      components: [
+        { id: 'text_chat', label: 'Text chat', status: 'available', detail: 'Built-in demo model', setup: '/settings/models' },
+        { id: 'voice', label: 'Voice worker (STT + TTS)', status: 'needs_setup', detail: 'Add the optional voice worker on port 8793.', setup: '/settings/models' },
+      ],
+      reasons: { voice: 'Add the optional voice worker.' },
+    },
+  },
 ];
 
 function renderLabs(extra: MockRoute[] = []) {
@@ -98,7 +108,11 @@ describe('LabsLayout', () => {
     await user.click(screen.getByRole('tab', { name: 'Experimental' }));
     const insights = screen.getByRole('heading', { name: 'Local insights' }).closest('article')!;
     expect(within(insights).getByText('Available')).toBeInTheDocument();
-    expect(within(insights).getByText(/no external telemetry/)).toBeInTheDocument();
+    expect(within(insights).getByText(/events stay local/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Availability manifest' })).toBeInTheDocument();
+    expect(screen.getByText('What is ready in this studio')).toBeInTheDocument();
+    expect(screen.getAllByText('Needs setup').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Open setup' })[0]).toHaveAttribute('href', '/settings/models');
   });
 
   it('manages MCP connectors full-page: create, check health and approve tools', async () => {

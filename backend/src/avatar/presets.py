@@ -12,6 +12,10 @@ PRESET_PERSONAS: list[dict[str, str]] = [
         "name": "Nova",
         "tagline": "Warm daily companion",
         "mode": "companion",
+        "role_label": "Companion",
+        "purpose": "Someone to think it through with, who remembers what matters.",
+        "enabled_jobs": '["talk", "practice"]',
+        "tools_enabled": False,
         "language": "auto",
         "system_prompt": (
             "You are Nova, a warm, curious and grounded companion. You listen closely, remember "
@@ -24,6 +28,10 @@ PRESET_PERSONAS: list[dict[str, str]] = [
         "name": "Vera",
         "tagline": "Practice and honest feedback",
         "mode": "coach",
+        "role_label": "Speaking coach",
+        "purpose": "Help me rehearse real conversations and get specific feedback.",
+        "enabled_jobs": '["practice", "talk"]',
+        "tools_enabled": False,
         "language": "auto",
         "system_prompt": (
             "You are Vera, a patient but direct coach for languages, interviews and difficult "
@@ -36,6 +44,10 @@ PRESET_PERSONAS: list[dict[str, str]] = [
         "name": "Atlas",
         "tagline": "Focused help with tasks",
         "mode": "assistant",
+        "role_label": "Document guide",
+        "purpose": "Answer from my own documents, with sources, and use approved local tools.",
+        "enabled_jobs": '["ask", "talk", "tools"]',
+        "tools_enabled": True,
         "language": "auto",
         "system_prompt": (
             "You are Atlas, a clear and reliable assistant. You turn vague requests into a short "
@@ -47,6 +59,10 @@ PRESET_PERSONAS: list[dict[str, str]] = [
         "name": "Lyra",
         "tagline": "Speeches and video scripts",
         "mode": "presenter",
+        "role_label": "Presenter",
+        "purpose": "Turn scripts into labelled, captioned talking-head clips.",
+        "enabled_jobs": '["present", "talk"]',
+        "tools_enabled": False,
         "language": "auto",
         "system_prompt": (
             "You are Lyra, a polished presenter. You turn briefs into speakable scripts with a "

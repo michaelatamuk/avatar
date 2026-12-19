@@ -168,3 +168,29 @@ def test_cli_backup_and_restore_commands(tmp_path: Path, capsys) -> None:  # typ
         main(["restore", "--from", str(tmp_path / "missing.zip"), "--home", str(target_home)]) == 1
     )
     assert "Backup error" in capsys.readouterr().out
+
+
+def test_backup_download_and_restore_api_endpoints(tmp_path: Path) -> None:
+    _client, settings, _persona_id = _seed_client(tmp_path)
+    with TestClient(create_app(settings)) as client:
+        downloaded = client.get("/api/data/backup")
+        assert downloaded.status_code == 200
+        assert downloaded.headers["content-type"].startswith("application/zip")
+        assert "avatar-backup-" in downloaded.headers["content-disposition"]
+        assert downloaded.content.startswith(b"PK")
+
+        refused = client.post(
+            "/api/data/restore",
+            files={"file": ("backup.zip", downloaded.content, "application/zip")},
+            data={"force": "false"},
+        )
+        assert refused.status_code == 400
+        assert "not empty" in refused.json()["detail"].lower()
+
+        garbage = client.post(
+            "/api/data/restore",
+            files={"file": ("bad.zip", b"not a zip", "application/zip")},
+            data={"force": "true"},
+        )
+        assert garbage.status_code == 400
+        assert "zip" in garbage.json()["detail"].lower()

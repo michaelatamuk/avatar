@@ -47,10 +47,11 @@ def build_system_prompt(
     extra_addendum: str = "",
     minor_mode: bool = False,
     clear_speech_mode: bool = False,
+    mode_override: str | None = None,
 ) -> str:
     """Compose the system prompt from persona, mode, language preference and memories."""
 
-    spec = require_mode(persona.mode)
+    spec = require_mode(mode_override or persona.mode)
     language_line = (
         "Reply in the same language the user writes in, unless they ask you to switch."
         if persona.language == "auto"
@@ -90,10 +91,13 @@ def build_messages(
     summary: str = "",
     minor_mode: bool = False,
     clear_speech_mode: bool = False,
+    mode_override: str | None = None,
 ) -> list[ChatMessage]:
     """Compose the provider context from persona, mode, memories, summary and recent history."""
 
-    system_prompt = build_system_prompt(persona, extra_addendum, minor_mode, clear_speech_mode)
+    system_prompt = build_system_prompt(
+        persona, extra_addendum, minor_mode, clear_speech_mode, mode_override=mode_override
+    )
     if summary.strip():
         system_prompt += f"\n\nSummary of earlier conversation:\n{summary.strip()}"
     result: list[ChatMessage] = [ChatMessage(role="system", content=system_prompt)]
@@ -182,6 +186,8 @@ def send_agent_message(
     conversation: Conversation,
     persona: Persona,
     content: str,
+    mode_override: str | None = None,
+    extra_addendum: str = "",
 ) -> tuple[Message, Message, PendingAction | None]:
     """Persist the user message, run the openJiuwen assistant and persist the reply."""
 
@@ -199,8 +205,10 @@ def send_agent_message(
     system_prompt = (
         build_system_prompt(
             persona,
+            extra_addendum=extra_addendum,
             minor_mode=minor_mode_enabled(session),
             clear_speech_mode=get_wellbeing_settings(session).clear_speech_mode,
+            mode_override=mode_override,
         )
         + "\n\n"
         + TOOLS_PROMPT
@@ -261,6 +269,7 @@ def send_message(
     content: str,
     extra_addendum: str = "",
     use_knowledge: bool = True,
+    mode_override: str | None = None,
 ) -> tuple[Message, Message]:
     """Persist the user message, call the provider and persist the assistant reply."""
 
@@ -301,6 +310,7 @@ def send_message(
         summary,
         minor_mode_enabled(session),
         get_wellbeing_settings(session).clear_speech_mode,
+        mode_override=mode_override,
     )
     reply = llm.complete(protect_for_provider(settings, llm, provider_messages))
     delivery = parse_sidechannel(reply)

@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { api } from '../../api';
 import { StagePresence } from '../../shell/StagePresence';
 import { personaRoleLabel } from '../../shell/personaRole';
 import { useCapabilities } from '../../state/CapabilitiesProvider';
 import { usePersonas } from '../../state/PersonasProvider';
+import type { SystemAvailabilityComponent } from '../../types';
 import { Icon } from '../../ui/Icon';
 import { LabsConnectors } from './LabsConnectors';
 
@@ -182,7 +184,7 @@ function buildSections(status: {
           status: 'Available',
           summary: 'Private, local analytics for your own studio usage.',
           requirement:
-            'Off by default and stored only in your studio; no external telemetry. Enable, clear or export local insights in Settings.',
+            'Off by default and stored only in your studio; events stay local. Enable, clear or export local insights in Settings.',
           internal: { to: '/settings/local-insights', label: 'Open Local insights' },
           external: { href: `${DOCS_BASE}subsystems/web-studio.md`, label: 'Read notes' },
         },
@@ -203,6 +205,20 @@ export function LabsLayout() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { meta, voiceReady, lipsyncReady, liveTransport } = useCapabilities();
   const { activePersona } = usePersonas();
+  const [availability, setAvailability] = useState<SystemAvailabilityComponent[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .systemAvailability()
+      .then((manifest) => {
+        if (!cancelled) setAvailability(manifest.components);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const liveMode = String((liveTransport as { mode?: string } | null)?.mode ?? 'websocket');
   const liveTurnServer = Boolean(
     (liveTransport as { turn_server_configured?: boolean } | null)?.turn_server_configured,
@@ -252,6 +268,34 @@ export function LabsLayout() {
           </div>
         )}
       </header>
+
+      {availability && availability.length > 0 && (
+        <section className="labs-availability" aria-label="Availability manifest">
+          <span className="field-label">What is ready in this studio</span>
+          <div className="labs-availability-grid">
+            {availability.map((item) => (
+              <article key={item.id} className="labs-availability-item">
+                <span
+                  className={`labs-badge labs-badge-${item.status.replace(/_/g, '-')}`}
+                >
+                  {item.status === 'available'
+                    ? 'Available'
+                    : item.status === 'contract_only'
+                      ? 'Contract only'
+                      : 'Needs setup'}
+                </span>
+                <strong>{item.label}</strong>
+                <span className="note-meta">{item.detail}</span>
+                {item.status !== 'available' && (
+                  <Link className="text-button" to={item.setup}>
+                    Open setup
+                  </Link>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="library-tabs-bar">
         <div className="ui-tabs labs-tabs" role="tablist" aria-label="Labs sections">

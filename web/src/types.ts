@@ -181,7 +181,25 @@ export interface Meta {
     vision?: boolean;
     tools: boolean;
     presenter_export: boolean;
+    reasons?: Record<string, string>;
   };
+}
+
+export interface EgressSummary extends EgressPolicy {
+  configured?: EgressDestination[];
+  local_only?: boolean;
+  mock?: boolean;
+  provider?: string;
+  vision?: { configured: boolean; host: string | null; per_request: boolean };
+  egress_receipts?: number;
+}
+
+export interface SystemAvailabilityComponent {
+  id: string;
+  label: string;
+  status: 'available' | 'needs_setup' | 'contract_only' | string;
+  detail: string;
+  setup: string;
 }
 
 export interface VoiceStatus {

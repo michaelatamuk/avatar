@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { PRESENTER_TEMPLATES, applyPresenterTemplate, findPresenterTemplate } from '../../presenterTemplates';
 import { formatTime, speechLanguage } from '../../format';
+import { JobCapabilityNotice } from '../../shell/JobCapabilityNotice';
 import { PersonaPicker } from '../../shell/PersonaPicker';
 import { personaRoleLabel } from '../../shell/personaRole';
 import { StagePresence } from '../../shell/StagePresence';
@@ -764,6 +765,7 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
                   <span>Voice helper offline — clips will use the default rendering voice when available.</span>
                 </div>
               )}
+              <JobCapabilityNotice persona={persona} job="present" />
               <div className="present-presenter-grid">
                 <PersonaPicker
                   personas={personas}

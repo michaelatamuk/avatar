@@ -5,6 +5,38 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Studio redesign 2026 - capability model, trust UX and 34 plan slices (plan 183 / 255)
+
+- **Persona capabilities (P2-70…P2-78):** new `services/capabilities.py` resolves role label,
+  purpose, enabled jobs (Practice, Present, Ask, Talk, Tools) and tools from stored columns or
+  legacy `mode`; additive SQLite migration; `GET /api/persona-templates` catalog; workspace-aware
+  chat turns (`workspace` on `POST /api/conversations/{id}/messages`) choose the mode addendum and
+  openJiuwen tool path from capabilities; coach sessions require Practice capability; Presenter
+  endpoints accept any persona with Present capability; persona cards export/import capabilities
+  with legacy fallback. Frontend: one-click **"Enable Practice for Nova"** gate
+  (`JobCapabilityNotice`) in Practice, Present, Ask and Talk; `PersonaPicker` job checks; tests
+  in `test_persona_capabilities.py` and `JobCapabilityNotice.test.tsx`.
+- **Trust UX (P2-31…P2-40):** shared `ApprovalCard` (plain intent, summary first, editable note,
+  Approve once / Decline, Details, no automatic approval); voice and Look consent copy; reusable
+  `ProvenanceChip` on assistant messages, clip results, share and embed footers; backend
+  `GET /api/egress/summary` and `GET /api/system/availability`; Truth pill wired to the summary
+  with local / cloud / private-server labels; Data & privacy post-forget toast with plain counts
+  and receipt list; safety card typography, Real talk explanation copy, break-copy test; Present
+  Home Local insights strip and renderer "Check again" + Setup guide; regression suite in
+  `test_trust_regression.py`.
+- **Quality and polish (P1-87, P1-89, P1-90, P2-23, P2-28, P2-29, P2-62, P2-63, P2-65, P2-66,
+  P2-68, P2-69, P3-16, P3-18, P3-19, P3-22, P3-23):** public pages Daylight palette with render
+  tests (`PublicPages.test.tsx`); distinct CompanionFace looks/accessories/monograms per persona;
+  Labs availability manifest; offline Library metadata cache with tests; full backup download and
+  restore API + Settings UI; meta capability reasons; template hint tests; mobile parity e2e at
+  360/390/430 px; accessibility audit and local-only measurement plan docs; metrics review and
+  December 2026 release notes.
+- **Verification:** Vitest 48 files / 164 tests passing; Playwright 38 passed / 2 skipped
+  (desktop + mobile, axe WCAG A/AA across Home, Talk & Play, Practice, Present, Ask, Library,
+  Settings and Labs, mobile parity at 360/390/430 px); full backend pytest suite passed (100%,
+  including new capability, trust regression and backup endpoint tests); originality guard passed
+  (554 files scanned); README/docs links verified (0 missing). Plan: **185 / 255** slices.
+
 ### Studio redesign 2026 - recovery pass: clear hero, visual tour, feature parity
 
 - **Fun first, tasks on top (Home, sidebar, README):** Home now opens with "Say hi to your

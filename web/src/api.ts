@@ -16,6 +16,7 @@ import type {
   Conversation,
   ConversationDetail,
   EgressPolicy,
+  EgressSummary,
   ForgetReceipt,
   KnowledgeDocument,
   McpApproval,
@@ -51,6 +52,8 @@ export { ApiError } from './api/http';
 
 export const api = {
   meta: () => request<Meta>('/api/meta'),
+  personaTemplates: () =>
+    request<Array<Record<string, unknown>>>('/api/persona-templates'),
   personas: () => request<Persona[]>('/api/personas'),
   createPersona: (input: PersonaCreateInput) =>
     request<Persona>('/api/personas', { method: 'POST', ...jsonBody(input) }),
@@ -164,10 +167,17 @@ export const api = {
       '/api/conversations',
       { method: 'POST', ...jsonBody({ persona_id: personaId }) },
     ),
-  sendMessage: (conversationId: string, content: string, outOfCharacter = false) =>
+  sendMessage: (conversationId: string, content: string, outOfCharacter = false, workspace?: string) =>
     request<ChatResponse>(
       `/api/conversations/${conversationId}/messages`,
-      { method: 'POST', ...jsonBody({ content, out_of_character: outOfCharacter }) },
+      {
+        method: 'POST',
+        ...jsonBody({
+          content,
+          out_of_character: outOfCharacter,
+          ...(workspace ? { workspace } : {}),
+        }),
+      },
     ),
   approveAction: (conversationId: string, approved: boolean, args?: Record<string, unknown>) =>
     request<ApprovalResponse>(
@@ -217,6 +227,11 @@ export const api = {
       vram_guide?: Record<string, unknown>;
     }>('/api/doctor'),
   egressPolicy: () => request<EgressPolicy>('/api/egress/policy'),
+  egressSummary: () => request<EgressSummary>('/api/egress/summary'),
+  systemAvailability: () =>
+    request<{ components: import('./types').SystemAvailabilityComponent[]; reasons: Record<string, string> }>(
+      '/api/system/availability',
+    ),
   notes: () => request<SavedNote[]>('/api/notes'),
   createNote: (content: string) =>
     request<SavedNote>('/api/notes', { method: 'POST', ...jsonBody({ content }) }),
@@ -512,6 +527,22 @@ export const api = {
     const disposition = response.headers.get('content-disposition') ?? '';
     const match = /filename="?([^";]+)"?/i.exec(disposition);
     return { blob: await response.blob(), filename: match?.[1] ?? 'avatar-data-archive.zip' };
+  },
+  downloadDataBackup: async (): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch('/api/data/backup');
+    await ensureOk(response);
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    return { blob: await response.blob(), filename: match?.[1] ?? 'avatar-backup.zip' };
+  },
+  restoreDataBackup: (file: File, force: boolean) => {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('force', force ? 'true' : 'false');
+    return request<{ home: string; restored_files: number; previous_home: string | null }>(
+      '/api/data/restore',
+      { method: 'POST', body: form },
+    );
   },
   deletionReport: async (): Promise<{ blob: Blob; filename: string }> => {
     const response = await fetch('/api/data/deletion-report');

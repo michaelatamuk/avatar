@@ -71,7 +71,7 @@ test('room menu toggles Calm mode and Real talk with an explanation', async ({ p
   await page.getByRole('button', { name: 'Room options' }).click();
   await expect(page.getByRole('menuitem', { name: 'Turn Calm mode off' })).toBeVisible();
   await page.getByRole('menuitem', { name: 'Turn Real talk on' }).click();
-  await expect(page.getByText(/Real talk is on — Nova will answer plainly/)).toBeVisible();
+  await expect(page.getByText(/Real talk is on - Nova answers plainly as an AI/)).toBeVisible();
 });
 
 test('sends a text turn with one spoken-replies control', async ({ page }) => {
@@ -415,6 +415,34 @@ test('new living stage views pass automated WCAG A/AA checks', async ({ page }) 
     await page.waitForTimeout(350);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(results.violations, `WCAG violations on ${path}`).toEqual([]);
+  }
+});
+
+test('mobile parity: core views have no horizontal scroll at 360, 390 and 430 px', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'mobile-only flow');
+  test.setTimeout(120_000);
+  const paths = ['/', '/talk', '/practice', '/present', '/ask', '/library', '/settings', '/labs'];
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of paths) {
+      await page.goto(path);
+      await expect(page.getByRole('main')).toBeVisible();
+      await page.waitForTimeout(180);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(1);
+      const navTargets = await page.evaluate(() =>
+        [...document.querySelectorAll('.ui-bottom-nav-link')].map((link) => {
+          const box = link.getBoundingClientRect();
+          return { width: box.width, height: box.height };
+        }),
+      );
+      for (const box of navTargets) {
+        expect(box.width, `bottom nav target at ${width}px`).toBeGreaterThanOrEqual(40);
+        expect(box.height, `bottom nav target at ${width}px`).toBeGreaterThanOrEqual(40);
+      }
+    }
   }
 });
 

@@ -209,6 +209,26 @@ export async function installStudioApiMock(
     }
     if (method === 'GET' && path === '/api/meta') return json(route, meta);
     if (method === 'GET' && path === '/api/personas') return json(route, personas);
+    if (method === 'PATCH' && /^\/api\/personas\/[^/]+$/.test(path)) {
+      const id = path.split('/').pop();
+      const current = personas.find((persona) => persona.id === id) || personas[0];
+      const patch = request.postDataJSON() as Record<string, unknown>;
+      return json(route, { ...current, ...patch });
+    }
+    if (method === 'POST' && path === '/api/personas') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(
+        route,
+        {
+          ...personas[0],
+          id: 'persona-new',
+          name: String(body.name || 'New persona'),
+          mode: String(body.mode || 'companion'),
+          ...body,
+        },
+        201,
+      );
+    }
     if (method === 'GET' && path === '/api/voice/status') return json(route, voiceStatus);
     if (method === 'GET' && path === '/api/voices') {
       return json(route, {
@@ -327,6 +347,35 @@ export async function installStudioApiMock(
     if (method === 'DELETE' && path === '/api/analytics/events') return json(route, { deleted: 0 });
     if (method === 'GET' && path === '/api/analytics/export.csv') {
       return route.fulfill({ status: 200, contentType: 'text/csv', body: 'question,count\n' });
+    }
+    if (method === 'GET' && path === '/api/egress/summary') {
+      return json(route, {
+        destinations: [
+          { component: 'llm', configured: false, host: null, endpoint: null, provider: 'mock' },
+          { component: 'worker', configured: false, host: null, endpoint: null, provider: 'avatar-worker' },
+          { component: 'swarm', configured: false, host: null, endpoint: null, provider: 'jiuwenswarm' },
+        ],
+        configured: [],
+        allowlist: [],
+        enabled: false,
+        redact_cloud: false,
+        receipts: [],
+        local_only: true,
+        mock: true,
+        provider: 'mock',
+        vision: { configured: false, host: null, per_request: true },
+        egress_receipts: 0,
+      });
+    }
+    if (method === 'GET' && path === '/api/system/availability') {
+      return json(route, {
+        components: [
+          { id: 'text_chat', label: 'Text chat', status: 'available', detail: 'Built-in demo model', setup: '/settings/models' },
+          { id: 'voice', label: 'Voice worker (STT + TTS)', status: 'needs_setup', detail: 'Add the optional voice worker on port 8793.', setup: '/settings/models' },
+          { id: 'mcp', label: 'MCP connectors', status: 'available', detail: 'Register remote MCP servers.', setup: '/labs' },
+        ],
+        reasons: { voice: 'Add the optional voice worker to hear replies aloud, use a microphone and take live calls.' },
+      });
     }
     if (method === 'GET' && path === '/api/egress/policy') {
       return json(route, {

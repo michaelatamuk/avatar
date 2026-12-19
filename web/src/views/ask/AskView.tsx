@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { formatTime } from '../../format';
+import { JobCapabilityNotice } from '../../shell/JobCapabilityNotice';
 import { PersonaPicker } from '../../shell/PersonaPicker';
 import { personaRoleLabel } from '../../shell/personaRole';
 import { StagePresence } from '../../shell/StagePresence';
@@ -412,7 +413,7 @@ export function AskView() {
         target = created.id;
       }
       setDraft('');
-      const response = await sendMessage(target, text);
+      const response = await sendMessage(target, text, false, 'ask');
       if (!threadId) navigate(`/ask/t/${response.conversation.id}`);
     } catch (caught) {
       setDraft(text);
@@ -516,6 +517,7 @@ export function AskView() {
         )}
       </header>
 
+      <JobCapabilityNotice persona={persona} job="ask" />
       <div className="ask-toolbar">
         <PersonaPicker
           personas={personas}

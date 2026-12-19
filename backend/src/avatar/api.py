@@ -10,6 +10,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import tempfile
 import os
 import re
 import shutil
@@ -20,7 +21,7 @@ import wave
 import zipfile
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from typing import Any, Literal
 from urllib.parse import quote
 
@@ -338,6 +339,22 @@ from avatar.services.chat import (
 from avatar.services.child_safety import check_clone_request as check_child_clone_request
 from avatar.services.child_safety import guardian_dashboard as child_guardian_dashboard
 from avatar.services.child_safety import policy as child_safety_policy
+from avatar.services.backup import (
+    BackupError,
+    create_backup,
+    restore_backup,
+)
+from avatar.services.capabilities import (
+    JOB_IDS,
+    capability_label,
+    default_jobs_for_mode,
+    has_capability,
+    normalize_jobs,
+    persona_capabilities,
+    persona_templates,
+    workspace_job,
+    workspace_mode,
+)
 from avatar.services.china_packs import AI_LABEL as CHINA_PACK_AI_LABEL
 from avatar.services.china_packs import SPOKEN_NOTICE as CHINA_PACK_SPOKEN_NOTICE
 from avatar.services.china_packs import build_pack_plan as build_china_pack_plan
@@ -391,7 +408,10 @@ from avatar.services.docent import update_pack as update_docent_pack
 from avatar.services.doctor import run_doctor
 from avatar.services.drama import build_episodes as build_drama_episodes
 from avatar.services.drama import list_templates as list_drama_templates
-from avatar.services.egress import policy_snapshot
+from avatar.services.egress import (
+    policy_snapshot,
+    summary_snapshot as egress_summary_snapshot,
+)
 from avatar.services.embeddings import embedding_status
 from avatar.services.estate import evaluate_access as evaluate_estate_access
 from avatar.services.estate import get_settings as get_estate_settings
@@ -758,16 +778,41 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _persona_capability_fields(persona: Persona) -> tuple[list[str], bool]:
+    caps = persona_capabilities(persona)
+    jobs: list[str] = []
+    for job in JOB_IDS:
+        if job == "tools":
+            if caps["tools"]:
+                jobs.append("tools")
+        elif job in caps["jobs"]:
+            jobs.append(job)
+    return jobs, bool(caps["tools"])
+
+
+def _require_job_capability(persona: Persona, job: str) -> None:
+    if not has_capability(persona, job):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Enable {capability_label(job)} for {persona.name} first",
+        )
+
+
 def serialize_persona(persona: Persona, likeness_warning: str | None = None) -> PersonaRead:
     photo_url = None
     if persona.photo_path:
         stamp = int(persona.updated_at.timestamp()) if persona.updated_at else 0
         photo_url = f"/api/personas/{persona.id}/photo?v={stamp}"
+    jobs, tools_enabled = _persona_capability_fields(persona)
     return PersonaRead(
         id=persona.id,
         name=persona.name,
         tagline=persona.tagline,
         mode=persona.mode,  # type: ignore[arg-type]
+        role_label=getattr(persona, "role_label", "") or "",
+        purpose=getattr(persona, "purpose", "") or "",
+        enabled_jobs=jobs,  # type: ignore[arg-type]
+        tools_enabled=tools_enabled,
         language=persona.language,
         system_prompt=persona.system_prompt,
         voice_id=persona.voice_id,
@@ -2038,6 +2083,74 @@ def resolve_mcp_approval(
     )
 
 
+@router.get("/egress/summary")
+def egress_summary(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """Configured external destinations and local-only status for the trust pill."""
+    return egress_summary_snapshot(settings)
+
+
+@router.get("/system/availability")
+def system_availability(
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    """Component availability manifest for Labs & API: Available, Needs setup or Contract only."""
+    vision_configured = bool(settings.vision_model and settings.vision_base_url)
+    tools_ready = _agent_runtime_ready(settings, llm)
+    entries = [
+        {
+            "id": "text_chat",
+            "label": "Text chat",
+            "status": "available",
+            "detail": "Built-in demo model" if llm.is_mock else f"Connected to {llm.model}",
+            "setup": "/settings/models",
+        },
+        {
+            "id": "voice",
+            "label": "Voice worker (STT + TTS)",
+            "status": "available" if settings.worker_configured else "needs_setup",
+            "detail": "Hear replies aloud, use Hold to speak and take live calls." if settings.worker_configured else "Add the optional voice worker on port 8793.",
+            "setup": "/settings/models",
+        },
+        {
+            "id": "lipsync",
+            "label": "MuseTalk lip-sync renderer",
+            "status": "available" if settings.worker_configured else "needs_setup",
+            "detail": "Renders lip-synced video replies and Presenter clips." if settings.worker_configured else "Connect the MuseTalk renderer through the worker.",
+            "setup": "/settings/models",
+        },
+        {
+            "id": "vision",
+            "label": "One-shot vision",
+            "status": "available" if vision_configured else "needs_setup",
+            "detail": "Describe one image per request after on-screen consent." if vision_configured else "Set a vision model endpoint and key to look at one image.",
+            "setup": "/settings/models",
+        },
+        {
+            "id": "tools",
+            "label": "Approved assistant tools",
+            "status": "available" if tools_ready else "needs_setup",
+            "detail": "openJiuwen tools for notes and reminders with on-screen approval." if tools_ready else "Install the agent extra and connect a real model.",
+            "setup": "/settings/models",
+        },
+        {
+            "id": "mcp",
+            "label": "MCP connectors",
+            "status": "available",
+            "detail": "Register remote MCP servers and allow tools one by one.",
+            "setup": "/labs",
+        },
+        {
+            "id": "embeddings",
+            "label": "Local embeddings",
+            "status": "available" if settings.embedding_url else "needs_setup",
+            "detail": "Hybrid FTS5 + vector retrieval for your documents." if settings.embedding_url else "Set AVATAR_EMBEDDING_URL for vector search; keyword search works out of the box.",
+            "setup": "/settings/models",
+        },
+    ]
+    return {"components": entries, "reasons": _capability_reasons(settings, llm, vision_configured)}
+
+
 @router.get("/egress/policy")
 def egress_policy(
     limit: int = Query(default=50, ge=1, le=200),
@@ -2080,6 +2193,24 @@ def swarm_chat(
     )
 
 
+def _capability_reasons(settings: Settings, llm: LLMProvider, vision_ready: bool) -> dict[str, str]:
+    reasons: dict[str, str] = {}
+    if not settings.worker_configured:
+        reasons["voice"] = (
+            "Add the optional voice worker to hear replies aloud, use a microphone and take live calls."
+        )
+        reasons["renderer"] = (
+            "Connect the voice worker and MuseTalk renderer to preview and render talking-head clips."
+        )
+    if not _agent_runtime_ready(settings, llm):
+        reasons["tools"] = (
+            "Install the agent extra and connect a real model to use approved notes and reminder tools."
+        )
+    if not vision_ready:
+        reasons["vision"] = "Connect a vision model to look at one image per request."
+    return reasons
+
+
 @router.get("/meta", response_model=MetaRead)
 def meta(
     request: Request,
@@ -2107,8 +2238,11 @@ def meta(
             memory_proposals=settings.memory_proposals,
             voice=settings.worker_configured,
             speech_to_text=settings.worker_configured,
+            lip_sync=settings.worker_configured,
             vision=bool(vision is not None and vision.configured),
             tools=_agent_runtime_ready(settings, llm),
+            presenter_export=settings.worker_configured,
+            reasons=_capability_reasons(settings, llm, bool(vision is not None and vision.configured)),
         ),
     )
 
@@ -7808,11 +7942,7 @@ def start_coach_session(
     session: Session = Depends(get_session),
 ) -> CoachSessionStartRead:
     persona = _get_persona(session, payload.persona_id)
-    if persona.mode != "coach":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Coach scenarios need a Practice & feedback persona",
-        )
+    _require_job_capability(persona, "practice")
     try:
         scenario = get_scenario(payload.scenario_id)
     except CoachError as exc:
@@ -7918,6 +8048,12 @@ def coach_feedback(
 # --- Personas -----------------------------------------------------------------
 
 
+@router.get("/persona-templates")
+def persona_template_catalog() -> list[dict[str, Any]]:
+    """Starter-template catalog: one character, jobs as capabilities, legacy mode as preset."""
+    return persona_templates()
+
+
 @router.get("/personas/{persona_id}/export")
 def export_persona(
     persona_id: str,
@@ -7960,6 +8096,10 @@ def import_persona(
         name=data["name"],
         tagline=data["tagline"],
         mode=data["mode"],
+        role_label=data.get("role_label", ""),
+        purpose=data.get("purpose", ""),
+        enabled_jobs=json.dumps(data.get("enabled_jobs") or default_jobs_for_mode(data["mode"])),
+        tools_enabled=bool(data.get("tools_enabled", False)),
         language=data["language"],
         system_prompt=data["system_prompt"],
         voice_id=data["voice_id"],
@@ -8003,10 +8143,16 @@ def create_persona(
 ) -> PersonaRead:
     if payload.mode == "companion" and minor_mode_enabled(session):
         _block_minor_mode(session, settings, "persona_create")
+    jobs = normalize_jobs(payload.enabled_jobs) or default_jobs_for_mode(payload.mode)
+    tools_enabled = bool(payload.tools_enabled or "tools" in jobs)
     persona = Persona(
         name=payload.name.strip(),
         tagline=payload.tagline.strip(),
         mode=payload.mode,
+        role_label=payload.role_label.strip(),
+        purpose=payload.purpose.strip(),
+        enabled_jobs=json.dumps(jobs),
+        tools_enabled=tools_enabled,
         language=payload.language.strip(),
         system_prompt=payload.system_prompt.strip(),
         voice_id=payload.voice_id.strip(),
@@ -8037,6 +8183,13 @@ def update_persona(
         and minor_mode_enabled(session)
     ):
         _block_minor_mode(session, settings, "persona_mode_update", persona.id)
+    if "enabled_jobs" in updates:
+        jobs = normalize_jobs(updates.get("enabled_jobs")) or default_jobs_for_mode(
+            updates.get("mode") or persona.mode
+        )
+        updates["enabled_jobs"] = json.dumps(jobs)
+        if "tools" in jobs:
+            updates["tools_enabled"] = True
     for key, value in updates.items():
         if isinstance(value, str):
             value = value.strip()
@@ -8601,6 +8754,55 @@ VIDEO_CONTENT_TYPES = {"video/mp4", "video/quicktime"}
 
 
 # --- Local data archive and deletion report (F8) -------------------------------
+
+
+@router.get("/data/backup")
+def download_data_backup(settings: Settings = Depends(get_settings)) -> Response:
+    """Download a complete checksummed ZIP backup of the Avatar home directory."""
+    with tempfile.TemporaryDirectory(prefix="avatar-backup-api-") as tmp:
+        try:
+            result = create_backup(settings, Path(tmp) / "avatar-backup.zip")
+        except BackupError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        data = Path(result["output"]).read_bytes()
+    AuditLog(settings.home).record("data_backup_downloaded", bytes=len(data))
+    stamp = _now().strftime("%Y%m%d-%H%M%S")
+    return Response(
+        content=data,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="avatar-backup-{stamp}.zip"'},
+    )
+
+
+@router.post("/data/restore")
+async def restore_data_backup(
+    file: UploadFile = File(...),
+    force: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Restore a ZIP backup; an existing studio home is kept aside when force is true."""
+    limit = 300 * 1024 * 1024
+    data = await file.read(limit + 1)
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Backup file is empty")
+    if len(data) > limit:
+        raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="Backup file is too large")
+    with tempfile.TemporaryDirectory(prefix="avatar-restore-api-") as tmp:
+        path = Path(tmp) / "upload.zip"
+        path.write_bytes(data)
+        try:
+            result = restore_backup(settings, path, force=force)
+        except BackupError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    try:
+        AuditLog(settings.home).record(
+            "data_restore_completed",
+            restored_files=result.get("restored_files", 0),
+            previous_home=bool(result.get("previous_home")),
+        )
+    except OSError:
+        pass
+    return result
 
 
 @router.get("/data/export")
@@ -9449,20 +9651,43 @@ def post_message(
         )
     persona = _get_persona(session, conversation.persona_id)
     _reject_minor_companion(session, settings, persona, "chat")
+    workspace = payload.workspace
+    effective_mode = persona.mode
+    if workspace:
+        job = workspace_job(workspace)
+        if job and not has_capability(persona, job):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Enable {capability_label(job)} for {persona.name} first",
+            )
+        effective_mode = workspace_mode(workspace) or persona.mode
     pending: PendingAction | None = None
     crisis = detect_crisis(payload.content)
     addenda: list[str] = []
     if crisis:
         addenda.append(crisis_addendum())
-    if payload.out_of_character and persona.mode in {"companion", "coach"}:
+    if payload.out_of_character and effective_mode in {"companion", "coach"}:
         addenda.append(real_talk_addendum())
     extra_addendum = "\n\n".join(addenda)
-    use_agent = persona.mode == "assistant" and _agent_runtime_ready(settings, llm) and not crisis
+    workspace_uses_tools = workspace in {"ask", "tools"} and has_capability(persona, "tools")
+    use_agent = (
+        (workspace_uses_tools or (workspace is None and persona.mode == "assistant"))
+        and _agent_runtime_ready(settings, llm)
+        and not crisis
+    )
+    mode_override = effective_mode if workspace else None
     try:
         if use_agent:
             manager = get_agent_manager(request)
             user_message, assistant_message, pending = send_agent_message(
-                session, settings, manager, conversation, persona, payload.content
+                session,
+                settings,
+                manager,
+                conversation,
+                persona,
+                payload.content,
+                mode_override=mode_override,
+                extra_addendum=extra_addendum,
             )
         else:
             user_message, assistant_message = send_message(
@@ -9473,6 +9698,7 @@ def post_message(
                 persona,
                 payload.content,
                 extra_addendum=extra_addendum,
+                mode_override=mode_override,
             )
     except (ChatError, LLMError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -9483,7 +9709,7 @@ def post_message(
         and settings.auto_memory
         and not llm.is_mock
         and not crisis
-        and persona.mode in {"companion", "coach"}
+        and effective_mode in {"companion", "coach"}
         and not pending
     ):
         background_tasks.add_task(
