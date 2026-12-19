@@ -24,19 +24,12 @@ workflows that reuse the same engine (voice, storage, AI labels, rendering) but 
 tools, plus a few **utilities** in the same sidebar.
 
 <p align="center">
-  <img src="docs/assets/video-reply-demo.gif" alt="A photo turns into a lip-synced talking clip" width="56%" />
-  <img src="docs/assets/readme/03-clip-result.jpg" alt="Clip result: the photo talks, with AI label, downloads and Try next" width="42%" />
+  <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Upload a photo, type one line, pick a voice — press Create my clip" width="49%" />
+  <img src="docs/assets/video-reply-demo.gif" alt="The talking clip: your photo speaks with lip-sync" width="49%" />
 </p>
 
-<p align="center"><i>The wow part: one photo and one line in — a lip-sync talking clip out.
+<p align="center"><i>Photo + one line in — a lip-sync talking clip out.
 <a href="docs/assets/video-reply-demo.mp4">Download the MP4</a>.</i></p>
-
-<p align="center">
-  <img src="docs/assets/readme/01-start.jpg" alt="Avatar start screen: upload a photo" width="49%" />
-  <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Type one line and pick a voice" width="49%" />
-</p>
-
-<p align="center"><i>Making the clip takes three taps: upload a photo, type one line, press Create my clip.</i></p>
 
 ## Core Avatar
 
