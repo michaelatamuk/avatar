@@ -5,6 +5,32 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added - WebRTC gateway, streaming lip-sync, desktop/mobile shells, human puppet and wellness policy (A1, A4, G10, P4, F11)
+
+- **A1 WebRTC media-gateway contract** (`services/media_gateway.py`,
+  `media_gateway.py`, `docs/guides/webrtc-gateway.md`): offer/answer endpoint with
+  injectable engine (`503` honest unavailable by default), DataChannel events `chat`,
+  `human` (chat/echo), `interrupt_talk` (epoch advance, idle in 20 ms), `is_speaking`,
+  on-screen-gated `action`, common-t0 independent 20 ms Opus pacing, immediate PLI IDR,
+  persona switch receiver reset and standalone media-process app.
+- **A4 Streaming lip-sync + idle** (`services/streaming_lipsync.py`,
+  `docs/guides/streaming-lipsync.md`): 1.15x FPS gate for partial frames vs clause wait,
+  worker pool one-session-per-worker with explicit busy state, same-canvas idle loop
+  spec and shaped low-level noise PCM16 for live silence (never zero frames).
+- **G10 Desktop/mobile shells** (`shells/tauri/`, `shells/capacitor/`,
+  `services/shells.py`, `docs/guides/desktop-mobile-shells.md`): Tauri 2 scaffold with
+  tray/pet/global-shortcut/updater config; Capacitor scaffold reusing the PWA; shell
+  descriptor endpoint with honest `build_verified: false`.
+- **P4 Human-puppet VTuber mode** (`services/puppet_mode.py`, `/puppet`,
+  `docs/guides/human-puppet.md`): local webcam motion tracking page, tracking updates,
+  hotkeys (`!wave`, `!smile`, `!nod`, `!reset`) and chat-triggered actions, creator voice
+  label, no AI voice, audit without message text.
+- **F11 Health/wellness claim policy** (`services/wellness_policy.py`,
+  `docs/guides/wellness-policy.md`): diagnosis/medication-dosage/cure-therapy/OTP bans,
+  "wellness support not therapy" scope notice, crisis/988 escalation with human handoff,
+  configurable state-law gating via `AVATAR_WELLNESS_ALLOWED_STATES`, audit without text.
+- Tests: `backend/tests/test_gateway_lipsync_shells_puppet_wellness_slice.py`.
+
 ### Added - Turn-taking, browser policy, MCP sandbox, kiosk/WeChat and media-engine option (A2, B8, B15, I2, A11)
 
 - **A2 Turn-taking and barge-in** (`services/turn_taking.py`,

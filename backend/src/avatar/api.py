@@ -125,13 +125,16 @@ from avatar.schemas import (
     EmbedSpeechRequest,
     ForgetReceiptRead,
     ForgetRequest,
+    HealthClaimCheckRequest,
     HealthRead,
+    IdleLoopRequest,
     KioskSessionCreate,
     KnowledgeChunkRead,
     KnowledgeDocumentRead,
     KnowledgeSearchRead,
     KnowledgeSearchRequest,
     LanguageMixRequest,
+    LipsyncPlanRequest,
     MasteryRecordRequest,
     McpApprovalRead,
     McpApprovalResolve,
@@ -187,6 +190,9 @@ from avatar.schemas import (
     PresenterTranslateRead,
     PresenterTranslateRequest,
     ProviderInfo,
+    PuppetChatRequest,
+    PuppetSessionCreate,
+    PuppetTrackingUpdate,
     RealtimeSessionCreate,
     ReminiscenceSettingsUpdate,
     RenderJobRead,
@@ -234,6 +240,8 @@ from avatar.schemas import (
     WebhookEndpointRead,
     WebhookEndpointUpdate,
     WebhookSecretRead,
+    WebRtcOfferRequest,
+    WebRtcSwitchRequest,
     WeChatStateVerify,
     WellbeingSettingsUpdate,
     WhepLaneCreate,
@@ -453,6 +461,10 @@ from avatar.services.media import (
     save_persona_photo,
     save_persona_voice,
 )
+from avatar.services.media_gateway import (
+    MediaEngineUnavailable,
+    gateway_config,
+)
 from avatar.services.media_transport import (
     evaluate_pacing_quality,
     media_engine_status,
@@ -531,6 +543,13 @@ from avatar.services.provenance import (
     embed_manifest_in_mp4,
     verify_mp4_provenance,
 )
+from avatar.services.puppet_mode import create_session as create_puppet_session
+from avatar.services.puppet_mode import end_session as end_puppet_session
+from avatar.services.puppet_mode import get_session as get_puppet_session
+from avatar.services.puppet_mode import list_sessions as list_puppet_sessions
+from avatar.services.puppet_mode import trigger_chat as trigger_puppet_chat
+from avatar.services.puppet_mode import trigger_hotkey as trigger_puppet_hotkey
+from avatar.services.puppet_mode import update_tracking as update_puppet_tracking
 from avatar.services.realtime_adapter import contract_info as realtime_contract_info
 from avatar.services.reminiscence import get_settings as get_reminiscence_settings
 from avatar.services.reminiscence import get_stats as get_reminiscence_stats
@@ -550,6 +569,7 @@ from avatar.services.shares import (
     new_share_token,
     verify_password,
 )
+from avatar.services.shells import shell_config as desktop_mobile_shell_config
 from avatar.services.sidechannel import parse_sidechannel, style_instruction
 from avatar.services.storybook import create_story as create_storybook_story
 from avatar.services.storybook import (
@@ -565,6 +585,9 @@ from avatar.services.storybook import narrate_story as narrate_storybook_story
 from avatar.services.storybook import narration_audio_path as storybook_narration_path
 from avatar.services.storybook import update_settings as update_storybook_settings
 from avatar.services.storybook import voice_status as storybook_voice_status
+from avatar.services.streaming_lipsync import idle_loop_spec as build_idle_loop_spec
+from avatar.services.streaming_lipsync import stream_plan as lip_sync_stream_plan
+from avatar.services.streaming_lipsync import streaming_config as streaming_lipsync_config
 from avatar.services.streaming_tts import chunk_metrics, split_streaming_chunks
 from avatar.services.swarm_bridge import SwarmBridge, SwarmError
 from avatar.services.tabletop import add_note as add_tabletop_note
@@ -631,6 +654,8 @@ from avatar.services.wellbeing import (
     save_wellbeing_settings,
     wellbeing_snapshot,
 )
+from avatar.services.wellness_policy import check_claim as check_wellness_claim
+from avatar.services.wellness_policy import policy_info as wellness_claim_policy_info
 from avatar.services.whep_lane import create_lane as create_whep_lane
 from avatar.services.whep_lane import delete_lane as delete_whep_lane
 from avatar.services.whep_lane import get_settings as get_whep_settings
@@ -5817,6 +5842,399 @@ def webrtc_media_engine_quality(
         within_target=report["within_target"],
     )
     return report
+
+
+@router.get("/webrtc/gateway/config")
+def webrtc_gateway_config() -> dict[str, Any]:
+    return gateway_config()
+
+
+@router.post("/webrtc/offer")
+def webrtc_offer(
+    request: Request,
+    payload: WebRtcOfferRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    gateway = request.app.state.media_gateway
+    try:
+        result = gateway.create_offer(
+            offer_sdp=payload.sdp,
+            persona_id=payload.persona_id,
+            conversation_id=payload.conversation_id,
+            ice_servers=payload.ice_servers,
+        )
+    except MediaEngineUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "webrtc_offer",
+        session_id=result["session_id"],
+        persona_id=payload.persona_id,
+        turn_epoch=result["turn_epoch"],
+    )
+    return result
+
+
+@router.get("/webrtc/sessions/{session_id}")
+def webrtc_session_read(
+    session_id: str, request: Request, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    del settings
+    try:
+        return request.app.state.media_gateway.get_session(session_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
+        ) from exc
+
+
+@router.post("/webrtc/sessions/{session_id}/datachannel")
+def webrtc_datachannel(
+    session_id: str,
+    request: Request,
+    message: dict[str, Any] = Body(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    gateway = request.app.state.media_gateway
+    try:
+        result = gateway.handle_datachannel(session_id, message)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "webrtc_datachannel",
+        session_id=session_id,
+        message_type=str(message.get("type") or message.get("channel") or "")[:32],
+        turn_epoch=result.get("turn_epoch"),
+    )
+    return result
+
+
+@router.post("/webrtc/sessions/{session_id}/switch-persona")
+def webrtc_switch_persona(
+    session_id: str,
+    request: Request,
+    payload: WebRtcSwitchRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = request.app.state.media_gateway.switch_persona(session_id, payload.persona_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "webrtc_switch_persona",
+        session_id=session_id,
+        persona_id=payload.persona_id,
+        turn_epoch=result["turn_epoch"],
+    )
+    return result
+
+
+@router.post("/webrtc/sessions/{session_id}/audio-plan")
+def webrtc_audio_plan(
+    session_id: str,
+    request: Request,
+    duration_ms: int = Query(default=100, ge=1, le=600000),
+) -> dict[str, Any]:
+    try:
+        packets = request.app.state.media_gateway.plan_audio(session_id, duration_ms)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    return {"session_id": session_id, "packets": packets, "packet_count": len(packets)}
+
+
+@router.post("/webrtc/sessions/{session_id}/pli")
+def webrtc_pli(
+    session_id: str,
+    request: Request,
+    request_time_ms: float = Query(default=0.0, ge=0, le=600000),
+) -> dict[str, Any]:
+    try:
+        return request.app.state.media_gateway.note_pli(session_id, request_time_ms)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
+        ) from exc
+
+
+@router.delete("/webrtc/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def webrtc_session_delete(
+    session_id: str, request: Request, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not request.app.state.media_gateway.delete_session(session_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
+        )
+    AuditLog(settings.home).record("webrtc_session_deleted", session_id=session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/live/lipsync/config")
+def live_lipsync_config() -> dict[str, Any]:
+    return streaming_lipsync_config()
+
+
+@router.get("/live/lipsync/capacity")
+def live_lipsync_capacity(request: Request) -> dict[str, Any]:
+    return request.app.state.lipsync_pool.status()
+
+
+@router.post("/live/lipsync/sessions/{session_id}/acquire")
+def live_lipsync_acquire(
+    session_id: str,
+    request: Request,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = request.app.state.lipsync_pool.acquire(session_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "lipsync_acquire", session_id=session_id, status=result["status"], worker=result["worker"]
+    )
+    return result
+
+
+@router.post("/live/lipsync/sessions/{session_id}/release")
+def live_lipsync_release(
+    session_id: str,
+    request: Request,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    released = request.app.state.lipsync_pool.release(session_id)
+    AuditLog(settings.home).record("lipsync_release", session_id=session_id, released=released)
+    return {"session_id": session_id, "released": released}
+
+
+@router.post("/live/lipsync/idle-spec")
+def live_lipsync_idle_spec(
+    payload: IdleLoopRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        spec = build_idle_loop_spec(
+            canvas_width=payload.canvas_width,
+            canvas_height=payload.canvas_height,
+            face_bbox=payload.face_bbox,
+            sample_rate=payload.sample_rate,
+            noise_amplitude=payload.noise_amplitude,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(settings.home).record("lipsync_idle_spec", canvas_width=payload.canvas_width)
+    return spec
+
+
+@router.post("/live/lipsync/plan")
+def live_lipsync_plan(
+    payload: LipsyncPlanRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        plan = lip_sync_stream_plan(
+            payload.total_frames,
+            payload.measured_fps,
+            target_fps=payload.target_fps,
+            partial_batch_frames=payload.partial_batch_frames,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record("lipsync_plan", emit_partial=plan["emit_partial"], batches=len(plan["batches"]))
+    return plan
+
+
+@router.get("/shells/config")
+def shells_config(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return desktop_mobile_shell_config(settings)
+
+
+@router.post("/puppet/sessions", status_code=status.HTTP_201_CREATED)
+def puppet_session_create(
+    payload: PuppetSessionCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    session = create_puppet_session(settings, label=payload.label)
+    AuditLog(
+        settings.home,
+    ).record(
+        "puppet_session",
+        session_id=session["id"],
+        creator_voice_used=True,
+        ai_voice=False,
+    )
+    return session
+
+
+@router.get("/puppet/sessions")
+def puppet_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"sessions": list_puppet_sessions(settings)}
+
+
+@router.get("/puppet/sessions/{session_id}")
+def puppet_session_read(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    session = get_puppet_session(settings, session_id)
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
+        )
+    return session
+
+
+@router.post("/puppet/sessions/{session_id}/tracking")
+def puppet_session_tracking(
+    session_id: str,
+    payload: PuppetTrackingUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        session = update_puppet_tracking(settings, session_id, payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
+        )
+    return {
+        "session_id": session_id,
+        "tracking": session["tracking"],
+        "updated_at": session["updated_at"],
+    }
+
+
+@router.post("/puppet/sessions/{session_id}/hotkeys/{hotkey_id}")
+def puppet_session_hotkey(
+    session_id: str,
+    hotkey_id: str,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = trigger_puppet_hotkey(settings, session_id, hotkey_id, source="button")
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
+        )
+    AuditLog(
+        settings.home,
+    ).record(
+        "puppet_hotkey",
+        session_id=session_id,
+        hotkey_id=hotkey_id,
+        action=result["action"]["action"],
+    )
+    return result
+
+
+@router.post("/puppet/sessions/{session_id}/chat")
+def puppet_session_chat(
+    session_id: str,
+    payload: PuppetChatRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = trigger_puppet_chat(settings, session_id, payload.text)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
+        )
+    AuditLog(
+        settings.home,
+    ).record(
+        "puppet_chat_hotkeys",
+        session_id=session_id,
+        triggered=[item["hotkey_id"] for item in result["triggered"]],
+        characters=len(payload.text),
+    )
+    return result
+
+
+@router.post("/puppet/sessions/{session_id}/end")
+def puppet_session_end(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    if not end_puppet_session(settings, session_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
+        )
+    AuditLog(settings.home).record("puppet_session_ended", session_id=session_id)
+    return {"ended": True, "session_id": session_id}
+
+
+@router.get("/wellness/policy")
+def wellness_policy() -> dict[str, Any]:
+    return wellness_claim_policy_info()
+
+
+@router.post("/wellness/claim-check")
+def wellness_claim_check(
+    payload: HealthClaimCheckRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = check_wellness_claim(payload.text, state=payload.state)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    AuditLog(
+        settings.home,
+    ).record(
+        "wellness_claim_check",
+        allowed=result["allowed"],
+        action=result["action"],
+        categories=result["categories"],
+        state=result["state"],
+    )
+    return result
 
 
 # --- Visitor channels and public embed widget ---------------------------------

@@ -1367,3 +1367,50 @@ class PacingSample(BaseModel):
 
 class PacingQualityRequest(BaseModel):
     samples: list[PacingSample] = Field(min_length=1, max_length=500)
+
+
+class WebRtcOfferRequest(BaseModel):
+    sdp: str = Field(min_length=1, max_length=200000)
+    persona_id: str = Field(min_length=1, max_length=80)
+    conversation_id: str = Field(default="", max_length=80)
+    ice_servers: list[dict[str, Any]] | None = None
+
+
+class WebRtcSwitchRequest(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=80)
+
+
+class IdleLoopRequest(BaseModel):
+    canvas_width: int = Field(ge=64, le=8192)
+    canvas_height: int = Field(ge=64, le=8192)
+    face_bbox: list[int] = Field(min_length=4, max_length=4)
+    sample_rate: int = Field(default=16000, ge=8000, le=48000)
+    noise_amplitude: int = Field(default=24, ge=1, le=256)
+
+
+class LipsyncPlanRequest(BaseModel):
+    total_frames: int = Field(ge=0, le=100000)
+    measured_fps: float = Field(ge=0, le=1000)
+    target_fps: float = Field(default=25.0, gt=0, le=120)
+    partial_batch_frames: int = Field(default=4, ge=1, le=100)
+
+
+class PuppetSessionCreate(BaseModel):
+    label: str = Field(default="Human puppet", max_length=80)
+
+
+class PuppetTrackingUpdate(BaseModel):
+    motion: float = Field(default=0.0, ge=0, le=1)
+    yaw: float = Field(default=0.5, ge=0, le=1)
+    pitch: float = Field(default=0.5, ge=0, le=1)
+    mouth: float = Field(default=0.0, ge=0, le=1)
+    hands: float = Field(default=0.0, ge=0, le=1)
+
+
+class PuppetChatRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+class HealthClaimCheckRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    state: str | None = Field(default=None, max_length=2)

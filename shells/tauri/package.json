@@ -1,0 +1,17 @@
+{
+  "name": "avatar-desktop-shell",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tauri 2 desktop shell for Avatar (reuses the PWA build).",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0"
+  }
+}

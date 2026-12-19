@@ -123,6 +123,23 @@ suggestions to the persona's type.
   reveal episodes with baked AI labels (anti-fraud drill, museum teaser, language micro-drama),
   and `/api/presenter/overlay-scene` plus the transparent `/overlay` page give an OBS
   virtual-camera scene and labelled lower-third (see `docs/guides/obs-virtual-camera.md`).
+- **WebRTC gateway contract, streaming lip-sync, desktop/mobile shells, human-puppet
+  mode and wellness claim policy.** The WebRTC media-gateway contract (`/api/webrtc/offer`,
+  DataChannel `chat`/`human`/`interrupt_talk`/`is_speaking`/`action`, 20 ms pacing,
+  immediate PLI keyframes, turn epochs, `docs/guides/webrtc-gateway.md`) keeps auth/persona/
+  agent in FastAPI and exposes a standalone media-process app with injectable engine.
+  Streaming lip-sync helpers (`/api/live/lipsync/*`, `docs/guides/streaming-lipsync.md`)
+  gate partial frames at 1.15x target FPS, pool workers with explicit busy state and
+  provide same-canvas idle specs plus shaped-noise PCM for silence. Desktop and mobile
+  shells (`shells/tauri`, `shells/capacitor`, `/api/shells/config`,
+  `docs/guides/desktop-mobile-shells.md`) scaffold Tauri 2 and Capacitor around the PWA.
+  Human-puppet VTuber mode (`/api/puppet/*`, `/puppet`, `docs/guides/human-puppet.md`)
+  drives local webcam motion tracking, hotkeys and chat-triggered actions while the
+  creator speaks in their own voice. The health/wellness claim policy
+  (`/api/wellness/policy`, `/api/wellness/claim-check`, `docs/guides/wellness-policy.md`)
+  bans diagnosis/dosage/cure/OTP claims, enforces "wellness not therapy" scope, returns
+  crisis/988 escalation resources and supports state-law gating via
+  `AVATAR_WELLNESS_ALLOWED_STATES`.
 - **Turn-taking, browser policy, MCP sandbox, kiosk/WeChat and media-engine option.**
   The turn controller (`services/turn_taking.py`, `/api/live/turn-taking/config`,
   `/api/live/turn-metrics`) implements 32 ms frames, 300 ms pre-roll, 200 ms stop

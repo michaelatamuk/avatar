@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Avatar",
+  "version": "0.1.0",
+  "identifier": "ai.avatar.desktop",
+  "build": {
+    "frontendDist": "../../../web/dist",
+    "devUrl": "http://127.0.0.1:5173"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Avatar - private embodied agents",
+        "width": 1180,
+        "height": 820,
+        "resizable": true
+      },
+      {
+        "label": "pet",
+        "title": "Avatar presence",
+        "width": 220,
+        "height": 260,
+        "alwaysOnTop": true,
+        "decorations": false,
+        "transparent": true,
+        "visible": false
+      }
+    ],
+    "trayIcon": {
+      "id": "avatar-tray",
+      "tooltip": "Avatar"
+    },
+    "security": {
+      "csp": null
+    }
+  },
+  "plugins": {
+    "global-shortcut": {
+      "hotkeys": ["CommandOrControl+Shift+A"]
+    },
+    "updater": {
+      "active": true,
+      "pubkey": "AVATAR_UPDATE_PUBKEY",
+      "endpoints": ["https://updates.example.invalid/avatar/{{target}}/{{arch}}/{{current_version}}"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "icon": ["icons/icon.png"]
+  }
+}

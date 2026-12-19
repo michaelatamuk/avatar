@@ -137,6 +137,11 @@ REQUIRED = {
     "B15",
     "I2",
     "A11",
+    "A1",
+    "A4",
+    "G10",
+    "P4",
+    "F11",
 }
 EVIDENCE = [
     "backend/tests/test_sidechannel.py",
@@ -194,6 +199,20 @@ EVIDENCE = [
     "web/src/components/LiveCallModal.tsx",
     "web/src/components/SharePage.tsx",
     "backend/src/avatar/api.py",
+    "backend/tests/test_gateway_lipsync_shells_puppet_wellness_slice.py",
+    "backend/src/avatar/services/media_gateway.py",
+    "backend/src/avatar/media_gateway.py",
+    "backend/src/avatar/services/streaming_lipsync.py",
+    "backend/src/avatar/services/shells.py",
+    "backend/src/avatar/services/puppet_mode.py",
+    "backend/src/avatar/services/wellness_policy.py",
+    "shells/tauri/src-tauri/tauri.conf.json",
+    "shells/capacitor/capacitor.config.ts",
+    "docs/guides/webrtc-gateway.md",
+    "docs/guides/streaming-lipsync.md",
+    "docs/guides/desktop-mobile-shells.md",
+    "docs/guides/human-puppet.md",
+    "docs/guides/wellness-policy.md",
     "backend/tests/test_turn_browser_sandbox_kiosk_slice.py",
     "backend/src/avatar/services/turn_taking.py",
     "backend/src/avatar/services/browser_automation.py",
@@ -246,6 +265,6 @@ def test_plan_has_completed_items_backed_by_shipped_files() -> None:
     plan = (ROOT / "docs" / "plan.md").read_text(encoding="utf-8")
     done = re.findall(r"^- \[x\] \*\*([A-P]\d+)", plan, flags=re.M)
     assert set(done) >= REQUIRED
-    assert len(done) >= 131
+    assert len(done) >= 136
     for relative in EVIDENCE:
         assert (ROOT / relative).is_file(), relative

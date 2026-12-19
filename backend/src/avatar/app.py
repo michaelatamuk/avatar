@@ -16,9 +16,12 @@ from avatar.presets import seed_presets
 from avatar.services.channel_limits import ChannelLimiter
 from avatar.services.kiosk import kiosk_html
 from avatar.services.llm import build_llm
+from avatar.services.media_gateway import MediaGateway
 from avatar.services.obs_overlay import overlay_html
 from avatar.services.presenter import RenderQueue
+from avatar.services.puppet_mode import puppet_html
 from avatar.services.realtime_adapter import RealtimeAdapter
+from avatar.services.streaming_lipsync import WorkerPool
 from avatar.services.swarm_bridge import SwarmBridge
 from avatar.services.tasks import TaskScheduler
 from avatar.services.turn_spans import traces_html
@@ -51,6 +54,8 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     app.state.session_factory = session_factory
     app.state.llm = llm
     app.state.realtime_adapter = RealtimeAdapter(settings, llm)
+    app.state.media_gateway = MediaGateway(settings, llm=llm)
+    app.state.lipsync_pool = WorkerPool(size=1)
     app.state.voice = voice or VoiceClient(settings)
     app.state.render_queue = RenderQueue(session_factory, settings, app.state.voice)
     app.state.swarm = SwarmBridge(settings)
@@ -90,6 +95,11 @@ def create_app(settings: Settings | None = None, voice: VoiceClient | None = Non
     @app.get("/kiosk/", include_in_schema=False)
     def kiosk_page() -> HTMLResponse:
         return HTMLResponse(kiosk_html())
+
+    @app.get("/puppet", include_in_schema=False)
+    @app.get("/puppet/", include_in_schema=False)
+    def puppet_page() -> HTMLResponse:
+        return HTMLResponse(puppet_html())
 
     if settings.web_dist is not None and settings.web_dist.is_dir():
         index_file = settings.web_dist / "index.html"

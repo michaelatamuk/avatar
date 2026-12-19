@@ -57,7 +57,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 
 ### A. Realtime calls, streaming and presence
 
-- [ ] **A1 · P0 · M — WebRTC media gateway as a separate process.** FastAPI keeps auth/persona/agent;
+- [x] **A1 · P0 · M — WebRTC media gateway as a separate process.** FastAPI keeps auth/persona/agent;
   a media worker owns the PeerConnection and pacing. `POST /offer` → SDP + session id; DataChannel
   `chat`, `human` (`chat`/`echo`), `interrupt_talk`, `is_speaking`, `action`. H.264
   constrained-baseline + Opus (VP8 optional) + TURN (`ice_public_ip`, TURN on 8443); one common
@@ -74,7 +74,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **A3 · P0 · M/L — Audio-first call UX.** Default push-to-talk; optional hands-free barge-in;
   text fallback; explicit listening/thinking/speaking states; on-screen approvals (never spoken
   approval). Post-call transcript, summary and memory proposals; tasks can continue in text.
-- [ ] **A4 · P0 · M — Streaming lip-sync and idle.** Extend the persistent MuseTalk server to accept
+- [x] **A4 · P0 · M — Streaming lip-sync and idle.** Extend the persistent MuseTalk server to accept
   PCM chunks and emit frame batches; emit partial frames only when measured FPS ≥ 1.15× target,
   otherwise wait for a clause. Bake per-avatar idle loops at zero GPU cost using the same
   canvas/bbox as speaking frames; if running live silence, use low-level shaped noise (zeros are
@@ -377,10 +377,11 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
 - [x] **C10 · P2 · L — temporal facts via Graphiti** (Apache-2.0, opt-in) for “what changed / when did I say” with supersession and citations; not default.
 - [x] **F9 · P0 · S/M — China GB 45438-2025 export profile**: AIGC metadata JSON (Annex E) embedded in MP4/PNG/WAV metadata; visible mark ≥5% of shortest side, opening frame ≥2 s for video; audio spoken notice or short-long/short-short rhythm; persistent interface label; six-month logs when explicit label is removed on request.
 - [x] **F10 · P0 · M — layered export provenance kit**: visible/burned-in mark → Perth or AudioSeal audio watermark → C2PA manifest (c2pa-python/c2patool) with consent ID and audit hash → public verification page/scan endpoint (c2pa-web); C2PA alone is strippable, so watermark + manifest together. EU AI Act Art. 50 applies since 2 Aug 2026 (machine-readable marking + detection).
+- [x] **F11 ? P1 ? S ? Health/wellness claim policy.** Banned diagnosis/dosage/cure/OTP terms, "wellness not therapy" scope, crisis/988 escalation with human handoff, no medication/dosage/OTP, configurable state-law gating via `AVATAR_WELLNESS_ALLOWED_STATES`, local audit without claim text.
 - [x] **G7 · P1 · S — release SBOM + licence gate**: Syft CycloneDX/SPDX, Trivy, Anchore Grant in CI; attach signed SBOM and model licence manifest (weights separate from code; avoid Llama Guard/Prompt Guard Apache-only claims; NDI/OBS/TEN caveats).
 - [x] **G8 · P1 · S/M — CPU/laptop fallback profile**: Speaches (OpenAI-compatible faster-whisper + Kokoro) or Kokoro-ONNX, Ollama/llama.cpp with `OLLAMA_NO_CLOUD=1`, FastRTC mock transport for WebRTC tests without GPU; watch GPL phonemizers/Piper.
 - [x] **G9 · P1 · S — Inspect AI regression suite + OpenTelemetry turn spans** (capture → VAD → ASR → LLM → TTS → first frame → audio out) exported to a local opt-in viewer; optional Langfuse/Phoenix sinks only.
-- [ ] **G10 · P2 · M — Tauri 2 desktop + Capacitor mobile shell** reusing PWA, tray/global hotkey/desktop pet, signed auto-update; test each OS webview; iOS background audio deferred to native audio session.
+- [x] **G10 · P2 · M — Tauri 2 desktop + Capacitor mobile shell** reusing PWA, tray/global hotkey/desktop pet, signed auto-update; test each OS webview; iOS background audio deferred to native audio session.
 
 ### Sharpened decisions / gotchas
 
@@ -662,7 +663,7 @@ Full description: [`architecture.md`](architecture.md) · running status: [`road
   micro-dramas.
 - [x] **P3 · P2 · M — Local tabletop RPG game-master / NPC mode**: openJiuwen tools for dice, inventory
   and notes; campaign memory; multiple NPC presets; LAN play with no per-line cloud bill.
-- [ ] **P4 · P2 · L — Human-puppet VTuber mode**: webcam tracking drives the avatar while the creator
+- [x] **P4 · P2 · L — Human-puppet VTuber mode**: webcam tracking drives the avatar while the creator
   speaks in their own voice; OBS overlay, chat-triggered hotkeys; complements H3's AI companion option.
 
 ### Gaps and sharpening from the vertical-apps report

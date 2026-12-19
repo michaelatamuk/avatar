@@ -1,0 +1,21 @@
+{
+  "name": "avatar-mobile-shell",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Capacitor mobile shell for Avatar (reuses the PWA/H5 bundle).",
+  "scripts": {
+    "sync": "cap sync",
+    "add:android": "cap add android",
+    "add:ios": "cap add ios",
+    "open:android": "cap open android",
+    "open:ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/ios": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
