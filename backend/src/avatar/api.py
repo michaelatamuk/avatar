@@ -3795,6 +3795,15 @@ def list_shares(
     return [_share_read(share) for share in session.scalars(stmt)]
 
 
+@router.get("/shares/{share_id}", response_model=ShareLinkRead)
+def get_share(share_id: str, session: Session = Depends(get_session)) -> ShareLinkRead:
+    """Return one share link's metadata (no password hash exposed)."""
+    share = session.get(ShareLink, share_id)
+    if share is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
+    return _share_read(share)
+
+
 @router.delete("/shares/{share_id}", status_code=status.HTTP_204_NO_CONTENT)
 def revoke_share(share_id: str, session: Session = Depends(get_session)) -> None:
     share = session.get(ShareLink, share_id)

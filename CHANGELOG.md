@@ -5,6 +5,12 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added ? Single share-link read endpoint
+
+- `GET /api/shares/{share_id}` returns one share link's metadata (`ShareLinkRead`, no password
+  hash), 404 when missing.
+- Docs/tests: CHANGELOG, README; new `backend/tests/test_share_read.py`.
+
 ### Added ? Audit event filter
 
 - `GET /api/audit` accepts an optional `event` query parameter (max 64 chars) and returns only
