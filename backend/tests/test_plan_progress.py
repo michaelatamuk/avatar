@@ -109,7 +109,7 @@ EVIDENCE = [
 def test_plan_has_completed_items_backed_by_shipped_files() -> None:
     plan = (ROOT / "docs" / "plan.md").read_text(encoding="utf-8")
     done = re.findall(r"^- \[x\] \*\*([A-P]\d+)", plan, flags=re.M)
-    assert REQUIRED <= set(done)
+    assert set(done) >= REQUIRED
     assert len(done) >= 40
     for relative in EVIDENCE:
         assert (ROOT / relative).is_file(), relative
