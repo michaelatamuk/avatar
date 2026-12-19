@@ -375,3 +375,18 @@ def test_verify_endpoint_is_public_in_accounts_mode(tmp_path: Path) -> None:
         )
         assert response.status_code == 200
         assert response.json()["verified"] is False
+
+
+def test_verify_spa_route_serves_index(tmp_path: Path) -> None:
+    web = tmp_path / "web"
+    web.mkdir()
+    (web / "index.html").write_text(
+        "<!doctype html><div id='root'>verifier ui</div>", encoding="utf-8"
+    )
+    settings = _settings(tmp_path, web_dist=web)
+    app = create_app(settings, voice=WatermarkVoice())  # type: ignore[arg-type]
+    with TestClient(app) as client:
+        for path in ("/verify", "/verify/"):
+            response = client.get(path)
+            assert response.status_code == 200
+            assert "verifier ui" in response.text
