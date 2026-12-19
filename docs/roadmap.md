@@ -56,6 +56,15 @@ WeChat OAuth callback, Playwright browser runtime, Tauri/Capacitor builds and ex
 models. These caveats are recorded in the [CHANGELOG](../CHANGELOG.md) and each guide in
 [`guides/`](guides/).
 
+## Next: Studio redesign 2026
+
+The next product slice is the GUI/IA overhaul described in full in
+[`design/studio-redesign-2026.md`](design/studio-redesign-2026.md): outcome-first Home,
+routed Practice / Present / Ask / Studios / Library, persona workspace separated from mode,
+Daylight Studio visual language, trust UX at point of decision and Labs & API backstage.
+The saved plan includes the critique, audiences, hero journeys, wireframes, migration map,
+phased roadmap, metrics and copy rules.
+
 ## Non-goals and boundaries
 
 - Avatar does not operate or modify a separately managed JiuwenSwarm service.

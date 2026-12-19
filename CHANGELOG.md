@@ -5,6 +5,14 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Docs - Studio redesign 2026 plan saved
+
+- Added [docs/design/studio-redesign-2026.md](docs/design/studio-redesign-2026.md): full critique
+  of the current capability-console GUI, audience/ICP reframing, four core jobs (Practice, Present,
+  Ask, Talk), hero journeys, "The Open Studio" IA and Daylight Studio design language, migration
+  map from current modals/components, phased roadmap with checkboxes, risks, success metrics and
+  copy/messaging rules. Linked from README, roadmap and `docs/design/README.md`.
+
 ### Docs - Architecture map, subsystem guides, diagrams and README rewrite
 
 - New root [ARCHITECTURE.md](ARCHITECTURE.md): one-page system map, parts table with code paths,
