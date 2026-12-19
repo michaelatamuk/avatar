@@ -445,7 +445,7 @@ backstage, ecosystem and packaging — without bloating the primary navigation.
 | --- | --- | --- |
 | 1 | Header declutter | P0-06…P0-13 |
 | 2 | Copy cleanup | P0-14…P0-22 |
-| 3 | Onboarding relief | P0-23…P0-26, P0-32, P2-55…P2-59 |
+| 3 | Onboarding relief | P0-23…P0-26, P0-32…P0-33, P2-55…P2-59 |
 | 4 | Empty-state upgrade | P0-27…P0-31 |
 | 5 | Presenter modal emergency fix | P0-34…P0-40 |
 | 6 | Mobile emergency fix | P0-41…P0-46 |
