@@ -19,8 +19,17 @@ plain chat pipeline instead of pretending to run tools.
   and event loop. `Runner.start()` is called once on that loop.
 - **Tools**
   - `get_current_time` — safe, read-only; returns local time/timezone; never needs approval.
-  - `save_note` — consequential local write; writes a markdown note to `~/.avatar/notes/`.
-    `ConfirmInterruptRail(tool_names=["save_note"])` pauses the run before the tool executes.
+  - `search_notes` — safe, read-only; case-insensitive multi-term search across local notes in
+    `~/.avatar/notes/`, returning the newest matching file names and short excerpts (1–10 results);
+    never needs approval.
+  - `save_note` — reversible local write (`risk=confirm`); writes a markdown note to
+    `~/.avatar/notes/`; approval required, note text editable before approving.
+  - `delete_note` — irreversible local deletion (`risk=dangerous`); deletes one
+    `note-*.md` file after explicit approval (file names are validated; traversal is rejected and
+    the handler refuses paths outside the notes directory).
+  - All four tools are filtered by `AVATAR_ALLOWED_TOOLS` (default: all four); the approval rail is
+    registered with every policy whose `approval_required` is true (`save_note`, `delete_note`).
+    Tool outputs pass through the prompt-injection guard before returning to the model.
 - **Interrupt/resume**
   - On an interrupt the API stores the pending agent + resume keys keyed by conversation id and
     returns `pending_action: {tool_name, summary, interrupt_kind, risk, arguments, editable_fields,
@@ -39,10 +48,12 @@ plain chat pipeline instead of pretending to run tools.
     `approval_arguments_edited`, `approval_resolved` (with `recovered`/`edited` flags),
     `approval_expired` and `tool_executed` (file name, characters, content SHA-256 — never note
     text) in the hash-chained `~/.avatar/audit.jsonl`.
-  - **Policy / risk tiers:** `get_current_time` is `safe` (read-only, no approval); `save_note` is
-    `confirm` (reversible local write, approval required). Tool names are filtered by
-    `AVATAR_ALLOWED_TOOLS` (comma-separated allowlist, default both built-ins); unknown tools are
-    denied. Approval TTL is `AVATAR_APPROVAL_TTL_SECONDS` (default 600 s).
+  - **Policy / risk tiers:** `get_current_time` and `search_notes` are `safe` (read-only, no
+    approval); `save_note` is `confirm` (reversible local write, approval required, note text
+    editable); `delete_note` is `dangerous` (irreversible local deletion, always requires approval,
+    not editable). Tool names are filtered by `AVATAR_ALLOWED_TOOLS` (comma-separated allowlist,
+    default all built-ins); unknown tools are denied. Approval TTL is `AVATAR_APPROVAL_TTL_SECONDS`
+    (default 600 s). Durable recovery after an API restart also supports approved `delete_note`.
 - **Studio UI**
   - Assistant messages with a pending action render an **Approval required** card showing the
     tool, risk badge, summary, expiry time and (for `save_note`) an editable note field with

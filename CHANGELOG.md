@@ -5,6 +5,21 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — `search_notes` and approval-gated `delete_note` agent tools (plan B3 / B5)
+
+- New safe read-only tool `search_notes(query, limit?)`: case-insensitive, all-terms search over
+  `~/.avatar/notes/note-*.md` with newest-first results (1–10) and short excerpts; runs without
+  approval; validated/bounded query; output passes the injection guard.
+- New dangerous tool `delete_note(file)`: removes one local `note-*.md` file only after explicit
+  on-screen approval via the confirmation rail; policy enforces the note filename pattern, the
+  handler resolves paths inside the notes directory (traversal rejected) and records a
+  `tool_executed` audit event. Not user-editable; durable post-restart recovery supported;
+  `risk=dangerous` makes the studio approval card show **high risk**.
+- TOOLS_PROMPT, tool allowlist defaults (`AVATAR_ALLOWED_TOOLS`), UI assistant starter suggestion
+  and docs updated (`docs/integrations/openjiuwen.md`); tests in `tests/test_openjiuwen_agent.py`
+  (safe search flow + snippets, decline keeps file, approve deletes file + audit, invalid/path
+  traversal rejected).
+
 ### Added — "Look at this" one-shot vision with explicit consent (plan A5 / F4)
 
 - `services/vision.py` (`VisionClient`): OpenAI-compatible vision request to

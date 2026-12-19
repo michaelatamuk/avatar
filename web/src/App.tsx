@@ -107,6 +107,7 @@ const SUGGESTIONS_BY_MODE: Record<ModeName, string[]> = {
   assistant: [
     'What time is it?',
     'Save a note: Buy milk and call mom.',
+    'Search my notes for birthday.',
     'Help me plan my week.',
   ],
   presenter: [

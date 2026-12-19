@@ -278,6 +278,153 @@ def test_approval_survives_api_restart_via_durable_record(tmp_path: Path) -> Non
             assert duplicate.status_code == 502
 
 
+def test_search_notes_is_safe_and_returns_snippets(tmp_path: Path) -> None:
+    notes_dir = tmp_path / "home" / "notes"
+    notes_dir.mkdir(parents=True)
+    (notes_dir / "note-20260101-000000-abcdef.md").write_text(
+        "Mum's birthday is 4 May.\nBuy a card.", encoding="utf-8"
+    )
+    (notes_dir / "other.txt").write_text("birthday but wrong extension", encoding="utf-8")
+
+    from avatar.services.openjiuwen_agent import OpenJiuwenManager
+
+    manager = OpenJiuwenManager(_settings(tmp_path))
+    result = manager._search_notes("birthday")
+    assert result["success"] is True
+    assert result["count"] == 1
+    assert result["results"][0]["file"] == "note-20260101-000000-abcdef.md"
+    assert "4 May" in result["results"][0]["excerpt"]
+    assert manager._search_notes("birthday card")["count"] == 1
+    assert manager._search_notes("birthday missing")["count"] == 0
+    assert manager._search_notes("   ")["success"] is False
+
+    responses = [
+        _tool_call_message("search_notes", "call_search", {"query": "birthday", "limit": 3}),
+        _text_message("I found a note about a birthday on 4 May."),
+    ]
+    client, model = _scripted_client(tmp_path, responses)
+    try:
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
+        first = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "When is mum's birthday?"},
+        )
+        assert first.status_code == 200
+        body = first.json()
+        assert body["pending_action"] is None
+        assert body["assistant_message"]["content"].startswith("I found a note")
+        assert model.calls >= 2
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_delete_note_requires_approval_and_deletes_only_when_approved(tmp_path: Path) -> None:
+    notes_dir = tmp_path / "home" / "notes"
+    notes_dir.mkdir(parents=True)
+    note = notes_dir / "note-20260101-000000-abcdef.md"
+    note.write_text("Old note to remove", encoding="utf-8")
+
+    responses = [
+        _tool_call_message("delete_note", "call_delete_declined", {"file": note.name}),
+        _text_message("Okay, I did not delete it."),
+    ]
+    client, _model = _scripted_client(tmp_path, responses)
+    try:
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
+        first = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Delete my oldest note"},
+        )
+        assert first.status_code == 200
+        pending = first.json()["pending_action"]
+        assert pending["tool_name"] == "delete_note"
+        assert pending["risk"] == "dangerous"
+        assert pending["arguments"] == {"file": note.name}
+        assert pending["editable_fields"] == []
+        assert note.exists()
+        declined = client.post(
+            f"/api/conversations/{conversation_id}/approvals", json={"approved": False}
+        )
+        assert declined.status_code == 200
+        assert declined.json()["pending_action"] is None
+        assert note.exists()
+    finally:
+        client.__exit__(None, None, None)
+
+    approve_dir = tmp_path / "approved"
+    approve_notes = approve_dir / "home" / "notes"
+    approve_notes.mkdir(parents=True)
+    approved_note = approve_notes / "note-20260101-000000-fedcba.md"
+    approved_note.write_text("Delete me", encoding="utf-8")
+    responses_ok = [
+        _tool_call_message("delete_note", "call_delete_ok", {"file": approved_note.name}),
+        _text_message("Deleted your note."),
+    ]
+    client2, _model2 = _scripted_client(approve_dir, responses_ok)
+    try:
+        persona_id = _assistant_persona_id(client2)
+        conversation_id = client2.post(
+            "/api/conversations", json={"persona_id": persona_id}
+        ).json()["id"]
+        first = client2.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Delete that note"},
+        )
+        assert first.status_code == 200
+        assert approved_note.exists()
+        approved = client2.post(
+            f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
+        )
+        assert approved.status_code == 200
+        assert approved.json()["pending_action"] is None
+        assert approved.json()["assistant_message"]["content"] == "Deleted your note."
+        assert not approved_note.exists()
+        audit = client2.get("/api/audit").json()
+        assert any(
+            entry["event"] == "tool_executed" and entry.get("tool") == "delete_note"
+            for entry in audit
+        )
+    finally:
+        client2.__exit__(None, None, None)
+
+
+def test_delete_note_rejects_path_traversal(tmp_path: Path) -> None:
+    victim = tmp_path / "outside.md"
+    victim.write_text("keep me", encoding="utf-8")
+    from avatar.services.openjiuwen_agent import OpenJiuwenManager
+
+    manager = OpenJiuwenManager(_settings(tmp_path))
+    result = manager._delete_note("../outside.md")
+    assert result["success"] is False
+    assert victim.exists()
+
+    responses = [
+        _tool_call_message("delete_note", "call_delete_bad", {"file": "../outside.md"}),
+        _text_message("Should not happen."),
+    ]
+    client, _model = _scripted_client(tmp_path, responses)
+    try:
+        persona_id = _assistant_persona_id(client)
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
+            "id"
+        ]
+        rejected = client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            json={"content": "Delete ../outside.md"},
+        )
+        assert rejected.status_code == 502
+        assert "note" in rejected.json()["detail"].lower()
+        assert victim.exists()
+    finally:
+        client.__exit__(None, None, None)
+
+
 def test_safe_time_tool_runs_without_approval(tmp_path: Path) -> None:
     responses = [
         _tool_call_message("get_current_time", "call_time", {}),

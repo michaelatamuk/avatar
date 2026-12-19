@@ -6,7 +6,10 @@ approval and support editing their arguments before the action runs. Unknown too
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
+
+NOTE_FILE_PATTERN = re.compile(r"^note-[A-Za-z0-9-]+\.md$")
 
 
 @dataclass(frozen=True)
@@ -25,12 +28,24 @@ TOOL_POLICIES: dict[str, ToolPolicy] = {
         approval_required=False,
         summary="Read the current local time",
     ),
+    "search_notes": ToolPolicy(
+        name="search_notes",
+        risk="safe",
+        approval_required=False,
+        summary="Search the local Avatar notes folder",
+    ),
     "save_note": ToolPolicy(
         name="save_note",
         risk="confirm",
         approval_required=True,
         summary="Save a note to the local Avatar notes folder",
         editable_fields=("note",),
+    ),
+    "delete_note": ToolPolicy(
+        name="delete_note",
+        risk="dangerous",
+        approval_required=True,
+        summary="Permanently delete a note from the local Avatar notes folder",
     ),
 }
 
@@ -59,6 +74,26 @@ def validate_tool_arguments(name: str, arguments: dict[str, object]) -> dict[str
     """Validate and normalize arguments for a supported tool."""
     if name == "get_current_time":
         return {}
+    if name == "search_notes":
+        query = arguments.get("query", "")
+        if not isinstance(query, str):
+            raise PolicyError("Search query must be text")
+        cleaned = " ".join(query.split())
+        if not cleaned:
+            raise PolicyError("Search query cannot be empty")
+        if len(cleaned) > 200:
+            raise PolicyError("Search query is longer than 200 characters")
+        raw_limit = arguments.get("limit", 5)
+        try:
+            limit = int(raw_limit) if isinstance(raw_limit, (int, str)) else 5
+        except ValueError:
+            limit = 5
+        return {"query": cleaned, "limit": max(1, min(10, limit))}
+    if name == "delete_note":
+        file_name = arguments.get("file", "")
+        if not isinstance(file_name, str) or not NOTE_FILE_PATTERN.match(file_name.strip()):
+            raise PolicyError("Invalid note file name")
+        return {"file": file_name.strip()}
     if name == "save_note":
         note = arguments.get("note", "")
         if not isinstance(note, str):

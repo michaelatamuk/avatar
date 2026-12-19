@@ -23,6 +23,7 @@ from avatar.config import Settings
 from avatar.services.audit import AuditLog
 from avatar.services.injection_guard import guard_tool_payload
 from avatar.services.policy import (
+    NOTE_FILE_PATTERN,
     TOOL_POLICIES,
     PolicyError,
     allowed_tool_names,
@@ -31,11 +32,13 @@ from avatar.services.policy import (
 )
 
 TOOLS_PROMPT = (
-    "You have two tools. get_current_time returns the current local date and time and is safe. "
-    "save_note saves a short note to the user's local Avatar notes folder; it requires the "
-    "user's explicit approval in their Avatar console. When a tool call is interrupted for "
-    "approval, stop and wait; never claim a note was saved unless the tool result confirms it. "
-    "Use tools only when they help; otherwise answer normally."
+    "You have four tools. get_current_time returns the current local date and time and is safe. "
+    "search_notes searches the user's local Avatar notes folder (read-only, safe) and returns "
+    "matching snippets. save_note saves a short note to the local notes folder; it requires the "
+    "user's explicit approval in their Avatar console. delete_note permanently deletes a local "
+    "note and always requires the user's explicit approval. When a tool call is interrupted for "
+    "approval, stop and wait; never claim a note was saved or deleted unless the tool result "
+    "confirms it. Use tools only when they help; otherwise answer normally."
 )
 
 
@@ -184,6 +187,50 @@ class OpenJiuwenManager:
         )
         return {"success": True, "file": path.name, "characters": len(text)}
 
+    def _search_notes(self, query: str, limit: int = 5) -> dict[str, Any]:
+        """Read-only search across local notes; returns short excerpts around the first match."""
+        terms = [term.casefold() for term in query.split() if term.strip()]
+        if not terms:
+            return {"success": False, "error": "Search query cannot be empty"}
+        notes_dir = self._notes_dir()
+        matches: list[dict[str, Any]] = []
+        for path in sorted(
+            notes_dir.glob("*.md"), key=lambda item: item.stat().st_mtime, reverse=True
+        ):
+            if not path.is_file() or not NOTE_FILE_PATTERN.match(path.name):
+                continue
+            try:
+                content = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            folded = content.casefold()
+            if not all(term in folded for term in terms):
+                continue
+            position = folded.find(terms[0])
+            start = max(0, position - 60)
+            excerpt = " ".join(content[start : start + 200].split())
+            if start > 0:
+                excerpt = "…" + excerpt
+            matches.append({"file": path.name, "excerpt": excerpt})
+            if len(matches) >= limit:
+                break
+        return {"success": True, "count": len(matches), "results": matches}
+
+    def _delete_note(self, file_name: str) -> dict[str, Any]:
+        """Delete one local note after explicit approval; refuses anything outside the notes dir."""
+        if not NOTE_FILE_PATTERN.match(file_name):
+            return {"success": False, "error": "Invalid note file name"}
+        notes_dir = self._notes_dir().resolve()
+        candidate = (notes_dir / file_name).resolve()
+        if not candidate.is_relative_to(notes_dir) or not candidate.is_file():
+            return {"success": False, "error": "Note not found"}
+        try:
+            candidate.unlink()
+        except OSError as exc:
+            return {"success": False, "error": f"Could not delete note ({exc.__class__.__name__})"}
+        self.audit.record("tool_executed", tool="delete_note", file=file_name)
+        return {"success": True, "file": file_name}
+
     def guard_tool_output(self, tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Scan tool output for prompt-injection patterns and wrap flagged text as untrusted."""
         return guard_tool_payload(tool_name, payload, self.audit)
@@ -260,6 +307,81 @@ class OpenJiuwenManager:
             async def stream(self, inputs: Any, **kwargs: Any) -> Any:
                 yield await self.invoke(inputs, **kwargs)
 
+        class SearchNotesTool(Tool):
+            def __init__(self) -> None:
+                super().__init__(
+                    ToolCard(
+                        id=f"search_notes_{run_suffix}"[:80],
+                        name="search_notes",
+                        description=(
+                            "Search the local Avatar notes folder and return matching snippets. "
+                            "Safe and read-only."
+                        ),
+                        input_params={
+                            "type": "object",
+                            "properties": {
+                                "query": {"type": "string", "description": "Words to search for."},
+                                "limit": {
+                                    "type": "integer",
+                                    "description": "Maximum results (1-10).",
+                                },
+                            },
+                            "required": ["query"],
+                        },
+                    )
+                )
+
+            async def invoke(
+                self, inputs: Any, session: Any = None, **kwargs: Any
+            ) -> dict[str, Any]:
+                raw = inputs if isinstance(inputs, dict) else {}
+                query = str(raw.get("query", ""))
+                raw_limit = raw.get("limit", 5)
+                try:
+                    limit = max(1, min(10, int(raw_limit)))
+                except (TypeError, ValueError):
+                    limit = 5
+                return manager.guard_tool_output(
+                    "search_notes", manager._search_notes(query, limit)
+                )
+
+            async def stream(self, inputs: Any, **kwargs: Any) -> Any:
+                yield await self.invoke(inputs, **kwargs)
+
+        class DeleteNoteTool(Tool):
+            def __init__(self) -> None:
+                super().__init__(
+                    ToolCard(
+                        id=f"delete_note_{run_suffix}"[:80],
+                        name="delete_note",
+                        description=(
+                            "Permanently delete a local note by file name. Requires the user's "
+                            "explicit approval before it runs."
+                        ),
+                        input_params={
+                            "type": "object",
+                            "properties": {
+                                "file": {
+                                    "type": "string",
+                                    "description": "Note file name (note-*.md).",
+                                }
+                            },
+                            "required": ["file"],
+                        },
+                    )
+                )
+
+            async def invoke(
+                self, inputs: Any, session: Any = None, **kwargs: Any
+            ) -> dict[str, Any]:
+                file_name = inputs.get("file", "") if isinstance(inputs, dict) else str(inputs)
+                return manager.guard_tool_output(
+                    "delete_note", manager._delete_note(str(file_name))
+                )
+
+            async def stream(self, inputs: Any, **kwargs: Any) -> Any:
+                yield await self.invoke(inputs, **kwargs)
+
         class SaveNoteTool(Tool):
             def __init__(self) -> None:
                 super().__init__(
@@ -319,7 +441,9 @@ class OpenJiuwenManager:
         allowed = allowed_tool_names(self._settings.allowed_tools)
         factories: dict[str, Any] = {
             "get_current_time": GetCurrentTimeTool,
+            "search_notes": SearchNotesTool,
             "save_note": SaveNoteTool,
+            "delete_note": DeleteNoteTool,
         }
         for name, factory in factories.items():
             if name not in allowed:
@@ -469,6 +593,8 @@ class OpenJiuwenManager:
             raise AgentError(str(exc)) from exc
         if tool_name == "save_note":
             return self._write_note(str(clean["note"]))
+        if tool_name == "delete_note":
+            return self._delete_note(str(clean["file"]))
         raise AgentError(f"Tool {tool_name!r} cannot be recovered after a restart")
 
     def resolve(
