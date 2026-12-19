@@ -34,6 +34,20 @@ These are what "Avatar" means: a character you can see and hear.
 | 3 | **Personas & Casting Room** | **Cast a new character** | Build a character from a template or scratch: photo, look, preset or consented cloned voice, memory and enabled jobs |
 | 4 | **Present** | **Present** in the sidebar | Turn a script into a captioned talking-head clip with templates, translations, variants (16:9 + 9:16), Shows, projects and provenanced exports |
 
+<p align="center">
+  <img src="docs/assets/readme/01-start.jpg" alt="Avatar start screen: upload a photo, type one line, get a lip-sync clip" width="49%" />
+  <img src="docs/assets/readme/03-clip-result.jpg" alt="Clip result with Try next shelf" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/04-home.jpg" alt="Studio Home with the active persona and job cards" width="49%" />
+  <img src="docs/assets/readme/05-talk.jpg" alt="Talk & Play text chat with voice replies" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/07-present-studio.jpg" alt="Present studio: script, presenter and preview steps" width="98%" />
+</p>
+
 ### The first minute
 
 1. Open the studio — just a photo picker, one line to say and **Create my clip**.
@@ -69,6 +83,16 @@ Separate workflows that run on the same engine. They are not "Avatar" itself, bu
 | 8 | **Care sessions** | **Studios → Care sessions** | Run a staff-facilitated reminiscence session with camera always off, usage stats only by default and a handoff card for the next carer |
 | 9 | **Memoir Studio** | **Studios → Memoir Studio** | Answer a weekly prompt by recording or typing, add photos and captions, order chapters, share a read-only family link, export the book and configure legacy settings |
 
+<p align="center">
+  <img src="docs/assets/readme/09-studios.jpg" alt="Studios shelf with Memoir, Storybook, Docent and Care sessions" width="49%" />
+  <img src="docs/assets/readme/06-practice.jpg" alt="Practice home with rehearsal goals" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/10-storybook.jpg" alt="Storybook Studio: add a parent voice, create a story" width="49%" />
+  <img src="docs/assets/readme/11-docent.jpg" alt="Curator Docent desk with corpus, preview and entry kit" width="49%" />
+</p>
+
 ## Utilities
 
 Supporting tools in the same studio — useful on their own, but not character features.
@@ -78,6 +102,10 @@ Supporting tools in the same studio — useful on their own, but not character f
 | 10 | **Ask** | **Ask** in the sidebar | Upload TXT, Markdown, PDF or PPTX files and get grounded answers with clickable citations, sources, suggested questions, notes and reminders |
 | 11 | **Library** | **Library** in the sidebar | Browse everything you made — clips, chats, notes, reminders, shares and receipts — to replay, reuse, share, revoke or back up |
 | 12 | **Settings & Labs** | **Settings** or **Labs & API** in the sidebar | Tune models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses |
+
+<p align="center">
+  <img src="docs/assets/readme/08-ask.jpg" alt="Ask reading room with documents and grounded answers" width="98%" />
+</p>
 
 ### Shared interfaces
 
