@@ -5,6 +5,29 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Burned-in video captions for Presenter renders and video replies (plan D3, third slice)
+
+- `render_jobs.captions` (`none` | `burned`, additive SQLite migration) and `captions` on
+  Presenter job/batch items, `RenderJobRead`, persona video replies (`VideoRequest`) and signed
+  manifests (`content.captions`, `render.captions`); invalid values return 422.
+- Backend builds short caption cues from the script (≤44 chars, up to 80 cues) and sends them as
+  a JSON `captions` field to `/v1/lipsync` only when burned captions are requested (alongside
+  the existing aspect field); `VoiceClient` / `render_persona_video` / queue / retry / manifests
+  preserve the choice.
+- Worker validates `captions` (JSON list of ≤80 strings, clean/truncate, 422 on bad payload),
+  measures the speech WAV duration, distributes cue timing proportionally and overlays each cue
+  with ffmpeg `drawtext` (`enable='between(t,start,end)'`, bottom-centre box, `expansion=none`,
+  `fontsize='max(16,h/28)'`) in the same post-processing pass as aspect crop and the burned-in
+  AI label.
+- Studio: Presenter modal adds **Captions** selector (No captions in video / Burn captions into
+  video) used by direct renders, queued clips and batches; queue cards show `CC burned in`;
+  `/verify` shows manifest captions.
+- Docs/tests: CHANGELOG/README; backend tests in `tests/test_presenter_jobs.py` (burned captions
+  forwarded + stored in manifest, default no captions field, batch, 422 validation, persona
+  video replies, voice client multipart payload); worker tests in `tests/test_worker_api.py`
+  (captions forwarded/validated) and `tests/test_lipsync.py` (real ffmpeg render with captions
+  and valid audio, plus existing label/aspect tests).
+
 ### Added — Opt-in local analytics with zero telemetry, summaries, CSV and cleanup (plan E5, first slice)
 
 - New `local_settings` (toggle) and `analytics_events` tables; analytics is **off by default**

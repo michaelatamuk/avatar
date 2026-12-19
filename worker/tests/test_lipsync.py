@@ -222,3 +222,86 @@ def test_aspect_crops_to_9_16_and_16_9_when_ffmpeg_available(tmp_path: Path) -> 
         )
         assert probe.returncode == 0, probe.stderr
         assert probe.stdout.strip() == expected
+
+
+def test_burned_in_captions_render_with_valid_audio_when_ffmpeg_available(
+    tmp_path: Path,
+) -> None:
+    import math
+    import shutil
+    import struct
+    import subprocess
+    import wave
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        pytest.skip("ffmpeg is not installed on this test machine")
+    sample = tmp_path / "square.mp4"
+    generated = subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=navy:s=320x320:d=1.0",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=1.0",
+            "-shortest",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            str(sample),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    if generated.returncode != 0 or not sample.is_file():
+        pytest.skip("ffmpeg cannot encode the synthetic test clip")
+    source_bytes = sample.read_bytes()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=source_bytes)
+
+    settings = WorkerSettings(
+        device="cpu",
+        musetalk_dir=str(tmp_path),
+        musetalk_server_url="http://musetalk.test/",
+        musetalk_timeout_seconds=30,
+        burn_in_label=True,
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    lipsync = MuseTalkLipsync(settings, transport=httpx.MockTransport(handler))
+    if lipsync._font_path() is None:
+        pytest.skip("no usable TrueType font found for drawtext")
+    photo = tmp_path / "face.png"
+    photo.write_bytes(b"fake-png")
+    audio = tmp_path / "speech.wav"
+    with wave.open(str(audio), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(16000)
+        frames = [int(6000 * math.sin(2 * math.pi * 220 * index / 16000)) for index in range(16000)]
+        handle.writeframes(struct.pack(f"<{len(frames)}h", *frames))
+    rendered = lipsync.render(photo, audio, captions=["First caption line", "Second caption line"])
+    assert rendered != source_bytes
+    assert rendered[4:8] == b"ftyp"
+    target = tmp_path / "captioned.mp4"
+    target.write_bytes(rendered)
+    check = subprocess.run(
+        [ffmpeg, "-v", "error", "-i", str(target), "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert check.returncode == 0, check.stderr

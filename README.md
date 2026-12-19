@@ -80,7 +80,8 @@ suggestions to the persona's type.
   PDF/PPTX upload, or pasted notes**, **translate/dub it into 19 languages with an optional
   glossary**, download SRT/VTT subtitles, render, preview and download the MP4 — or queue single
   clips and batches for background rendering. Choose **Original / 16:9 wide / 9:16 vertical**
-  framing (cropped on the worker in the same pass as the AI label), save scripts with their
+  framing (cropped on the worker in the same pass as the AI label), optionally **burn captions
+  into the video**, save scripts with their
   style/language to a per-persona **Saved scripts** library, load them back later, and **Retry**
   failed renders while finished files are published atomically.
 - **Practice & feedback.** Five coach scenarios (café order, directions, job interview, hard

@@ -268,3 +268,60 @@ def test_lipsync_aspect_is_forwarded_and_validated(tmp_path: Path) -> None:
         bad = client.post("/v1/lipsync", files=files, data={"aspect": "4:3"})
         assert bad.status_code == 422
         assert "aspect" in bad.json()["detail"].lower()
+
+
+def test_lipsync_captions_are_forwarded_and_validated(tmp_path: Path) -> None:
+    import json
+
+    from avatar_worker.app import create_app
+    from avatar_worker.config import WorkerSettings
+    from avatar_worker.service import WorkerService
+
+    class CaptionLipsync:
+        def __init__(self) -> None:
+            self.captions: list[object] = []
+
+        def available(self) -> bool:
+            return True
+
+        def render(
+            self,
+            photo_path: Path,
+            audio_path: Path,
+            aspect: str = "original",
+            captions: list[str] | None = None,
+        ) -> bytes:
+            self.captions.append(captions)
+            return b"\x00\x00\x00\x18ftypmp42video"
+
+    settings = WorkerSettings(device="cpu", _env_file=None)  # type: ignore[call-arg]
+    service = WorkerService(settings, stt_engine=FakeSTT(), tts_engine=FakeTTS())
+    renderer = CaptionLipsync()
+    service._lipsync = renderer  # type: ignore[assignment]
+    files = {
+        "photo": ("face.png", b"fake-png", "image/png"),
+        "audio": ("speech.wav", b"fake-wav", "audio/wav"),
+    }
+    with TestClient(create_app(settings, service=service)) as client:
+        ok = client.post(
+            "/v1/lipsync",
+            files=files,
+            data={"captions": json.dumps(["First line", "  Second   line  "])},
+        )
+        assert ok.status_code == 200
+        assert renderer.captions[-1] == ["First line", "Second line"]
+        default = client.post("/v1/lipsync", files=files)
+        assert default.status_code == 200
+        assert renderer.captions[-1] is None
+        bad_json = client.post("/v1/lipsync", files=files, data={"captions": "{not json"})
+        assert bad_json.status_code == 422
+        not_list = client.post(
+            "/v1/lipsync", files=files, data={"captions": json.dumps({"text": "hi"})}
+        )
+        assert not_list.status_code == 422
+        too_many = client.post(
+            "/v1/lipsync",
+            files=files,
+            data={"captions": json.dumps([f"line {index}" for index in range(81)])},
+        )
+        assert too_many.status_code == 422

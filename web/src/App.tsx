@@ -1660,6 +1660,7 @@ function PresenterModal({
   const [sourceInput, setSourceInput] = useState('');
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [aspect, setAspect] = useState<'original' | '16:9' | '9:16'>('original');
+  const [captions, setCaptions] = useState<'none' | 'burned'>('none');
   const [sourcing, setSourcing] = useState(false);
   const [scriptLanguage, setScriptLanguage] = useState<string | null>(null);
   const [subtitleBusy, setSubtitleBusy] = useState<'srt' | 'vtt' | null>(null);
@@ -1805,6 +1806,7 @@ function PresenterModal({
         persona.voice_ready ? undefined : voiceId,
         undefined,
         aspect,
+        captions,
       );
       if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
       const url = URL.createObjectURL(blob);
@@ -1858,6 +1860,7 @@ function PresenterModal({
           voice_id: voiceForJob,
           style: styleId,
           aspect,
+          captions,
         });
         setJobs((previous) => [job, ...previous.filter((item) => item.id !== job.id)]);
       } else {
@@ -1869,6 +1872,7 @@ function PresenterModal({
             language: scriptLanguage || speechLanguage(part, persona.language),
             voice_id: voiceForJob,
             aspect,
+            captions,
           })),
         );
         setJobs((previous) => [...created, ...previous]);
@@ -2033,6 +2037,16 @@ function PresenterModal({
               <option value="original">Original photo framing</option>
               <option value="16:9">16:9 wide</option>
               <option value="9:16">9:16 vertical</option>
+            </select>
+          </label>
+          <label className="field presenter-style-field">
+            <span className="field-label">Captions</span>
+            <select
+              value={captions}
+              onChange={(event) => setCaptions(event.target.value as 'none' | 'burned')}
+            >
+              <option value="none">No captions in video</option>
+              <option value="burned">Burn captions into video</option>
             </select>
           </label>
         </div>
@@ -2288,6 +2302,7 @@ function PresenterModal({
                     <span className="note-meta">
                       <span className={`job-status job-status-${job.status}`}>{job.status}</span>
                       {job.aspect && job.aspect !== 'original' ? ` · ${job.aspect}` : ''}
+                      {job.captions === 'burned' ? ' · CC burned in' : ''}
                       {job.status === 'failed' && job.error ? ` · ${job.error}` : ''}
                     </span>
                   </div>

@@ -256,6 +256,7 @@ export const api = {
     voiceId?: string,
     delivery?: VoiceDelivery,
     aspect?: string,
+    captions?: string,
   ): Promise<Blob> => {
     const response = await fetch(`/api/personas/${personaId}/video`, {
       method: 'POST',
@@ -266,6 +267,7 @@ export const api = {
         emotion: delivery?.emotion ?? 'neutral',
         intensity: delivery?.intensity ?? 0.5,
         aspect: aspect ?? 'original',
+        captions: captions ?? 'none',
       }),
     });
     await ensureOk(response);
@@ -339,6 +341,7 @@ export const api = {
     voice_id?: string;
     style?: string;
     aspect?: string;
+    captions?: string;
   }) => request<RenderJob>('/api/presenter/jobs', { method: 'POST', ...jsonBody(input) }),
   createPresenterBatch: (
     personaId: string,
@@ -348,6 +351,7 @@ export const api = {
       language?: string;
       voice_id?: string;
       aspect?: string;
+      captions?: string;
     }[],
   ) =>
     request<RenderJob[]>('/api/presenter/jobs/batch', {

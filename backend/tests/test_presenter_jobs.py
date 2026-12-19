@@ -311,3 +311,133 @@ def test_voice_client_sends_aspect_only_when_not_original(tmp_path: Path) -> Non
     assert b"9:16" in captured[-1]
     client.lipsync(b"png", "face.png", "image/png", b"wav", "speech.wav", "audio/wav")
     assert b'name="aspect"' not in captured[-1]
+
+
+def test_presenter_jobs_burn_in_captions_and_record_in_manifest(tmp_path: Path) -> None:
+    from avatar.services.provenance import extract_manifest_from_mp4
+
+    client, voice = _client(tmp_path)
+    try:
+        persona_id = _persona_with_photo(client)
+        script = (
+            "Hello everyone. This clip has burned-in captions for accessibility. "
+            "Each line is timed from the speech audio."
+        )
+        created = client.post(
+            "/api/presenter/jobs",
+            json={
+                "persona_id": persona_id,
+                "title": "Captioned clip",
+                "script": script,
+                "language": "en",
+                "captions": "burned",
+            },
+        )
+        assert created.status_code == 201
+        job = created.json()
+        assert job["captions"] == "burned"
+        deadline = time.time() + 5
+        current = job
+        while current["status"] in {"queued", "rendering"} and time.time() < deadline:
+            time.sleep(0.05)
+            current = client.get(f"/api/presenter/jobs/{job['id']}").json()
+        assert current["status"] == "ready"
+        assert current["captions"] == "burned"
+        cues = voice.lipsync_kwargs[-1].get("captions")
+        assert isinstance(cues, list) and cues
+        assert all(isinstance(cue, str) and len(cue) <= 44 for cue in cues)
+        assert any("Hello everyone" in cue for cue in cues)
+        video = client.get(current["video_url"])
+        extracted = extract_manifest_from_mp4(video.content)
+        assert extracted is not None
+        manifest = extracted[0]
+        assert manifest["render"]["captions"] == "burned"
+        assert manifest["content"]["captions"] == "burned"
+
+        default = client.post(
+            "/api/presenter/jobs",
+            json={"persona_id": persona_id, "script": "No captions here."},
+        ).json()
+        assert default["captions"] == "none"
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            if client.get(f"/api/presenter/jobs/{default['id']}").json()["status"] == "ready":
+                break
+            time.sleep(0.05)
+        assert "captions" not in voice.lipsync_kwargs[-1]
+
+        batch = client.post(
+            "/api/presenter/jobs/batch",
+            json={
+                "persona_id": persona_id,
+                "items": [
+                    {
+                        "title": "Captioned item",
+                        "script": "First captioned line.",
+                        "captions": "burned",
+                    }
+                ],
+            },
+        )
+        assert batch.status_code == 201
+        batch_id = batch.json()[0]["id"]
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            if client.get(f"/api/presenter/jobs/{batch_id}").json()["status"] == "ready":
+                break
+            time.sleep(0.05)
+        assert isinstance(voice.lipsync_kwargs[-1].get("captions"), list)
+
+        invalid = client.post(
+            "/api/presenter/jobs",
+            json={"persona_id": persona_id, "script": "Bad.", "captions": "sidecar"},
+        )
+        assert invalid.status_code == 422
+
+        reply = client.post(
+            f"/api/personas/{persona_id}/video",
+            json={"text": "Hello captioned reply.", "language": "en", "captions": "burned"},
+        )
+        assert reply.status_code == 200
+        assert isinstance(voice.lipsync_kwargs[-1].get("captions"), list)
+        reply_manifest = extract_manifest_from_mp4(reply.content)
+        assert reply_manifest is not None
+        assert reply_manifest[0]["content"]["captions"] == "burned"
+    finally:
+        client.app.state.render_queue.stop()  # type: ignore[attr-defined]
+        client.close()
+
+
+def test_voice_client_sends_captions_payload_only_when_present(tmp_path: Path) -> None:
+    import httpx
+
+    from avatar.services.voice import VoiceClient
+
+    captured: list[bytes] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request.content)
+        return httpx.Response(
+            200, content=b"\x00\x00\x00\x18ftypmp42video", headers={"content-type": "video/mp4"}
+        )
+
+    settings = Settings(
+        home=tmp_path / "home",
+        llm_provider="mock",
+        worker_url="http://worker.test",
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    client = VoiceClient(settings, transport=httpx.MockTransport(handler))
+    client.lipsync(
+        b"png",
+        "face.png",
+        "image/png",
+        b"wav",
+        "speech.wav",
+        "audio/wav",
+        captions=["Hello", "World"],
+    )
+    assert b'name="captions"' in captured[-1]
+    assert b"Hello" in captured[-1] and b"World" in captured[-1]
+    client.lipsync(b"png", "face.png", "image/png", b"wav", "speech.wav", "audio/wav")
+    assert b'name="captions"' not in captured[-1]

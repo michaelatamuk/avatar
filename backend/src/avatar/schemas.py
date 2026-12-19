@@ -190,6 +190,7 @@ class VideoRequest(BaseModel):
     emotion: str = Field(default="neutral", max_length=24)
     intensity: float = Field(default=0.5, ge=0.0, le=1.0)
     aspect: Literal["original", "16:9", "9:16"] = "original"
+    captions: Literal["none", "burned"] = "none"
 
 
 class PresenterDraftRequest(BaseModel):
@@ -257,6 +258,7 @@ class PresenterJobItem(BaseModel):
     language: str = Field(default="auto", min_length=2, max_length=16)
     voice_id: str = Field(default="default", max_length=80)
     aspect: Literal["original", "16:9", "9:16"] = "original"
+    captions: Literal["none", "burned"] = "none"
 
 
 class PresenterJobCreate(PresenterJobItem):
@@ -280,6 +282,7 @@ class RenderJobRead(BaseModel):
     language: str
     voice_id: str
     aspect: str = "original"
+    captions: str = "none"
     status: str
     error: str | None = None
     created_at: datetime

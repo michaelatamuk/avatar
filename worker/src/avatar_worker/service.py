@@ -189,7 +189,13 @@ class WorkerService:
             self._stt_state.error = None
             return result
 
-    def lipsync(self, photo_path: Path, audio_path: Path, aspect: str = "original") -> bytes:
+    def lipsync(
+        self,
+        photo_path: Path,
+        audio_path: Path,
+        aspect: str = "original",
+        captions: list[str] | None = None,
+    ) -> bytes:
         renderer = self._get_lipsync()
         if not renderer.available():
             raise WorkerError("Lip-sync is not available on this worker")
@@ -197,8 +203,12 @@ class WorkerService:
             raise WorkerError("Unsupported aspect ratio")
         with self._lipsync_lock:
             try:
-                if aspect == "original":
+                if aspect == "original" and not captions:
                     return renderer.render(photo_path, audio_path)
+                if captions and aspect != "original":
+                    return renderer.render(photo_path, audio_path, aspect=aspect, captions=captions)
+                if captions:
+                    return renderer.render(photo_path, audio_path, captions=captions)
                 return renderer.render(photo_path, audio_path, aspect=aspect)
             except LipsyncError as exc:
                 raise WorkerError(str(exc)) from exc

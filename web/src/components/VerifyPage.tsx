@@ -216,6 +216,12 @@ export function VerifyPage() {
                             <dd>{manifest.content.aspect}</dd>
                           </>
                         )}
+                        {manifest.content?.captions && manifest.content.captions !== 'none' && (
+                          <>
+                            <dt>Captions</dt>
+                            <dd>{manifest.content.captions}</dd>
+                          </>
+                        )}
                         {manifest.render?.job_id && (
                           <>
                             <dt>Render</dt>

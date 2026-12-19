@@ -72,6 +72,14 @@ def apply_light_migrations(engine: Engine) -> None:
                         "DEFAULT 'original'"
                     )
                 )
+        if "captions" not in columns:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "ALTER TABLE render_jobs ADD COLUMN captions VARCHAR(16) NOT NULL "
+                        "DEFAULT 'none'"
+                    )
+                )
     if "personas" in tables:
         columns = {column["name"] for column in inspector.get_columns("personas")}
         if "knowledge_enabled" not in columns:

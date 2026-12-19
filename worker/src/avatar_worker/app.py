@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import threading
 from collections.abc import AsyncIterator
@@ -142,6 +143,7 @@ def create_app(
         photo: UploadFile = File(...),
         audio: UploadFile = File(...),
         aspect: str = Form(default="original"),
+        captions: str = Form(default=""),
         svc: WorkerService = Depends(get_service),
     ) -> Response:
         aspect = aspect.strip() or "original"
@@ -150,6 +152,28 @@ def create_app(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Unsupported aspect ratio (use original, 16:9 or 9:16)",
             )
+        caption_cues: list[str] | None = None
+        if captions.strip():
+            try:
+                parsed_captions = json.loads(captions)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Invalid captions payload",
+                ) from exc
+            if (
+                not isinstance(parsed_captions, list)
+                or len(parsed_captions) > 80
+                or any(not isinstance(item, str) for item in parsed_captions)
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Invalid captions payload",
+                )
+            cleaned_cues = [
+                " ".join(item.split())[:160] for item in parsed_captions if item.strip()
+            ]
+            caption_cues = cleaned_cues or None
         photo_type = (photo.content_type or "").split(";")[0].strip().lower()
         audio_type = (audio.content_type or "").split(";")[0].strip().lower()
         if photo_type and photo_type not in ALLOWED_PHOTO_TYPES:
@@ -183,7 +207,7 @@ def create_app(
             audio_handle.write(audio_data)
             audio_path = Path(audio_handle.name)
         try:
-            video = svc.lipsync(photo_path, audio_path, aspect)
+            video = svc.lipsync(photo_path, audio_path, aspect, caption_cues)
         except WorkerError as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)

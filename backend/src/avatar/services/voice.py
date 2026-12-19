@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import httpx
@@ -146,6 +147,7 @@ class VoiceClient:
         audio_filename: str,
         audio_content_type: str,
         aspect: str = "original",
+        captions: list[str] | None = None,
     ) -> bytes:
         if not self.configured:
             raise VoiceUnavailable("Voice worker is not configured")
@@ -153,13 +155,17 @@ class VoiceClient:
             "photo": (photo_filename, photo, photo_content_type),
             "audio": (audio_filename, audio, audio_content_type),
         }
-        data = {"aspect": aspect} if aspect != "original" else None
+        form: dict[str, str] = {}
+        if aspect != "original":
+            form["aspect"] = aspect
+        if captions:
+            form["captions"] = json.dumps(captions, ensure_ascii=False)
         try:
             with self._client(self._settings.worker_timeout_seconds) as client:
                 response = client.post(
                     f"{self._base_url}/v1/lipsync",
                     files=files,
-                    data=data,
+                    data=form or None,
                     headers=self._headers(),
                 )
         except httpx.HTTPError as exc:
