@@ -3744,3 +3744,37 @@ body {
     max-width: none;
   }
 }
+
+/* Presenter dub / translate row */
+
+.presenter-dub-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: end;
+}
+
+.presenter-dub-row .field {
+  gap: 5px;
+}
+
+.presenter-dub-row .ghost-button {
+  padding: 9px 12px;
+  font-size: 12px;
+  min-height: 38px;
+  white-space: nowrap;
+}
+
+.dub-language-note {
+  margin: 0;
+}
+
+.dub-language-note .text-button {
+  font-size: 11px;
+}
+
+@media (max-width: 620px) {
+  .presenter-dub-row {
+    grid-template-columns: 1fr;
+  }
+}

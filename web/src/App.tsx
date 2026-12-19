@@ -1316,6 +1316,28 @@ interface PresenterModalProps {
   onClose: () => void;
 }
 
+const DUB_LANGUAGES: { code: string; label: string }[] = [
+  { code: 'ru', label: 'Russian' },
+  { code: 'en', label: 'English' },
+  { code: 'zh', label: 'Chinese (Mandarin)' },
+  { code: 'es', label: 'Spanish' },
+  { code: 'fr', label: 'French' },
+  { code: 'de', label: 'German' },
+  { code: 'it', label: 'Italian' },
+  { code: 'pt', label: 'Portuguese' },
+  { code: 'ja', label: 'Japanese' },
+  { code: 'ko', label: 'Korean' },
+  { code: 'ar', label: 'Arabic' },
+  { code: 'hi', label: 'Hindi' },
+  { code: 'tr', label: 'Turkish' },
+  { code: 'uk', label: 'Ukrainian' },
+  { code: 'pl', label: 'Polish' },
+  { code: 'nl', label: 'Dutch' },
+  { code: 'vi', label: 'Vietnamese' },
+  { code: 'th', label: 'Thai' },
+  { code: 'id', label: 'Indonesian' },
+];
+
 function titleFromScript(script: string): string {
   const cleaned = script
     .replace(/[#*_`>\-]/g, ' ')
@@ -1341,6 +1363,10 @@ function PresenterModal({
   const [shareJobId, setShareJobId] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [polishing, setPolishing] = useState(false);
+  const [dubLanguage, setDubLanguage] = useState('ru');
+  const [glossary, setGlossary] = useState('');
+  const [translating, setTranslating] = useState(false);
+  const [scriptLanguage, setScriptLanguage] = useState<string | null>(null);
   const [subtitleBusy, setSubtitleBusy] = useState<'srt' | 'vtt' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -1409,6 +1435,22 @@ function PresenterModal({
     }
   }
 
+  async function translateScript() {
+    const text = script.trim();
+    if (!text || translating || generating) return;
+    setTranslating(true);
+    setError(null);
+    try {
+      const result = await api.translatePresenter(persona.id, text, dubLanguage, glossary);
+      setScript(result.text.slice(0, 2000));
+      setScriptLanguage(result.target_language);
+    } catch (translateError) {
+      setError(errorMessage(translateError));
+    } finally {
+      setTranslating(false);
+    }
+  }
+
   async function generate() {
     const text = script.trim();
     if (!text || generating || !persona.photo_url) return;
@@ -1418,7 +1460,7 @@ function PresenterModal({
       const blob = await api.renderVideo(
         persona.id,
         text,
-        speechLanguage(text, persona.language),
+        scriptLanguage || speechLanguage(text, persona.language),
         persona.voice_ready ? undefined : voiceId,
       );
       if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
@@ -1469,7 +1511,7 @@ function PresenterModal({
           persona_id: persona.id,
           title: titleFromScript(raw),
           script: raw,
-          language: speechLanguage(raw, persona.language),
+          language: scriptLanguage || speechLanguage(raw, persona.language),
           voice_id: voiceForJob,
           style: styleId,
         });
@@ -1480,7 +1522,7 @@ function PresenterModal({
           parts.map((part, index) => ({
             title: `${titleFromScript(part)} (${index + 1})`,
             script: part,
-            language: speechLanguage(part, persona.language),
+            language: scriptLanguage || speechLanguage(part, persona.language),
             voice_id: voiceForJob,
           })),
         );
@@ -1610,6 +1652,55 @@ function PresenterModal({
             </div>
           </div>
         </div>
+
+        <div className="presenter-dub-row" aria-label="Translate or dub this script">
+          <label className="field">
+            <span className="field-label">Dub / translate into</span>
+            <select
+              value={dubLanguage}
+              onChange={(event) => setDubLanguage(event.target.value)}
+              disabled={translating || generating}
+            >
+              {DUB_LANGUAGES.map((language) => (
+                <option key={language.code} value={language.code}>
+                  {language.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">Glossary (optional)</span>
+            <input
+              value={glossary}
+              onChange={(event) => setGlossary(event.target.value)}
+              maxLength={1000}
+              placeholder="Avatar = Аватар; studio = студия"
+              disabled={translating || generating}
+            />
+          </label>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => void translateScript()}
+            disabled={translating || generating || polishing || !script.trim()}
+            title="Translate the script into the selected language with the same voice for a dubbed clip"
+          >
+            {translating ? 'Translating…' : 'Translate script'}
+          </button>
+        </div>
+        {scriptLanguage && (
+          <p className="field-hint dub-language-note">
+            Script language set to <strong>{scriptLanguage}</strong> by translation — rendering and
+            queued clips will speak it in this language.{' '}
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setScriptLanguage(null)}
+            >
+              Use automatic language
+            </button>
+          </p>
+        )}
 
         {error && (
           <p className="form-error" role="alert">

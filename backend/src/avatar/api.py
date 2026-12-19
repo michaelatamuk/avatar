@@ -104,6 +104,8 @@ from avatar.schemas import (
     PresenterStyleRead,
     PresenterStylesRead,
     PresenterSubtitlesRequest,
+    PresenterTranslateRead,
+    PresenterTranslateRequest,
     ProviderInfo,
     RenderJobRead,
     SafetyCardRead,
@@ -188,6 +190,7 @@ from avatar.services.persona_cards import (
     parse_import_card,
 )
 from avatar.services.presenter import (
+    LANGUAGE_CODE_PATTERN,
     PRESENTER_STYLES,
     PresenterError,
     RenderQueue,
@@ -196,6 +199,7 @@ from avatar.services.presenter import (
     render_persona_video,
     resolve_speech_language,
     style_instructions,
+    translate_instruction,
 )
 from avatar.services.provenance import build_persona_manifest
 from avatar.services.shares import (
@@ -671,6 +675,56 @@ def presenter_styles() -> PresenterStylesRead:
             for item in PRESENTER_STYLES
         ]
     )
+
+
+@router.post("/presenter/translate", response_model=PresenterTranslateRead)
+def presenter_translate(
+    payload: PresenterTranslateRequest,
+    session: Session = Depends(get_session),
+    llm: LLMProvider = Depends(get_llm),
+    settings: Settings = Depends(get_settings),
+) -> PresenterTranslateRead:
+    """Translate a presenter script into a speakable target language (with optional glossary)."""
+    persona = _get_persona(session, payload.persona_id)
+    target = payload.target_language.strip().lower()
+    if not LANGUAGE_CODE_PATTERN.match(target):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="target_language must be a language code like ru, en, zh or pt-BR",
+        )
+    text = payload.text.strip()
+    if not text:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
+        )
+    system_prompt, glossary_prefix = translate_instruction(target, payload.glossary)
+    if persona.system_prompt.strip():
+        system_prompt += f" Presenter guidance: {persona.system_prompt.strip()[:600]}"
+    try:
+        translated = llm.complete(
+            [
+                ChatMessage(role="system", content=system_prompt),
+                ChatMessage(role="user", content=f"{glossary_prefix}{text}"),
+            ]
+        )
+    except LLMError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Presenter translation failed",
+        ) from exc
+    cleaned = " ".join(translated.split())[:2000]
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The language model returned an empty translation",
+        )
+    AuditLog(settings.home).record(
+        "presenter_translated",
+        persona_id=persona.id,
+        target_language=target.split("-")[0],
+        characters=len(cleaned),
+    )
+    return PresenterTranslateRead(text=cleaned, target_language=target)
 
 
 @router.post("/presenter/subtitles")

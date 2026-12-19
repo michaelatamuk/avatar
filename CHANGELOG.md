@@ -5,6 +5,21 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — Presenter dubbing: translate scripts into 19 speakable languages (plan D5, first slice)
+
+- `POST /api/presenter/translate` (`{persona_id, text, target_language, glossary?}`) translates a
+  presenter script with the configured LLM into a speakable target language: enforces language
+  codes (`ru`, `zh`, `es-MX`, …), keeps names/numbers/tone, preserves paragraph breaks, applies an
+  optional `source = translation` glossary (newline/semicolon separated, up to 40 entries),
+  includes persona guidance, returns `{text, target_language}` (≤ 2000 chars) and records a
+  metadata-only `presenter_translated` audit event. Empty/failed model replies map to 502.
+- Studio Presenter modal: **Dub / translate into** selector (19 languages Qwen3-TTS can speak,
+  including Russian, English, Mandarin, Spanish, French, German, Japanese, Korean, Arabic, Hindi…),
+  optional glossary input, **Translate script** button. The chosen language is remembered and used
+  for direct renders and queued/batch clips (with a note + "Use automatic language" reset), so a
+  persona's own or cloned voice and lip-sync can produce translated clips.
+- Docs/README Presenter highlights updated; tests in `backend/tests/test_dub.py`.
+
 ### Added — Data & privacy controls with scoped deletion and receipts (plan J19 / F5 / F1)
 
 - `GET /api/personas/{id}/data-summary`: content-free counts and byte sizes per deletable scope —

@@ -65,6 +65,55 @@ PRESENTER_STYLES: list[dict[str, str]] = [
 
 STYLE_BY_ID = {item["id"]: item for item in PRESENTER_STYLES}
 
+# Languages Qwen3-TTS can speak (and common targets for dubbing scripts).
+DUB_LANGUAGES: dict[str, str] = {
+    "en": "English",
+    "zh": "Chinese (Mandarin)",
+    "ru": "Russian",
+    "es": "Spanish",
+    "fr": "French",
+    "de": "German",
+    "it": "Italian",
+    "pt": "Portuguese",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "ar": "Arabic",
+    "hi": "Hindi",
+    "tr": "Turkish",
+    "uk": "Ukrainian",
+    "pl": "Polish",
+    "nl": "Dutch",
+    "vi": "Vietnamese",
+    "th": "Thai",
+    "id": "Indonesian",
+}
+LANGUAGE_CODE_PATTERN = re.compile(r"^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$")
+
+
+def language_name(code: str) -> str:
+    base = code.strip().lower().split("-")[0]
+    return DUB_LANGUAGES.get(base, code.strip())
+
+
+def translate_instruction(target_language: str, glossary: str = "") -> tuple[str, str]:
+    """Build (system, user prefix) prompts for a speakable dubbing translation."""
+    language = language_name(target_language)
+    system = (
+        "You are a dubbing translator preparing a spoken script for a talking avatar. "
+        f"Translate the user's script into {language}. Keep the meaning, tone, names and numbers; "
+        "preserve paragraph breaks and punctuation where natural; write short, speakable "
+        "sentences for the ear. Apply the glossary when terms appear. Output only the translated "
+        "spoken words — no markdown, no notes, no quotes around the text, at most 2000 characters."
+    )
+    glossary_text = ""
+    if glossary.strip():
+        lines = [line.strip() for line in re.split(r"[\n;]+", glossary) if line.strip()]
+        if lines:
+            glossary_text = (
+                "Glossary (use these exact translations):\n" + "\n".join(lines[:40]) + "\n\n"
+            )
+    return system, glossary_text
+
 
 class PresenterError(RuntimeError):
     """User-safe Presenter studio error."""

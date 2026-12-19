@@ -184,6 +184,18 @@ class PresenterStylesRead(BaseModel):
     styles: list[PresenterStyleRead]
 
 
+class PresenterTranslateRequest(BaseModel):
+    persona_id: str = Field(min_length=1, max_length=36)
+    text: str = Field(min_length=1, max_length=2000)
+    target_language: str = Field(min_length=2, max_length=16)
+    glossary: str = Field(default="", max_length=1000)
+
+
+class PresenterTranslateRead(BaseModel):
+    text: str
+    target_language: str
+
+
 class PresenterSubtitlesRequest(BaseModel):
     script: str = Field(min_length=1, max_length=8000)
     format: Literal["srt", "vtt"] = "srt"

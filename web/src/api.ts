@@ -222,6 +222,16 @@ export const api = {
     return response.blob();
   },
   presenterStyles: () => request<{ styles: PresenterStyle[] }>('/api/presenter/styles'),
+  translatePresenter: (personaId: string, text: string, targetLanguage: string, glossary = '') =>
+    request<{ text: string; target_language: string }>('/api/presenter/translate', {
+      method: 'POST',
+      ...jsonBody({
+        persona_id: personaId,
+        text,
+        target_language: targetLanguage,
+        glossary,
+      }),
+    }),
   presenterSubtitles: async (script: string, format: 'srt' | 'vtt'): Promise<string> => {
     const response = await fetch('/api/presenter/subtitles', {
       method: 'POST',
