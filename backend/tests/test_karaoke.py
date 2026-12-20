@@ -162,3 +162,29 @@ def test_karaoke_from_sing_song_and_validation(tmp_path: Path) -> None:
             files={"audio": ("empty.wav", b"", "audio/wav")},
         )
         assert empty.status_code == 400
+
+
+def test_karaoke_accepts_srt_lyrics_timestamps(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        srt = (
+            "1\n00:00:07,500 --> 00:00:10,000\nFirst SRT line\n\n"
+            "2\n00:00:03,250 --> 00:00:06,000\nSecond SRT line\non two rows\n"
+        )
+        created = client.post(
+            "/api/karaoke/projects",
+            data={"title": "SRT Song", "lyrics": srt, "consent_confirmed": "true"},
+            files={"audio": ("srtsong.wav", _stereo_wav(), "audio/wav")},
+        )
+        assert created.status_code == 201
+        project = created.json()
+        assert project["synced"] is True
+        assert [line["text"] for line in project["lines"]] == [
+            "Second SRT line on two rows",
+            "First SRT line",
+        ]
+        assert [line["start_seconds"] for line in project["lines"]] == [3.25, 7.5]
+        assert project["lines"][0]["id"] == "kln-001"
+        lrc = client.get(project["lrc_url"]).text
+        assert "[00:03.25]Second SRT line on two rows" in lrc
+        assert "[00:07.50]First SRT line" in lrc
+        assert client.delete(f"/api/karaoke/projects/{project['id']}").status_code == 204

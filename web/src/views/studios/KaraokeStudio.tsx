@@ -283,10 +283,10 @@ export function KaraokeStudio() {
               </span>
             </label>
             <label className="field">
-              <span className="field-label">Load lyrics from LRC or text file (optional)</span>
+              <span className="field-label">Load lyrics from LRC, SRT or text file (optional)</span>
               <input
                 type="file"
-                accept=".lrc,.txt,text/plain"
+                accept=".lrc,.srt,.txt,text/plain"
                 onChange={(event) => handleLyricsFile(event.target.files?.[0] ?? null)}
               />
             </label>

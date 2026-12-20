@@ -123,6 +123,25 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 def parse_lyrics(text: str) -> tuple[list[dict[str, Any]], bool]:
     raw = _clean_multiline(text, 8000)
+    if "-->" in raw:
+        from avatar.services.audio_description import parse_srt
+
+        try:
+            cues = parse_srt(raw)
+        except ValueError:
+            cues = []
+        if cues:
+            srt_lines = [
+                {
+                    "start_seconds": round(float(cue["start_seconds"]), 2),
+                    "text": str(cue.get("text") or "")[:300],
+                }
+                for cue in cues[:200]
+            ]
+            srt_lines.sort(key=lambda item: float(item["start_seconds"]))
+            for index, line in enumerate(srt_lines):
+                line["id"] = f"kln-{index + 1:03d}"
+            return srt_lines, True
     lines: list[dict[str, Any]] = []
     synced_any = False
     for raw_line in raw.split("\n"):

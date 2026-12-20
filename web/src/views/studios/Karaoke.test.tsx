@@ -89,7 +89,7 @@ describe('Karaoke Studio', () => {
     await user.click(lyricsField);
     await user.paste('[00:05.00]First line\n[00:12.50]Second line');
     await user.upload(
-      screen.getByLabelText(/Load lyrics from LRC or text file/),
+      screen.getByLabelText(/Load lyrics from LRC, SRT or text file/),
       new File(['[00:05.00]First line\n[00:12.50]Second line'], 'lantern.lrc', {
         type: 'text/plain',
       }),
