@@ -1,0 +1,493 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  addDocumentaryChapter,
+  addDocumentarySource,
+  createDocumentaryProject,
+  deleteDocumentaryChapter,
+  deleteDocumentaryProject,
+  deleteDocumentarySource,
+  documentaryProjects,
+  type DocumentaryProject,
+} from '../../api/documentary';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+export function DocumentaryStudio() {
+  const [projects, setProjects] = useState<DocumentaryProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const [title, setTitle] = useState('');
+  const [subject, setSubject] = useState('');
+  const [intro, setIntro] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  const [srcTitle, setSrcTitle] = useState('');
+  const [srcKind, setSrcKind] = useState('interview');
+  const [srcDate, setSrcDate] = useState('');
+  const [srcTranscript, setSrcTranscript] = useState('');
+  const [srcBusy, setSrcBusy] = useState(false);
+
+  const [chTitle, setChTitle] = useState('');
+  const [chNarration, setChNarration] = useState('');
+  const [chSynthetic, setChSynthetic] = useState(true);
+  const [chSourceId, setChSourceId] = useState('');
+  const [chBusy, setChBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    documentaryProjects()
+      .then((data) => {
+        if (cancelled) return;
+        setProjects(data.projects);
+        setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: DocumentaryProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createDocumentaryProject({
+        title: title.trim(),
+        subject,
+        intro,
+      });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setSubject('');
+      setIntro('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteProject(projectId: string) {
+    setError(null);
+    try {
+      await deleteDocumentaryProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddSource(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || srcBusy || !srcTitle.trim()) return;
+    setSrcBusy(true);
+    setError(null);
+    try {
+      const source = await addDocumentarySource(selected.id, {
+        title: srcTitle.trim(),
+        kind: srcKind,
+        dateLabel: srcDate,
+        transcript: srcTranscript,
+      });
+      replaceProject({ ...selected, sources: [...selected.sources, source] });
+      setSrcTitle('');
+      setSrcDate('');
+      setSrcTranscript('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSrcBusy(false);
+    }
+  }
+
+  async function handleDeleteSource(sourceId: string) {
+    if (!selected) return;
+    setError(null);
+    try {
+      await deleteDocumentarySource(selected.id, sourceId);
+      replaceProject({
+        ...selected,
+        sources: selected.sources
+          .filter((item) => item.id !== sourceId)
+          .map((item, index) => ({ ...item, order: index + 1 })),
+        chapters: selected.chapters.map((chapter) =>
+          chapter.source_id === sourceId ? { ...chapter, source_id: '' } : chapter,
+        ),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddChapter(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || chBusy || !chTitle.trim()) return;
+    setChBusy(true);
+    setError(null);
+    try {
+      const chapter = await addDocumentaryChapter(selected.id, {
+        title: chTitle.trim(),
+        narration: chNarration,
+        synthetic: chSynthetic,
+        sourceId: chSourceId,
+      });
+      replaceProject({ ...selected, chapters: [...selected.chapters, chapter] });
+      setChTitle('');
+      setChNarration('');
+      setChSourceId('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setChBusy(false);
+    }
+  }
+
+  async function handleDeleteChapter(chapterId: string) {
+    if (!selected) return;
+    setError(null);
+    try {
+      await deleteDocumentaryChapter(selected.id, chapterId);
+      replaceProject({
+        ...selected,
+        chapters: selected.chapters
+          .filter((item) => item.id !== chapterId)
+          .map((item, index) => ({ ...item, order: index + 1 })),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Documentary / Biopic Studio</p>
+          <h1>Plan a documentary with honest labels</h1>
+          <p className="studio-lede">
+            Collect real interviews and archive notes, clearly labelled Real source, then write
+            narration chapters marked editor-written or synthetic. Export a self-contained HTML
+            treatment with citations. Audio/video render is not applied yet.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Documentary Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New documentary project">
+          <p className="eyebrow">Step 1</p>
+          <h2>Start a treatment</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Title</span>
+              <input
+                value={title}
+                maxLength={120}
+                placeholder="e.g. The Lantern Makers"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Subject</span>
+              <input
+                value={subject}
+                maxLength={120}
+                onChange={(event) => setSubject(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Short intro</span>
+              <textarea
+                rows={3}
+                value={intro}
+                maxLength={1200}
+                onChange={(event) => setIntro(event.target.value)}
+              />
+            </label>
+            <div className="creator-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={creating || !title.trim()}
+              >
+                {creating ? 'Creating locally…' : 'Create treatment'}
+              </button>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Projects</p>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No documentary projects yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(project.id)}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>
+                      {project.sources.length} source(s) · {project.chapters.length} chapter(s)
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void handleDeleteProject(selected.id)}
+            >
+              Delete this project
+            </button>
+          )}
+        </section>
+
+        <div className="creator-stack">
+          <section className="creator-card" aria-label="Add real source">
+            <p className="eyebrow">Step 2 · Real sources</p>
+            <h2>Add interview or archive notes</h2>
+            {selected ? (
+              <form className="creator-form" onSubmit={(event) => void handleAddSource(event)}>
+                <label className="field">
+                  <span className="field-label">Source title</span>
+                  <input
+                    value={srcTitle}
+                    maxLength={120}
+                    onChange={(event) => setSrcTitle(event.target.value)}
+                  />
+                </label>
+                <div className="mv-scene-row">
+                  <label className="field">
+                    <span className="field-label">Kind</span>
+                    <select value={srcKind} onChange={(event) => setSrcKind(event.target.value)}>
+                      <option value="interview">Interview transcript</option>
+                      <option value="archive">Archive material</option>
+                      <option value="note">Research note</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Date</span>
+                    <input
+                      value={srcDate}
+                      maxLength={60}
+                      placeholder="e.g. March 2024"
+                      onChange={(event) => setSrcDate(event.target.value)}
+                    />
+                  </label>
+                </div>
+                <label className="field">
+                  <span className="field-label">Transcript or notes</span>
+                  <textarea
+                    rows={3}
+                    value={srcTranscript}
+                    maxLength={12000}
+                    onChange={(event) => setSrcTranscript(event.target.value)}
+                  />
+                </label>
+                <div className="creator-actions">
+                  <button
+                    type="submit"
+                    className="secondary-button"
+                    disabled={srcBusy || !srcTitle.trim()}
+                  >
+                    {srcBusy ? 'Adding…' : 'Add real source'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <p className="field-hint">Create or pick a project first.</p>
+            )}
+          </section>
+
+          <section className="creator-card" aria-label="Add narration chapter">
+            <p className="eyebrow">Step 3 · Chapters</p>
+            <h2>Write narration chapters</h2>
+            {selected ? (
+              <form className="creator-form" onSubmit={(event) => void handleAddChapter(event)}>
+                <label className="field">
+                  <span className="field-label">Chapter title</span>
+                  <input
+                    value={chTitle}
+                    maxLength={120}
+                    onChange={(event) => setChTitle(event.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">Narration draft</span>
+                  <textarea
+                    rows={3}
+                    value={chNarration}
+                    maxLength={4000}
+                    onChange={(event) => setChNarration(event.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">Cite source (optional)</span>
+                  <select
+                    value={chSourceId}
+                    onChange={(event) => setChSourceId(event.target.value)}
+                  >
+                    <option value="">No citation</option>
+                    {selected.sources.map((source) => (
+                      <option key={source.id} value={source.id}>
+                        {source.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field-hint">
+                  <input
+                    type="checkbox"
+                    checked={chSynthetic}
+                    onChange={(event) => setChSynthetic(event.target.checked)}
+                  />{' '}
+                  Mark this narration as Synthetic narration (not editor-written)
+                </label>
+                <div className="creator-actions">
+                  <button
+                    type="submit"
+                    className="secondary-button"
+                    disabled={chBusy || !chTitle.trim()}
+                  >
+                    {chBusy ? 'Adding…' : 'Add chapter'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <p className="field-hint">Create or pick a project first.</p>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Documentary treatment">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 4 · Treatment</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.subject ? `Subject: ${selected.subject} · ` : ''}
+                {selected.label} · local-only
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              <a
+                className="primary-button"
+                href={selected.export_url}
+                download={`${selected.id}-documentary.html`}
+              >
+                Download HTML treatment
+              </a>
+              <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
+                Open treatment page
+              </a>
+            </div>
+          </div>
+          <p className="creator-note">{selected.note}</p>
+
+          <h3>Real sources</h3>
+          {selected.sources.length === 0 ? (
+            <p className="field-hint">No real sources yet.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {selected.sources.map((source) => (
+                <article key={source.id} className="clean-result ad-cue">
+                  <div className="mv-scene-head">
+                    <strong>{source.title}</strong>
+                    <span className="imagine-badge">{source.label}</span>
+                  </div>
+                  <p className="field-hint">
+                    {source.kind_title}
+                    {source.date_label ? ` · ${source.date_label}` : ''}
+                  </p>
+                  {source.transcript && <p className="mv-scene-lyrics">{source.transcript}</p>}
+                  <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => void handleDeleteSource(source.id)}
+                    >
+                      Remove source
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          <h3>Narration chapters</h3>
+          {selected.chapters.length === 0 ? (
+            <p className="field-hint">No chapters yet.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {selected.chapters.map((chapter) => {
+                const cited = selected.sources.find((s) => s.id === chapter.source_id);
+                return (
+                  <article key={chapter.id} className="clean-result ad-cue">
+                    <div className="mv-scene-head">
+                      <strong>
+                        {chapter.order}. {chapter.title}
+                      </strong>
+                      <span className="imagine-badge">{chapter.label}</span>
+                    </div>
+                    {chapter.narration && <p className="mv-scene-lyrics">{chapter.narration}</p>}
+                    {cited && <p className="field-hint">Source: {cited.title}</p>}
+                    <div className="creator-actions">
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => void handleDeleteChapter(chapter.id)}
+                      >
+                        Remove chapter
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

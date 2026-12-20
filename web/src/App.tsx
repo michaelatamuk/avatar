@@ -50,6 +50,7 @@ import { AudioDescriptionStudio } from './views/studios/AudioDescriptionStudio';
 import { KaraokeStudio } from './views/studios/KaraokeStudio';
 import { ExhibitStudio } from './views/studios/ExhibitStudio';
 import { ShortsStudio } from './views/studios/ShortsStudio';
+import { DocumentaryStudio } from './views/studios/DocumentaryStudio';
 import { PodcastStudio } from './views/studios/PodcastStudio';
 import { OtherToolsView } from './views/studios/OtherToolsView';
 import { MemoirChapter } from './views/studios/MemoirChapter';
@@ -180,6 +181,7 @@ export default function App() {
           <Route path="/studios/karaoke" element={<KaraokeStudio />} />
           <Route path="/studios/exhibit" element={<ExhibitStudio />} />
           <Route path="/studios/shorts" element={<ShortsStudio />} />
+          <Route path="/studios/documentary" element={<DocumentaryStudio />} />
         <Route path="/studios/lesson" element={<LessonStudio />} />
         <Route path="/studios/podcast" element={<PodcastStudio />} />
         <Route path="/studios/docent" element={<DocentStudio />} />

@@ -142,6 +142,10 @@ from avatar.schemas import (
     ExhibitNarrationRequest,
     ExhibitObjectUpdate,
     ExhibitProjectCreate,
+    DocumentaryChapterCreate,
+    DocumentaryProjectCreate,
+    DocumentaryProjectUpdate,
+    DocumentarySourceCreate,
     ExhibitProjectUpdate,
     KaraokeProjectUpdate,
     ShortsClipCreate,
@@ -535,6 +539,18 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.documentary import (
+    add_chapter as documentary_add_chapter,
+    add_source as documentary_add_source,
+    create_project as documentary_create_project,
+    delete_chapter as documentary_delete_chapter,
+    delete_project as documentary_delete_project,
+    delete_source as documentary_delete_source,
+    export_html as documentary_export_html,
+    get_project as documentary_get_project,
+    list_projects as documentary_list_projects,
+    update_project as documentary_update_project,
 )
 from avatar.services.shorts import (
     MEDIA_TYPES as SHORTS_MEDIA_TYPES,
@@ -11466,6 +11482,180 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/documentary/info")
+def documentary_info() -> dict[str, Any]:
+    return {
+        "label": "Documentary treatment",
+        "source_label": "Real source",
+        "local_only": True,
+        "render_available": False,
+        "note": (
+            "Documentary Studio keeps real interview/archive notes labelled 'Real source' and "
+            "narration chapters labelled editor-written or synthetic. HTML treatment export is "
+            "local; audio/video documentary render is not applied yet."
+        ),
+    }
+
+
+@router.post("/documentary/projects", status_code=status.HTTP_201_CREATED)
+def documentary_project_create(
+    payload: DocumentaryProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return documentary_create_project(
+            settings, title=payload.title, subject=payload.subject, intro=payload.intro
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/documentary/projects")
+def documentary_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": documentary_list_projects(settings)}
+
+
+@router.get("/documentary/projects/{project_id}")
+def documentary_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = documentary_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/documentary/projects/{project_id}")
+def documentary_project_update(
+    project_id: str,
+    payload: DocumentaryProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = documentary_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/documentary/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def documentary_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not documentary_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/documentary/projects/{project_id}/sources", status_code=status.HTTP_201_CREATED)
+def documentary_source_add(
+    project_id: str,
+    payload: DocumentarySourceCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        source = documentary_add_source(
+            settings,
+            project_id,
+            title=payload.title,
+            kind=payload.kind,
+            date_label=payload.date_label,
+            transcript=payload.transcript,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if source is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return source
+
+
+@router.delete(
+    "/documentary/projects/{project_id}/sources/{source_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def documentary_source_delete(
+    project_id: str, source_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not documentary_delete_source(settings, project_id, source_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/documentary/projects/{project_id}/chapters", status_code=status.HTTP_201_CREATED)
+def documentary_chapter_add(
+    project_id: str,
+    payload: DocumentaryChapterCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        chapter = documentary_add_chapter(
+            settings,
+            project_id,
+            title=payload.title,
+            narration=payload.narration,
+            synthetic=payload.synthetic,
+            source_id=payload.source_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if chapter is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return chapter
+
+
+@router.delete(
+    "/documentary/projects/{project_id}/chapters/{chapter_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def documentary_chapter_delete(
+    project_id: str, chapter_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not documentary_delete_chapter(settings, project_id, chapter_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/documentary/projects/{project_id}/page")
+def documentary_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = documentary_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/documentary/projects/{project_id}/export")
+def documentary_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+        )
+    document = documentary_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-documentary.html"'},
+    )
 
 
 @router.get("/shorts/info")

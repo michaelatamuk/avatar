@@ -95,11 +95,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'documentary',
     title: 'Documentary / Biopic Studio',
+    headline: 'Plan a documentary with honest labels',
     description:
-      'Turn real interviews and family archives into a short documentary with honest real-vs-synthetic labels.',
+      'Collect real interview and archive notes labelled Real source, write narration chapters marked editor-written or synthetic, cite sources and export a self-contained HTML treatment.',
     category: 'stories-memory',
-    status: 'planned',
-    keywords: 'documentary biopic interview film archive',
+    status: 'available',
+    to: '/studios/documentary',
+    actionKey: 'studios.openDocumentary',
+    keywords: 'documentary biopic interview film archive labels treatment',
   },
   {
     id: 'storyboard',

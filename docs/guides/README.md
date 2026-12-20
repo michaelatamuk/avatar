@@ -58,4 +58,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Karaoke / Cover Studio](karaoke.md) - synced LRC lyrics, basic stereo instrumental, LRC/SRT exports and consent scaffold.
 - [3D Exhibit / Diorama Studio](exhibit.md) - object photos, curator approval, labelled synthetic narration and self-contained exhibit page.
 - [Shorts / Clip Studio](shorts.md) - clip markers, JSON plan and SRT offline, 9:16 ffmpeg render when available.
+- [Documentary / Biopic Studio](documentary.md) - real sources, labelled narration chapters, citations and HTML treatment export.
 - [Sculpt](sculpt.md) - local 2.5D turntable GIF fallback and optional TripoSR worker `POST /v1/sculpt` for GLB models.

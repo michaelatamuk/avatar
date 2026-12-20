@@ -1712,6 +1712,32 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class DocumentaryProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    subject: str = Field(default="", max_length=120)
+    intro: str = Field(default="", max_length=1200)
+
+
+class DocumentaryProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    subject: str | None = Field(default=None, max_length=120)
+    intro: str | None = Field(default=None, max_length=1200)
+
+
+class DocumentarySourceCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    kind: str = Field(default="interview", max_length=20)
+    date_label: str = Field(default="", max_length=60)
+    transcript: str = Field(default="", max_length=12000)
+
+
+class DocumentaryChapterCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    narration: str = Field(default="", max_length=4000)
+    synthetic: bool = False
+    source_id: str = Field(default="", max_length=80)
+
+
 class ShortsClipCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     start_seconds: float = Field(ge=0, le=86400)
