@@ -10,6 +10,20 @@ import {
 } from '../../apps/catalog';
 import { togglePinnedApp, usePinnedApps, useRecentApps } from '../../state/appPrefs';
 import { Icon } from '../../ui/Icon';
+import { AppArtwork } from './AppArtwork';
+
+const APP_TAGLINES: Record<string, string> = {
+  'photo-clip': 'One photo, one line, one talking clip.',
+  talk: 'Chat, call and watch replies.',
+  present: 'Script to captioned presenter video.',
+  imagine: 'Describe a picture. Watch it appear.',
+  animate: 'Bring a still photo to life.',
+  look: 'Show a picture. Ask anything.',
+  sing: 'Write lyrics. Hear a song.',
+  sound: 'Describe a sound. Get a clip.',
+  personas: 'One character, everywhere you create.',
+};
+const FEATURED_APP_ID = 'imagine';
 
 function normalizeCategory(value: string | null): AppCategoryId | 'all' {
   if (!value) return 'all';
@@ -46,47 +60,59 @@ function AppCard({
 }) {
   const categoryTitle =
     APP_CATEGORIES.find((category) => category.id === app.category)?.title ?? '';
+  const featured = app.id === FEATURED_APP_ID;
+  const tagline = APP_TAGLINES[app.id] ?? app.description;
   return (
     <article
-      className={`apps-card ${compact ? 'is-compact' : ''}`.trim()}
+      className={`apps-card ${featured ? 'is-featured' : ''} ${compact ? 'is-compact' : ''}`.trim()}
       data-app={app.id}
       data-category={app.category}
     >
-      <Link className="apps-card-main" to={app.to}>
-        <span className="apps-card-top">
-          <span className="apps-card-icon" aria-hidden="true">
-            <Icon name={app.icon} size={compact ? 18 : 21} />
-          </span>
-          <span className="apps-card-cat">{categoryTitle}</span>
-          <span className="apps-card-arrow" aria-hidden="true">
-            <Icon name="arrowRight" size={17} />
-          </span>
+      <Link className="apps-card-main" to={app.to} title={app.description}>
+        <span className="apps-card-art" aria-hidden="true">
+          <AppArtwork appId={app.id} featured={featured} />
         </span>
-        <span className="apps-card-copy">
-          <strong>{app.title}</strong>
-          {!compact && <span className="apps-card-desc">{app.description}</span>}
+        <span className="apps-card-scrim" aria-hidden="true" />
+        <span className="apps-card-content">
+          <span className="apps-card-mark" aria-hidden="true">
+            <Icon name={app.icon} size={featured ? 22 : 17} />
+          </span>
+          <span className="apps-card-copy">
+            <span className="apps-card-cat">{categoryTitle}</span>
+            <strong>{app.title}</strong>
+            {!compact && <span className="apps-card-tagline">{tagline}</span>}
+          </span>
+          <span className="apps-card-cta">
+            Open <Icon name="arrowRight" size={15} />
+          </span>
         </span>
       </Link>
       {!compact && (
-        <div className="apps-card-foot">
-          <button
-            type="button"
-            className="apps-pin"
-            aria-pressed={pinned}
-            aria-label={`${pinned ? 'Unpin' : 'Pin'} ${app.title}`}
-            disabled={pinDisabled}
-            title={
-              pinDisabled
-                ? `Quick apps are full (${MAX_PINNED_APPS}). Unpin one first.`
-                : pinned
-                  ? 'Remove from Quick apps'
-                  : 'Pin to Quick apps'
-            }
-            onClick={() => onPin(app)}
-          >
-            {pinned ? 'Pinned' : 'Pin'}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="apps-pin"
+          aria-pressed={pinned}
+          aria-label={`${pinned ? 'Unpin' : 'Pin'} ${app.title}`}
+          disabled={pinDisabled}
+          title={
+            pinDisabled
+              ? `Quick apps are full (${MAX_PINNED_APPS}). Unpin one first.`
+              : pinned
+                ? 'Remove from Quick apps'
+                : 'Pin to Quick apps'
+          }
+          onClick={() => onPin(app)}
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <path
+              d="M7 4h10v16l-5-4-5 4z"
+              fill={pinned ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
       )}
     </article>
   );
