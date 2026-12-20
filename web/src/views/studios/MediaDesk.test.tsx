@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+import { MediaDeskStudio } from './MediaDeskStudio';
+
+let fetchMock: FetchMock | null = null;
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const record = {
+  id: 'prv-1',
+  title: 'Winter market photo',
+  creator: 'Mara',
+  source: 'Local camera card',
+  licence: 'CC BY 4.0',
+  disclosure_status: 'human-made',
+  disclosure_title: 'Human-made',
+  notes: 'Taken at the winter market.',
+  original_filename: 'market.jpg',
+  media_type: 'image/jpeg',
+  bytes: 27,
+  sha256: 'a'.repeat(64),
+  created_at: NOW,
+  updated_at: NOW,
+  label: 'Local media ledger',
+  note: 'Local intake ledger. This is not a C2PA signature and does not independently prove authorship.',
+  file_url: '/api/provenance/records/prv-1/file',
+  page_url: '/api/provenance/records/prv-1/page',
+  export_url: '/api/provenance/records/prv-1/export?format=html',
+};
+
+describe('Media Desk Studio', () => {
+  it('registers a file, shows its hash and links the disclosure page', async () => {
+    fetchMock = installFetchMock([
+      {
+        path: '/api/provenance/info',
+        body: {
+          statuses: [
+            { id: 'unknown', title: 'Unknown / not stated' },
+            { id: 'human-made', title: 'Human-made' },
+            { id: 'ai-generated', title: 'AI-generated' },
+            { id: 'ai-assisted', title: 'AI-assisted' },
+          ],
+          label: 'Local media ledger',
+          local_only: true,
+          c2pa_signed: false,
+          note: 'This is not a C2PA signature and does not independently prove authorship.',
+        },
+      },
+      { path: '/api/provenance/records', body: { records: [] } },
+      { method: 'POST', path: '/api/provenance/records', status: 201, body: record },
+    ]);
+    const { user } = renderWithProviders(<MediaDeskStudio />, {
+      route: '/studios/provenance',
+    });
+    await screen.findByRole('heading', { name: 'Keep a local media ledger and disclosure pages' });
+    await user.upload(
+      screen.getByLabelText('File'),
+      new File(['fake-media-bytes-for-hash'], 'market.jpg', { type: 'image/jpeg' }),
+    );
+    await user.type(screen.getByLabelText('Title'), 'Winter market photo');
+    await user.type(screen.getByLabelText('Creator'), 'Mara');
+    await user.type(screen.getByLabelText('Licence'), 'CC BY 4.0');
+    await user.selectOptions(screen.getByLabelText('Disclosure status'), 'human-made');
+    await user.click(screen.getByRole('button', { name: 'Register media' }));
+
+    const details = screen.getByRole('region', { name: 'Record details' });
+    expect(await within(details).findByText('Winter market photo')).toBeInTheDocument();
+    expect(within(details).getByText('a'.repeat(64))).toBeInTheDocument();
+    expect(within(details).getAllByText('Human-made').length).toBeGreaterThan(0);
+    expect(within(details).getByRole('link', { name: 'Download disclosure HTML' })).toHaveAttribute(
+      'href',
+      '/api/provenance/records/prv-1/export?format=html',
+    );
+    expect(within(details).getByRole('link', { name: 'Open disclosure page' })).toHaveAttribute(
+      'href',
+      '/api/provenance/records/prv-1/page',
+    );
+    expect(within(details).getByText(/not a C2PA signature/)).toBeInTheDocument();
+  });
+});

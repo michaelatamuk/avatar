@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import time
+import hashlib
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -9,131 +9,114 @@ from avatar.app import create_app
 from avatar.config import Settings
 
 
-class FakeVoice:
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
-        return {"text": "This is my own voice speaking clearly.", "language": "en"}
-
-    def synthesize(self, text: str, **kwargs: object) -> bytes:
-        return b"RIFFwav"
-
-    def lipsync(self, *args: object) -> bytes:
-        return b"\x00\x00\x00\x18ftypmp42video"
+def _settings(tmp_path: Path, **overrides: object) -> Settings:
+    values: dict[str, object] = {
+        "home": tmp_path / "home",
+        "llm_provider": "mock",
+        "_env_file": None,
+    }
+    values.update(overrides)
+    return Settings(**values)  # type: ignore[arg-type]
 
 
-def _settings(tmp_path: Path) -> Settings:
-    return Settings(
-        home=tmp_path / "home",
-        llm_provider="mock",
-        _env_file=None,  # type: ignore[call-arg]
-    )
+def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        info = client.get("/api/provenance/info")
+        assert info.status_code == 200
+        body = info.json()
+        assert body["local_only"] is True
+        assert body["c2pa_signed"] is False
+        assert "not a c2pa" in body["note"].lower()
+        assert [item["id"] for item in body["statuses"]] == [
+            "unknown",
+            "human-made",
+            "ai-generated",
+            "ai-assisted",
+        ]
 
-
-def _persona(client: TestClient) -> str:
-    return str(next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"))
-
-
-def test_persona_provenance_for_preset_voice(tmp_path: Path) -> None:
-    app = create_app(_settings(tmp_path), voice=FakeVoice())  # type: ignore[arg-type]
-    with TestClient(app) as client:
-        persona_id = _persona(client)
-        manifest = client.get(f"/api/personas/{persona_id}/provenance")
-        assert manifest.status_code == 200
-        body = manifest.json()
-        assert body["label"] == "AI-generated content"
-        assert body["app"]["name"] == "Avatar"
-        assert body["persona"]["name"] == "Nova"
-        assert body["photo"] == {"present": False, "sha256": None}
-        assert body["voice"]["type"] == "preset"
-        assert body["voice"]["consent"] is None
-        assert body["memory"]["count"] == 0
-        assert body["renders"] == {"total": 0, "ready": 0}
-        assert body["audit"]["verified"] is True
-        assert "lip_sync" in body["models"]
-        assert body["tools"]["save_note"] == {"risk": "confirm", "approval_required": True}
-        client.post(f"/api/personas/{persona_id}/memories", json={"content": "Likes tea"})
-        refreshed = client.get(f"/api/personas/{persona_id}/provenance").json()
-        assert refreshed["memory"]["count"] == 1
-        assert refreshed["audit"]["tail_hash"]
-        assert client.get("/api/personas/missing/provenance").status_code == 404
-
-
-def test_voice_consent_vault_and_revocation_cleanup(tmp_path: Path) -> None:
-    app = create_app(_settings(tmp_path), voice=FakeVoice())  # type: ignore[arg-type]
-    with TestClient(app) as client:
-        persona_id = _persona(client)
-        no_consent = client.post(
-            f"/api/personas/{persona_id}/voice",
-            files={"voice_sample": ("sample.webm", b"voice-data", "audio/webm")},
-            data={"consent": "false"},
+        payload = b"fake-media-bytes-for-hash"
+        created = client.post(
+            "/api/provenance/records",
+            data={
+                "title": "Winter market photo",
+                "creator": "Mara",
+                "source": "Local camera card",
+                "licence": "CC BY 4.0",
+                "disclosure_status": "human-made",
+                "notes": "Taken at the winter market.",
+            },
+            files={"file": ("market.jpg", payload, "image/jpeg")},
         )
-        assert no_consent.status_code == 400
+        assert created.status_code == 201
+        record = created.json()
+        record_id = record["id"]
+        assert record_id.startswith("prv-")
+        assert record["sha256"] == hashlib.sha256(payload).hexdigest()
+        assert record["bytes"] == len(payload)
+        assert record["disclosure_status"] == "human-made"
+        assert record["disclosure_title"] == "Human-made"
+        assert record["label"] == "Local media ledger"
+        assert "not c2pa" in record["note"].lower() or "not a c2pa" in record["note"].lower()
 
-        uploaded = client.post(
-            f"/api/personas/{persona_id}/voice",
-            files={"voice_sample": ("sample.webm", b"voice-data", "audio/webm")},
-            data={"consent": "true"},
+        stored = client.get(record["file_url"])
+        assert stored.status_code == 200
+        assert stored.headers["content-type"].startswith("image/jpeg")
+        assert stored.content == payload
+
+        updated = client.put(
+            f"/api/provenance/records/{record_id}",
+            json={"title": "Winter market photo (edited)", "disclosure_status": "ai-assisted"},
         )
-        assert uploaded.status_code == 200
-        assert uploaded.json()["voice_ready"] is True
-
-        manifest = client.get(f"/api/personas/{persona_id}/provenance").json()
-        voice = manifest["voice"]
-        assert voice["type"] == "cloned"
-        assert voice["consent"]["active"] is True
-        assert voice["consent"]["scopes"] == ["tts", "lipsync", "presenter"]
-        assert "own voice or I have explicit permission" in voice["consent"]["subject_attestation"]
-        assert len(voice["consent"]["evidence_hash"]) == 64
-        assert len(voice["sample_sha256"]) == 64
-        assert voice["sample_sha256"] == voice["sample_sha256"].strip()
-
-        # Give the persona a photo and a rendered presenter clip + share link.
-        png = b"\x89PNG\r\n\x1a\n" + b"0" * 16
+        assert updated.status_code == 200
+        assert updated.json()["title"] == "Winter market photo (edited)"
+        assert updated.json()["disclosure_title"] == "AI-assisted"
+        assert (
+            client.put(
+                f"/api/provenance/records/{record_id}", json={"disclosure_status": "rumour"}
+            ).status_code
+            == 422
+        )
         assert (
             client.post(
-                f"/api/personas/{persona_id}/photo",
-                files={"photo": ("face.png", png, "image/png")},
+                "/api/provenance/records",
+                data={"title": "Bad"},
+                files={"file": ("x.bin", payload, "application/octet-stream")},
             ).status_code
-            == 200
+            == 201
         )
-        job = client.post(
-            "/api/presenter/jobs",
-            json={"persona_id": persona_id, "title": "Clip", "script": "Hello from the clip."},
-        ).json()
-        deadline = time.time() + 5
-        while time.time() < deadline:
-            if client.get(f"/api/presenter/jobs/{job['id']}").json()["status"] == "ready":
-                break
-            time.sleep(0.05)
-        share = client.post(
-            "/api/shares", json={"resource_type": "render", "resource_id": job["id"]}
-        ).json()
-        clip_manifest = client.get(f"/api/presenter/jobs/{job['id']}/provenance").json()
-        assert clip_manifest["render"]["job_id"] == job["id"]
-        assert clip_manifest["render"]["characters"] == len("Hello from the clip.")
-        assert len(clip_manifest["render"]["script_sha256"]) == 64
-        assert clip_manifest["photo"]["present"] is True
-        assert len(clip_manifest["photo"]["sha256"]) == 64
-        assert client.get("/api/presenter/jobs/missing/provenance").status_code == 404
+        assert (
+            client.post(
+                "/api/provenance/records",
+                data={"title": "Bad status", "disclosure_status": "rumour"},
+                files={"file": ("x.bin", payload, "application/octet-stream")},
+            ).status_code
+            == 422
+        )
+        empty = client.post(
+            "/api/provenance/records",
+            files={"file": ("empty.bin", b"", "application/octet-stream")},
+        )
+        assert empty.status_code == 400
 
-        # Revoking the voice deletes the sample, renders and share links, and keeps evidence.
-        revoked = client.delete(f"/api/personas/{persona_id}/voice")
-        assert revoked.status_code == 204
-        after = client.get(f"/api/personas/{persona_id}/provenance").json()
-        assert after["voice"]["type"] == "preset"
-        assert after["voice"]["consent"]["active"] is False
-        assert after["voice"]["consent"]["revoked_at"] is not None
-        assert after["voice"]["consent"]["evidence_hash"] == voice["consent"]["evidence_hash"]
-        assert after["renders"]["total"] == 0
-        assert not (tmp_path / "home" / "renders" / f"{job['id']}.mp4").exists()
-        assert client.get(f"/api/presenter/jobs/{job['id']}").status_code == 404
-        assert client.get(f"/api/share/{share['token']}").status_code == 404
-        audit = client.get("/api/audit").json()
-        events = [entry["event"] for entry in audit]
-        assert "consent_granted" in events and "consent_revoked" in events
-        revoked_event = next(entry for entry in audit if entry["event"] == "consent_revoked")
-        assert revoked_event["renders_deleted"] == 1
-        assert "voice-data" not in str(audit)
+        page = client.get(record["page_url"])
+        assert page.status_code == 200
+        assert page.headers["content-type"].startswith("text/html")
+        document = page.text
+        assert "Winter market photo (edited)" in document
+        assert record["sha256"] in document
+        assert "AI-assisted" in document
+        assert "CC BY 4.0" in document
+        assert "not a C2PA signature" in document
+        exported = client.get(record["export_url"])
+        assert exported.status_code == 200
+        assert "attachment" in exported.headers["content-disposition"]
+        assert client.get(f"/api/provenance/records/{record_id}/export?format=pdf").status_code == 422
 
-        app.state.render_queue.stop()  # type: ignore[attr-defined]
+        listed = client.get("/api/provenance/records")
+        assert listed.status_code == 200
+        assert record_id in [item["id"] for item in listed.json()["records"]]
+        assert client.get("/api/provenance/records/prv-missing").status_code == 404
+        assert client.delete(f"/api/provenance/records/{record_id}").status_code == 204
+        assert client.get(record["file_url"]).status_code == 404
+        assert client.get(record["page_url"]).status_code == 404
+        assert client.delete(f"/api/provenance/records/{record_id}").status_code == 404

@@ -62,4 +62,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Visual Novel Studio](visual-novel.md) - ordered illustrated scenes, Imagine art and a self-contained playable HTML reader.
 - [Language Studio](language.md) - local phrasebook decks with click-to-reveal HTML flashcards, no auto-translation.
 - [Briefing / Meeting Intelligence Studio](briefing.md) - rule-based local transcript briefings with decisions, actions and questions.
+- [Provenance / Media Desk Studio](mediadesk.md) - local media ledger with SHA-256, source/licence and HTML disclosure pages (not C2PA).
 - [Sculpt](sculpt.md) - local 2.5D turntable GIF fallback and optional TripoSR worker `POST /v1/sculpt` for GLB models.

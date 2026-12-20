@@ -150,6 +150,7 @@ from avatar.schemas import (
     KaraokeProjectUpdate,
     BriefingProjectCreate,
     LanguageDeckCreate,
+    ProvenanceRecordUpdate,
     LanguagePhraseCreate,
     ShortsClipCreate,
     ShortsClipUpdate,
@@ -546,6 +547,16 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.media_desk import (
+    create_record as provenance_create_record,
+    delete_record as provenance_delete_record,
+    export_html as provenance_export_html,
+    file_path as provenance_file_path,
+    get_record as provenance_get_record,
+    info as provenance_info,
+    list_records as provenance_list_records,
+    update_record as provenance_update_record,
 )
 from avatar.services.briefing import (
     create_project as briefing_create_project,
@@ -11521,6 +11532,137 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/provenance/info")
+def provenance_studio_info() -> dict[str, Any]:
+    return provenance_info()
+
+
+@router.post("/provenance/records", status_code=status.HTTP_201_CREATED)
+async def provenance_record_create(
+    file: UploadFile = File(...),
+    title: str = Form(default="", max_length=160),
+    creator: str = Form(default="", max_length=120),
+    source: str = Form(default="", max_length=300),
+    licence: str = Form(default="", max_length=160),
+    disclosure_status: str = Form(default="unknown", max_length=24),
+    notes: str = Form(default="", max_length=2000),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "media.bin")[:200]
+    data = await file.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="File is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty")
+    try:
+        return await run_in_threadpool(
+            provenance_create_record,
+            settings,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "application/octet-stream",
+            title=title,
+            creator=creator,
+            source=source,
+            licence=licence,
+            disclosure_status=disclosure_status,
+            notes=notes,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/provenance/records")
+def provenance_records_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"records": provenance_list_records(settings)}
+
+
+@router.get("/provenance/records/{record_id}")
+def provenance_record_read(
+    record_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    record = provenance_get_record(settings, record_id)
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return record
+
+
+@router.put("/provenance/records/{record_id}")
+def provenance_record_update(
+    record_id: str,
+    payload: ProvenanceRecordUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        record = provenance_update_record(
+            settings, record_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return record
+
+
+@router.delete("/provenance/records/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
+def provenance_record_delete(
+    record_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not provenance_delete_record(settings, record_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/provenance/records/{record_id}/file")
+def provenance_record_file(
+    record_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path, media_type = provenance_file_path(settings, record_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found") from exc
+    return FileResponse(
+        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.get("/provenance/records/{record_id}/page")
+def provenance_record_page(
+    record_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = provenance_export_html(settings, record_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/provenance/records/{record_id}/export")
+def provenance_record_export(
+    record_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+        )
+    document = provenance_export_html(settings, record_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{record_id}-disclosure.html"'},
+    )
 
 
 @router.get("/briefing/info")

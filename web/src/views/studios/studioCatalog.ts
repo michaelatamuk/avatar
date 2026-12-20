@@ -323,11 +323,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'provenance',
     title: 'Provenance / Media Desk Studio',
+    headline: 'Keep a local media ledger and disclosure pages',
     description:
-      'For museums, archives and newsrooms: verify incoming media, attach sources and licences and publish disclosure pages.',
+      'Register incoming files with a local copy, SHA-256 hash, source, licence and disclosure status, and export a self-contained HTML disclosure page; not a C2PA signature.',
     category: 'access-trust',
-    status: 'planned',
-    keywords: 'provenance verify media desk disclosure sources audit',
+    status: 'available',
+    to: '/studios/provenance',
+    actionKey: 'studios.openProvenance',
+    keywords: 'provenance verify media desk disclosure sources audit sha256',
   },
   /* 3D & Venues - available */
   {

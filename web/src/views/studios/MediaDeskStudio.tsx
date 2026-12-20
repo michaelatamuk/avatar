@@ -1,0 +1,289 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  createProvenanceRecord,
+  deleteProvenanceRecord,
+  provenanceInfo,
+  provenanceRecords,
+  updateProvenanceRecord,
+  type MediaDeskInfo,
+  type MediaDeskRecord,
+} from '../../api/provenance';
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+export function MediaDeskStudio() {
+  const [info, setInfo] = useState<MediaDeskInfo | null>(null);
+  const [records, setRecords] = useState<MediaDeskRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState('');
+  const [creator, setCreator] = useState('');
+  const [source, setSource] = useState('');
+  const [licence, setLicence] = useState('');
+  const [status, setStatus] = useState('unknown');
+  const [notes, setNotes] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([provenanceInfo().catch(() => null), provenanceRecords()])
+      .then(([infoData, data]) => {
+        if (cancelled) return;
+        setInfo(infoData);
+        setRecords(data.records);
+        setSelectedId((current) => current ?? data.records[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => records.find((record) => record.id === selectedId) ?? null,
+    [records, selectedId],
+  );
+  const [editStatus, setEditStatus] = useState('unknown');
+  useEffect(() => {
+    if (selected) setEditStatus(selected.disclosure_status);
+  }, [selected?.id, selected?.disclosure_status]);
+
+  function replaceRecord(updated: MediaDeskRecord) {
+    setRecords((previous) =>
+      previous.map((record) => (record.id === updated.id ? updated : record)),
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!file || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const record = await createProvenanceRecord({
+        file,
+        title,
+        creator,
+        source,
+        licence,
+        disclosureStatus: status,
+        notes,
+      });
+      setRecords((previous) => [record, ...previous]);
+      setSelectedId(record.id);
+      setFile(null);
+      setTitle('');
+      setCreator('');
+      setSource('');
+      setLicence('');
+      setStatus('unknown');
+      setNotes('');
+      if (fileRef.current) fileRef.current.value = '';
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleSaveStatus() {
+    if (!selected || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      replaceRecord(
+        await updateProvenanceRecord(selected.id, { disclosureStatus: editStatus }),
+      );
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(recordId: string) {
+    setError(null);
+    try {
+      await deleteProvenanceRecord(recordId);
+      const remaining = records.filter((record) => record.id !== recordId);
+      setRecords(remaining);
+      if (selectedId === recordId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Provenance / Media Desk Studio</p>
+          <h1>Keep a local media ledger and disclosure pages</h1>
+          <p className="studio-lede">
+            Record incoming media with a local copy, SHA-256 hash, source, licence and an explicit
+            disclosure status, then export a self-contained HTML disclosure page. This is not a
+            C2PA signature and does not independently prove authorship.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Media Desk…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="Register media">
+          <p className="eyebrow">Step 1</p>
+          <h2>Register a file</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">File</span>
+              <input ref={fileRef} type="file" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+            </label>
+            <label className="field">
+              <span className="field-label">Title</span>
+              <input value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} />
+            </label>
+            <div className="mv-scene-row">
+              <label className="field">
+                <span className="field-label">Creator</span>
+                <input value={creator} maxLength={120} onChange={(event) => setCreator(event.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">Licence</span>
+                <input
+                  value={licence}
+                  maxLength={160}
+                  placeholder="e.g. CC BY 4.0"
+                  onChange={(event) => setLicence(event.target.value)}
+                />
+              </label>
+            </div>
+            <label className="field">
+              <span className="field-label">Source</span>
+              <input value={source} maxLength={300} onChange={(event) => setSource(event.target.value)} />
+            </label>
+            <label className="field">
+              <span className="field-label">Disclosure status</span>
+              <select value={status} onChange={(event) => setStatus(event.target.value)}>
+                {(info?.statuses ?? []).map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">Notes</span>
+              <textarea rows={2} value={notes} maxLength={2000} onChange={(event) => setNotes(event.target.value)} />
+            </label>
+            {info && <p className="creator-note">{info.note}</p>}
+            <div className="creator-actions">
+              <button type="submit" className="primary-button" disabled={creating || !file}>
+                {creating ? 'Registering locally…' : 'Register media'}
+              </button>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Ledger</p>
+          {records.length === 0 && !loading ? (
+            <p className="field-hint">No records yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {records.map((record) => (
+                <li key={record.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${record.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(record.id)}
+                  >
+                    <strong>{record.title}</strong>
+                    <span>
+                      {record.disclosure_title} · {record.sha256.slice(0, 12)}…
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="creator-card" aria-label="Record details">
+          <p className="eyebrow">Step 2</p>
+          <h2>Disclosure record</h2>
+          {selected ? (
+            <div className="clean-result">
+              <div className="clean-result-head">
+                <div>
+                  <strong>{selected.title}</strong>
+                  <p className="field-hint">
+                    {selected.creator || 'Unknown creator'} · {selected.licence || 'No licence stated'}
+                  </p>
+                </div>
+                <span className="imagine-badge">{selected.disclosure_title}</span>
+              </div>
+              <p className="field-hint">
+                {selected.media_type} · {selected.bytes} bytes · SHA-256 <code>{selected.sha256}</code>
+              </p>
+              {selected.notes && <p className="mv-scene-lyrics">{selected.notes}</p>}
+              <div className="mv-scene-row">
+                <label className="field">
+                  <span className="field-label">Update disclosure status</span>
+                  <select value={editStatus} onChange={(event) => setEditStatus(event.target.value)}>
+                    {(info?.statuses ?? []).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={saving || editStatus === selected.disclosure_status}
+                  onClick={() => void handleSaveStatus()}
+                >
+                  {saving ? 'Saving…' : 'Save status'}
+                </button>
+              </div>
+              <div className="creator-actions">
+                <a className="primary-button" href={selected.export_url} download={`${selected.id}-disclosure.html`}>
+                  Download disclosure HTML
+                </a>
+                <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
+                  Open disclosure page
+                </a>
+                <a className="text-button" href={selected.file_url} target="_blank" rel="noreferrer">
+                  Open stored file
+                </a>
+                <button type="button" className="text-button" onClick={() => void handleDelete(selected.id)}>
+                  Delete record
+                </button>
+              </div>
+              <p className="creator-note">{selected.note}</p>
+            </div>
+          ) : (
+            <p className="field-hint">Register or pick a file to see its ledger record.</p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
