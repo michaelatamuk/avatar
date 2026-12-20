@@ -352,3 +352,29 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
     buffer = io.BytesIO()
     pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
     return buffer.getvalue()
+
+
+def transcribe_into_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    audio_bytes: bytes,
+    filename: str,
+    media_type: str,
+    voice: Any,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if not audio_bytes:
+        raise ValueError("Audio or video upload is empty")
+    result = voice.transcribe(audio_bytes, filename=filename, content_type=media_type)
+    text = " ".join(str(result.get("text") or "").split())
+    if not text:
+        raise ValueError("No speech was recognized in the uploaded media")
+    project["transcript"] = text[:40000]
+    if not str(project.get("source_label") or "").strip():
+        project["source_label"] = Path(filename or "Uploaded media").stem[:120] or "Uploaded media"
+    project["analysis"] = None
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)

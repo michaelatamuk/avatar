@@ -30,12 +30,18 @@ const project = {
 
 describe('Briefing Studio', () => {
   it('creates a briefing, analyzes a transcript locally and shows exports', async () => {
-    const analyzed = {
+    const transcribed = {
       ...project,
+      source_label: 'standup',
+      transcript: 'We agreed to launch on Friday. Mara will send the invite list.',
+      analysis: null,
+    };
+    const analyzed = {
+      ...transcribed,
       analysis: {
         summary: ['We agreed to launch the beta on Friday.'],
         decisions: ['We agreed to launch the beta on Friday.'],
-        actions: [],
+        actions: ['Mara will send the invite list.'],
         questions: ['Who will own support during launch?'],
         line_count: 2,
         method: 'rule-based-local',
@@ -49,6 +55,11 @@ describe('Briefing Studio', () => {
         path: '/api/briefing/projects',
         status: 201,
         body: project,
+      },
+      {
+        method: 'POST',
+        path: '/api/briefing/projects/brf-1/transcribe',
+        body: transcribed,
       },
       {
         method: 'POST',
@@ -82,6 +93,15 @@ describe('Briefing Studio', () => {
       'href',
       '/api/briefing/projects/brf-1/export?format=pdf',
     );
+
+    await user.upload(
+      within(details).getByLabelText(/Upload audio or video to transcribe locally/),
+      new File(['fake-wav'], 'standup.wav', { type: 'audio/wav' }),
+    );
+    expect(
+      await within(details).findByText(/Transcript: We agreed to launch on Friday/),
+    ).toBeInTheDocument();
+
     const board = await screen.findByRole('region', { name: 'Briefing analysis' });
     await user.click(screen.getByRole('button', { name: 'Analyze transcript' }));
     expect(await within(board).findByText(/Basic local extractor · 2 line\(s\)/)).toBeInTheDocument();

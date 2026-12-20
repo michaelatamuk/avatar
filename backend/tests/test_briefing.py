@@ -95,3 +95,70 @@ def test_briefing_analysis_and_exports(tmp_path: Path) -> None:
         assert client.get("/api/briefing/projects/brf-missing").status_code == 404
         assert client.delete(f"/api/briefing/projects/{project_id}").status_code == 204
         assert client.get(project["page_url"]).status_code == 404
+
+
+def test_briefing_transcribe_upload_fills_transcript_and_clears_stale_analysis(tmp_path: Path) -> None:
+    from avatar.api import get_voice
+
+    class FakeVoice:
+        configured = True
+
+        def __init__(self) -> None:
+            self.calls: list[tuple[bytes, str, str]] = []
+
+        def transcribe(self, data: bytes, filename: str, content_type: str) -> dict[str, object]:
+            self.calls.append((data, filename, content_type))
+            return {
+                "text": "We agreed to launch on Friday. Mara will send the invite list.",
+                "language": "en",
+                "duration_seconds": 6.0,
+            }
+
+    voice = FakeVoice()
+    app = create_app(_settings(tmp_path))
+    app.dependency_overrides[get_voice] = lambda: voice
+    with TestClient(app) as client:
+        project = client.post(
+            "/api/briefing/projects",
+            json={"title": "Uploaded sync", "transcript": "Old notes.\nWe agreed to old plan."},
+        ).json()
+        analyzed = client.post(f"/api/briefing/projects/{project['id']}/analyze").json()
+        assert analyzed["analysis"] is not None
+
+        transcribed = client.post(
+            f"/api/briefing/projects/{project['id']}/transcribe",
+            files={"file": ("standup.wav", b"fake-wav-bytes", "audio/wav")},
+        )
+        assert transcribed.status_code == 200
+        body = transcribed.json()
+        assert body["transcript"] == (
+            "We agreed to launch on Friday. Mara will send the invite list."
+        )
+        assert body["source_label"] == "standup"
+        assert body["analysis"] is None
+        assert voice.calls == [(b"fake-wav-bytes", "standup.wav", "audio/wav")]
+
+        reanalyzed = client.post(f"/api/briefing/projects/{project['id']}/analyze")
+        assert reanalyzed.status_code == 200
+        analysis = reanalyzed.json()["analysis"]
+        assert any("launch on Friday" in item for item in analysis["decisions"])
+        assert any("Mara will send" in item for item in analysis["actions"])
+
+        bad_type = client.post(
+            f"/api/briefing/projects/{project['id']}/transcribe",
+            files={"file": ("notes.txt", b"hello", "text/plain")},
+        )
+        assert bad_type.status_code == 415
+        empty = client.post(
+            f"/api/briefing/projects/{project['id']}/transcribe",
+            files={"file": ("empty.wav", b"", "audio/wav")},
+        )
+        assert empty.status_code == 400
+        assert (
+            client.post(
+                "/api/briefing/projects/brf-missing/transcribe",
+                files={"file": ("a.wav", b"data", "audio/wav")},
+            ).status_code
+            == 404
+        )
+    app.dependency_overrides.clear()

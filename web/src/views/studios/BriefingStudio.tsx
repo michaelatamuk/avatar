@@ -5,6 +5,7 @@ import {
   briefingProjects,
   createBriefingProject,
   deleteBriefingProject,
+  transcribeBriefingProject,
   type BriefingProject,
 } from '../../api/briefing';
 
@@ -41,6 +42,7 @@ export function BriefingStudio() {
   const [transcript, setTranscript] = useState('');
   const [creating, setCreating] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +107,20 @@ export function BriefingStudio() {
       setError(errorMessage(caught));
     } finally {
       setAnalyzing(false);
+    }
+  }
+
+  async function handleTranscribe(file: File | null) {
+    if (!selected || !file || transcribing) return;
+    setTranscribing(true);
+    setError(null);
+    try {
+      const updated = await transcribeBriefingProject(selected.id, file);
+      replaceProject(updated);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setTranscribing(false);
     }
   }
 
@@ -251,6 +267,25 @@ export function BriefingStudio() {
                   Open briefing page
                 </a>
               </div>
+              <label className="field">
+                <span className="field-label">
+                  Upload audio or video to transcribe locally (optional)
+                </span>
+                <input
+                  type="file"
+                  accept="audio/*,video/mp4,video/webm,video/quicktime,.mp3,.wav,.m4a"
+                  disabled={transcribing}
+                  onChange={(event) => void handleTranscribe(event.target.files?.[0] ?? null)}
+                />
+                <span className="field-hint">
+                  {transcribing
+                    ? 'Transcribing locally…'
+                    : 'Uses the local speech helper; the transcript replaces the notes below and resets analysis.'}
+                </span>
+              </label>
+              {selected.transcript && (
+                <p className="field-hint">Transcript: {selected.transcript.slice(0, 180)}</p>
+              )}
               <p className="creator-note">{selected.note}</p>
             </>
           ) : (

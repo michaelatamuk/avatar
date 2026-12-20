@@ -51,6 +51,18 @@ export function deleteBriefingProject(projectId: string): Promise<void> {
   });
 }
 
+export function transcribeBriefingProject(
+  projectId: string,
+  file: File,
+): Promise<BriefingProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return request<BriefingProject>(
+    `/api/briefing/projects/${encodeURIComponent(projectId)}/transcribe`,
+    { method: 'POST', body: form },
+  );
+}
+
 export function analyzeBriefingProject(projectId: string): Promise<BriefingProject> {
   return request<BriefingProject>(
     `/api/briefing/projects/${encodeURIComponent(projectId)}/analyze`,

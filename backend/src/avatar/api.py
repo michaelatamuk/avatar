@@ -666,6 +666,7 @@ from avatar.services.briefing import (
     info as briefing_info,
     list_projects as briefing_list_projects,
     run_analysis as briefing_run_analysis,
+    transcribe_into_project as briefing_transcribe_into_project,
 )
 from avatar.services.language import (
     add_phrase as language_add_phrase,
@@ -12790,6 +12791,56 @@ def briefing_project_delete(
     if not briefing_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/briefing/projects/{project_id}/transcribe")
+async def briefing_project_transcribe(
+    project_id: str,
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    filename = (file.filename or "recording.webm")[:200]
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if not content_type or content_type == "application/octet-stream":
+        content_type = AUDIO_EXTENSION_TYPES.get(PurePath(filename).suffix.lower(), "")
+    if content_type not in ALLOWED_AUDIO_UPLOAD_TYPES and content_type not in {
+        "video/mp4",
+        "video/quicktime",
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Upload WAV, MP3, M4A, OGG, FLAC, WebM, MP4 or MOV media",
+        )
+    data = await file.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Media upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Upload is empty")
+    try:
+        project = await run_in_threadpool(
+            briefing_transcribe_into_project,
+            settings,
+            project_id,
+            audio_bytes=data,
+            filename=filename,
+            media_type=content_type,
+            voice=voice,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.post("/briefing/projects/{project_id}/analyze")

@@ -89,6 +89,10 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Briefing Studio gained local audio/video upload transcription (`POST
+  /api/briefing/projects/{id}/transcribe` via the local speech helper), filling the transcript and
+  clearing stale analysis; Shorts Studio gained local STT transcription with estimated clip
+  suggestions added only on explicit user action.
 - Studio shelf completion and docs consistency pass (done): all 26 studios now available; README
   table covers 44 entries (9 Apps, 26 Studios, 9 Other tools), architecture diagrams show studio
   category counts instead of an overflowing long list (`?v=21`), catalog test asserts unique
