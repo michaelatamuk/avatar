@@ -18,6 +18,8 @@ accessible text version.
   It is labelled **Synthetic narration** in the UI and embedded as base64 audio in the exported
   walkthrough (with a `Synthetic narration (local TTS)` badge). Removing the spot or venue removes
   its narration file.
+- **Download guide PDF** (`GET .../export?format=pdf`): printable stop-by-stop tour script with
+  captions, a note when synthetic narration is available, and the 360/VR-not-applied footer.
 - **Open walkthrough page** (`GET /api/venue/projects/{id}/page`) and **Download walkthrough HTML**
   (`GET .../export?format=html`): self-contained page with base64 spot images and narration audio,
   Previous/Next navigation, progress counter and an **Accessible text version** list of every spot.
@@ -27,5 +29,5 @@ accessible text version.
 - API: `GET /api/venue/info`; `POST/GET /api/venue/projects`; `GET/DELETE
   /api/venue/projects/{id}`; `POST .../spots`; `DELETE .../spots/{spot_id}`; `POST
   .../spots/{spot_id}/image`; `POST/GET .../spots/{spot_id}/narration`; `GET .../page`; `GET
-  .../export?format=html`. Data lives in `<AVATAR_HOME>/venue/`.
+  .../export?format=html|pdf`. Data lives in `<AVATAR_HOME>/venue/`.
 - Tests: `backend/tests/test_venue.py`, `web/src/views/studios/Venue.test.tsx`.

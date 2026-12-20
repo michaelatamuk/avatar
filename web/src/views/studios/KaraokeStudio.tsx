@@ -314,6 +314,13 @@ export function KaraokeStudio() {
               <a className="secondary-button" href={selected.srt_url} download>
                 Download SRT
               </a>
+              <a
+                className="secondary-button"
+                href={selected.lrc_url.replace('format=lrc', 'format=pdf')}
+                download={`${selected.id}-lyrics.pdf`}
+              >
+                Download lyric sheet PDF
+              </a>
             </div>
           </div>
           <audio

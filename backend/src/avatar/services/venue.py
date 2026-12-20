@@ -13,11 +13,14 @@ import html
 import io
 import json
 import os
+import textwrap
 import uuid
 import wave
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 from avatar.services import imagine as imagine_service
@@ -513,3 +516,81 @@ def info() -> dict[str, Any]:
             "capture and a VR viewer are not applied yet. No cloud service is called."
         ),
     }
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (245, 248, 255))
+    draw = ImageDraw.Draw(page)
+    margin = 60
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 42),
+            "Local walkthrough guide - spot images marked AI-generated are made locally - synthetic narration is labelled.",
+            font=_pdf_font(9),
+            fill=(90, 100, 124),
+        )
+        draw.text(
+            (margin, height - 28),
+            "True 360 capture and a VR viewer are not applied yet.",
+            font=_pdf_font(9),
+            fill=(90, 100, 124),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (245, 248, 255))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 76, step: int = 22) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 72:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "VENUE WALKTHROUGH GUIDE", font=_pdf_font(12), fill=(37, 99, 235))
+    y += 24
+    lines(str(project.get("title") or "Venue"), _pdf_font(30), (17, 24, 39), wrap=38, step=36)
+    y += 2
+    spots = project.get("spots") or []
+    lines(f"{len(spots)} stop(s)", _pdf_font(12), (90, 100, 124))
+    y += 16
+    if not spots:
+        lines("No stops yet. Add the first stop in Venue Studio.", _pdf_font(14), (90, 100, 124))
+    for index, spot in enumerate(spots):
+        if y + 90 > height - 72:
+            new_page()
+        draw.text((margin, y), f"STOP {index + 1}", font=_pdf_font(10), fill=(37, 99, 235))
+        y += 18
+        lines(str(spot.get("title") or ""), _pdf_font(20), (17, 24, 39), wrap=52, step=26)
+        y += 4
+        lines(str(spot.get("caption") or ""), _pdf_font(14), (55, 65, 81), wrap=74, step=23)
+        if spot.get("narration_ready"):
+            lines("Synthetic narration (local TTS) available for this stop.", _pdf_font(10), (90, 100, 124))
+        y += 20
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

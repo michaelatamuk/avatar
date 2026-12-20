@@ -14,7 +14,8 @@ prepare a basic local backing track.
 - **Player:** original/instrumental toggle and timed lyric list that highlights the active line as
   the audio plays; clicking any lyric line jumps the audio to that line's start time and starts
   playback (autoplay-blocked environments are silently ignored).
-- **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`) and SRT with line-to-line timings.
+- **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`), SRT with line-to-line timings, and a
+  printable lyric sheet PDF (`...?format=pdf`) with timestamps and the no-cover-conversion footer.
 - **Consent scaffold:** a consent checkbox is stored per project and can be toggled in the UI.
 - **Honest boundary:** AI cover voice conversion needs a local voice-conversion worker (RVC /
   Seed-VC) and explicit consent; it is **not applied** in this slice, so no synthetic cover vocal is
@@ -26,7 +27,7 @@ prepare a basic local backing track.
 - `POST /api/karaoke/projects` (multipart `title`, `lyrics`, `consent_confirmed`, `song_id`, `audio`).
 - `GET /api/karaoke/projects`, `GET/PUT/DELETE /api/karaoke/projects/{id}`.
 - `GET /api/karaoke/projects/{id}/audio`, `/instrumental`.
-- `GET /api/karaoke/projects/{id}/export?format=lrc|srt`.
+- `GET /api/karaoke/projects/{id}/export?format=lrc|srt|pdf`.
 
 Data lives in `<AVATAR_HOME>/karaoke/`.
 

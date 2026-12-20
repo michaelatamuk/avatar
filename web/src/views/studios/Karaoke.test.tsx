@@ -74,6 +74,10 @@ describe('Karaoke Studio', () => {
       'href',
       '/api/karaoke/projects/kar-1/export?format=srt',
     );
+    expect(within(player).getByRole('link', { name: 'Download lyric sheet PDF' })).toHaveAttribute(
+      'href',
+      '/api/karaoke/projects/kar-1/export?format=pdf',
+    );
     await user.click(within(player).getByRole('button', { name: 'Switch to instrumental' }));
     expect(within(player).getByLabelText('Karaoke audio: Lantern Song')).toHaveAttribute(
       'src',

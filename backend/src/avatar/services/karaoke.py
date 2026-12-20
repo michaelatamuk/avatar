@@ -12,11 +12,14 @@ import io
 import json
 import os
 import re
+import textwrap
 import uuid
 import wave
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 from avatar.services import clean as clean_service
@@ -392,3 +395,77 @@ def delete_project(settings: Settings, project_id: str) -> bool:
             if name:
                 (_files_dir(settings) / name).unlink(missing_ok=True)
     return True
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _pdf_clock(seconds: float) -> str:
+    whole = max(0, int(seconds))
+    return f"{whole // 60}:{whole % 60:02d}"
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (252, 248, 255))
+    draw = ImageDraw.Draw(page)
+    margin = 60
+    column = margin + 100
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 42),
+            "Local lyric sheet - AI cover conversion is not applied yet - consent is required before any voice conversion.",
+            font=_pdf_font(9),
+            fill=(105, 92, 124),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (252, 248, 255))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 54, step: int = 30) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 75:
+                    new_page()
+                draw.text((column, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "LYRIC SHEET", font=_pdf_font(12), fill=(147, 51, 234))
+    y += 24
+    lines(str(project.get("title") or "Karaoke"), _pdf_font(30), (35, 20, 48), wrap=26, step=36)
+    y += 2
+    lyrics = project.get("lines") or []
+    lines(f"{len(lyrics)} lyric line(s)", _pdf_font(11), (105, 92, 124), wrap=80, step=20)
+    y += 22
+    if not lyrics:
+        lines("No lyric lines yet. Paste lyrics in Karaoke Studio.", _pdf_font(14), (105, 92, 124))
+    for line in lyrics:
+        start = float(line.get("start_seconds") or 0)
+        if y + 34 > height - 75:
+            new_page()
+        draw.text((margin, y + 4), _pdf_clock(start), font=_pdf_font(12), fill=(147, 51, 234))
+        lines(str(line.get("text") or ""), _pdf_font(18), (35, 20, 48), wrap=50, step=28)
+        y += 6
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

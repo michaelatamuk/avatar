@@ -597,6 +597,7 @@ from avatar.services.venue import (
     delete_project as venue_delete_project,
     delete_spot as venue_delete_spot,
     export_html as venue_export_html,
+    export_pdf as venue_export_pdf,
     generate_spot_image as venue_generate_spot_image,
     get_project as venue_get_project,
     info as venue_info,
@@ -751,6 +752,7 @@ from avatar.services.karaoke import (
     create_project as karaoke_create_project,
     delete_project as karaoke_delete_project,
     export_lrc as karaoke_export_lrc,
+    export_pdf as karaoke_export_pdf,
     export_srt as karaoke_export_srt,
     get_project as karaoke_get_project,
     list_projects as karaoke_list_projects,
@@ -12131,9 +12133,20 @@ def venue_project_export(
     format: str = Query(default="html", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "html":
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = venue_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-venue-guide.pdf"'},
         )
     document = venue_export_html(settings, project_id)
     if document is None:
@@ -14119,10 +14132,19 @@ def karaoke_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"lrc", "srt"}:
+    if cleaned not in {"lrc", "srt", "pdf"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be lrc or srt",
+            detail="format must be lrc, srt or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = karaoke_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-lyrics.pdf"'},
         )
     document = (
         karaoke_export_lrc(settings, project_id)
