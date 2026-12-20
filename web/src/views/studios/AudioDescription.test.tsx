@@ -164,6 +164,19 @@ describe('Audio Description Studio', () => {
     await user.click(within(form).getByRole('button', { name: 'Use current video time as end' }));
     expect(within(form).getByLabelText('End (s)')).toHaveValue(6);
 
+    const cueCard = document.querySelector('[data-cue="adc-1"]') as HTMLElement;
+    video.currentTime = 5.5;
+    await user.click(
+      within(cueCard).getByRole('button', { name: 'Use current video time as cue start' }),
+    );
+    expect(within(cueCard).getByLabelText('Start (s)')).toHaveValue(5.5);
+    expect(within(cueCard).getByLabelText('End (s)')).toHaveValue(8.5);
+    video.currentTime = 7;
+    await user.click(
+      within(cueCard).getByRole('button', { name: 'Use current video time as cue end' }),
+    );
+    expect(within(cueCard).getByLabelText('End (s)')).toHaveValue(7);
+
     await user.type(
       within(form).getByLabelText('SRT subtitles'),
       '1\n00:00:06,000 --> 00:00:08,000\nA robin lands on the wall.',

@@ -32,6 +32,7 @@ function CueCard({
   onDeleted,
   onError,
   onPreview,
+  onCurrentTime,
 }: {
   projectId: string;
   cue: AudioDescriptionCue;
@@ -39,11 +40,25 @@ function CueCard({
   onDeleted: (cueId: string) => void;
   onError: (message: string) => void;
   onPreview: (seconds: number) => void;
+  onCurrentTime: () => number;
 }) {
   const [start, setStart] = useState(String(cue.start_seconds));
   const [end, setEnd] = useState(String(cue.end_seconds));
   const [text, setText] = useState(cue.text);
   const [busy, setBusy] = useState(false);
+
+  function captureCueTime(target: 'start' | 'end') {
+    const seconds = Math.round(Math.max(0, onCurrentTime()) * 10) / 10;
+    const value = String(seconds);
+    if (target === 'start') {
+      setStart(value);
+      if ((Number(end) || 0) <= seconds) {
+        setEnd(String(Math.round((seconds + 3) * 10) / 10));
+      }
+    } else {
+      setEnd(value);
+    }
+  }
 
   async function handleSave() {
     if (busy) return;
@@ -86,6 +101,14 @@ function CueCard({
             value={start}
             onChange={(event) => setStart(event.target.value)}
           />
+          <button
+            type="button"
+            className="text-button"
+            aria-label="Use current video time as cue start"
+            onClick={() => captureCueTime('start')}
+          >
+            Use current time
+          </button>
         </label>
         <label className="field">
           <span className="field-label">End (s)</span>
@@ -96,6 +119,14 @@ function CueCard({
             value={end}
             onChange={(event) => setEnd(event.target.value)}
           />
+          <button
+            type="button"
+            className="text-button"
+            aria-label="Use current video time as cue end"
+            onClick={() => captureCueTime('end')}
+          >
+            Use current time
+          </button>
         </label>
         <span className="field-hint">Cue {cue.order}</span>
         <button
@@ -713,6 +744,7 @@ export function AudioDescriptionStudio() {
                     onDeleted={handleCueDeleted}
                     onError={setError}
                     onPreview={previewVideoAt}
+                    onCurrentTime={() => videoRef.current?.currentTime ?? 0}
                   />
                 ))}
               </div>

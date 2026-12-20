@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Music Video Studio gained an Edit project form (title, song, style, persona via
+  `PUT /api/music-video/projects/{id}`); Audio Description cue cards gained Use current time
+  buttons for retiming; Venue Studio exported walkthroughs support Left/Right arrow navigation.
 - Media Desk gained a full ledger CSV export (`GET /api/provenance/ledger.csv`) with a download
   link; Tabletop Studio gained note removal (`DELETE
   /api/tabletop/campaigns/{id}/notes/{note_id}`) with a Remove note button.

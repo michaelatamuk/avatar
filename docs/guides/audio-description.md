@@ -12,8 +12,9 @@ narration track.
   start time; edit or remove each one. Times must satisfy `0 <= start < end <= 86400`.
 - **Video time helpers:** while watching the clip in the page, **Use current time** buttons under
   Start/End copy the video's current playback time into those fields (capturing a start later
-  than the end bumps the end by 3 s); every cue card has **Preview at start**, which seeks the
-  video to the cue's start and starts playback.
+  than the end bumps the end by 3 s). The same **Use current time** buttons exist on every cue
+  card for retiming existing cues, and **Preview at start** seeks the video to the cue's start
+  and starts playback.
 - **Download SRT** - standard SubRip file built locally for the current cues.
 - **Download cue sheet PDF** (`GET .../export?format=pdf`) - printable cue sheet with clocks,
   durations, cue text and the synthetic-narration / user-written-cues footer.

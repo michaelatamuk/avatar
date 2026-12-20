@@ -88,6 +88,9 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         assert "Step-free entrance on the east side." in document
         assert "data:image/png;base64," in document
         assert "const spots =" in document
+        assert "document.addEventListener('keydown'" in document
+        assert "event.key === 'ArrowRight'" in document
+        assert "Left/Right arrow keys" in document
         assert "Accessible text version" in document
         assert "VR viewer are not applied yet" in document
         exported = client.get(project["export_url"])

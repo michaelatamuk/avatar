@@ -124,6 +124,7 @@ describe('Music Video Studio', () => {
   it('creates a scene board from lyrics, edits a scene, generates a local image and links the bundle', async () => {
     let createBody: Record<string, unknown> | null = null;
     let sceneUpdateBody: Record<string, unknown> | null = null;
+    let projectUpdateBody: Record<string, unknown> | null = null;
     let imageRequested = false;
     const editedScene = {
       ...sceneOne,
@@ -150,6 +151,23 @@ describe('Music Video Studio', () => {
         body: (request: RecordedRequest) => {
           createBody = JSON.parse(String(request.body)) as Record<string, unknown>;
           return project;
+        },
+      },
+      {
+        method: 'PUT',
+        path: '/api/music-video/projects/mv-1',
+        body: (request: RecordedRequest) => {
+          projectUpdateBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            title: 'Midnight City Two',
+            song_id: '',
+            song_title: '',
+            song_style_title: '',
+            song_audio_url: '',
+            persona_id: '',
+            style: 'cinematic',
+          };
         },
       },
       {
@@ -241,6 +259,25 @@ describe('Music Video Studio', () => {
       within(renderPanel).getByRole('link', { name: 'Download GIF' }),
     ).toHaveAttribute('href', '/api/music-video/renders/mvr-1/download');
     expect(within(renderPanel).getByText(/No audio muxed/)).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Edit project' }));
+    expect(within(board).getByLabelText('Project title')).toHaveValue('Midnight City');
+    expect(within(board).getByLabelText('Song from Sing (optional)')).toHaveValue('sing-1');
+    expect(within(board).getByLabelText('Default scene style')).toHaveValue('neon');
+    await user.clear(within(board).getByLabelText('Project title'));
+    await user.type(within(board).getByLabelText('Project title'), 'Midnight City Two');
+    await user.selectOptions(within(board).getByLabelText('Song from Sing (optional)'), '');
+    await user.selectOptions(within(board).getByLabelText('Default scene style'), 'cinematic');
+    await user.click(within(board).getByRole('button', { name: 'Save project' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'Midnight City Two' }),
+    ).toBeInTheDocument();
+    expect(projectUpdateBody).toEqual({
+      title: 'Midnight City Two',
+      song_id: '',
+      persona_id: '',
+      style: 'cinematic',
+    });
   });
 });
 

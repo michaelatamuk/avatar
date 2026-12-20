@@ -12,6 +12,7 @@ import {
   musicVideoProjects,
   musicVideoRenders,
   renderMusicVideoProject,
+  updateMusicVideoProject,
   updateMusicVideoScene,
   type MusicVideoPresets,
   type MusicVideoProject,
@@ -243,6 +244,12 @@ export function MusicVideoStudio() {
     null,
   );
   const [lipSyncBusy, setLipSyncBusy] = useState(false);
+  const [editingProject, setEditingProject] = useState(false);
+  const [pTitle, setPTitle] = useState('');
+  const [pSongId, setPSongId] = useState('');
+  const [pPersonaId, setPPersonaId] = useState('');
+  const [pStyle, setPStyle] = useState('cinematic');
+  const [savingProject, setSavingProject] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -283,6 +290,7 @@ export function MusicVideoStudio() {
       if (current) URL.revokeObjectURL(current.url);
       return null;
     });
+    setEditingProject(false);
   }, [selectedId]);
 
   useEffect(() => {
@@ -353,6 +361,36 @@ export function MusicVideoStudio() {
       }
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  function startEditProject() {
+    if (!selected) return;
+    setEditingProject(true);
+    setPTitle(selected.title);
+    setPSongId(selected.song_id);
+    setPPersonaId(selected.persona_id);
+    setPStyle(selected.style);
+  }
+
+  async function handleSaveProject() {
+    if (!selected || savingProject) return;
+    if (!pTitle.trim()) return;
+    setSavingProject(true);
+    setError(null);
+    try {
+      const updated = await updateMusicVideoProject(selected.id, {
+        title: pTitle.trim(),
+        songId: pSongId,
+        personaId: pPersonaId,
+        style: pStyle,
+      });
+      replaceProject(updated);
+      setEditingProject(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingProject(false);
     }
   }
 
@@ -599,6 +637,14 @@ export function MusicVideoStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={editingProject}
+                onClick={startEditProject}
+              >
+                Edit project
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 disabled={adding || selected.scenes.length >= 8}
                 onClick={() => void handleAddScene()}
               >
@@ -623,6 +669,79 @@ export function MusicVideoStudio() {
           </div>
 
           <p className="creator-note">{selected.note}</p>
+
+          {editingProject && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Project title</span>
+                <input
+                  value={pTitle}
+                  maxLength={120}
+                  onChange={(event) => setPTitle(event.target.value)}
+                />
+              </label>
+              <div className="mv-scene-row">
+                <label className="field">
+                  <span className="field-label">Song from Sing (optional)</span>
+                  <select
+                    value={pSongId}
+                    onChange={(event) => setPSongId(event.target.value)}
+                  >
+                    <option value="">No song</option>
+                    {songs.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field-label">Default scene style</span>
+                  <select value={pStyle} onChange={(event) => setPStyle(event.target.value)}>
+                    {styles.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {personas.length > 0 && (
+                <label className="field">
+                  <span className="field-label">Performer persona (optional)</span>
+                  <select
+                    value={pPersonaId}
+                    onChange={(event) => setPPersonaId(event.target.value)}
+                  >
+                    <option value="">No persona</option>
+                    {personas.map((persona) => (
+                      <option key={persona.id} value={persona.id}>
+                        {persona.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingProject || !pTitle.trim()}
+                  onClick={() => void handleSaveProject()}
+                >
+                  {savingProject ? 'Saving...' : 'Save project'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingProject}
+                  onClick={() => setEditingProject(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
 
           {selected.song_id && selected.persona_id && (
             <div className="mv-lipsync" aria-label="Lip-sync singing clip">

@@ -20,6 +20,8 @@ accessible text version.
   its narration file.
 - **Download guide PDF** (`GET .../export?format=pdf`): printable stop-by-stop tour script with
   captions, a note when synthetic narration is available, and the 360/VR-not-applied footer.
+- **Keyboard navigation:** in the exported walkthrough the Left/Right arrow keys move to the
+  previous/next spot alongside the Previous/Next buttons (footer says so).
 - **Open walkthrough page** (`GET /api/venue/projects/{id}/page`) and **Download walkthrough HTML**
   (`GET .../export?format=html`): self-contained page with base64 spot images and narration audio,
   Previous/Next navigation, progress counter and an **Accessible text version** list of every spot.

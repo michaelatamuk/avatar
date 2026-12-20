@@ -447,7 +447,7 @@ footer {{ margin-top: 18px; color: #93a6b7; font-size: 11px; }}
 <h3>Accessible text version</h3>
 <ul id="textList"></ul>
 </section>
-<footer>Spot images marked AI-generated are made locally. True 360 capture and a VR viewer are not applied yet. Exported on {esc(_now_iso())}.</footer>
+<footer>Spot images marked AI-generated are made locally. Previous/Next buttons or the Left/Right arrow keys move between spots. True 360 capture and a VR viewer are not applied yet. Exported on {esc(_now_iso())}.</footer>
 </main>
 <script>
 const spots = {payload};
@@ -498,6 +498,10 @@ function render() {{
 }}
 prev.addEventListener('click', () => {{ if (index > 0) {{ index -= 1; render(); }} }});
 next.addEventListener('click', () => {{ if (index < spots.length - 1) {{ index += 1; render(); }} }});
+document.addEventListener('keydown', (event) => {{
+  if (event.key === 'ArrowLeft' && index > 0) {{ index -= 1; render(); }}
+  if (event.key === 'ArrowRight' && index < spots.length - 1) {{ index += 1; render(); }}
+}});
 render();
 </script>
 </body></html>

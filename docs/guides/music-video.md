@@ -11,6 +11,10 @@ board JSON bundle. Everything runs on this machine.
 - `[Verse]`, `[Chorus]`, `[Bridge]` or similar bracketed headers set the scene section for the
   following lines. Without lyrics the studio creates a four-scene outline (Verse 1, Chorus,
   Verse 2, Finale), up to 8 scenes.
+- **Edit project:** **Edit project** opens fields for project title, Sing song (or No song),
+  default scene style and performer persona and saves through `PUT /api/music-video/projects/{id}`
+  (`title`, `song_id`, `persona_id`, `style`); clearing the song detaches it, choosing a song
+  attaches its snapshot for previews and lip-sync.
 - Edit each scene's prompt, style (Cinematic, Neon, Poster, Portrait, Watercolor), motion hint
   (Still frame, Slow pan, Slow zoom) and duration (2-12 seconds). Add or remove scenes.
 - Generate a scene image with the Imagine service: a local diffusers worker when available,
