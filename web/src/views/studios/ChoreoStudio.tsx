@@ -325,6 +325,13 @@ export function ChoreoStudio() {
               <a className="primary-button" href={selected.export_url} download>
                 Download HTML routine
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=pdf')}
+                download
+              >
+                Download PDF routine
+              </a>
               <a className="secondary-button" href={selected.json_url} download>
                 Download JSON
               </a>

@@ -89,7 +89,16 @@ def test_access_easy_read_draft_editing_and_export(tmp_path: Path) -> None:
         exported = client.get(project["export_url"])
         assert exported.status_code == 200
         assert "attachment" in exported.headers["content-disposition"]
-        assert client.get(f"/api/access/projects/{project_id}/export?format=pdf").status_code == 422
+        pdf = client.get(f"/api/access/projects/{project_id}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 2000
+        assert (
+            client.get(f"/api/access/projects/{project_id}/export?format=docx").status_code
+            == 422
+        )
 
         listed = client.get("/api/access/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]

@@ -9,9 +9,11 @@ Access Studio (`/studios/access`, Access & Trust) builds an editable easy-read p
   around 18 words. It is explicitly labelled **Easy-read draft** / **Basic local rule-based
   shortening (not an LLM)** — review every line before publishing.
 - Edit lines, add new ones, remove lines, delete the page.
-- **Open easy-read page** (`GET /api/access/projects/{id}/page`) and **Download easy-read HTML**
-  (`GET .../export?format=html`): self-contained high-contrast HTML with 24px line text, large
-  headings and a "review before publishing" label. No external requests.
+- **Open easy-read page** (`GET /api/access/projects/{id}/page`), **Download easy-read HTML**
+  (`GET .../export?format=html`) and **Download easy-read PDF** (`...?format=pdf`):
+  self-contained high-contrast HTML with 24px line text, or a large-print PDF with one boxed
+  short line per row, large heading and a "review before publishing / not an LLM" footer. No
+  external requests.
 - **Honest boundary:** no LLM is used (`llm_used: false`); captions and signing avatar remain
   future work. No cloud service is called.
 - API: `GET /api/access/info`; `POST/GET /api/access/projects`; `GET/DELETE

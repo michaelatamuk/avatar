@@ -62,6 +62,10 @@ describe('Choreo Studio', () => {
       'href',
       '/api/choreo/projects/cho-1/export?format=json',
     );
+    expect(within(board).getByRole('link', { name: 'Download PDF routine' })).toHaveAttribute(
+      'href',
+      '/api/choreo/projects/cho-1/export?format=pdf',
+    );
     expect(within(board).getByText(/120 BPM/)).toBeInTheDocument();
     expect(within(board).getByText(/8 counts · ~4.0s/)).toBeInTheDocument();
     expect(within(board).getByText(/Step touch/)).toBeInTheDocument();

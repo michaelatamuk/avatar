@@ -571,6 +571,7 @@ from avatar.services.choreo import (
     delete_move as choreo_delete_move,
     delete_project as choreo_delete_project,
     export_html as choreo_export_html,
+    export_pdf as choreo_export_pdf,
     get_project as choreo_get_project,
     info as choreo_info,
     list_projects as choreo_list_projects,
@@ -640,6 +641,7 @@ from avatar.services.access import (
     delete_line as access_delete_line,
     delete_project as access_delete_project,
     export_html as access_export_html,
+    export_pdf as access_export_pdf,
     get_project as access_get_project,
     info as access_info,
     list_projects as access_list_projects,
@@ -11749,9 +11751,19 @@ def choreo_project_export(
             media_type="application/json",
             headers={"Content-Disposition": f'attachment; filename="{project_id}-routine.json"'},
         )
+    if cleaned == "pdf":
+        pdf = choreo_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-routine.pdf"'},
+        )
     if cleaned != "html":
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html or json"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html, json or pdf",
         )
     document = choreo_export_html(settings, project_id)
     assert document is not None
@@ -12577,9 +12589,20 @@ def access_project_export(
     format: str = Query(default="html", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "html":
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = access_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-easy-read.pdf"'},
         )
     document = access_export_html(settings, project_id)
     if document is None:

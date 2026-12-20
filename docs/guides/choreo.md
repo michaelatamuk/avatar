@@ -10,8 +10,9 @@ timing.
   removed, up to 200 per routine.
 - Live routine sheet shows cumulative counts and estimated timing from BPM (`counts * 60 / bpm`),
   plus total counts and total seconds. For example 16 counts at 120 BPM = ~8.0s.
-- **Open routine page**, **Download HTML routine** and **Download JSON** produce a self-contained
-  routine sheet with a timeline table and notice. No external requests.
+- **Open routine page**, **Download HTML routine**, **Download JSON** and **Download PDF routine**
+  (`...?format=pdf`, multi-page routine sheet with counts/time per move, formation/instruction and
+  the motion-transfer notice) produce a self-contained routine sheet. No external requests.
 - **Honest boundary:** motion transfer, AI dance video and Animate worker composition are not
   applied yet (`motion_transfer_available: false`); the page footer and API say so. No cloud
   service is called.

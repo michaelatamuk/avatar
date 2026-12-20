@@ -9,12 +9,16 @@ honestly. No cloud service is called.
 from __future__ import annotations
 
 import html
+import io
 import json
 import os
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -281,3 +285,91 @@ def info() -> dict[str, Any]:
             "composition are not applied yet. No cloud service is called."
         ),
     }
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (255, 247, 251))
+    draw = ImageDraw.Draw(page)
+    margin = 56
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 34),
+            "Routine sheet - motion transfer, AI dance video and Animate composition are not applied yet",
+            font=_pdf_font(10),
+            fill=(122, 85, 104),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (255, 247, 251))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 82, step: int = 19) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 70:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "ROUTINE SHEET", font=_pdf_font(12), fill=(184, 50, 128))
+    y += 24
+    lines(str(project.get("title") or "Routine"), _pdf_font(28), (42, 24, 36), wrap=42, step=34)
+    y += 4
+    bpm = int(project.get("bpm") or 100)
+    total_counts = sum(int(m.get("counts") or 0) for m in project.get("moves") or [])
+    total_seconds = round(total_counts * 60.0 / max(1, bpm), 2)
+    meta = (
+        f"{project.get('song_title') or 'No song set'} - {bpm} BPM - "
+        f"{len(project.get('moves') or [])} move(s) - {total_counts} counts - ~{total_seconds:.1f}s"
+    )
+    lines(meta, _pdf_font(12), (122, 85, 104))
+    y += 12
+    rows = timeline(project)
+    if not rows:
+        lines("No moves yet. Add moves in Choreo Studio.", _pdf_font(13), (122, 85, 104))
+    for row in rows:
+        counts_text = f"{row['start_count']}-{row['end_count']} counts"
+        time_text = f"{row['start_seconds']:.1f}s-{row['end_seconds']:.1f}s"
+        block = f"{row['order']}. {row.get('name') or ''}"
+        if y + 66 > height - 70:
+            new_page()
+        draw.text((margin, y), block[:70], font=_pdf_font(16), fill=(42, 24, 36))
+        y += 24
+        draw.text(
+            (margin, y),
+            f"{counts_text}   |   {time_text}",
+            font=_pdf_font(12),
+            fill=(184, 50, 128),
+        )
+        y += 20
+        if row.get("formation"):
+            lines(f"Formation: {row.get('formation')}", _pdf_font(11), (122, 85, 104))
+        if row.get("instruction"):
+            lines(str(row.get("instruction") or ""), _pdf_font(12), (93, 68, 83))
+        y += 14
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

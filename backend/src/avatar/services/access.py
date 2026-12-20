@@ -9,13 +9,17 @@ accessible HTML page. No cloud service is called.
 from __future__ import annotations
 
 import html
+import io
 import json
 import os
 import re
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -264,3 +268,82 @@ def info() -> dict[str, Any]:
             "with large text. No cloud service is called."
         ),
     }
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (255, 255, 255))
+    draw = ImageDraw.Draw(page)
+    margin = 64
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 34),
+            "Easy-read draft - review before publishing - local rule-based shortening, not an LLM",
+            font=_pdf_font(10),
+            fill=(51, 51, 51),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (255, 255, 255))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int, step: int) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 70:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "EASY-READ DRAFT", font=_pdf_font(13), fill=(29, 78, 216))
+    y += 24
+    lines(str(project.get("title") or "Easy-read page"), _pdf_font(32), (17, 17, 17), wrap=32, step=40)
+    y += 20
+    big_font = _pdf_font(22)
+    for line in project.get("lines") or []:
+        text = str(line.get("text") or "").strip()
+        if not text:
+            continue
+        wrapped = textwrap.wrap(text, width=38) or [""]
+        box_h = len(wrapped) * 30 + 24
+        if y + box_h > height - 70:
+            new_page()
+        draw.rounded_rectangle(
+            (margin, y, width - margin, y + box_h),
+            radius=14,
+            outline=(17, 17, 17),
+            width=2,
+            fill=(255, 255, 255),
+        )
+        ty = y + 12
+        for part in wrapped:
+            draw.text((margin + 18, ty), part, font=big_font, fill=(17, 17, 17))
+            ty += 30
+        y += box_h + 16
+    if not project.get("lines"):
+        lines("No easy-read lines yet.", _pdf_font(20), (51, 51, 51), wrap=42, step=28)
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

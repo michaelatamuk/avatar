@@ -289,6 +289,13 @@ export function AccessStudio() {
               <a className="primary-button" href={selected.export_url} download={`${selected.id}-easy-read.html`}>
                 Download easy-read HTML
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=pdf')}
+                download={`${selected.id}-easy-read.pdf`}
+              >
+                Download easy-read PDF
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open easy-read page
               </a>
