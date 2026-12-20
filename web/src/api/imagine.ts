@@ -85,6 +85,16 @@ export function editImagineImage(input: {
   return request<ImagineImage>('/api/imagine/images/edit', { method: 'POST', body: form });
 }
 
+export function enhanceImagineImage(
+  imageId: string,
+  mode = 'upscale2',
+): Promise<ImagineImage> {
+  return request<ImagineImage>(
+    `/api/imagine/images/${encodeURIComponent(imageId)}/enhance?mode=${encodeURIComponent(mode)}`,
+    { method: 'POST' },
+  );
+}
+
 export function deleteImagineImage(imageId: string): Promise<void> {
   return request<void>(`/api/imagine/images/${encodeURIComponent(imageId)}`, {
     method: 'DELETE',

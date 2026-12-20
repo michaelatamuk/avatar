@@ -17629,3 +17629,100 @@ def music_video_project_render_unified(
     if record is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return record
+
+
+@router.post("/imagine/images/{image_id}/enhance", status_code=status.HTTP_201_CREATED)
+def imagine_image_enhance(
+    image_id: str, mode: str = "upscale2", settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    from avatar.services import imagine as imagine_service
+
+    try:
+        record = imagine_service.enhance_existing_image(settings, image_id, mode=mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    return record
+
+
+@router.post("/memoir/sessions/{session_id}/photos/{index}/enhance")
+def memoir_photo_enhance(
+    session_id: str, index: int, mode: str = "restore", settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    from avatar.services import memoir as memoir_service
+
+    try:
+        session = memoir_service.enhance_session_photo(settings, session_id, index, mode=mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+    return session
+
+
+@router.get("/memoir/sessions/{session_id}/photos/{index}/enhanced")
+def memoir_photo_enhanced_file(
+    session_id: str, index: int, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    from avatar.services import memoir as memoir_service
+
+    try:
+        path = memoir_service.enhanced_photo_path(settings, session_id, index)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Enhanced photo not found") from exc
+    return FileResponse(path, media_type="image/png", filename=f"photo-{index + 1}-enhanced.png")
+
+
+@router.post("/memoir/sessions/{session_id}/clean")
+def memoir_session_clean(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    from avatar.services import memoir as memoir_service
+
+    try:
+        session = memoir_service.clean_session_recording(settings, session_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+    return session
+
+
+@router.get("/memoir/sessions/{session_id}/audio/cleaned")
+def memoir_session_cleaned_audio(
+    session_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    from avatar.services import memoir as memoir_service
+
+    try:
+        path = memoir_service.cleaned_audio_path(settings, session_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cleaned audio not found") from exc
+    return FileResponse(path, media_type="audio/wav", filename=f"{session_id}-cleaned.wav")
+
+
+@router.post("/personas/{persona_id}/figurine", status_code=status.HTTP_201_CREATED)
+def persona_figurine(
+    persona_id: str,
+    mode: str = "turntable",
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import sculpt as sculpt_service
+
+    persona = _get_persona(session, persona_id.strip())
+    if not persona.photo_path:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Add a photo to this persona before making a figurine")
+    media_root = settings.media_root.resolve()
+    photo_path = (settings.media_root / persona.photo_path).resolve()
+    if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Persona photo not found")
+    try:
+        record = sculpt_service.create_model(settings, image_bytes=photo_path.read_bytes(), mode=mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    record = dict(record)
+    record["persona_id"] = persona.id
+    record["persona_name"] = persona.name
+    return record

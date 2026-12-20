@@ -696,6 +696,71 @@ describe('Memoir chapter player, shares and legacy wizard', () => {
     );
   });
 
+  it('enhances a chapter photo and cleans the real recording', async () => {
+    const enhancedSession = {
+      ...chapterOne,
+      photos: [
+        {
+          ...chapterOne.photos[0],
+          enhanced_filename: 'photo-1-enhanced.png',
+          enhanced_url: '/api/memoir/sessions/ch-1/photos/0/enhanced',
+          enhanced_label: 'Photo enhanced',
+          enhanced_note: 'Restored locally with a gentle contrast boost.',
+        },
+      ],
+    };
+    const cleanedSession = {
+      ...enhancedSession,
+      cleaned_audio_ready: true,
+      cleaned_audio_url: '/api/memoir/sessions/ch-1/audio/cleaned',
+      cleaned_audio_label: 'Basic local filter',
+      cleaned_audio_note: 'Reduced rumble with a basic local filter.',
+    };
+    fetchMock = installFetchMock([
+      { method: 'GET', path: '/api/memoir/sessions/ch-1', body: chapterOne },
+      { path: '/api/memoir/settings', body: settings },
+      { path: '/api/shares?resource_type=memoir&resource_id=ch-1', body: [] },
+      {
+        method: 'POST',
+        path: /^\/api\/memoir\/sessions\/ch-1\/photos\/0\/enhance$/,
+        body: enhancedSession,
+      },
+      {
+        method: 'POST',
+        path: /^\/api\/memoir\/sessions\/ch-1\/clean$/,
+        body: cleanedSession,
+      },
+    ]);
+    const { user } = renderWithProviders(
+      <Routes>
+        <Route path="/studios/memoir/:chapterId" element={<MemoirChapter />} />
+      </Routes>,
+      { route: '/studios/memoir/ch-1' },
+    );
+    expect(await screen.findByRole('heading', { name: 'First job' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Enhance photo' }));
+    const enhancedLink = await screen.findByRole('link', { name: 'Enhanced copy' });
+    expect(enhancedLink).toHaveAttribute('href', '/api/memoir/sessions/ch-1/photos/0/enhanced');
+    expect(screen.getByText('Photo enhanced')).toBeInTheDocument();
+    expect(screen.getByText('Restored locally with a gentle contrast boost.')).toBeInTheDocument();
+    expect(
+      fetchMock.calls.some(
+        (call) =>
+          call.method === 'POST' &&
+          call.url === '/api/memoir/sessions/ch-1/photos/0/enhance?mode=restore',
+      ),
+    ).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Clean recording' }));
+    expect(await screen.findByText('Basic local filter')).toBeInTheDocument();
+    expect(screen.getByLabelText('Cleaned recording of First job')).toHaveAttribute(
+      'src',
+      '/api/memoir/sessions/ch-1/audio/cleaned',
+    );
+    expect(screen.getByText('Reduced rumble with a basic local filter.')).toBeInTheDocument();
+  });
+
   it('labels synthetic playback separately when legacy synthetic consent is on', async () => {
     fetchMock = installFetchMock([
       { path: '/api/memoir/sessions/ch-1', body: chapterOne },

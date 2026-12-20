@@ -201,3 +201,55 @@ def test_music_video_sound_backing_and_unified_requires_ffmpeg(tmp_path: Path) -
         updated = client.put(f"/api/music-video/projects/{mv['id']}", json={"sound_ids": [sound["id"]]})
         assert updated.status_code == 200, updated.text
         assert updated.json()["sound_ids"] == [sound["id"]]
+
+def test_imagine_enhance_creates_new_image(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        generated = client.post("/api/imagine/images", data={"prompt": "A calm lake", "style": "portrait", "aspect": "1:1"})
+        assert generated.status_code == 201, generated.text
+        original = generated.json()
+        enhanced = client.post(f"/api/imagine/images/{original['id']}/enhance?mode=upscale2")
+        assert enhanced.status_code == 201, enhanced.text
+        body = enhanced.json()
+        assert body["id"] != original["id"]
+        assert "enhanced" in body["prompt"].lower()
+        assert client.get(body["image_url"]).status_code == 200
+
+
+def test_memoir_photo_enhance_and_clean_recording(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        created = client.post(
+            "/api/memoir/sessions",
+            data={"prompt": "Tell me about the garden", "title": "Garden days"},
+            files=[
+                ("audio", ("memory.wav", _wav_bytes(), "audio/wav")),
+                ("photos", ("garden.png", _png_bytes(), "image/png")),
+            ],
+        )
+        assert created.status_code == 201, created.text
+        session = created.json()
+        enhanced = client.post(f"/api/memoir/sessions/{session['id']}/photos/0/enhance?mode=restore")
+        assert enhanced.status_code == 200, enhanced.text
+        photo = enhanced.json()["photos"][0]
+        assert photo["enhanced_url"].endswith("/enhanced")
+        assert client.get(photo["enhanced_url"]).status_code == 200
+        cleaned = client.post(f"/api/memoir/sessions/{session['id']}/clean")
+        assert cleaned.status_code == 200, cleaned.text
+        body = cleaned.json()
+        assert body["cleaned_audio_ready"] is True
+        assert client.get(body["cleaned_audio_url"]).status_code == 200
+
+
+def test_persona_figurine_preview(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        persona = client.post("/api/personas", json={"name": "Mara", "tagline": "Innkeeper"}).json()
+        upload = client.post(
+            f"/api/personas/{persona['id']}/photo",
+            files={"photo": ("mara.png", _png_bytes(), "image/png")},
+        )
+        assert upload.status_code == 200, upload.text
+        figurine = client.post(f"/api/personas/{persona['id']}/figurine")
+        assert figurine.status_code == 201, figurine.text
+        body = figurine.json()
+        assert body["format"] == "gif"
+        assert body["persona_id"] == persona["id"]
+        assert client.get(body["download_url"]).status_code == 200

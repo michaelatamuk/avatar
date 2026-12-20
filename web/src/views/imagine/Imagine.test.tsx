@@ -114,6 +114,47 @@ describe('Imagine', () => {
     );
   });
 
+  it('enhances a saved picture into a new gallery entry', async () => {
+    const enhanced = {
+      ...createdImage,
+      id: 'img-enhanced-1',
+      prompt: 'Enhanced: My persona on a neon rooftop',
+      width: 2048,
+      height: 1152,
+      note: 'Upscaled 2x locally.',
+      image_url: '/api/imagine/images/img-enhanced-1',
+    };
+    fetchMock = installFetchMock([
+      { path: '/api/imagine/styles', body: catalog },
+      { path: '/api/imagine/images', body: { images: [createdImage] } },
+      {
+        method: 'POST',
+        path: '/api/imagine/images/img-1/enhance',
+        status: 201,
+        body: enhanced,
+      },
+    ]);
+    const { user } = renderWithProviders(<ImagineStudio />, { route: '/imagine' });
+    expect(
+      await screen.findByRole('img', { name: 'AI-generated picture: My persona on a neon rooftop' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Enhance' }));
+
+    expect(
+      await screen.findByRole('img', {
+        name: 'AI-generated picture: Enhanced: My persona on a neon rooftop',
+      }),
+    ).toHaveAttribute('src', '/api/imagine/images/img-enhanced-1');
+    expect(
+      fetchMock.calls.some(
+        (call) =>
+          call.method === 'POST' &&
+          call.url === '/api/imagine/images/img-1/enhance?mode=upscale2',
+      ),
+    ).toBe(true);
+  });
+
   it('lets the user switch between saved pictures and delete one', async () => {
     const second = {
       ...createdImage,

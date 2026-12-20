@@ -4,6 +4,7 @@ import {
   createImagineImage,
   deleteImagineImage,
   editImagineImage,
+  enhanceImagineImage,
   imagineCatalog,
   imagineImageBlob,
   imagineImages,
@@ -65,6 +66,7 @@ export function ImagineStudio() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [enhancingId, setEnhancingId] = useState<string | null>(null);
   const [targetPersonaId, setTargetPersonaId] = useState('');
   const [savingPersona, setSavingPersona] = useState(false);
 
@@ -219,6 +221,24 @@ export function ImagineStudio() {
       setError(errorMessage(caught));
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleEnhance(imageId: string) {
+    if (enhancingId) return;
+    setEnhancingId(imageId);
+    setError(null);
+    setActionError(null);
+    setStatusMessage(null);
+    try {
+      const image = await enhanceImagineImage(imageId);
+      setImages((previous) => [image, ...previous]);
+      setSelectedId(image.id);
+      setStatusMessage('Enhanced copy created.');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setEnhancingId(null);
     }
   }
 
@@ -532,6 +552,14 @@ export function ImagineStudio() {
                 <button
                   type="button"
                   className="ui-button"
+                  disabled={enhancingId !== null}
+                  onClick={() => void handleEnhance(selected.id)}
+                >
+                  {enhancingId === selected.id ? 'Upscaling…' : 'Upscale ×2'}
+                </button>
+                <button
+                  type="button"
+                  className="ui-button"
                   onClick={() => void handleDelete(selected.id)}
                 >
                   Delete
@@ -583,19 +611,28 @@ export function ImagineStudio() {
           </div>
           <div className="imagine-gallery">
             {images.map((image) => (
-              <button
-                key={image.id}
-                type="button"
-                className={`imagine-thumb ${image.id === selectedId ? 'is-active' : ''}`.trim()}
-                onClick={() => setSelectedId(image.id)}
-                aria-label={`Open picture: ${image.prompt}`}
-                aria-pressed={image.id === selectedId}
-              >
-                <img src={image.image_url} alt="" />
-                <span>
-                  {image.style_title} · {image.prompt}
-                </span>
-              </button>
+              <div key={image.id} className="imagine-gallery-item">
+                <button
+                  type="button"
+                  className={`imagine-thumb ${image.id === selectedId ? 'is-active' : ''}`.trim()}
+                  onClick={() => setSelectedId(image.id)}
+                  aria-label={`Open picture: ${image.prompt}`}
+                  aria-pressed={image.id === selectedId}
+                >
+                  <img src={image.image_url} alt="" />
+                  <span>
+                    {image.style_title} · {image.prompt}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={enhancingId !== null}
+                  onClick={() => void handleEnhance(image.id)}
+                >
+                  {enhancingId === image.id ? 'Enhancing…' : 'Enhance'}
+                </button>
+              </div>
             ))}
           </div>
         </section>

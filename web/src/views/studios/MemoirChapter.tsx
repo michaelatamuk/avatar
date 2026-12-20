@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import {
+  cleanMemoirRecording,
   deleteMemoirSession,
+  enhanceMemoirPhoto,
   memoirAudioUrl,
   memoirPhotoUrl,
   memoirSession,
@@ -32,6 +34,8 @@ export function MemoirChapter() {
   const [shareError, setShareError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [enhancingPhoto, setEnhancingPhoto] = useState<number | null>(null);
+  const [cleaningAudio, setCleaningAudio] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,6 +101,34 @@ export function MemoirChapter() {
       typeof window !== 'undefined' ? `${window.location.origin}${share.url}` : share.url;
     const ok = await copyToClipboard(absolute);
     if (ok) setCopiedId(share.id);
+  }
+
+  async function enhancePhoto(index: number) {
+    if (!chapter || enhancingPhoto !== null) return;
+    setEnhancingPhoto(index);
+    setError(null);
+    try {
+      const updated = await enhanceMemoirPhoto(chapter.id, index);
+      setChapter(updated);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setEnhancingPhoto(null);
+    }
+  }
+
+  async function cleanAudio() {
+    if (!chapter || cleaningAudio) return;
+    setCleaningAudio(true);
+    setError(null);
+    try {
+      const updated = await cleanMemoirRecording(chapter.id);
+      setChapter(updated);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCleaningAudio(false);
+    }
   }
 
   async function removeChapter() {
@@ -167,16 +199,45 @@ export function MemoirChapter() {
           </span>
         </div>
         {chapter.has_audio ? (
-          <audio
-            controls
-            preload="metadata"
-            src={memoirAudioUrl(chapter.id)}
-            aria-label={`Real recording of ${chapter.title}`}
-          />
+          <>
+            <audio
+              controls
+              preload="metadata"
+              src={memoirAudioUrl(chapter.id)}
+              aria-label={`Real recording of ${chapter.title}`}
+            />
+            <div className="persona-action-row">
+              <button
+                type="button"
+                className="ui-button ui-button-secondary"
+                disabled={cleaningAudio}
+                onClick={() => void cleanAudio()}
+              >
+                {cleaningAudio ? 'Cleaning…' : 'Clean recording'}
+              </button>
+            </div>
+          </>
         ) : (
           <p className="field-hint">
             This chapter was typed, so there is no recording to play. The words are below.
           </p>
+        )}
+
+        {chapter.has_audio && chapter.cleaned_audio_ready && chapter.cleaned_audio_url && (
+          <div className="memoir-cleaned-audio">
+            <p className="field-label">
+              {chapter.cleaned_audio_label || 'Basic local filter'}
+            </p>
+            <audio
+              controls
+              preload="metadata"
+              src={chapter.cleaned_audio_url}
+              aria-label={`Cleaned recording of ${chapter.title}`}
+            />
+            {chapter.cleaned_audio_note && (
+              <p className="field-hint">{chapter.cleaned_audio_note}</p>
+            )}
+          </div>
         )}
 
         {settings?.synthetic_answers_consent ? (
@@ -220,6 +281,37 @@ export function MemoirChapter() {
                   loading="lazy"
                 />
                 {photo.caption && <figcaption>{photo.caption}</figcaption>}
+                {photo.enhanced_url && (
+                  <div className="memoir-photo-enhanced">
+                    <img
+                      src={photo.enhanced_url}
+                      alt={`Enhanced copy of ${photo.caption || `chapter photo ${index + 1}`}`}
+                      loading="lazy"
+                    />
+                    <a
+                      className="text-button"
+                      href={photo.enhanced_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Enhanced copy
+                    </a>
+                    {photo.enhanced_label && (
+                      <span className="imagine-badge">{photo.enhanced_label}</span>
+                    )}
+                    {photo.enhanced_note && (
+                      <p className="field-hint">{photo.enhanced_note}</p>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={enhancingPhoto !== null}
+                  onClick={() => void enhancePhoto(index)}
+                >
+                  {enhancingPhoto === index ? 'Enhancing…' : 'Enhance photo'}
+                </button>
               </figure>
             ))}
           </div>

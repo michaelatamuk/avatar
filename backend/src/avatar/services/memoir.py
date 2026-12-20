@@ -730,3 +730,93 @@ def run_export_job(settings: Settings, job_id: str) -> dict[str, Any] | None:
         job.update({"status": "failed", "error": str(exc), "updated_at": now})
     _save_jobs(settings, jobs)
     return job
+
+
+def _session_dir(settings: Settings, session_id: str) -> Path:
+    return _root(settings) / "sessions" / session_id
+
+
+def enhance_session_photo(
+    settings: Settings, session_id: str, index: int, *, mode: str = "restore"
+) -> dict[str, Any] | None:
+    from avatar.services import enhance as enhance_service
+
+    session = get_session(settings, session_id)
+    if session is None:
+        return None
+    photos = session.get("photos") if isinstance(session.get("photos"), list) else []
+    if index < 0 or index >= len(photos):
+        raise ValueError("Photo not found")
+    photo = photos[index]
+    source = _session_dir(settings, session_id) / str(photo.get("filename") or "")
+    if not source.is_file():
+        raise ValueError("Photo file is missing")
+    result = enhance_service.generate_image(settings, image_bytes=source.read_bytes(), mode=mode)
+    try:
+        enhanced = enhance_service.image_path(settings, result["id"]).read_bytes()
+    finally:
+        enhance_service.delete_image(settings, result["id"])
+    filename = f"photo-{index + 1}-enhanced.png"
+    target = _session_dir(settings, session_id) / filename
+    target.write_bytes(enhanced)
+    photo.update({
+        "enhanced_filename": filename,
+        "enhanced_url": f"/api/memoir/sessions/{session_id}/photos/{index}/enhanced",
+        "enhanced_label": "AI-assisted restore" if result.get("generator") == "worker-model" else "Local enhance",
+        "enhanced_note": result.get("note", ""),
+    })
+    sessions = _load_sessions(settings)
+    sessions = [session if item.get("id") == session_id else item for item in sessions]
+    _save_sessions(settings, sessions)
+    return session
+
+
+def enhanced_photo_path(settings: Settings, session_id: str, index: int) -> Path:
+    session = get_session(settings, session_id)
+    if session is None:
+        raise KeyError(session_id)
+    photos = session.get("photos") if isinstance(session.get("photos"), list) else []
+    if index < 0 or index >= len(photos):
+        raise KeyError(index)
+    name = str(photos[index].get("enhanced_filename") or "")
+    path = _session_dir(settings, session_id) / name if name else Path("")
+    if not name or not path.is_file():
+        raise KeyError(index)
+    return path
+
+
+def clean_session_recording(settings: Settings, session_id: str) -> dict[str, Any] | None:
+    from avatar.services import clean as clean_service
+
+    session = get_session(settings, session_id)
+    if session is None:
+        return None
+    source = audio_path(settings, session)
+    if source is None:
+        raise ValueError("This session has no real recording to clean")
+    clip = clean_service.create_clip(
+        settings, audio_bytes=source.read_bytes(), filename=source.name, mode="denoise"
+    )
+    try:
+        cleaned = clean_service.audio_path(settings, clip["id"]).read_bytes()
+    finally:
+        clean_service.delete_clip(settings, clip["id"])
+    target = _session_dir(settings, session_id) / "recording-cleaned.wav"
+    target.write_bytes(cleaned)
+    session.update({
+        "cleaned_audio_ready": True,
+        "cleaned_audio_url": f"/api/memoir/sessions/{session_id}/audio/cleaned",
+        "cleaned_audio_note": clip.get("note", "Basic local denoise filter; labelled basic local filter."),
+        "cleaned_audio_label": "Basic local filter",
+    })
+    sessions = _load_sessions(settings)
+    sessions = [session if item.get("id") == session_id else item for item in sessions]
+    _save_sessions(settings, sessions)
+    return session
+
+
+def cleaned_audio_path(settings: Settings, session_id: str) -> Path:
+    path = _session_dir(settings, session_id) / "recording-cleaned.wav"
+    if not path.is_file():
+        raise KeyError(session_id)
+    return path

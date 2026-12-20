@@ -401,6 +401,17 @@
   gap: 12px;
 }
 
+.imagine-gallery-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.imagine-gallery-item > button:last-child {
+  align-self: flex-start;
+  font-size: 0.8rem;
+}
+
 .imagine-thumb {
   display: flex;
   flex-direction: column;

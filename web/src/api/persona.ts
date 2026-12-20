@@ -6,6 +6,17 @@ import type {
   ProvenanceManifest,
 } from '../types';
 import { ensureOk, jsonBody, request } from './http';
+import type { SculptModel } from './sculpt';
+
+export function createPersonaFigurine(
+  personaId: string,
+  mode = 'turntable',
+): Promise<SculptModel> {
+  return request<SculptModel>(
+    `/api/personas/${encodeURIComponent(personaId)}/figurine?mode=${encodeURIComponent(mode)}`,
+    { method: 'POST' },
+  );
+}
 
 export const personaApi = {
   personaTemplates: () =>
@@ -62,4 +73,5 @@ export const personaApi = {
     request<void>(`/api/personas/${personaId}/voice`, { method: 'DELETE' }),
   personaProvenance: (personaId: string) =>
     request<ProvenanceManifest>(`/api/personas/${personaId}/provenance`),
+  createPersonaFigurine,
 };

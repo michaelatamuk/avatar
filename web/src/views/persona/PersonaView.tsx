@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
+import { createPersonaFigurine } from '../../api/persona';
+import type { SculptModel } from '../../api/sculpt';
 import { VoiceRecorder } from '../../components/VoiceRecorder';
 import { downloadBlob } from '../../download';
 import { preparePhoto } from '../../media';
@@ -182,6 +184,9 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
   const [previewing, setPreviewing] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const previewUrlRef = useRef<string | null>(null);
+  const [figurine, setFigurine] = useState<SculptModel | null>(null);
+  const [figurineBusy, setFigurineBusy] = useState<'turntable' | 'model' | null>(null);
+  const [figurineError, setFigurineError] = useState<string | null>(null);
 
   useEffect(
     () => () => {
@@ -275,6 +280,22 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
     }
   }
 
+  async function makeFigurine(mode: 'turntable' | 'model') {
+    if (figurineBusy) return;
+    setFigurineBusy(mode);
+    setFigurineError(null);
+    try {
+      const record = await createPersonaFigurine(personaId, mode);
+      setFigurine(record);
+    } catch (figError) {
+      setFigurineError(
+        figError instanceof Error ? figError.message : 'Could not make a persona figurine right now.',
+      );
+    } finally {
+      setFigurineBusy(null);
+    }
+  }
+
   async function submitCustomVoice() {
     if (!voiceFile || !consent) return;
     setVoiceBusy(true);
@@ -344,6 +365,53 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
             </div>
           </div>
         </div>
+      </section>
+
+      <section
+        className="persona-overview-card persona-figurine-card"
+        aria-label="Persona figurine"
+      >
+        <h3>Persona figurine</h3>
+        <p className="field-hint">
+          Turn {persona.name}&apos;s portrait into a local turntable preview, or a GLB model when
+          the local sculpt worker is available.
+        </p>
+        {figurineError && (
+          <p className="form-error" role="alert">
+            {figurineError}
+          </p>
+        )}
+        <div className="persona-action-row">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={figurineBusy !== null}
+            onClick={() => void makeFigurine('turntable')}
+          >
+            {figurineBusy === 'turntable' ? 'Making figurine…' : 'Make figurine preview'}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={figurineBusy !== null}
+            onClick={() => void makeFigurine('model')}
+          >
+            {figurineBusy === 'model' ? 'Making GLB model…' : 'Make GLB model'}
+          </Button>
+        </div>
+        {figurine && (
+          <div className="persona-figurine-result">
+            {figurine.format === 'gif' ? (
+              <img src={figurine.download_url} alt="Persona figurine preview" />
+            ) : (
+              <a href={figurine.download_url} download>
+                {figurine.format === 'glb' ? 'Download GLB' : figurine.label || 'Download figurine'}
+              </a>
+            )}
+            {figurine.label && <span className="imagine-badge">{figurine.label}</span>}
+            {figurine.note && <p className="creator-note">{figurine.note}</p>}
+          </div>
+        )}
       </section>
 
       <section className="persona-overview-card persona-voice-card">

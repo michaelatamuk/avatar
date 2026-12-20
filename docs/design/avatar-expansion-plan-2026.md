@@ -49,6 +49,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   visual-frame analysis suggestions + share/Dub JSON pack; Audio Description draft cues from
   local frame sampling; Karaoke consent-gated lip-sync clip via local MuseTalk worker.
   Frame-sampling paths use local ffmpeg and fall back honestly when it is absent.
+- Wave 1 optional integration leftovers (done): Imagine Upscale x2 enhancement; Memoir photo Enhance and Clean recording with before/after audio; Persona figurine preview / optional GLB via Sculpt (2.5D turntable fallback). Clean on Podcast/Care, Sound ambience beds in Animate/Present/Storybook/Podcast, Edit links in Storyboard/Music Video/Casting, SeamlessM4T /v1/translate and TripoSR weights remain optional hardware/capability-gated extensions.
 - Navigation slice batch (done): `/apps` hub with search, category filters, pinned Quick apps
   (max 4) and Recently used; compact sidebar `Home · Apps · Studios · Other tools` + Quick apps;
   reduced Home app shelf; 5-item mobile bottom nav with Search; command palette indexes apps and

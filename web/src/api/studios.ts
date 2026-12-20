@@ -9,6 +9,10 @@ export interface MemoirPhoto {
   caption: string;
   added_at: string;
   index: number;
+  enhanced_filename?: string | null;
+  enhanced_url?: string | null;
+  enhanced_label?: string | null;
+  enhanced_note?: string | null;
 }
 
 export interface MemoirSession {
@@ -30,6 +34,10 @@ export interface MemoirSession {
   transcript_status: 'none' | 'typed' | 'transcribed';
   transcript_source?: string;
   photos: MemoirPhoto[];
+  cleaned_audio_ready?: boolean;
+  cleaned_audio_url?: string | null;
+  cleaned_audio_note?: string | null;
+  cleaned_audio_label?: string | null;
 }
 
 export interface MemoirPrompts {
@@ -176,6 +184,24 @@ export function memoirAudioUrl(sessionId: string): string {
 
 export function memoirPhotoUrl(sessionId: string, index: number): string {
   return `/api/memoir/sessions/${encodeURIComponent(sessionId)}/photos/${index}`;
+}
+
+export function enhanceMemoirPhoto(
+  sessionId: string,
+  index: number,
+  mode = 'restore',
+): Promise<MemoirSession> {
+  return request<MemoirSession>(
+    `/api/memoir/sessions/${encodeURIComponent(sessionId)}/photos/${index}/enhance?mode=${encodeURIComponent(mode)}`,
+    { method: 'POST' },
+  );
+}
+
+export function cleanMemoirRecording(sessionId: string): Promise<MemoirSession> {
+  return request<MemoirSession>(
+    `/api/memoir/sessions/${encodeURIComponent(sessionId)}/clean`,
+    { method: 'POST' },
+  );
 }
 
 export function memoirExportUrl(format: string): string {

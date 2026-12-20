@@ -136,6 +136,67 @@ describe('PersonaView workspace', () => {
     expect(screen.getByText(/stays in your studio, is never used to train models/)).toBeInTheDocument();
   });
 
+  it('makes a persona figurine preview in the Look & voice tab', async () => {
+    const persona = makePersona({ id: 'persona-nova', photo_url: '/api/personas/persona-nova/photo' });
+    const figurine = {
+      id: 'sculpt-1',
+      mode: 'turntable',
+      mode_title: 'Turntable preview',
+      format: 'gif',
+      media_type: 'image/gif',
+      filename: 'persona-figurine.gif',
+      bytes: 1024,
+      width: 256,
+      height: 256,
+      frames: 12,
+      generator: 'local-demo',
+      model: 'local-demo',
+      label: 'Local preview',
+      note: 'Turntable preview rendered locally from the portrait.',
+      created_at: '2026-01-15T10:00:00Z',
+      download_url: '/api/sculpt/models/sculpt-1/file',
+      original_url: '/api/personas/persona-nova/photo',
+      persona_id: 'persona-nova',
+      persona_name: 'Nova',
+    };
+    fetchMock = installFetchMock([
+      ...personaRoutes(persona),
+      {
+        method: 'POST',
+        path: /^\/api\/personas\/persona-nova\/figurine$/,
+        status: 201,
+        body: figurine,
+      },
+    ]);
+    const { user } = renderWithProviders(
+      <Providers>
+        <Routes>
+          <Route path="/personas/:id/:tab?" element={<PersonaView />} />
+        </Routes>
+      </Providers>,
+      { route: '/personas/persona-nova/look' },
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Persona figurine' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Make figurine preview' }));
+    expect(await screen.findByRole('img', { name: 'Persona figurine preview' })).toHaveAttribute(
+      'src',
+      '/api/sculpt/models/sculpt-1/file',
+    );
+    expect(screen.getByText('Local preview')).toBeInTheDocument();
+    expect(
+      screen.getByText('Turntable preview rendered locally from the portrait.'),
+    ).toBeInTheDocument();
+    expect(
+      fetchMock.calls.some(
+        (call) =>
+          call.method === 'POST' &&
+          call.url === '/api/personas/persona-nova/figurine?mode=turntable',
+      ),
+    ).toBe(true);
+  });
+
   it('requires confirmation before deleting a persona', async () => {
     fetchMock = installFetchMock(personaRoutes());
     const { user } = renderWithProviders(

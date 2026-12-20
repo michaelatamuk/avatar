@@ -770,3 +770,50 @@ def edit_image(
     items.insert(0, record)
     _write_gallery(settings, items)
     return record
+
+
+def enhance_existing_image(
+    settings: Settings, image_id: str, *, mode: str = "upscale2"
+) -> dict[str, Any] | None:
+    from avatar.services import enhance as enhance_service
+
+    items = _read_gallery(settings)
+    source = next((item for item in items if item.get("id") == image_id), None)
+    if source is None:
+        return None
+    try:
+        data = (_images_dir(settings) / f"{image_id}.png").read_bytes()
+    except OSError as exc:
+        raise ValueError("Image file is missing") from exc
+    result = enhance_service.generate_image(settings, image_bytes=data, mode=mode)
+    try:
+        enhanced = enhance_service.image_path(settings, result["id"]).read_bytes()
+    finally:
+        enhance_service.delete_image(settings, result["id"])
+    new_id = _new_id()
+    directory = _images_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{new_id}.png"
+    temp = directory / f".{new_id}.tmp"
+    try:
+        temp.write_bytes(enhanced)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    record = dict(source)
+    record.update({
+        "id": new_id,
+        "prompt": f"{source.get('prompt', 'Image')} (enhanced)",
+        "mode": "enhance",
+        "width": int(result.get("width") or source.get("width") or 0),
+        "height": int(result.get("height") or source.get("height") or 0),
+        "generator": result.get("generator", "local-demo"),
+        "model": result.get("model", "local-demo"),
+        "label": AI_LABEL,
+        "note": result.get("note", ""),
+        "created_at": _now_iso(),
+        "image_url": f"/api/imagine/images/{new_id}",
+    })
+    items.insert(0, record)
+    _write_gallery(settings, items)
+    return record
