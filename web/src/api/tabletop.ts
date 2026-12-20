@@ -134,3 +134,10 @@ export function addTabletopNote(
     },
   );
 }
+
+export function deleteTabletopNote(campaignId: string, noteId: string): Promise<void> {
+  return request<void>(
+    `/api/tabletop/campaigns/${encodeURIComponent(campaignId)}/notes/${encodeURIComponent(noteId)}`,
+    { method: 'DELETE' },
+  );
+}

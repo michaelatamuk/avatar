@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -121,6 +122,17 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
             == 422
         )
 
+        ledger = client.get("/api/provenance/ledger.csv")
+        assert ledger.status_code == 200
+        assert ledger.headers["content-type"].startswith("text/csv")
+        assert "attachment" in ledger.headers["content-disposition"]
+        csv_text = ledger.text
+        assert csv_text.splitlines()[0].startswith("id,title,creator,source,licence")
+        assert record_id in csv_text
+        assert "Winter market photo (edited)" in csv_text
+        assert record["sha256"] in csv_text
+        assert "ai-assisted" in csv_text
+
         verified = client.post(f"/api/provenance/records/{record_id}/verify")
         assert verified.status_code == 200
         verdict = verified.json()
@@ -131,11 +143,16 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
         assert verdict["actual_sha256"] == record["sha256"]
         assert "matches" in verdict["note"]
         files_dir = tmp_path / "home" / "provenance" / "files"
-        stored_copy = next(
-            path
-            for path in files_dir.iterdir()
-            if path.is_file() and path.stat().st_size == len(payload)
+        records_data = json.loads(
+            (tmp_path / "home" / "provenance" / "records.json").read_text(encoding="utf-8")
         )
+        stored_name = next(
+            item["stored_filename"]
+            for item in records_data["records"]
+            if item["id"] == record_id
+        )
+        stored_copy = files_dir / stored_name
+        assert stored_copy.read_bytes() == payload
         stored_copy.write_bytes(b"tampered-media-bytes-for-hash")
         mismatch = client.post(f"/api/provenance/records/{record_id}/verify")
         assert mismatch.status_code == 200

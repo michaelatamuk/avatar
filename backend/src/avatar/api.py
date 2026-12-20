@@ -663,6 +663,7 @@ from avatar.services.media_desk import (
     create_record as provenance_create_record,
     delete_record as provenance_delete_record,
     export_html as provenance_export_html,
+    export_ledger_csv as provenance_export_ledger_csv,
     export_pdf as provenance_export_pdf,
     file_path as provenance_file_path,
     get_record as provenance_get_record,
@@ -1114,6 +1115,7 @@ from avatar.services.tabletop import add_note as add_tabletop_note
 from avatar.services.tabletop import campaign_roll
 from avatar.services.tabletop import create_campaign as create_tabletop_campaign
 from avatar.services.tabletop import delete_campaign as delete_tabletop_campaign
+from avatar.services.tabletop import delete_note as delete_tabletop_note
 from avatar.services.tabletop import export_pdf as tabletop_export_pdf
 from avatar.services.tabletop import get_campaign as get_tabletop_campaign
 from avatar.services.tabletop import list_campaigns as list_tabletop_campaigns
@@ -5109,6 +5111,19 @@ def tabletop_campaign_note(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     AuditLog(settings.home).record("tabletop_note", campaign_id=campaign_id, note_id=note["id"])
     return note
+
+
+@router.delete(
+    "/tabletop/campaigns/{campaign_id}/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+def tabletop_campaign_note_delete(
+    campaign_id: str,
+    note_id: str,
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if not delete_tabletop_note(settings, campaign_id, note_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/storybook/settings")
@@ -12817,6 +12832,16 @@ def provenance_record_page(
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
     return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/provenance/ledger.csv")
+def provenance_ledger_csv(settings: Settings = Depends(get_settings)) -> Response:
+    document = provenance_export_ledger_csv(settings)
+    return Response(
+        content=document,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="media-ledger.csv"'},
+    )
 
 
 @router.post("/provenance/records/{record_id}/verify")

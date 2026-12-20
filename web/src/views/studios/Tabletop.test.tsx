@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { TabletopStudio } from './TabletopStudio';
@@ -108,6 +108,11 @@ describe('Tabletop Studio', () => {
           return note;
         },
       },
+      {
+        method: 'DELETE',
+        path: '/api/tabletop/campaigns/campaign-1/notes/note-1',
+        status: 204,
+      },
     ]);
 
     const { user } = renderWithProviders(<TabletopStudio />, {
@@ -155,5 +160,14 @@ describe('Tabletop Studio', () => {
     await user.click(within(notes).getByRole('button', { name: 'Add note' }));
     expect(await within(notes).findByText('Met Mara.')).toBeInTheDocument();
     expect(noteBody).toEqual({ title: 'Session 1', text: 'Met Mara.' });
+    await user.click(within(notes).getByRole('button', { name: 'Remove note' }));
+    await waitFor(() => expect(within(notes).queryByText('Met Mara.')).not.toBeInTheDocument());
+    expect(
+      fetchMock.calls.some(
+        (call) =>
+          call.method === 'DELETE' &&
+          call.url === '/api/tabletop/campaigns/campaign-1/notes/note-1',
+      ),
+    ).toBe(true);
   });
 });

@@ -223,6 +223,15 @@ export function MediaDeskStudio() {
             </div>
           </form>
           <p className="eyebrow mv-list-label">Ledger</p>
+          <div className="creator-actions">
+            <a
+              className="secondary-button"
+              href="/api/provenance/ledger.csv"
+              download="media-ledger.csv"
+            >
+              Download ledger CSV
+            </a>
+          </div>
           {records.length === 0 && !loading ? (
             <p className="field-hint">No records yet.</p>
           ) : (

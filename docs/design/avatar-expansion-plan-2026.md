@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Media Desk gained a full ledger CSV export (`GET /api/provenance/ledger.csv`) with a download
+  link; Tabletop Studio gained note removal (`DELETE
+  /api/tabletop/campaigns/{id}/notes/{note_id}`) with a Remove note button.
 - Audio Description Studio gained video-time helpers (capture Start/End from the video clock,
   Preview at start per cue); Karaoke lines gained Sync to current time (rebuilds LRC from the
   audio clock); Puppet Theater gained scene editing (`PUT /api/puppet/projects/{id}/scenes/{id}`)

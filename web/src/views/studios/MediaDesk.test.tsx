@@ -72,6 +72,10 @@ describe('Media Desk Studio', () => {
       route: '/studios/provenance',
     });
     await screen.findByRole('heading', { name: 'Keep a local media ledger and disclosure pages' });
+    expect(screen.getByRole('link', { name: 'Download ledger CSV' })).toHaveAttribute(
+      'href',
+      '/api/provenance/ledger.csv',
+    );
     await user.upload(
       screen.getByLabelText('File'),
       new File(['fake-media-bytes-for-hash'], 'market.jpg', { type: 'image/jpeg' }),

@@ -8,6 +8,7 @@ honestly. No cloud service is called.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import html
 import io
@@ -267,6 +268,47 @@ def verify_integrity(settings: Settings, record_id: str) -> dict[str, Any] | Non
             else "Stored file hash differs from the recorded SHA-256 - the file may have changed on disk."
         ),
     }
+
+
+def export_ledger_csv(settings: Settings) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        [
+            "id",
+            "title",
+            "creator",
+            "source",
+            "licence",
+            "disclosure_status",
+            "disclosure_title",
+            "original_filename",
+            "media_type",
+            "bytes",
+            "sha256",
+            "created_at",
+            "updated_at",
+        ]
+    )
+    for record in reversed(list_records(settings)):
+        writer.writerow(
+            [
+                record.get("id") or "",
+                record.get("title") or "",
+                record.get("creator") or "",
+                record.get("source") or "",
+                record.get("licence") or "",
+                record.get("disclosure_status") or "",
+                record.get("disclosure_title") or "",
+                record.get("original_filename") or "",
+                record.get("media_type") or "",
+                record.get("bytes") or 0,
+                record.get("sha256") or "",
+                record.get("created_at") or "",
+                record.get("updated_at") or "",
+            ]
+        )
+    return buffer.getvalue()
 
 
 def export_html(settings: Settings, record_id: str) -> str | None:

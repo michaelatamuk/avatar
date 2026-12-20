@@ -404,3 +404,17 @@ def export_pdf(settings: Settings, campaign_id: str) -> bytes | None:
     buffer = io.BytesIO()
     pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
     return buffer.getvalue()
+
+
+def delete_note(settings: Settings, campaign_id: str, note_id: str) -> bool:
+    campaigns = _load(settings)
+    target = _find(campaigns, campaign_id)
+    if target is None:
+        return False
+    notes = target.get("notes") if isinstance(target.get("notes"), list) else []
+    remaining = [note for note in notes if note.get("id") != note_id]
+    if len(remaining) == len(notes):
+        return False
+    target["notes"] = remaining
+    _save(settings, campaigns)
+    return True

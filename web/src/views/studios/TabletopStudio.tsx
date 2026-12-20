@@ -4,6 +4,7 @@ import {
   addTabletopNote,
   createTabletopCampaign,
   deleteTabletopCampaign,
+  deleteTabletopNote,
   rollTabletopDice,
   tabletopCampaign,
   tabletopCampaigns,
@@ -219,6 +220,23 @@ export function TabletopStudio() {
       setError(errorMessage(caught));
     } finally {
       setNoteBusy(false);
+    }
+  }
+
+  async function handleDeleteNote(noteId: string) {
+    if (!selected) return;
+    setError(null);
+    try {
+      await deleteTabletopNote(selected.id, noteId);
+      setCampaigns((previous) =>
+        previous.map((campaign) =>
+          campaign.id === selected.id
+            ? { ...campaign, notes: campaign.notes.filter((note) => note.id !== noteId) }
+            : campaign,
+        ),
+      );
+    } catch (caught) {
+      setError(errorMessage(caught));
     }
   }
 
@@ -545,6 +563,13 @@ export function TabletopStudio() {
                       <strong>{note.title || 'Session note'}</strong>
                       <p>{note.text}</p>
                       <small>{note.at}</small>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => void handleDeleteNote(note.id)}
+                      >
+                        Remove note
+                      </button>
                     </li>
                   ))}
                 </ul>

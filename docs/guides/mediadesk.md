@@ -10,6 +10,9 @@ builder for incoming media.
 - The service stores a local copy, computes **SHA-256**, records bytes/media type and keeps the
   record in `<AVATAR_HOME>/provenance/`; update title/creator/source/licence/notes/status or
   delete a record (deleting removes the stored copy).
+- **Download ledger CSV** (`GET /api/provenance/ledger.csv`) exports every ledger record (oldest
+  first) with id, title, creator, source, licence, disclosure status/title, original filename,
+  media type, bytes, SHA-256 and timestamps - a plain local CSV, not a signature.
 - **Download disclosure PDF** (`GET .../export?format=pdf`) exports a printable disclosure record
   with title, disclosure status badge, creator/source/licence, filename, media type, size,
   SHA-256, timestamps and notes, plus the "not a C2PA signature" footer.
