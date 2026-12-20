@@ -411,6 +411,13 @@ export function TabletopStudio() {
                 >
                   Download recap (Markdown)
                 </button>
+                <a
+                  className="secondary-button"
+                  href={`/api/tabletop/campaigns/${encodeURIComponent(selected.id)}/export?format=pdf`}
+                  download={`${selected.id}-recap.pdf`}
+                >
+                  Download recap PDF
+                </a>
               </div>
             </div>
             <div className="tt-cast-grid">

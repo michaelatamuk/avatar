@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addShortsClip,
+  clearShortsSuggestions,
   createShortsProject,
   deleteShortsClip,
   deleteShortsProject,
@@ -144,6 +145,7 @@ export function ShortsStudio() {
         startSeconds: suggestion.start_seconds,
         endSeconds: suggestion.end_seconds,
         caption: suggestion.caption,
+        suggestionId: suggestion.id,
       });
       replaceProject({
         ...selected,
@@ -172,6 +174,7 @@ export function ShortsStudio() {
             startSeconds: suggestion.start_seconds,
             endSeconds: suggestion.end_seconds,
             caption: suggestion.caption,
+            suggestionId: suggestion.id,
           }),
         );
       }
@@ -180,6 +183,19 @@ export function ShortsStudio() {
         clips: [...selected.clips, ...added].sort((a, b) => a.start_seconds - b.start_seconds),
         suggestions: [],
       });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleClearSuggestions() {
+    if (!selected || busy) return;
+    setBusy('clear-suggestions');
+    setError(null);
+    try {
+      replaceProject(await clearShortsSuggestions(selected.id));
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -453,14 +469,24 @@ export function ShortsStudio() {
             <div className="clean-result">
               <div className="mv-scene-head">
                 <strong>Suggested moments (estimated timing — adjust after listening)</strong>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  disabled={busy !== null}
-                  onClick={() => void handleAddAllSuggestions()}
-                >
-                  {busy === 'all-suggestions' ? 'Adding…' : 'Add all as clips'}
-                </button>
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={busy !== null}
+                    onClick={() => void handleAddAllSuggestions()}
+                  >
+                    {busy === 'all-suggestions' ? 'Adding…' : 'Add all as clips'}
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={busy !== null}
+                    onClick={() => void handleClearSuggestions()}
+                  >
+                    {busy === 'clear-suggestions' ? 'Clearing…' : 'Dismiss suggestions'}
+                  </button>
+                </div>
               </div>
               {(selected.suggestions ?? []).length > 0 && selected.transcript && (
                 <p className="field-hint">

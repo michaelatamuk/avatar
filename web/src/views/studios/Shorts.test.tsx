@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { ShortsStudio } from './ShortsStudio';
@@ -85,6 +85,11 @@ describe('Shorts Studio', () => {
       { method: 'POST', path: '/api/shorts/projects', status: 201, body: project },
       { method: 'POST', path: '/api/shorts/projects/sh-1/transcribe', body: transcribed },
       { method: 'POST', path: '/api/shorts/projects/sh-1/clips', status: 201, body: suggestionClip },
+      {
+        method: 'DELETE',
+        path: '/api/shorts/projects/sh-1/suggestions',
+        body: { ...transcribed, suggestions: [] },
+      },
     ]);
     const { user } = renderWithProviders(<ShortsStudio />, { route: '/studios/shorts' });
     await screen.findByRole('heading', { name: 'Cut vertical moments from a long clip' });
@@ -133,5 +138,18 @@ describe('Shorts Studio', () => {
       await within(workspace).findByText(/We agreed to launch Friday/),
     ).toBeInTheDocument();
     expect(within(workspace).getByText('2s – 8s')).toBeInTheDocument();
+    const clipCall = [...fetchMock.calls]
+      .reverse()
+      .find((call) => call.method === 'POST' && call.url.endsWith('/clips'));
+    expect(JSON.parse(String(clipCall?.body))).toMatchObject({ suggestion_id: 'shs-1' });
+
+    await user.click(
+      within(workspace).getByRole('button', { name: 'Transcribe & suggest clips' }),
+    );
+    expect(await within(workspace).findByText(/Suggested moments/)).toBeInTheDocument();
+    await user.click(within(workspace).getByRole('button', { name: 'Dismiss suggestions' }));
+    await waitFor(() =>
+      expect(within(workspace).queryByText(/Suggested moments/)).not.toBeInTheDocument(),
+    );
   });
 });

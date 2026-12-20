@@ -1909,6 +1909,7 @@ class ShortsClipCreate(BaseModel):
     start_seconds: float = Field(ge=0, le=86400)
     end_seconds: float = Field(gt=0, le=86400)
     caption: str = Field(default="", max_length=500)
+    suggestion_id: str | None = Field(default=None, max_length=80)
 
 
 class ShortsClipUpdate(BaseModel):

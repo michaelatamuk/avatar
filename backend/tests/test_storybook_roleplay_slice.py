@@ -408,6 +408,14 @@ def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
             "note"
         ]
         assert len(client.get("/api/tabletop/campaigns").json()["campaigns"]) == 1
+        pdf = client.get(f"/api/tabletop/campaigns/{cid}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 2000
+        assert client.get(f"/api/tabletop/campaigns/{cid}/export?format=html").status_code == 422
+        assert client.get("/api/tabletop/campaigns/missing/export?format=pdf").status_code == 404
         assert client.get("/api/tabletop/campaigns/missing").status_code == 404
         assert client.delete(f"/api/tabletop/campaigns/{cid}").status_code == 204
         assert client.get(f"/api/tabletop/campaigns/{cid}").status_code == 404

@@ -715,6 +715,7 @@ from avatar.services.documentary import (
 from avatar.services.shorts import (
     MEDIA_TYPES as SHORTS_MEDIA_TYPES,
     add_clip as shorts_add_clip,
+    clear_suggestions as shorts_clear_suggestions,
     create_project as shorts_create_project,
     delete_clip as shorts_delete_clip,
     delete_project as shorts_delete_project,
@@ -1101,6 +1102,7 @@ from avatar.services.tabletop import add_note as add_tabletop_note
 from avatar.services.tabletop import campaign_roll
 from avatar.services.tabletop import create_campaign as create_tabletop_campaign
 from avatar.services.tabletop import delete_campaign as delete_tabletop_campaign
+from avatar.services.tabletop import export_pdf as tabletop_export_pdf
 from avatar.services.tabletop import get_campaign as get_tabletop_campaign
 from avatar.services.tabletop import list_campaigns as list_tabletop_campaigns
 from avatar.services.tabletop import list_npc_presets as list_tabletop_npcs
@@ -4989,6 +4991,26 @@ def tabletop_campaign_read(
     if campaign is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     return campaign
+
+
+@router.get("/tabletop/campaigns/{campaign_id}/export")
+def tabletop_campaign_export(
+    campaign_id: str,
+    format: str = Query(default="pdf", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "pdf":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+        )
+    pdf = tabletop_export_pdf(settings, campaign_id)
+    if pdf is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{campaign_id}-recap.pdf"'},
+    )
 
 
 @router.delete("/tabletop/campaigns/{campaign_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -13577,6 +13599,17 @@ def shorts_project_transcribe(
     return project
 
 
+@router.delete("/shorts/projects/{project_id}/suggestions")
+def shorts_project_clear_suggestions(
+    project_id: str,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    project = shorts_clear_suggestions(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.post("/shorts/projects/{project_id}/clips", status_code=status.HTTP_201_CREATED)
 def shorts_clip_add(
     project_id: str,
@@ -13591,6 +13624,7 @@ def shorts_clip_add(
             start_seconds=payload.start_seconds,
             end_seconds=payload.end_seconds,
             caption=payload.caption,
+            suggestion_id=payload.suggestion_id,
         )
     except ValueError as exc:
         raise HTTPException(

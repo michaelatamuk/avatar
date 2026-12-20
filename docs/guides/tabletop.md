@@ -15,6 +15,9 @@ cloud calls are made.
 - Track shared party inventory: add or remove items with quantity and an optional note.
 - Keep session notes with an optional title.
 - Delete a campaign when the story is over.
+- **Download recap PDF** (`GET /api/tabletop/campaigns/{id}/export?format=pdf`) - printable
+  session recap with cast, inventory, notes and the last 20 dice rolls, footer noting the local
+  storage and no per-line cloud calls.
 - Download a Markdown session recap (cast, inventory, notes and log) built locally from the
   campaign sheet — no server round-trip.
 

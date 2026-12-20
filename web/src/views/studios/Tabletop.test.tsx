@@ -127,6 +127,10 @@ describe('Tabletop Studio', () => {
     expect(
       within(sheet).getByRole('button', { name: 'Download recap (Markdown)' }),
     ).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: 'Download recap PDF' })).toHaveAttribute(
+      'href',
+      '/api/tabletop/campaigns/campaign-1/export?format=pdf',
+    );
     expect(createBody).toEqual({ name: 'The Lantern Road', npcs: ['innkeeper', 'guard-captain'] });
 
     const dice = screen.getByRole('region', { name: 'Dice roller' });

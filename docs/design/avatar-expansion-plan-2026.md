@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Tabletop Studio gained a PDF session recap (`GET /api/tabletop/campaigns/{id}/export?format=pdf`);
+  Shorts suggestion clips now consume their suggestion (`suggestion_id`) and pending suggestions
+  can be dismissed via `DELETE /api/shorts/projects/{id}/suggestions`.
 - Puppet Theater gained a printable script PDF (`?format=pdf`) and Live Show Studio gained a
   PDF rundown export (`?format=pdf`). Language Studio gained a printable phrasebook PDF, Audio
   Description Studio a cue sheet PDF, Media Desk a disclosure record PDF, and Exhibit Studio an

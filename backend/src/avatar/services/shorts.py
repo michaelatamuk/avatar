@@ -240,6 +240,7 @@ def add_clip(
     start_seconds: float,
     end_seconds: float,
     caption: str = "",
+    suggestion_id: str | None = None,
 ) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
@@ -269,6 +270,12 @@ def add_clip(
     }
     clips.append(clip)
     project["clips"] = _sort_clips(clips)
+    if suggestion_id:
+        suggestions = project.get("suggestions")
+        if isinstance(suggestions, list):
+            project["suggestions"] = [
+                item for item in suggestions if str(item.get("id") or "") != suggestion_id
+            ]
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return clip
@@ -495,3 +502,14 @@ def transcribe_project(settings: Settings, project_id: str, *, voice: Any) -> di
     project["suggestions"] = suggestions
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
+
+
+def clear_suggestions(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if project.get("suggestions"):
+        project["suggestions"] = []
+        project["updated_at"] = _now_iso()
+        return _replace(settings, project)
+    return project

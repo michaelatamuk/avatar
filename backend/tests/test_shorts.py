@@ -213,9 +213,22 @@ def test_shorts_transcribe_suggests_estimated_clips(tmp_path: Path) -> None:
                 "start_seconds": suggestions[0]["start_seconds"],
                 "end_seconds": suggestions[0]["end_seconds"],
                 "caption": suggestions[0]["caption"],
+                "suggestion_id": suggestions[0]["id"],
             },
         )
         assert added.status_code == 201
         assert added.json()["order"] == 1
+        remaining = client.get(f"/api/shorts/projects/{project['id']}").json()["suggestions"]
+        assert [item["id"] for item in remaining] == [suggestions[1]["id"]]
         assert client.post("/api/shorts/projects/short-missing/transcribe").status_code == 404
+
+        cleared = client.delete(f"/api/shorts/projects/{project['id']}/suggestions")
+        assert cleared.status_code == 200
+        assert cleared.json()["suggestions"] == []
+        # The manually added clip stays; only pending suggestions are dismissed.
+        assert len(cleared.json()["clips"]) == 1
+        assert cleared.json()["transcript"].startswith("We agreed to launch")
+        assert (
+            client.delete("/api/shorts/projects/short-missing/suggestions").status_code == 404
+        )
     app.dependency_overrides.clear()

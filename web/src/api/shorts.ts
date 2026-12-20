@@ -80,9 +80,22 @@ export function transcribeShortsProject(projectId: string): Promise<ShortsProjec
   );
 }
 
+export function clearShortsSuggestions(projectId: string): Promise<ShortsProject> {
+  return request<ShortsProject>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/suggestions`,
+    { method: 'DELETE' },
+  );
+}
+
 export function addShortsClip(
   projectId: string,
-  input: { title: string; startSeconds: number; endSeconds: number; caption?: string },
+  input: {
+    title: string;
+    startSeconds: number;
+    endSeconds: number;
+    caption?: string;
+    suggestionId?: string;
+  },
 ): Promise<ShortsClip> {
   return request<ShortsClip>(
     `/api/shorts/projects/${encodeURIComponent(projectId)}/clips`,
@@ -94,6 +107,7 @@ export function addShortsClip(
         start_seconds: input.startSeconds,
         end_seconds: input.endSeconds,
         caption: input.caption ?? '',
+        suggestion_id: input.suggestionId ?? null,
       }),
     },
   );

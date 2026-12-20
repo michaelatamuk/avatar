@@ -15,7 +15,10 @@ file and renders 9:16 MP4 clips when local ffmpeg is available.
   the stored media to the local speech helper (worker STT), saves the transcript/language and
   proposes sentence-based moments (`suggestions`) with timings distributed across the media
   duration (or `len(sentences) * 4s` when duration is unknown). The UI labels them **estimated
-  timing — adjust after listening** and lets you add one or all suggestions as clip markers; no
+  timing - adjust after listening** and lets you add one or all suggestions as clip markers
+  (sending `suggestion_id` consumes that suggestion on the server) or **Dismiss suggestions**
+  (`DELETE /api/shorts/projects/{id}/suggestions` clears pending suggestions but keeps clips and
+  transcript); no
   clips are created silently. Without a local speech helper the endpoint returns `503`.
 - **9:16 render:** `POST /api/shorts/projects/{id}/clips/{clip_id}/render` cuts the range with
   local ffmpeg, scales/crops to 1080×1920 H.264/AAC MP4 and offers a download link.

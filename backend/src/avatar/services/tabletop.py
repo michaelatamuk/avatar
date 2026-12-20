@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import random
 import re
 import secrets
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -294,3 +298,109 @@ def add_note(
     target["log"] = target["log"][-200:]
     _save(settings, campaigns)
     return note
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, campaign_id: str) -> bytes | None:
+    campaign = get_campaign(settings, campaign_id)
+    if campaign is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (252, 249, 242))
+    draw = ImageDraw.Draw(page)
+    margin = 60
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 38),
+            "Local campaign recap - dice, inventory and notes are stored on this machine - no per-line cloud calls.",
+            font=_pdf_font(9),
+            fill=(118, 105, 86),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (252, 249, 242))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 76, step: int = 21) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 75:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "SESSION RECAP", font=_pdf_font(12), fill=(146, 64, 14))
+    y += 24
+    lines(str(campaign.get("name") or "Campaign"), _pdf_font(30), (43, 33, 24), wrap=38, step=36)
+    y += 2
+    lines(
+        f"Created {campaign.get('created_at') or ''} - {len(campaign.get('npcs') or [])} NPC(s) - "
+        f"{len(campaign.get('inventory') or [])} inventory item(s) - {len(campaign.get('notes') or [])} note(s)",
+        _pdf_font(11),
+        (118, 105, 86),
+    )
+    y += 16
+    draw.text((margin, y), "CAST", font=_pdf_font(11), fill=(146, 64, 14))
+    y += 20
+    npcs = campaign.get("npcs") or []
+    if not npcs:
+        lines("No NPCs in this campaign.", _pdf_font(12), (118, 105, 86))
+    for npc in npcs:
+        lines(f"- {npc.get('name') or ''} - {npc.get('role') or ''}", _pdf_font(13), (43, 33, 24), wrap=78, step=20)
+    y += 14
+    draw.text((margin, y), "INVENTORY", font=_pdf_font(11), fill=(146, 64, 14))
+    y += 20
+    inventory = campaign.get("inventory") or []
+    if not inventory:
+        lines("(empty)", _pdf_font(12), (118, 105, 86))
+    for entry in inventory:
+        note = f" ({entry.get('note')})" if entry.get("note") else ""
+        lines(f"- {entry.get('item') or ''} x {entry.get('quantity') or 0}{note}", _pdf_font(13), (43, 33, 24), wrap=78, step=20)
+    y += 14
+    draw.text((margin, y), "NOTES", font=_pdf_font(11), fill=(146, 64, 14))
+    y += 20
+    notes = campaign.get("notes") or []
+    if not notes:
+        lines("No notes yet.", _pdf_font(12), (118, 105, 86))
+    for note in notes:
+        if note.get("title"):
+            lines(str(note.get("title") or ""), _pdf_font(14), (43, 33, 24), wrap=70, step=22)
+        lines(str(note.get("text") or ""), _pdf_font(12), (61, 52, 42), wrap=80, step=19)
+        y += 8
+    y += 8
+    draw.text((margin, y), "RECENT ROLLS", font=_pdf_font(11), fill=(146, 64, 14))
+    y += 20
+    rolls = [entry for entry in (campaign.get("log") or []) if entry.get("type") == "roll"][-20:]
+    if not rolls:
+        lines("No dice rolls recorded yet.", _pdf_font(12), (118, 105, 86))
+    for entry in rolls:
+        values = ", ".join(str(item) for item in (entry.get("kept") or entry.get("rolls") or []))
+        label = f" ({entry.get('label')})" if entry.get("label") else ""
+        lines(
+            f"- {entry.get('notation') or ''}{label}: {values} = {entry.get('total')}",
+            _pdf_font(12),
+            (61, 52, 42),
+            wrap=82,
+            step=19,
+        )
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()
