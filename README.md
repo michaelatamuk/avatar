@@ -40,7 +40,7 @@ The rest of Avatar is built from **three pillars**, and every longer project is 
 In one formula: **Persona + Apps = Studio** — all local on this computer, on the same Avatar API and `~/.avatar` data folder.
 
 <p align="center">
-  <img src="docs/assets/architecture/avatar-three-pillars-v6.svg?v=30" alt="The Avatar Triangle: Avatar Studios sits on top; Personas &amp; Casting Room (Companion, Speaking Coach, Storybook Narrator, Family Interviewer, Create a persona from scratch, or Become a persona using your own face, voice and memory) and Avatar Apps feed it, and Personas also powers Avatar Apps. The formula in the centre is Persona + Apps = Studio." width="100%" />
+  <img src="docs/assets/architecture/avatar-three-pillars-v7.svg?v=31" alt="The Avatar Triangle: Avatar Studios sits on top; Personas &amp; Casting Room (Companion, Speaking Coach, Storybook Narrator, Family Interviewer, Create a persona from scratch, or Become a persona using your own face, voice and memory) and Avatar Apps feed it, and Personas also powers Avatar Apps. The formula in the centre is Persona + Apps = Studio." width="100%" />
 </p>
 
 <p align="center"><i>Three pillars, one character: Personas give it a face, voice and memory; Avatar Apps are the single abilities it can use; Avatar Studios combine them into finished projects.</i></p>
