@@ -89,6 +89,8 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Karaoke Studio gained in-player lyric editing (`PUT /api/karaoke/projects/{id}`) that re-parses
+  LRC timestamps or plain text and refreshes synced lines.
 - Audio Description Studio gained SRT import (`POST
   /api/audio-description/projects/{id}/import-srt`) that appends or replaces timed cues from
   pasted SRT text.

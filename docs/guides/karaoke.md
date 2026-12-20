@@ -14,6 +14,10 @@ prepare a basic local backing track.
 - **Player:** original/instrumental toggle and timed lyric list that highlights the active line as
   the audio plays; clicking any lyric line jumps the audio to that line's start time and starts
   playback (autoplay-blocked environments are silently ignored).
+- **Edit lyrics and timing:** after creating a project, the **Edit lyrics and timing (LRC or
+  plain)** box updates the stored lyrics via `PUT /api/karaoke/projects/{id}` (`{ "lyrics": ... }`),
+  re-parses timestamps and refreshes the player lines; LRC timestamps are kept as synced, plain
+  text falls back to 4-second line spacing.
 - **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`), SRT with line-to-line timings, and a
   printable lyric sheet PDF (`...?format=pdf`) with timestamps and the no-cover-conversion footer.
 - **Consent scaffold:** a consent checkbox is stored per project and can be toggled in the UI.

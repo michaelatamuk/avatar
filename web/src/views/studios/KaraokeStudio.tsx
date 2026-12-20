@@ -29,6 +29,8 @@ export function KaraokeStudio() {
   const [track, setTrack] = useState<'original' | 'instrumental'>('original');
   const [currentTime, setCurrentTime] = useState(0);
   const [savingConsent, setSavingConsent] = useState(false);
+  const [editLyrics, setEditLyrics] = useState('');
+  const [savingLyrics, setSavingLyrics] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
@@ -66,7 +68,8 @@ export function KaraokeStudio() {
   useEffect(() => {
     setCurrentTime(0);
     setTrack('original');
-  }, [selected?.id]);
+    setEditLyrics(selected?.lyrics_raw ?? '');
+  }, [selected?.id, selected?.lyrics_raw]);
 
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault();
@@ -126,6 +129,22 @@ export function KaraokeStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingConsent(false);
+    }
+  }
+
+  async function handleSaveLyrics() {
+    if (!selected || savingLyrics) return;
+    if (editLyrics.trim() === (selected.lyrics_raw ?? '').trim()) return;
+    setSavingLyrics(true);
+    setError(null);
+    try {
+      const updated = await updateKaraokeProject(selected.id, { lyrics: editLyrics });
+      replaceProject(updated);
+      setEditLyrics(updated.lyrics_raw ?? '');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingLyrics(false);
     }
   }
 
@@ -362,6 +381,29 @@ export function KaraokeStudio() {
               </ol>
             </>
           )}
+          <div className="creator-form">
+            <label className="field">
+              <span className="field-label">Edit lyrics and timing (LRC or plain)</span>
+              <textarea
+                rows={5}
+                value={editLyrics}
+                placeholder={'[00:05.00]First line\n[00:12.50]Second line'}
+                onChange={(event) => setEditLyrics(event.target.value)}
+              />
+            </label>
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={
+                  savingLyrics || editLyrics.trim() === (selected.lyrics_raw ?? '').trim()
+                }
+                onClick={() => void handleSaveLyrics()}
+              >
+                {savingLyrics ? 'Saving...' : 'Save lyrics'}
+              </button>
+            </div>
+          </div>
           <div className="creator-note">
             <p>{selected.conversion_note}</p>
             <button
