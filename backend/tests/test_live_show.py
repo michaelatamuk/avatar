@@ -127,7 +127,16 @@ def test_live_show_rundown_cues_and_exports(tmp_path: Path) -> None:
         exported_json = client.get(project["json_url"])
         assert exported_json.status_code == 200
         assert len(exported_json.json()["cues"]) == 3
-        assert client.get(f"/api/live-show/projects/{project_id}/export?format=pdf").status_code == 422
+        pdf = client.get(f"/api/live-show/projects/{project_id}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 2000
+        assert (
+            client.get(f"/api/live-show/projects/{project_id}/export?format=docx").status_code
+            == 422
+        )
 
         listed = client.get("/api/live-show/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]

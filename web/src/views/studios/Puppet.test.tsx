@@ -78,6 +78,10 @@ describe('Puppet Studio', () => {
       'href',
       '/api/puppet/projects/ppt-1/export?format=html',
     );
+    expect(within(board).getByRole('link', { name: 'Download script PDF' })).toHaveAttribute(
+      'href',
+      '/api/puppet/projects/ppt-1/export?format=pdf',
+    );
     expect(within(board).getByRole('link', { name: 'Open play reader' })).toHaveAttribute(
       'href',
       '/api/puppet/projects/ppt-1/page',

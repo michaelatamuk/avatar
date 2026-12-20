@@ -15,6 +15,7 @@ import {
   type AudioDescriptionInfo,
   type AudioDescriptionProject,
 } from '../../api/audioDescription';
+import { useLocalVoices } from '../../state/useLocalVoices';
 
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
@@ -127,6 +128,7 @@ function CueCard({
 }
 
 export function AudioDescriptionStudio() {
+  const { voices, voiceId, setVoiceId } = useLocalVoices();
   const [info, setInfo] = useState<AudioDescriptionInfo | null>(null);
   const [projects, setProjects] = useState<AudioDescriptionProject[]>([]);
   const [loading, setLoading] = useState(true);
@@ -266,7 +268,7 @@ export function AudioDescriptionStudio() {
     try {
       const updated = await renderAudioDescriptionNarration(selected.id, {
         language: 'en',
-        voiceId: 'default',
+        voiceId,
       });
       replaceProject(updated);
     } catch (caught) {
@@ -490,6 +492,20 @@ export function AudioDescriptionStudio() {
                 </a>
               </div>
             </div>
+            <label className="field" style={{ maxWidth: 320 }}>
+              <span className="field-label">Narration voice (local TTS)</span>
+              <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
+                {voices.length === 0 ? (
+                  <option value="default">Default voice</option>
+                ) : (
+                  voices.map((voice) => (
+                    <option key={voice.id} value={voice.id}>
+                      {voice.name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </label>
             <div className="archive-compare">
               <figure className="archive-single">
                 <figcaption className="field-label">Video on this machine</figcaption>

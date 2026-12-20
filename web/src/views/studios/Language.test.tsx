@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { LanguageStudio } from './LanguageStudio';
@@ -46,6 +46,16 @@ describe('Language Studio', () => {
       narration_label: 'Synthetic speech',
     };
     fetchMock = installFetchMock([
+      {
+        path: '/api/voices',
+        body: {
+          voices: [
+            { id: 'voice-a', name: 'Voice A', languages: ['en'], clone: false },
+            { id: 'voice-b', name: 'Voice B', languages: ['es'], clone: false },
+          ],
+          default_voice: 'voice-a',
+        },
+      },
       { path: '/api/language/decks', body: { decks: [] } },
       { method: 'POST', path: '/api/language/decks', status: 201, body: deck },
       {
@@ -77,10 +87,21 @@ describe('Language Studio', () => {
     expect(within(board).getByRole('button', { name: 'Buenos días' })).toBeInTheDocument();
     expect(within(board).getByText('greeting')).toBeInTheDocument();
 
+    const voiceSelect = within(board).getByLabelText('Pronunciation voice (local TTS)');
+    await waitFor(() =>
+      expect(within(voiceSelect).getByRole('option', { name: 'Voice B' })).toBeInTheDocument(),
+    );
+    await user.selectOptions(voiceSelect, 'voice-b');
     await user.click(within(board).getByRole('button', { name: 'Hear pronunciation' }));
     const audio = await within(board).findByLabelText('Pronunciation: Buenos días');
     expect(audio).toHaveAttribute('src', '/api/language/decks/lng-1/phrases/lnp-1/narration');
     expect(within(board).getAllByText(/Synthetic speech \(local TTS\)/).length).toBeGreaterThan(0);
     expect(within(board).getByText(/generated locally with TTS/)).toBeInTheDocument();
+    const narrationCall = fetchMock.calls.find(
+      (call) =>
+        call.method === 'POST' &&
+        call.url === '/api/language/decks/lng-1/phrases/lnp-1/narration',
+    );
+    expect(JSON.parse(String(narrationCall?.body))).toMatchObject({ voice_id: 'voice-b' });
   });
 });

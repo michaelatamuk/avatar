@@ -89,6 +89,11 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Puppet Theater gained a printable script PDF (`?format=pdf`) and Live Show Studio gained a
+  PDF rundown export (`?format=pdf`).
+- Audio Description, Venue, Puppet Theater and Language studios gained a local-TTS voice picker
+  (`useLocalVoices` loads presets from `GET /api/voices`) that sends the chosen `voice_id` with
+  each narration request.
 - Briefing Studio gained local audio/video upload transcription (`POST
   /api/briefing/projects/{id}/transcribe` via the local speech helper), filling the transcript and
   clearing stale analysis; Shorts Studio gained local STT transcription with estimated clip

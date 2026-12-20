@@ -10,6 +10,9 @@ accessible text version.
 - Add ordered spots with title, caption and image prompt; remove spots (order renumbers).
 - Generate spot images via the local Imagine service at 16:9 (local diffusers worker or
   deterministic Pillow demo renderer); images carry `AI-generated` labels.
+- **Narration voice:** a **Narration voice (local TTS)** picker lists the voices reported by the
+  local voice worker (`GET /api/voices`) and sends the chosen `voice_id` with each spot narration
+  request.
 - **Optional synthetic narration:** `POST .../spots/{spot_id}/narration` synthesizes title +
   caption with the local TTS helper into a WAV guide track (`GET .../spots/{spot_id}/narration`).
   It is labelled **Synthetic narration** in the UI and embedded as base64 audio in the exported

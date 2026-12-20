@@ -583,6 +583,7 @@ from avatar.services.puppet import (
     delete_project as puppet_delete_project,
     delete_scene as puppet_delete_scene,
     export_html as puppet_export_html,
+    export_pdf as puppet_export_pdf,
     get_project as puppet_get_project,
     info as puppet_info,
     list_projects as puppet_list_projects,
@@ -608,6 +609,7 @@ from avatar.services.live_show import (
     delete_cue as live_show_delete_cue,
     delete_project as live_show_delete_project,
     export_html as live_show_export_html,
+    export_pdf as live_show_export_pdf,
     get_project as live_show_get_project,
     info as live_show_info,
     list_projects as live_show_list_projects,
@@ -11919,9 +11921,20 @@ def puppet_project_export(
     format: str = Query(default="html", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "html":
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = puppet_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-puppet-play.pdf"'},
         )
     document = puppet_export_html(settings, project_id)
     if document is None:
@@ -12230,9 +12243,19 @@ def live_show_project_export(
             media_type="application/json",
             headers={"Content-Disposition": f'attachment; filename="{project_id}-rundown.json"'},
         )
+    if cleaned == "pdf":
+        pdf = live_show_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-rundown.pdf"'},
+        )
     if cleaned != "html":
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html or json"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html, json or pdf",
         )
     document = live_show_export_html(settings, project_id)
     assert document is not None

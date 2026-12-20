@@ -10,6 +10,7 @@ import {
   venueProjects,
   type VenueProject,
 } from '../../api/venue';
+import { useLocalVoices } from '../../state/useLocalVoices';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -24,6 +25,7 @@ const STYLES = [
 ];
 
 export function VenueStudio() {
+  const { voices, voiceId, setVoiceId } = useLocalVoices();
   const [projects, setProjects] = useState<VenueProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +154,7 @@ export function VenueStudio() {
     setBusy(spotId);
     setError(null);
     try {
-      const spot = await renderVenueSpotNarration(selected.id, spotId);
+      const spot = await renderVenueSpotNarration(selected.id, spotId, voiceId);
       replaceProject({
         ...selected,
         spots: selected.spots.map((item) => (item.id === spotId ? spot : item)),
@@ -337,6 +339,20 @@ export function VenueStudio() {
               </a>
             </div>
           </div>
+          <label className="field" style={{ maxWidth: 320 }}>
+            <span className="field-label">Narration voice (local TTS)</span>
+            <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
+              {voices.length === 0 ? (
+                <option value="default">Default voice</option>
+              ) : (
+                voices.map((voice) => (
+                  <option key={voice.id} value={voice.id}>
+                    {voice.name}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
           {selected.spots.length === 0 ? (
             <p className="field-hint">No spots yet. Add the first stop above.</p>
           ) : (

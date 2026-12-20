@@ -8,12 +8,16 @@ labelled honestly. No cloud service is called.
 from __future__ import annotations
 
 import html
+import io
 import json
 import os
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -330,3 +334,86 @@ def info() -> dict[str, Any]:
             "applied yet. No cloud service is called."
         ),
     }
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (21, 19, 31))
+    draw = ImageDraw.Draw(page)
+    margin = 56
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 40),
+            "Live switching, OBS/RTMP control and stream overlays are not applied yet. Review this rundown before going live.",
+            font=_pdf_font(9),
+            fill=(157, 150, 184),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (21, 19, 31))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 80, step: int = 19) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 70:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    lines(str(project.get("title") or "Show"), _pdf_font(28), (244, 241, 255), wrap=40, step=34)
+    y += 4
+    meta = f"{len(project.get('cues') or [])} cue(s)"
+    if project.get("host"):
+        meta = f"Host: {project.get('host')}  |  {meta}"
+    lines(meta, _pdf_font(12), (185, 178, 212))
+    if project.get("intro"):
+        lines(str(project.get("intro") or ""), _pdf_font(12), (201, 194, 224))
+    y += 16
+    cues = project.get("cues") or []
+    if not cues:
+        lines("No cues yet. Add cues in Live Show Studio.", _pdf_font(13), (185, 178, 212))
+    for index, cue in enumerate(cues):
+        offset = float(cue.get("offset_seconds") or 0)
+        duration = float(cue.get("duration_seconds") or 0)
+        if y + 95 > height - 70:
+            new_page()
+        clock = f"{_clock(offset)} - {_clock(offset + duration)}"
+        draw.text((margin, y), clock, font=_pdf_font(12), fill=(185, 168, 255))
+        draw.text(
+            (margin + 170, y),
+            f"{index + 1}. [{str(cue.get('kind_title') or '').upper()}] {str(cue.get('title') or '')}"[:78],
+            font=_pdf_font(15),
+            fill=(244, 241, 255),
+        )
+        y += 25
+        if cue.get("overlay_text"):
+            lines(f"Overlay: {cue.get('overlay_text')}", _pdf_font(11), (255, 217, 138), wrap=76)
+        if cue.get("notes"):
+            lines(str(cue.get("notes") or ""), _pdf_font(11), (201, 194, 224), wrap=82)
+        y += 14
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

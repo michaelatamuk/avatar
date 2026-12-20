@@ -9,6 +9,7 @@ import {
   renderLanguagePhraseAudio,
   type LanguageDeck,
 } from '../../api/language';
+import { useLocalVoices } from '../../state/useLocalVoices';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -29,6 +30,7 @@ const LANGUAGES = [
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
 
 export function LanguageStudio() {
+  const { voices, voiceId, setVoiceId } = useLocalVoices();
   const [decks, setDecks] = useState<LanguageDeck[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -128,7 +130,7 @@ export function LanguageStudio() {
     setAudioBusy(phraseId);
     setError(null);
     try {
-      const phrase = await renderLanguagePhraseAudio(selected.id, phraseId);
+      const phrase = await renderLanguagePhraseAudio(selected.id, phraseId, voiceId);
       replaceDeck({
         ...selected,
         phrases: selected.phrases.map((item) => (item.id === phraseId ? phrase : item)),
@@ -329,6 +331,20 @@ export function LanguageStudio() {
               </a>
             </div>
           </div>
+          <label className="field" style={{ maxWidth: 320 }}>
+            <span className="field-label">Pronunciation voice (local TTS)</span>
+            <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
+              {voices.length === 0 ? (
+                <option value="default">Default voice</option>
+              ) : (
+                voices.map((voice) => (
+                  <option key={voice.id} value={voice.id}>
+                    {voice.name}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
           {selected.phrases.length === 0 ? (
             <p className="field-hint">No phrases yet. Add the first pair above.</p>
           ) : (

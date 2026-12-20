@@ -137,6 +137,7 @@ export function renderAudioDescriptionNarration(
   projectId: string,
   input: { language?: string; voiceId?: string } = {},
 ): Promise<AudioDescriptionProject> {
+  // The voice is picked from the local voice worker presets; an unknown id falls back on the worker side.
   return request<AudioDescriptionProject>(
     `/api/audio-description/projects/${encodeURIComponent(projectId)}/narration`,
     {

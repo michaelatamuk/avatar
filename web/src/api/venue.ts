@@ -85,13 +85,17 @@ export function deleteVenueSpot(projectId: string, spotId: string): Promise<void
   );
 }
 
-export function renderVenueSpotNarration(projectId: string, spotId: string): Promise<VenueSpot> {
+export function renderVenueSpotNarration(
+  projectId: string,
+  spotId: string,
+  voiceId = 'default',
+): Promise<VenueSpot> {
   return request<VenueSpot>(
     `/api/venue/projects/${encodeURIComponent(projectId)}/spots/${encodeURIComponent(spotId)}/narration`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ language: 'en', voice_id: 'default' }),
+      body: JSON.stringify({ language: 'en', voice_id: voiceId || 'default' }),
     },
   );
 }

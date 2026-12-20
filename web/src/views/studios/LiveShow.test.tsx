@@ -61,6 +61,10 @@ describe('Live Show Studio', () => {
       'href',
       '/api/live-show/projects/lvs-1/export?format=json',
     );
+    expect(within(board).getByRole('link', { name: 'Download PDF rundown' })).toHaveAttribute(
+      'href',
+      '/api/live-show/projects/lvs-1/export?format=pdf',
+    );
     expect(within(board).getByText(/Welcome$/)).toBeInTheDocument();
     expect(within(board).getByText('00:00 – 05:00')).toBeInTheDocument();
     expect(within(board).getByText('Overlay: Welcome to Friday Workshop')).toBeInTheDocument();

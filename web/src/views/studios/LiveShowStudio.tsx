@@ -308,6 +308,13 @@ export function LiveShowStudio() {
               <a className="secondary-button" href={selected.json_url} download>
                 Download JSON
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=pdf')}
+                download
+              >
+                Download PDF rundown
+              </a>
               <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open rundown page
               </a>

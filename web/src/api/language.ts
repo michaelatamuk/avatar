@@ -69,13 +69,14 @@ export function addLanguagePhrase(
 export function renderLanguagePhraseAudio(
   deckId: string,
   phraseId: string,
+  voiceId = 'default',
 ): Promise<LanguagePhrase> {
   return request<LanguagePhrase>(
     `/api/language/decks/${encodeURIComponent(deckId)}/phrases/${encodeURIComponent(phraseId)}/narration`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ voice_id: 'default' }),
+      body: JSON.stringify({ voice_id: voiceId || 'default' }),
     },
   );
 }

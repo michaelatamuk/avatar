@@ -9,6 +9,9 @@ flashcard page from your own phrase pairs.
   Portuguese, Russian, Japanese, Korean or Chinese) and level (beginner/intermediate/advanced).
 - Add phrase pairs (source, translation, optional note); remove phrases; up to 500 phrases per
   deck. Locally toggle each translation with "Reveal translation".
+- **Pronunciation voice:** a **Pronunciation voice (local TTS)** picker lists the voices reported
+  by the local voice worker (`GET /api/voices`) and sends the chosen `voice_id` with each phrase
+  narration request.
 - **Optional synthetic pronunciation:** `POST .../phrases/{phrase_id}/narration` synthesizes the
   translation with the local TTS helper in the deck's language (`GET .../narration` returns WAV).
   The UI plays it with a `Synthetic speech (local TTS)` label and the note says to check

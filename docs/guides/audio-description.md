@@ -13,7 +13,9 @@ narration track.
 - **Download SRT** - standard SubRip file built locally for the current cues.
 - **Generate narration** - each cue text is synthesized with the local TTS helper (`VoiceClient`,
   local worker or built-in demo TTS) and placed at its cue start time in a 16-bit WAV description
-  track. The download link returns `<project>-narration.wav`.
+  track. The download link returns `<project>-narration.wav`. A **Narration voice (local TTS)**
+  picker lists the voices reported by the local voice worker (`GET /api/voices`) and sends the
+  chosen `voice_id` with the narration request.
 - **Mux narration into MP4 (local ffmpeg):** when local ffmpeg is available, `POST
   /api/audio-description/projects/{id}/mux` mixes the narration track with the video's original
   audio (or replaces audio when the clip has none), copies the video stream and stores

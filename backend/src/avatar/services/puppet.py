@@ -13,11 +13,14 @@ import html
 import io
 import json
 import os
+import textwrap
 import uuid
 import wave
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -490,3 +493,93 @@ def info() -> dict[str, Any]:
             "called."
         ),
     }
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (255, 248, 239))
+    draw = ImageDraw.Draw(page)
+    margin = 60
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 44),
+            "Built-in puppet cast only - no child voice or face cloning - audio/video render and voice acting are not applied yet.",
+            font=_pdf_font(9),
+            fill=(122, 98, 71),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (255, 248, 239))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 78, step: int = 21) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 75:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "PUPPET PLAY - LOCAL SCRIPT", font=_pdf_font(12), fill=(180, 83, 9))
+    y += 24
+    lines(str(project.get("title") or "Puppet Play"), _pdf_font(30), (43, 33, 24), wrap=38, step=36)
+    y += 4
+    if project.get("moral"):
+        lines(f"What we practice: {project.get('moral')}", _pdf_font(13), (107, 78, 46))
+    y += 6
+    cast = project.get("cast") or []
+    cast_line = "Cast: " + ", ".join(
+        f"{item.get('name') or ''} ({item.get('trait') or ''})" for item in cast
+    )
+    if cast:
+        lines(cast_line, _pdf_font(11), (122, 98, 71))
+    y += 16
+    cast_by_id = {item["id"]: item for item in cast if isinstance(item, dict) and item.get("id")}
+    scenes = project.get("scenes") or []
+    if not scenes:
+        lines("No scenes written yet.", _pdf_font(14), (122, 98, 71))
+    for index, scene in enumerate(scenes):
+        speaker = cast_by_id.get(str(scene.get("speaker_id") or ""))
+        if y + 110 > height - 75:
+            new_page()
+        draw.text((margin, y), f"Scene {index + 1}", font=_pdf_font(11), fill=(180, 83, 9))
+        y += 20
+        lines(str(scene.get("title") or ""), _pdf_font(19), (43, 33, 24), wrap=60, step=25)
+        if speaker:
+            draw.text(
+                (margin, y),
+                f"{speaker.get('name') or ''}:",
+                font=_pdf_font(13),
+                fill=(107, 78, 46),
+            )
+            y += 22
+        y += 2
+        lines(str(scene.get("text") or ""), _pdf_font(15), (43, 33, 24), wrap=72, step=25)
+        if scene.get("sound_effect"):
+            lines(f"Sound cue: {scene.get('sound_effect')}", _pdf_font(11), (146, 64, 14))
+        y += 18
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

@@ -89,13 +89,14 @@ export function addPuppetScene(
 export function renderPuppetSceneNarration(
   projectId: string,
   sceneId: string,
+  voiceId = 'default',
 ): Promise<PuppetScene> {
   return request<PuppetScene>(
     `/api/puppet/projects/${encodeURIComponent(projectId)}/scenes/${encodeURIComponent(sceneId)}/narration`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ language: 'en', voice_id: 'default' }),
+      body: JSON.stringify({ language: 'en', voice_id: voiceId || 'default' }),
     },
   );
 }

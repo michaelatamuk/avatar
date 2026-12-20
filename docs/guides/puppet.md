@@ -9,10 +9,16 @@ Puppet Theater (`/studios/puppet`, Stage & Play) writes short, gentle puppet pla
   Star). Custom characters, child faces and child voices are not accepted.
 - Add scenes with title, speaker (a cast puppet or Narrator), short text and a **text-only
   sound-effect cue**; remove scenes (order renumbers).
+- **Narration voice:** a **Narration voice (local TTS)** picker lists the voices reported by the
+  local voice worker (`GET /api/voices`) and sends the chosen `voice_id` with each scene narration
+  request.
 - **Optional synthetic scene narration:** `POST .../scenes/{scene_id}/narration` synthesizes the
   scene line (with the puppet's name when a speaker is chosen) using the local TTS helper into a
   WAV (`GET .../scenes/{scene_id}/narration`), labelled **Synthetic narration** in the UI and
   embedded as base64 audio in the exported reader. No child voice cloning is used.
+- **Download script PDF** (`GET .../export?format=pdf`): printable script with title, practice
+  line, cast list and every scene (speaker, title, text, sound cue) plus the built-in-cast and
+  render-not-applied notice.
 - **Open play reader** (`GET /api/puppet/projects/{id}/page`) and **Download play HTML**
   (`GET .../export?format=html`): self-contained kid-friendly HTML with cast cards, Back/Next
   scene navigation, speaker badges, sound cue chips, synthetic narration audio player and a

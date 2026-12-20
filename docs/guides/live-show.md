@@ -8,6 +8,8 @@ and overlay text.
 - Create a show with title, host and short intro.
 - Add cues with title, offset/duration in seconds, kind (Intro, Segment, Interview, Music, Break,
   Outro), overlay text and notes; cues are kept sorted by offset time and can be removed.
+- **Download PDF rundown** (`GET .../export?format=pdf`) produces a multi-page cue sheet with
+  clocks, kind, title, overlay text, notes and the live-control notice.
 - **Open rundown page**, **Download HTML rundown** and **Download JSON** produce a self-contained
   rundown table with start/end clock times, kinds, overlay text and notes.
 - **Honest boundary:** live switching, OBS/RTMP control, sound stings and stream overlays are not
