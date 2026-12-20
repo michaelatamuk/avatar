@@ -15,6 +15,8 @@ file and renders 9:16 MP4 clips when local ffmpeg is available.
   and caption) to the clipboard; the button changes to "Clip list copied".
 - **Copy captions SRT** fetches the current local captions SRT and copies it to the clipboard
   (button changes to "Captions SRT copied"); empty captions or errors show an honest message.
+- **Download clips CSV** (`GET .../export?format=csv`) - spreadsheet rows `order,start_seconds,
+  end_seconds,title,caption,rendered`.
 - **Offline exports:** a JSON clip plan (`format: avatar-shorts-plan-v1`) and an SRT caption file
   using the clip windows on the source timeline.
 - **Local transcription and clip suggestions:** `POST /api/shorts/projects/{id}/transcribe` sends

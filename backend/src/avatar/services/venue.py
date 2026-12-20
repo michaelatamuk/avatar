@@ -9,6 +9,7 @@ VR viewer are not applied yet and are labelled honestly. No cloud service is cal
 from __future__ import annotations
 
 import base64
+import csv
 import html
 import io
 import json
@@ -690,3 +691,25 @@ def export_json(settings: Settings, project_id: str) -> str | None:
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)
+
+
+def export_csv(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    spots = project.get("spots") if isinstance(project.get("spots"), list) else []
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["order", "title", "caption", "prompt", "narration_ready", "narration_label"])
+    for index, spot in enumerate(spots):
+        writer.writerow(
+            [
+                spot.get("order", index + 1),
+                spot.get("title", ""),
+                spot.get("caption", ""),
+                spot.get("prompt", ""),
+                "yes" if spot.get("narration_ready") else "no",
+                spot.get("narration_label", ""),
+            ]
+        )
+    return buffer.getvalue()

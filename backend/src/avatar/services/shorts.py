@@ -7,6 +7,8 @@ is refused honestly when ffmpeg is unavailable. No cloud service is called.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import re
@@ -544,3 +546,25 @@ def import_srt_suggestions(
     project["suggestions"] = suggestions
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
+
+
+def export_csv(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    clips = project.get("clips") if isinstance(project.get("clips"), list) else []
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["order", "start_seconds", "end_seconds", "title", "caption", "rendered"])
+    for index, clip in enumerate(clips):
+        writer.writerow(
+            [
+                clip.get("order", index + 1),
+                clip.get("start_seconds", 0),
+                clip.get("end_seconds", 0),
+                clip.get("title", ""),
+                clip.get("caption", ""),
+                "yes" if clip.get("rendered") else "no",
+            ]
+        )
+    return buffer.getvalue()

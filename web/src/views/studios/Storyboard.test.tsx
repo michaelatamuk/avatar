@@ -151,6 +151,17 @@ describe('Storyboard Studio', () => {
       'href',
       '/api/storyboard/projects/sb-1/export?format=json',
     );
+    expect(within(board).getByRole('link', { name: 'Export CSV' })).toHaveAttribute(
+      'href',
+      '/api/storyboard/projects/sb-1/export?format=csv',
+    );
+    const panelFilter = within(board).getByLabelText('Filter panels');
+    await user.type(panelFilter, 'no such panel');
+    expect(within(board).getByText('No panels match this filter.')).toBeInTheDocument();
+    await user.clear(panelFilter);
+    await user.type(panelFilter, 'Wide shot');
+    expect(within(board).getByDisplayValue(/Wide shot of the foggy gate/)).toBeInTheDocument();
+    await user.clear(panelFilter);
     await user.click(within(board).getByRole('button', { name: 'Copy shot list' }));
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining('The Lantern Road - shot list'),

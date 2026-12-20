@@ -97,6 +97,14 @@ def test_shorts_plan_captions_and_render_fallback(tmp_path: Path, monkeypatch) -
         assert srt.status_code == 200
         assert "00:00:10,000 --> 00:00:30,000" in srt.text
         assert "Updated caption." in srt.text
+        csv_export = client.get(f"/api/shorts/projects/{project_id}/export?format=csv")
+        assert csv_export.status_code == 200
+        assert csv_export.headers["content-type"].startswith("text/csv")
+        assert "attachment" in csv_export.headers["content-disposition"]
+        csv_lines = csv_export.text.strip().splitlines()
+        assert csv_lines[0] == "order,start_seconds,end_seconds,title,caption,rendered"
+        assert len(csv_lines) == 3
+        assert "Updated caption." in csv_export.text
         assert client.get(f"/api/shorts/projects/{project_id}/export?format=pdf").status_code == 422
 
         render = client.post(f"/api/shorts/projects/{project_id}/clips/{clip_body['id']}/render")

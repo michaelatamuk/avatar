@@ -14,6 +14,8 @@ local look illustrations.
 - **Edit lookbook:** **Edit lookbook** opens collection title, season, short intro and
   illustration style and saves via `PUT /api/lookbook/projects/{id}`; updated title, season and
   intro appear in the HTML/PDF lookbook exports.
+- **Filter looks:** the look shelf has a local **Filter looks** search box matching title,
+  caption, pieces or prompt (client-side, with a "No looks match this filter." empty state).
 - **Copy lookbook text** copies a plain-text lookbook (title, season, intro and numbered looks
   with pieces and captions) to the clipboard; the button changes to "Lookbook copied".
 - **Download lookbook JSON** (`GET .../export?format=json`): full collection JSON with looks,

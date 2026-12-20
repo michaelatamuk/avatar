@@ -230,6 +230,7 @@ export function StoryboardStudio() {
   const [ePersona, setEPersona] = useState('');
   const [savingBoard, setSavingBoard] = useState(false);
   const [copiedShots, setCopiedShots] = useState(false);
+  const [panelFilter, setPanelFilter] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -258,9 +259,20 @@ export function StoryboardStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  const filteredPanels = useMemo(() => {
+    if (!selected) return [];
+    const query = panelFilter.trim().toLowerCase();
+    if (!query) return selected.panels;
+    return selected.panels.filter((panel) =>
+      [panel.speaker, panel.dialogue, panel.prompt].join(' ').toLowerCase().includes(query),
+    );
+  }, [selected, panelFilter]);
   useEffect(() => {
     setCopiedShots(false);
   }, [selected?.id, selected?.panels, selected?.title, selected?.style]);
+  useEffect(() => {
+    setPanelFilter('');
+  }, [selectedId]);
 
   function buildShotList(): string {
     if (!selected) return '';
@@ -571,6 +583,13 @@ export function StoryboardStudio() {
               >
                 Export JSON
               </a>
+              <a
+                className="secondary-button"
+                href={storyboardExportUrl(selected.id, 'csv')}
+                download={`${selected.id}-panels.csv`}
+              >
+                Export CSV
+              </a>
               <button
                 type="button"
                 className="secondary-button"
@@ -651,11 +670,24 @@ export function StoryboardStudio() {
           )}
           <p className="creator-note">{selected.note}</p>
 
+          {selected.panels.length > 0 && (
+            <label className="field" style={{ maxWidth: 320 }}>
+              <span className="field-label">Filter panels</span>
+              <input
+                type="search"
+                value={panelFilter}
+                placeholder="Speaker, dialogue or prompt"
+                onChange={(event) => setPanelFilter(event.target.value)}
+              />
+            </label>
+          )}
           {selected.panels.length === 0 ? (
             <p className="field-hint">This storyboard has no panels. Add one to start.</p>
+          ) : filteredPanels.length === 0 ? (
+            <p className="field-hint">No panels match this filter.</p>
           ) : (
             <div className="mv-scene-grid">
-              {selected.panels.map((panel) => (
+              {filteredPanels.map((panel) => (
                 <PanelCard
                   key={panel.id}
                   projectId={selected.id}

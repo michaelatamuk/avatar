@@ -46,6 +46,7 @@ export function PuppetStudio() {
   const [ePlayMoral, setEPlayMoral] = useState('');
   const [savingPlay, setSavingPlay] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
+  const [sceneFilter, setSceneFilter] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -70,9 +71,20 @@ export function PuppetStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  const filteredScenes = useMemo(() => {
+    if (!selected) return [];
+    const query = sceneFilter.trim().toLowerCase();
+    if (!query) return selected.scenes;
+    return selected.scenes.filter((scene) =>
+      [scene.title, scene.text, scene.sound_effect].join(' ').toLowerCase().includes(query),
+    );
+  }, [selected, sceneFilter]);
   useEffect(() => {
     setCopiedScript(false);
   }, [selected?.id, selected?.scenes, selected?.title, selected?.moral]);
+  useEffect(() => {
+    setSceneFilter('');
+  }, [selectedId]);
 
   function buildPlayScript(): string {
     if (!selected) return '';
@@ -542,11 +554,24 @@ export function PuppetStudio() {
               </article>
             ))}
           </div>
+          {selected.scenes.length > 0 && (
+            <label className="field" style={{ maxWidth: 320 }}>
+              <span className="field-label">Filter scenes</span>
+              <input
+                type="search"
+                value={sceneFilter}
+                placeholder="Title, text or sound effect"
+                onChange={(event) => setSceneFilter(event.target.value)}
+              />
+            </label>
+          )}
           {selected.scenes.length === 0 ? (
             <p className="field-hint">No scenes yet. Add the first scene above.</p>
+          ) : filteredScenes.length === 0 ? (
+            <p className="field-hint">No scenes match this filter.</p>
           ) : (
             <div className="mv-scene-grid">
-              {selected.scenes.map((scene) => (
+              {filteredScenes.map((scene) => (
                 <article key={scene.id} className="clean-result ad-cue">
                   <div className="mv-scene-head">
                     <strong>

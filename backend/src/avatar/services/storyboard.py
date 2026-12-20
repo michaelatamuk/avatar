@@ -8,6 +8,7 @@ HTML or multi-page PDF files built on this machine; no cloud service is called.
 from __future__ import annotations
 
 import base64
+import csv
 import html
 import io
 import json
@@ -523,3 +524,25 @@ def export_json(settings: Settings, project_id: str) -> str | None:
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)
+
+
+def export_csv(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    panels = project.get("panels") if isinstance(project.get("panels"), list) else []
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["order", "duration", "speaker", "dialogue", "prompt", "image_generator"])
+    for index, panel in enumerate(panels):
+        writer.writerow(
+            [
+                panel.get("order", index + 1),
+                panel.get("duration", 0),
+                panel.get("speaker", ""),
+                panel.get("dialogue", ""),
+                panel.get("prompt", ""),
+                panel.get("image_generator", ""),
+            ]
+        )
+    return buffer.getvalue()

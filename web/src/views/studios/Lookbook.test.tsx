@@ -121,6 +121,13 @@ describe('Lookbook Studio', () => {
       expect.stringContaining('Coat and scarf'),
     );
     expect(await within(board).findByRole('button', { name: 'Lookbook copied' })).toBeInTheDocument();
+    const lookFilter = within(board).getByLabelText('Filter looks');
+    await user.type(lookFilter, 'no such look');
+    expect(within(board).getByText('No looks match this filter.')).toBeInTheDocument();
+    await user.clear(lookFilter);
+    await user.type(lookFilter, 'cashmere');
+    expect(board.querySelector('[data-look="lbl-1"]')).not.toBeNull();
+    await user.clear(lookFilter);
     expect(within(board).getByRole('link', { name: 'Download PDF lookbook' })).toHaveAttribute(
       'href',
       '/api/lookbook/projects/lb-1/export?format=pdf',

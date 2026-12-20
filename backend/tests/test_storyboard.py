@@ -178,6 +178,14 @@ def test_storyboard_panels_images_and_exports(tmp_path: Path) -> None:
         json_body = json_export.json()
         assert json_body["id"] == project_id
         assert len(json_body["panels"]) >= 1
+        csv_export = client.get(f"/api/storyboard/projects/{project_id}/export?format=csv")
+        assert csv_export.status_code == 200
+        assert csv_export.headers["content-type"].startswith("text/csv")
+        assert "attachment" in csv_export.headers["content-disposition"]
+        csv_lines = csv_export.text.strip().splitlines()
+        assert csv_lines[0] == "order,duration,speaker,dialogue,prompt,image_generator"
+        assert len(csv_lines) == len(json_body["panels"]) + 1
+        assert csv_lines[1].startswith("1,")
 
         bad_format = client.get(f"/api/storyboard/projects/{project_id}/export?format=docx")
         assert bad_format.status_code == 422

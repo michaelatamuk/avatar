@@ -155,6 +155,10 @@ describe('Shorts Studio', () => {
       'href',
       '/api/shorts/projects/sh-1/export?format=srt',
     );
+    expect(within(workspace).getByRole('link', { name: 'Download clips CSV' })).toHaveAttribute(
+      'href',
+      '/api/shorts/projects/sh-1/export?format=csv',
+    );
     await user.click(within(workspace).getByRole('button', { name: 'Copy captions SRT' }));
     expect(writeText).toHaveBeenCalledWith(captionsSrt);
     expect(

@@ -634,6 +634,7 @@ from avatar.services.venue import (
     delete_project as venue_delete_project,
     delete_spot as venue_delete_spot,
     export_html as venue_export_html,
+    export_csv as venue_export_csv,
     export_json as venue_export_json,
     export_pdf as venue_export_pdf,
     generate_spot_image as venue_generate_spot_image,
@@ -781,6 +782,7 @@ from avatar.services.shorts import (
     create_project as shorts_create_project,
     delete_clip as shorts_delete_clip,
     delete_project as shorts_delete_project,
+    export_csv as shorts_export_csv,
     export_plan as shorts_export_plan,
     export_srt as shorts_export_srt,
     ffmpeg_available as shorts_ffmpeg_available,
@@ -852,6 +854,7 @@ from avatar.services.storyboard import (
     delete_panel as storyboard_delete_panel,
     delete_project as storyboard_delete_project,
     export_html as storyboard_export_html,
+    export_csv as storyboard_export_csv,
     export_json as storyboard_export_json,
     export_pdf as storyboard_export_pdf,
     generate_panel_image as storyboard_generate_panel_image,
@@ -12375,10 +12378,19 @@ def venue_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf", "json"}:
+    if cleaned not in {"html", "pdf", "json", "csv"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html, pdf or json",
+            detail="format must be html, pdf, json or csv",
+        )
+    if cleaned == "csv":
+        csv_text = venue_export_csv(settings, project_id)
+        if csv_text is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=csv_text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-spots.csv"'},
         )
     if cleaned == "json":
         document = venue_export_json(settings, project_id)
@@ -14309,8 +14321,18 @@ def shorts_project_export(
             media_type="text/plain; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="{project_id}-captions.srt"'},
         )
+    if cleaned == "csv":
+        csv_text = shorts_export_csv(settings, project_id)
+        if csv_text is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=csv_text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-clips.csv"'},
+        )
     raise HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be json or srt"
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail="format must be json, srt or csv",
     )
 
 
@@ -15525,10 +15547,19 @@ def storyboard_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf", "json"}:
+    if cleaned not in {"html", "pdf", "json", "csv"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html, pdf or json",
+            detail="format must be html, pdf, json or csv",
+        )
+    if cleaned == "csv":
+        csv_text = storyboard_export_csv(settings, project_id)
+        if csv_text is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=csv_text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-panels.csv"'},
         )
     if cleaned == "json":
         document = storyboard_export_json(settings, project_id)

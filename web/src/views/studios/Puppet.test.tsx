@@ -123,6 +123,13 @@ describe('Puppet Studio', () => {
     expect(
       await within(board).findByRole('button', { name: 'Play script copied' }),
     ).toBeInTheDocument();
+    const sceneFilter = within(board).getByLabelText('Filter scenes');
+    await user.type(sceneFilter, 'no such scene');
+    expect(within(board).getByText('No scenes match this filter.')).toBeInTheDocument();
+    await user.clear(sceneFilter);
+    await user.type(sceneFilter, 'lantern');
+    expect(within(board).getByText(/The dark path/)).toBeInTheDocument();
+    await user.clear(sceneFilter);
     expect(within(board).getByRole('link', { name: 'Download script PDF' })).toHaveAttribute(
       'href',
       '/api/puppet/projects/ppt-1/export?format=pdf',

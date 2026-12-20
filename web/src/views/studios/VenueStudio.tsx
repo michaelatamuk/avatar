@@ -445,6 +445,13 @@ export function VenueStudio() {
               >
                 Download guide JSON
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=csv')}
+                download={`${selected.id}-spots.csv`}
+              >
+                Download spots CSV
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open walkthrough page
               </a>

@@ -570,6 +570,13 @@ export function ShortsStudio() {
               <a className="secondary-button" href={selected.srt_url} download>
                 Download captions SRT
               </a>
+              <a
+                className="secondary-button"
+                href={`/api/shorts/projects/${encodeURIComponent(selected.id)}/export?format=csv`}
+                download={`${selected.id}-clips.csv`}
+              >
+                Download clips CSV
+              </a>
               <button
                 type="button"
                 className="secondary-button"

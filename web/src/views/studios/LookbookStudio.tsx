@@ -52,6 +52,7 @@ export function LookbookStudio() {
   const [lEditPrompt, setLEditPrompt] = useState('');
   const [savingLook, setSavingLook] = useState(false);
   const [copiedBook, setCopiedBook] = useState(false);
+  const [lookFilter, setLookFilter] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -76,9 +77,23 @@ export function LookbookStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  const filteredLooks = useMemo(() => {
+    if (!selected) return [];
+    const query = lookFilter.trim().toLowerCase();
+    if (!query) return selected.looks;
+    return selected.looks.filter((look) =>
+      [look.title, look.caption, look.pieces, look.prompt]
+        .join(' ')
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [selected, lookFilter]);
   useEffect(() => {
     setCopiedBook(false);
   }, [selected?.id, selected?.looks, selected?.title, selected?.season]);
+  useEffect(() => {
+    setLookFilter('');
+  }, [selectedId]);
 
   function buildLookbookText(): string {
     if (!selected) return '';
@@ -509,11 +524,24 @@ export function LookbookStudio() {
               </div>
             </div>
           )}
+          {selected.looks.length > 0 && (
+            <label className="field" style={{ maxWidth: 320 }}>
+              <span className="field-label">Filter looks</span>
+              <input
+                type="search"
+                value={lookFilter}
+                placeholder="Title, caption, pieces or prompt"
+                onChange={(event) => setLookFilter(event.target.value)}
+              />
+            </label>
+          )}
           {selected.looks.length === 0 ? (
             <p className="field-hint">No looks yet. Add the first look above.</p>
+          ) : filteredLooks.length === 0 ? (
+            <p className="field-hint">No looks match this filter.</p>
           ) : (
             <div className="mv-scene-grid">
-              {selected.looks.map((look) => (
+              {filteredLooks.map((look) => (
                 <article key={look.id} className="mv-scene-card" data-look={look.id}>
                   <div className="mv-scene-frame">
                     {look.image_url ? (

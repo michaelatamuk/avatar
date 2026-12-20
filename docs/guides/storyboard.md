@@ -17,6 +17,10 @@ local artwork and self-contained HTML/PDF exports.
 - Generate panel artwork through the local Imagine service: a local diffusers worker when
   available, otherwise the built-in deterministic Pillow demo renderer. Each image carries the
   `AI-generated` label.
+- **Filter panels:** the panel shelf has a local **Filter panels** search box matching speaker,
+  dialogue or prompt (client-side, with a "No panels match this filter." empty state).
+- **Export CSV** (`GET .../export?format=csv`): shot list spreadsheet rows `order,duration,
+  speaker,dialogue,prompt,image_generator`.
 - **Copy shot list** copies a plain-text shot list (style, numbered panels with duration,
   speaker/dialogue and image prompt) to the clipboard; the button changes to "Shot list copied"
   and is disabled when there are no panels.

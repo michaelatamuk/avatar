@@ -109,6 +109,14 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         json_body = json_export.json()
         assert json_body["id"] == project_id
         assert len(json_body["spots"]) == 2
+        csv_export = client.get(f"/api/venue/projects/{project_id}/export?format=csv")
+        assert csv_export.status_code == 200
+        assert csv_export.headers["content-type"].startswith("text/csv")
+        assert "attachment" in csv_export.headers["content-disposition"]
+        csv_lines = csv_export.text.strip().splitlines()
+        assert csv_lines[0] == "order,title,caption,prompt,narration_ready,narration_label"
+        assert len(csv_lines) == 3
+        assert csv_lines[1].startswith("1,")
         assert (
             client.get(f"/api/venue/projects/{project_id}/export?format=docx").status_code == 422
         )
