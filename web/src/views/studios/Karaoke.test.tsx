@@ -88,6 +88,15 @@ describe('Karaoke Studio', () => {
     const lyricsField = screen.getByLabelText(/Lyrics/);
     await user.click(lyricsField);
     await user.paste('[00:05.00]First line\n[00:12.50]Second line');
+    await user.upload(
+      screen.getByLabelText(/Load lyrics from LRC or text file/),
+      new File(['[00:05.00]First line\n[00:12.50]Second line'], 'lantern.lrc', {
+        type: 'text/plain',
+      }),
+    );
+    await waitFor(() =>
+      expect(lyricsField).toHaveValue('[00:05.00]First line\n[00:12.50]Second line'),
+    );
     await user.click(screen.getByRole('button', { name: 'Create karaoke project' }));
 
     const player = await screen.findByRole('region', { name: 'Karaoke player' });

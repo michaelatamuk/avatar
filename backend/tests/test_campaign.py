@@ -101,6 +101,41 @@ def test_campaign_template_copy_and_exports(tmp_path: Path) -> None:
             == 422
         )
 
+        edited_campaign = client.put(
+            f"/api/campaign/projects/{project_id}",
+            json={
+                "title": "Autumn launch",
+                "product": "Lantern Notes Pro",
+                "audience": "busy teams",
+                "key_message": "a calmer week for every team",
+                "tone": "bold",
+            },
+        )
+        assert edited_campaign.status_code == 200
+        edited_body = edited_campaign.json()
+        assert edited_body["title"] == "Autumn launch"
+        assert edited_body["product"] == "Lantern Notes Pro"
+        assert edited_body["audience"] == "busy teams"
+        assert edited_body["key_message"] == "a calmer week for every team"
+        assert edited_body["tone"] == "bold"
+        assert edited_body["tone_title"] == "Bold"
+        assert len(edited_body["variants"]) >= 1
+        assert (
+            client.put(f"/api/campaign/projects/{project_id}", json={"title": " "}).status_code
+            == 422
+        )
+        assert (
+            client.put(f"/api/campaign/projects/{project_id}", json={"product": " "}).status_code
+            == 422
+        )
+        assert (
+            client.put(f"/api/campaign/projects/{project_id}", json={"tone": "loud"}).status_code
+            == 422
+        )
+        assert (
+            client.put("/api/campaign/projects/cmp-missing", json={"title": "X"}).status_code == 404
+        )
+
         assert client.post("/api/campaign/projects", json={"title": " ", "product": "X"}).status_code == 422
         assert client.post("/api/campaign/projects", json={"title": "T", "product": " "}).status_code == 422
         assert (

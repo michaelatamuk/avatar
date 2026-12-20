@@ -6,6 +6,8 @@ prepare a basic local backing track.
 ## What works today
 
 - Create a project from a **Sing song** or an uploaded audio file (WAV, MP3, M4A, OGG, FLAC, WebM).
+- **Load lyrics from LRC or text file (optional):** a local `.lrc`/`.txt` file picker reads the
+  file in the browser (FileReader) into the lyrics box before creating a project.
 - Paste **LRC lyrics** (`[mm:ss.xx] line`) or plain text. LRC timestamps are parsed into timed lines;
   plain lyrics get sequential 4-second timings and are marked as not synced. Up to 200 lines.
 - **Basic instrumental:** when the source is a stereo 16-bit WAV, the Clean center-channel

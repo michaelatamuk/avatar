@@ -56,6 +56,29 @@ export function createCampaignProject(input: {
   });
 }
 
+export function updateCampaignProject(
+  projectId: string,
+  input: {
+    title?: string;
+    product?: string;
+    audience?: string;
+    keyMessage?: string;
+    tone?: string;
+  },
+): Promise<CampaignProject> {
+  return request<CampaignProject>(`/api/campaign/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      product: input.product,
+      audience: input.audience,
+      key_message: input.keyMessage,
+      tone: input.tone,
+    }),
+  });
+}
+
 export function deleteCampaignProject(projectId: string): Promise<void> {
   return request<void>(`/api/campaign/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

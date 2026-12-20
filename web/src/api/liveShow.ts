@@ -47,6 +47,21 @@ export function createLiveShowProject(input: {
   });
 }
 
+export function updateLiveShowProject(
+  projectId: string,
+  input: { title?: string; host?: string; intro?: string },
+): Promise<LiveShowProject> {
+  return request<LiveShowProject>(`/api/live-show/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      host: input.host,
+      intro: input.intro,
+    }),
+  });
+}
+
 export function deleteLiveShowProject(projectId: string): Promise<void> {
   return request<void>(`/api/live-show/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

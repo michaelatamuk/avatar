@@ -138,6 +138,24 @@ def test_live_show_rundown_cues_and_exports(tmp_path: Path) -> None:
             == 422
         )
 
+        edited_show = client.put(
+            f"/api/live-show/projects/{project_id}",
+            json={"title": "Friday Workshop Live", "host": "Mara and Sam", "intro": "A longer live session."},
+        )
+        assert edited_show.status_code == 200
+        edited_body = edited_show.json()
+        assert edited_body["title"] == "Friday Workshop Live"
+        assert edited_body["host"] == "Mara and Sam"
+        assert edited_body["intro"] == "A longer live session."
+        assert len(edited_body["cues"]) == 3
+        edited_page = client.get(project["page_url"]).text
+        assert "Friday Workshop Live" in edited_page
+        assert "Mara and Sam" in edited_page
+        assert client.put(f"/api/live-show/projects/{project_id}", json={"title": " "}).status_code == 422
+        assert (
+            client.put("/api/live-show/projects/lvs-missing", json={"host": "X"}).status_code == 404
+        )
+
         listed = client.get("/api/live-show/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/live-show/projects/lvs-missing").status_code == 404

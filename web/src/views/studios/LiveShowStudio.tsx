@@ -6,6 +6,7 @@ import {
   deleteLiveShowCue,
   deleteLiveShowProject,
   liveShowProjects,
+  updateLiveShowProject,
   type LiveShowProject,
 } from '../../api/liveShow';
 
@@ -45,6 +46,11 @@ export function LiveShowStudio() {
   const [cOverlay, setCOverlay] = useState('');
   const [cNotes, setCNotes] = useState('');
   const [adding, setAdding] = useState(false);
+  const [editingShow, setEditingShow] = useState(false);
+  const [eShowTitle, setEShowTitle] = useState('');
+  const [eShowHost, setEShowHost] = useState('');
+  const [eShowIntro, setEShowIntro] = useState('');
+  const [savingShow, setSavingShow] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,6 +110,34 @@ export function LiveShowStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  function startEditShow() {
+    if (!selected) return;
+    setEditingShow(true);
+    setEShowTitle(selected.title);
+    setEShowHost(selected.host);
+    setEShowIntro(selected.intro);
+  }
+
+  async function handleSaveShow() {
+    if (!selected || savingShow) return;
+    if (!eShowTitle.trim()) return;
+    setSavingShow(true);
+    setError(null);
+    try {
+      const updated = await updateLiveShowProject(selected.id, {
+        title: eShowTitle.trim(),
+        host: eShowHost,
+        intro: eShowIntro,
+      });
+      replaceProject(updated);
+      setEditingShow(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingShow(false);
     }
   }
 
@@ -302,6 +336,14 @@ export function LiveShowStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={editingShow}
+                onClick={startEditShow}
+              >
+                Edit show
+              </button>
               <a className="primary-button" href={selected.export_url} download>
                 Download HTML rundown
               </a>
@@ -320,6 +362,55 @@ export function LiveShowStudio() {
               </a>
             </div>
           </div>
+          {editingShow && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Show title</span>
+                <input
+                  value={eShowTitle}
+                  maxLength={120}
+                  onChange={(event) => setEShowTitle(event.target.value)}
+                />
+              </label>
+              <div className="mv-scene-row">
+                <label className="field">
+                  <span className="field-label">Host</span>
+                  <input
+                    value={eShowHost}
+                    maxLength={120}
+                    onChange={(event) => setEShowHost(event.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="field">
+                <span className="field-label">Short intro</span>
+                <textarea
+                  rows={2}
+                  value={eShowIntro}
+                  maxLength={1200}
+                  onChange={(event) => setEShowIntro(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingShow || !eShowTitle.trim()}
+                  onClick={() => void handleSaveShow()}
+                >
+                  {savingShow ? 'Saving...' : 'Save show'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingShow}
+                  onClick={() => setEditingShow(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           {selected.cues.length === 0 ? (
             <p className="field-hint">No cues yet. Add the intro cue above.</p>
           ) : (

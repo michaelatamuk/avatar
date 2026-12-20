@@ -113,6 +113,14 @@ export function KaraokeStudio() {
     }
   }
 
+  function handleLyricsFile(file: File | null) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setLyrics(String(reader.result ?? ''));
+    reader.onerror = () => setError('Could not read that lyrics file.');
+    reader.readAsText(file);
+  }
+
   async function handleDelete(projectId: string) {
     setError(null);
     try {
@@ -273,6 +281,14 @@ export function KaraokeStudio() {
               <span className="field-hint">
                 Stereo 16-bit WAV can also get a basic center-channel instrumental track.
               </span>
+            </label>
+            <label className="field">
+              <span className="field-label">Load lyrics from LRC or text file (optional)</span>
+              <input
+                type="file"
+                accept=".lrc,.txt,text/plain"
+                onChange={(event) => handleLyricsFile(event.target.files?.[0] ?? null)}
+              />
             </label>
             <label className="field">
               <span className="field-label">Lyrics (LRC [mm:ss.xx] lines or plain text)</span>

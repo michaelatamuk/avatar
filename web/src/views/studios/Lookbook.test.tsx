@@ -43,6 +43,7 @@ const project = {
 describe('Lookbook Studio', () => {
   it('adds a look, generates local art and links the lookbook export', async () => {
     let lookBody: Record<string, unknown> | null = null;
+    let bookBody: Record<string, unknown> | null = null;
     const generated = {
       ...look,
       image_id: 'img-lb-1',
@@ -52,6 +53,20 @@ describe('Lookbook Studio', () => {
     fetchMock = installFetchMock([
       { path: '/api/lookbook/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/lookbook/projects', status: 201, body: project },
+      {
+        method: 'PUT',
+        path: '/api/lookbook/projects/lb-1',
+        body: (request: RecordedRequest) => {
+          bookBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            title: 'Autumn Lanterns',
+            season: 'Autumn/Winter',
+            intro: 'An evening capsule.',
+            style: 'neon',
+          };
+        },
+      },
       {
         method: 'POST',
         path: '/api/lookbook/projects/lb-1/looks',
@@ -109,5 +124,26 @@ describe('Lookbook Studio', () => {
     });
     expect(image).toHaveAttribute('src', '/api/imagine/images/img-lb-1');
     expect(within(card).getByText('Local demo')).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Edit lookbook' }));
+    expect(within(board).getByLabelText('Collection title')).toHaveValue('Autumn Notes');
+    expect(within(board).getByLabelText('Season')).toHaveValue('FW 2026');
+    expect(within(board).getByLabelText('Illustration style')).toHaveValue('cinematic');
+    await user.clear(within(board).getByLabelText('Collection title'));
+    await user.type(within(board).getByLabelText('Collection title'), 'Autumn Lanterns');
+    await user.clear(within(board).getByLabelText('Season'));
+    await user.type(within(board).getByLabelText('Season'), 'Autumn/Winter');
+    await user.type(within(board).getByLabelText('Short intro'), 'An evening capsule.');
+    await user.selectOptions(within(board).getByLabelText('Illustration style'), 'neon');
+    await user.click(within(board).getByRole('button', { name: 'Save lookbook' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'Autumn Lanterns' }),
+    ).toBeInTheDocument();
+    expect(bookBody).toEqual({
+      title: 'Autumn Lanterns',
+      season: 'Autumn/Winter',
+      intro: 'An evening capsule.',
+      style: 'neon',
+    });
   });
 });

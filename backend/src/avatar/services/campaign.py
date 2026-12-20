@@ -158,6 +158,43 @@ def create_project(
     return project
 
 
+def update_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    title: str | None = None,
+    product: str | None = None,
+    audience: str | None = None,
+    key_message: str | None = None,
+    tone: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if title is not None:
+        cleaned_title = _clean(title, 120)
+        if not cleaned_title:
+            raise ValueError("Campaign title cannot be empty")
+        project["title"] = cleaned_title
+    if product is not None:
+        cleaned_product = _clean(product, 120)
+        if not cleaned_product:
+            raise ValueError("Product or brand name cannot be empty")
+        project["product"] = cleaned_product
+    if audience is not None:
+        project["audience"] = _clean(audience, 160)
+    if key_message is not None:
+        project["key_message"] = _clean(key_message, 300)
+    if tone is not None:
+        tone_id = str(tone).strip().lower()
+        if tone_id not in TONE_MAP:
+            raise ValueError(f"tone must be one of {', '.join(TONE_MAP)}")
+        project["tone"] = tone_id
+        project["tone_title"] = TONE_MAP[tone_id]["title"]
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def delete_project(settings: Settings, project_id: str) -> bool:
     items = _read_projects(settings)
     remaining = [item for item in items if item.get("id") != project_id]

@@ -1796,6 +1796,12 @@ class LiveShowProjectCreate(BaseModel):
     intro: str = Field(default="", max_length=1200)
 
 
+class LiveShowProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    host: str | None = Field(default=None, max_length=120)
+    intro: str | None = Field(default=None, max_length=1200)
+
+
 class LiveShowCueCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     offset_seconds: float = Field(ge=0, le=86400)
@@ -1823,11 +1829,26 @@ class CampaignProjectCreate(BaseModel):
     channels: list[str] = Field(default_factory=lambda: ["social"], max_length=4)
 
 
+class CampaignProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    product: str | None = Field(default=None, max_length=120)
+    audience: str | None = Field(default=None, max_length=160)
+    key_message: str | None = Field(default=None, max_length=300)
+    tone: str | None = Field(default=None, max_length=20)
+
+
 class LookbookProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     season: str = Field(default="", max_length=80)
     intro: str = Field(default="", max_length=1200)
     style: str = Field(default="cinematic", max_length=24)
+
+
+class LookbookProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    season: str | None = Field(default=None, max_length=80)
+    intro: str | None = Field(default=None, max_length=1200)
+    style: str | None = Field(default=None, max_length=24)
 
 
 class LookbookLookCreate(BaseModel):

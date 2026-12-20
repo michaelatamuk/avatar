@@ -49,6 +49,22 @@ export function createLookbookProject(input: {
   });
 }
 
+export function updateLookbookProject(
+  projectId: string,
+  input: { title?: string; season?: string; intro?: string; style?: string },
+): Promise<LookbookProject> {
+  return request<LookbookProject>(`/api/lookbook/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      season: input.season,
+      intro: input.intro,
+      style: input.style,
+    }),
+  });
+}
+
 export function deleteLookbookProject(projectId: string): Promise<void> {
   return request<void>(`/api/lookbook/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

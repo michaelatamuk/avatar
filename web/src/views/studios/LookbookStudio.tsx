@@ -7,6 +7,7 @@ import {
   deleteLookbookProject,
   generateLookbookImage,
   lookbookProjects,
+  updateLookbookProject,
   type LookbookProject,
 } from '../../api/lookbook';
 
@@ -36,6 +37,12 @@ export function LookbookStudio() {
   const [lPrompt, setLPrompt] = useState('');
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [editingBook, setEditingBook] = useState(false);
+  const [bTitle, setBTitle] = useState('');
+  const [bSeason, setBSeason] = useState('');
+  const [bIntro, setBIntro] = useState('');
+  const [bStyle, setBStyle] = useState('cinematic');
+  const [savingBook, setSavingBook] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,6 +101,36 @@ export function LookbookStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  function startEditBook() {
+    if (!selected) return;
+    setEditingBook(true);
+    setBTitle(selected.title);
+    setBSeason(selected.season);
+    setBIntro(selected.intro);
+    setBStyle(selected.style);
+  }
+
+  async function handleSaveBook() {
+    if (!selected || savingBook) return;
+    if (!bTitle.trim()) return;
+    setSavingBook(true);
+    setError(null);
+    try {
+      const updated = await updateLookbookProject(selected.id, {
+        title: bTitle.trim(),
+        season: bSeason,
+        intro: bIntro,
+        style: bStyle,
+      });
+      replaceProject(updated);
+      setEditingBook(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingBook(false);
     }
   }
 
@@ -305,6 +342,14 @@ export function LookbookStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={editingBook}
+                onClick={startEditBook}
+              >
+                Edit lookbook
+              </button>
               <a className="primary-button" href={selected.export_url} download={`${selected.id}-lookbook.html`}>
                 Download lookbook HTML
               </a>
@@ -320,6 +365,65 @@ export function LookbookStudio() {
               </a>
             </div>
           </div>
+          {editingBook && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Collection title</span>
+                <input
+                  value={bTitle}
+                  maxLength={120}
+                  onChange={(event) => setBTitle(event.target.value)}
+                />
+              </label>
+              <div className="mv-scene-row">
+                <label className="field">
+                  <span className="field-label">Season</span>
+                  <input
+                    value={bSeason}
+                    maxLength={80}
+                    onChange={(event) => setBSeason(event.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">Illustration style</span>
+                  <select value={bStyle} onChange={(event) => setBStyle(event.target.value)}>
+                    {STYLES.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className="field">
+                <span className="field-label">Short intro</span>
+                <textarea
+                  rows={2}
+                  value={bIntro}
+                  maxLength={1200}
+                  onChange={(event) => setBIntro(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingBook || !bTitle.trim()}
+                  onClick={() => void handleSaveBook()}
+                >
+                  {savingBook ? 'Saving...' : 'Save lookbook'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingBook}
+                  onClick={() => setEditingBook(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           {selected.looks.length === 0 ? (
             <p className="field-hint">No looks yet. Add the first look above.</p>
           ) : (

@@ -131,6 +131,30 @@ def create_project(
     return project
 
 
+def update_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    title: str | None = None,
+    host: str | None = None,
+    intro: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if title is not None:
+        cleaned = _clean(title, 120)
+        if not cleaned:
+            raise ValueError("Title cannot be empty")
+        project["title"] = cleaned
+    if host is not None:
+        project["host"] = _clean(host, 120)
+    if intro is not None:
+        project["intro"] = _clean_multiline(intro, 1200)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def delete_project(settings: Settings, project_id: str) -> bool:
     items = _read_projects(settings)
     remaining = [item for item in items if item.get("id") != project_id]

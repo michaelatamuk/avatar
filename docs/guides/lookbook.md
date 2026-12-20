@@ -11,6 +11,9 @@ local look illustrations.
   (order renumbers).
 - Generate look artwork through the local Imagine service (local diffusers worker or
   deterministic Pillow demo renderer) at 4:5; images carry the `AI-generated` label.
+- **Edit lookbook:** **Edit lookbook** opens collection title, season, short intro and
+  illustration style and saves via `PUT /api/lookbook/projects/{id}`; updated title, season and
+  intro appear in the HTML/PDF lookbook exports.
 - **Open lookbook page** (`GET /api/lookbook/projects/{id}/page`), **Download lookbook HTML**
   (`GET .../export?format=html`) and **Download PDF lookbook** (`...?format=pdf`): self-contained
   editorial HTML with base64 illustrations and AI-generated badges, or a multi-page Pillow PDF

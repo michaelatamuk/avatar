@@ -5,6 +5,7 @@ import {
   createCampaignProject,
   deleteCampaignProject,
   generateCampaignCopy,
+  updateCampaignProject,
   type CampaignProject,
 } from '../../api/campaign';
 
@@ -39,6 +40,13 @@ export function CampaignStudio() {
   const [channels, setChannels] = useState<string[]>(['social']);
   const [creating, setCreating] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [editingCampaign, setEditingCampaign] = useState(false);
+  const [cTitle, setCTitle] = useState('');
+  const [cProduct, setCProduct] = useState('');
+  const [cAudience, setCAudience] = useState('');
+  const [cKeyMessage, setCKeyMessage] = useState('');
+  const [cTone, setCTone] = useState('warm');
+  const [savingCampaign, setSavingCampaign] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,6 +109,38 @@ export function CampaignStudio() {
       setError(errorMessage(caught));
     } finally {
       setCreating(false);
+    }
+  }
+
+  function startEditCampaign() {
+    if (!selected) return;
+    setEditingCampaign(true);
+    setCTitle(selected.title);
+    setCProduct(selected.product);
+    setCAudience(selected.audience);
+    setCKeyMessage(selected.key_message);
+    setCTone(selected.tone);
+  }
+
+  async function handleSaveCampaign() {
+    if (!selected || savingCampaign) return;
+    if (!cTitle.trim() || !cProduct.trim()) return;
+    setSavingCampaign(true);
+    setError(null);
+    try {
+      const updated = await updateCampaignProject(selected.id, {
+        title: cTitle.trim(),
+        product: cProduct.trim(),
+        audience: cAudience,
+        keyMessage: cKeyMessage,
+        tone: cTone,
+      });
+      replaceProject(updated);
+      setEditingCampaign(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingCampaign(false);
     }
   }
 
@@ -298,7 +338,83 @@ export function CampaignStudio() {
                 <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
                   Open campaign page
                 </a>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={editingCampaign}
+                  onClick={startEditCampaign}
+                >
+                  Edit campaign
+                </button>
               </div>
+              {editingCampaign && (
+                <div className="creator-form">
+                  <label className="field">
+                    <span className="field-label">Campaign title</span>
+                    <input
+                      value={cTitle}
+                      maxLength={120}
+                      onChange={(event) => setCTitle(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Product or brand</span>
+                    <input
+                      value={cProduct}
+                      maxLength={120}
+                      onChange={(event) => setCProduct(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Audience</span>
+                    <input
+                      value={cAudience}
+                      maxLength={160}
+                      onChange={(event) => setCAudience(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Key message</span>
+                    <input
+                      value={cKeyMessage}
+                      maxLength={300}
+                      onChange={(event) => setCKeyMessage(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Tone</span>
+                    <select value={cTone} onChange={(event) => setCTone(event.target.value)}>
+                      {TONES.map(([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="field-hint">
+                    Brief changes apply to the next Generate copy drafts run; existing drafts stay
+                    until regenerated.
+                  </p>
+                  <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={savingCampaign || !cTitle.trim() || !cProduct.trim()}
+                      onClick={() => void handleSaveCampaign()}
+                    >
+                      {savingCampaign ? 'Saving...' : 'Save campaign'}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={savingCampaign}
+                      onClick={() => setEditingCampaign(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
               <p className="creator-note">{selected.note}</p>
             </>
           ) : (

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { LiveShowStudio } from './LiveShowStudio';
 
@@ -42,9 +42,23 @@ const project = {
 
 describe('Live Show Studio', () => {
   it('creates a rundown with a timed overlay cue and links exports', async () => {
+    let showBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       { path: '/api/live-show/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/live-show/projects', status: 201, body: project },
+      {
+        method: 'PUT',
+        path: '/api/live-show/projects/lvs-1',
+        body: (request: RecordedRequest) => {
+          showBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            title: 'Friday Workshop Live',
+            host: 'Mara and Sam',
+            intro: 'A longer live session.',
+          };
+        },
+      },
     ]);
     const { user } = renderWithProviders(<LiveShowStudio />, { route: '/studios/live-show' });
     await screen.findByRole('heading', { name: 'Plan a live show rundown' });
@@ -70,5 +84,25 @@ describe('Live Show Studio', () => {
     expect(within(board).getByText('Overlay: Welcome to Friday Workshop')).toBeInTheDocument();
     expect(within(board).getByText('Intro')).toBeInTheDocument();
     expect(within(board).getByText(/Host: Mara · 1 cue\(s\)/)).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Edit show' }));
+    expect(within(board).getByLabelText('Show title')).toHaveValue('Friday Workshop');
+    expect(within(board).getByLabelText('Host')).toHaveValue('Mara');
+    expect(within(board).getByLabelText('Short intro')).toHaveValue('A two-hour live session.');
+    await user.clear(within(board).getByLabelText('Show title'));
+    await user.type(within(board).getByLabelText('Show title'), 'Friday Workshop Live');
+    await user.clear(within(board).getByLabelText('Host'));
+    await user.type(within(board).getByLabelText('Host'), 'Mara and Sam');
+    await user.clear(within(board).getByLabelText('Short intro'));
+    await user.type(within(board).getByLabelText('Short intro'), 'A longer live session.');
+    await user.click(within(board).getByRole('button', { name: 'Save show' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'Friday Workshop Live' }),
+    ).toBeInTheDocument();
+    expect(showBody).toEqual({
+      title: 'Friday Workshop Live',
+      host: 'Mara and Sam',
+      intro: 'A longer live session.',
+    });
   });
 });

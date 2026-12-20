@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { CampaignStudio } from './CampaignStudio';
 
@@ -49,10 +49,27 @@ describe('Campaign Studio', () => {
         },
       ],
     };
+    let campaignBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       { path: '/api/campaign/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/campaign/projects', status: 201, body: project },
       { method: 'POST', path: '/api/campaign/projects/cmp-1/generate', body: generated },
+      {
+        method: 'PUT',
+        path: '/api/campaign/projects/cmp-1',
+        body: (request: RecordedRequest) => {
+          campaignBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...generated,
+            title: 'Autumn launch',
+            product: 'Lantern Notes Pro',
+            audience: 'busy teams',
+            key_message: 'a calmer week for every team',
+            tone: 'bold',
+            tone_title: 'Bold',
+          };
+        },
+      },
     ]);
     const { user } = renderWithProviders(<CampaignStudio />, { route: '/studios/campaign' });
     await screen.findByRole('heading', { name: 'Draft campaign copy from a short brief' });
@@ -81,5 +98,37 @@ describe('Campaign Studio', () => {
     expect(within(board).getByText('Template copy draft')).toBeInTheDocument();
     expect(within(board).getAllByText(/not an LLM/).length).toBeGreaterThan(0);
     expect(within(board).getByText('CTA: Learn more')).toBeInTheDocument();
+
+    await user.click(within(actions).getByRole('button', { name: 'Edit campaign' }));
+    expect(within(actions).getByLabelText('Campaign title')).toHaveValue('Spring launch');
+    expect(within(actions).getByLabelText('Product or brand')).toHaveValue('Lantern Notes');
+    expect(within(actions).getByLabelText('Audience')).toHaveValue('busy families');
+    expect(within(actions).getByLabelText('Key message')).toHaveValue(
+      'a calmer way to plan the week',
+    );
+    expect(within(actions).getByLabelText('Tone')).toHaveValue('warm');
+    await user.clear(within(actions).getByLabelText('Campaign title'));
+    await user.type(within(actions).getByLabelText('Campaign title'), 'Autumn launch');
+    await user.clear(within(actions).getByLabelText('Product or brand'));
+    await user.type(within(actions).getByLabelText('Product or brand'), 'Lantern Notes Pro');
+    await user.clear(within(actions).getByLabelText('Audience'));
+    await user.type(within(actions).getByLabelText('Audience'), 'busy teams');
+    await user.clear(within(actions).getByLabelText('Key message'));
+    await user.type(
+      within(actions).getByLabelText('Key message'),
+      'a calmer week for every team',
+    );
+    await user.selectOptions(within(actions).getByLabelText('Tone'), 'bold');
+    await user.click(within(actions).getByRole('button', { name: 'Save campaign' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'Autumn launch' }),
+    ).toBeInTheDocument();
+    expect(campaignBody).toEqual({
+      title: 'Autumn launch',
+      product: 'Lantern Notes Pro',
+      audience: 'busy teams',
+      key_message: 'a calmer week for every team',
+      tone: 'bold',
+    });
   });
 });
