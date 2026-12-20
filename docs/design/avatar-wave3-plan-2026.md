@@ -1,0 +1,126 @@
+# Avatar Wave 3 plan 2026 — presence, expression and creation polish
+
+Companion to [avatar-expansion-plan-2026.md](avatar-expansion-plan-2026.md). Wave 1 and
+Wave 2 build the model abilities and studios; **Wave 3 makes the existing Apps and Studios
+feel alive, personal and finished**, without growing the top-level App list.
+
+Status: **plan only — not started.** Start after Wave 2 is 60/60 and deployed.
+
+## Goals
+
+1. **Presence:** Talk & Play and Live Show feel like a conversation, not a request/response
+   pipeline (duplex speech, voice direction, micro-expressions, gaze, live translation).
+2. **Creation polish:** imagine/editing gains drawing, vector and diagram outputs; Present,
+   Music Video, Campaign and Lookbook gain erasing, relighting and audio mastering.
+3. **Coaching with evidence:** Practice, Care and Podcast get local affect/prosody/engagement
+   signals with clearly labelled basic fallbacks.
+4. **One frontier bet:** Avatar 3D grows from photo → turntable/GLB to a rigged 3D character,
+   gated behind a viewer/export decision.
+5. **No app sprawl:** every Wave 3 ability lands as a mode/tab inside an existing App, an
+   Other tool, or a Studio feature. Top-level Apps stay capped at 9–10.
+
+## Rules (same as Wave 1/2)
+
+- Local-only by default; loopback worker; no cloud fallback; non-local worker URLs ignored.
+- Every ability works without its heavy model: either a deterministic local fallback or an
+  honest disabled state with the reason and what is needed.
+- Heavy models are optional worker capabilities advertised via `/health`; UI hides or disables
+  unavailable actions instead of faking output.
+- Consent gates remain for voice cloning / voice conversion / likeness; synthetic media stays
+  labelled and provenance-signed.
+- Each slice ships: backend/worker + API + UI + backend/frontend tests + i18n (en/ru/zh where
+  applicable) + plan-log update + deploy check.
+
+## Abilities and slices (44 committed slices)
+
+| # | Working title | What it adds | Local candidates (check licences) | Offline / missing-worker fallback | Folded into | Slices |
+| --- | --- | --- | --- | --- | --- | --- |
+| W3-A1 | **Diagram** | Text → structured diagrams, flowcharts, mind maps, infographics | Deterministic SVG/HTML layout; LLM optional for structure | Local template renderer works with no model | Imagine Diagram tab, Lesson, Present, Briefing | 3 |
+| W3-A2 | **Vector** | Text/photo → editable SVG icons, logos, spot illustrations | Deterministic SVG templates + LLM SVG code path; StarVector/OmniSVG optional | Template SVG icons/shapes | Imagine Vector tab, Campaign, Lookbook | 3 |
+| W3-A3 | **Mix / Master** | Loudness normalisation, limiter, simple mastering presets | ffmpeg `loudnorm`/filters; Matchering/DeepAFx optional | ffmpeg loudness/peak normalisation labelled basic | Music Video, Sing, Podcast, Present | 3 |
+| W3-A4 | **Relight** | Portrait/product relighting to match a scene or mood | IC-Light / SwitchLight optional worker | Pillow brightness/colour-grade presets labelled basic | Imagine, Campaign, Lookbook, Present | 3 |
+| W3-A5 | **Sketch** | Sketch/lineart-conditioned image generation inside Imagine | SD + ControlNet Scribble/Lineart via existing Imagine worker | Show cleaned sketch preview; generation disabled with note | Imagine Sketch tab | 3 |
+| W3-A6 | **Erase** | Image/video object removal and inpainting | LaMa/ControlNet inpaint (image); ProPainter/E2FGVI (video) optional worker | Image: honest disabled unless local inpaint worker; no fake erase | Imagine/Edit Remove mode, Shorts, Documentary | 4 |
+| W3-A7 | **Voice Design / Direct** | Described voices, per-line acting/direction, multi-speaker dialogue TTS | Kokoro (CPU), CosyVoice 2 / F5-TTS / Spark-TTS / Dia optional | Existing preset/clone TTS; direction ignored with visible note | Casting Room voice tab, Present, Audio books, Sing | 4 |
+| W3-A8 | **Express** | Audio-driven full-face emotion, micro-expressions, gaze beyond lips | EMO / EchoMimic / JoyVASA / Hallo optional worker | Existing MuseTalk lip-sync only + note | Present, Talk video replies, Music Video | 3 |
+| W3-A9 | **Gaze** | Eye-contact/gaze redirection for presenter clips | DeepVOG-style / gaze-correction optional worker | Disabled with honest note | Present, Talk video replies | 2 |
+| W3-A10 | **Sense** | Voice emotion/prosody + face/posture/eye-contact signals | wav2vec2 emotion, MediaPipe blendshapes optional worker | Transcript heuristics only, marked basic | Practice coach, Care sessions, Podcast insights | 3 |
+| W3-A11 | **Duplex / Omni** | Full-duplex speech-to-speech conversation with interruptions | Qwen2.5-Omni / Qwen3-Omni / MiniCPM-o / Moshi optional | Existing STT + LLM + TTS pipeline with latency note | Talk & Play live calls, Live Show | 4 |
+| W3-A12 | **Interpreter** | Streaming speech-to-speech translation / bilingual mode | SeamlessStreaming / quantized Omni optional | Existing Dub pipeline (STT + LLM + TTS) with latency note | Dub live mode, Talk & Play | 4 |
+| W3-A13 | **Avatar 3D** | Single-photo 3D head/body + rig, GLB export | PIFuHD/ECON/TeCH/SMPL-X fitting optional; Sculpt/TripoSR first | Static Sculpt GLB/preview only + note | Casting Room, Exhibit, Live Show, VR calls | 5 |
+
+**Total committed: 44 slices.** (3+3+3+3+3+4+4+3+2+3+4+4+5.)
+
+## Research gate — not committed as slices
+
+**Sign / Lip-reading / World models:** research-grade and vocabulary-limited; no reliable open
+local models with clear licences. Keep as exploratory notes in Access Studio only; captions and
+transcripts stay primary. Revisit only when credible local models exist.
+
+## Phases and build order
+
+### Phase 0 — foundation (1 slice, included in Phase 1 batch)
+- Capability registry entries + worker `/health` flags for all Wave 3 optional engines.
+- Common "needs local worker" UI state and docs/test helpers; no new top-level Apps.
+
+### Phase 1 — cheap, CPU-first wins (10 slices to start)
+1. Capability registry/foundation (above).
+2. Diagram: deterministic SVG/HTML renderer + API + Imagine Diagram tab + Lesson/Present/Briefing hooks (3).
+3. Vector: template SVG generator + API + Imagine Vector tab + Campaign/Lookbook hooks (3).
+4. Mix/Master: ffmpeg loudness/preset service + API + Music Video/Podcast/Present hooks (3).
+
+First batch is deliberately model-free: works on CPU in demo, no heavy downloads, strong visual
+payoff, and proves the Wave 3 contracts before GPU work begins.
+
+### Phase 2 — Imagine creation modes (10 slices)
+- Sketch (3), Erase image/video (4), Relight (3): worker-gated with honest fallbacks and
+  consistent modes inside Imagine/Edit plus Shorts/Documentary/Campaign/Lookbook hooks.
+
+### Phase 3 — voice, presence and live translation (14 slices)
+- Voice Design / Direct (4), Express (3), Gaze (2), Duplex/Omni (4), Interpreter (4).
+- Order: Voice Design first (CPU Kokoro path), then Express/Gaze on Present, then Duplex and
+  Interpreter in Talk & Play / Live Show / Dub. Existing pipelines stay as fallback.
+- Consent/voice-owner checks and AI labels are acceptance criteria, not follow-ups.
+
+### Phase 4 — coaching signals (3 slices)
+- Sense in Practice feedback, Care session notes (non-clinical, labelled), Podcast delivery
+  insights; transcript-only fallback always available.
+
+### Phase 5 — Avatar 3D frontier (5 slices)
+- Prerequisite: Sculpt/TripoSR installed and verified; decide viewer/export target
+  (browser GLB viewer vs turntable + GLB download).
+- Slices: 3D head from photo, rig/animation hook, Present/Live Show clip driver, Exhibit/Casting
+  Room viewer, export/share pipeline with provenance.
+
+### Phase 6 — research gate
+- Sign / lip-reading / world models: no committed slices; quarterly review of local model
+  availability and licences.
+
+## Slice estimates by phase
+
+| Phase | Slices | GPU need |
+| --- | --- | --- |
+| Phase 0+1 Diagram/Vector/Mix+foundation | 10 | none |
+| Phase 2 Sketch/Erase/Relight | 10 | Imagine/worker optional |
+| Phase 3 Voice/Express/Gaze/Duplex/Interpreter | 14 (split 4+7+3 into batches) | 8–16 GB optional |
+| Phase 4 Sense | 3 | CPU heuristics first |
+| Phase 5 Avatar 3D | 5 | 8–16 GB optional |
+| **Total** | **44** | |
+
+## First 10-slice batch (ready to start after Wave 2)
+
+1. Wave 3 capability registry + honest worker-gated UI foundation.
+2–4. Diagram core (renderer/API), Imagine Diagram tab, Lesson/Present/Briefing hooks.
+5–7. Vector core (template SVG/API), Imagine Vector tab, Campaign/Lookbook hooks.
+8–10. Mix/Master core (ffmpeg loudness/presets/API), Music Video/Podcast hooks, Present hook.
+
+Acceptance for the batch: all tests green, `tsc` clean, web+backend deployed, every new action
+works offline with the deterministic fallback, and docs/README explain what needs a local worker.
+
+## Open decisions before Phase 2/3/5
+
+- Model licences: Kokoro, CosyVoice 2, F5-TTS, Qwen-Omni, SeamlessStreaming, IC-Light,
+  ProPainter, PIFuHD/ECON/TeCH — record licence notes before recommending weights.
+- Avatar 3D viewer/export target and GB budget for a browser GLB viewer.
+- Where Sense signals appear: avoid clinical claims in Care; label everything as heuristic.
+- Keep Apps hub at 9–10; all Wave 3 modes live inside existing Apps/Studios.

@@ -975,7 +975,10 @@ what is synthetic, attach sources and publish disclosure pages."
 - **Rules:** never declares media "fake" from a detector alone; presents signals, provenance and
   uncertainty; local-only checks.
 
-## Wave 3 candidates — if more basic abilities are added after Wave 2
+## Wave 3 candidates - if more basic abilities are added after Wave 2
+
+**Detailed Wave 3 plan (44 committed slices, phases 0–6, first 10-slice batch):**
+[avatar-wave3-plan-2026.md](avatar-wave3-plan-2026.md).
 
 The top-level App list is already capped at 10 by the navigation rule. Nearly every Wave 3
 ability therefore lands as a **mode, upgrade or tool** rather than a new sidebar destination. These
