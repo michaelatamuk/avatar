@@ -10,8 +10,10 @@ import {
   documentaryProjects,
   updateDocumentaryChapter,
   updateDocumentaryProject,
+  updateDocumentarySource,
   type DocumentaryChapter,
   type DocumentaryProject,
+  type DocumentarySource,
 } from '../../api/documentary';
 
 function errorMessage(error: unknown): string {
@@ -51,6 +53,12 @@ export function DocumentaryStudio() {
   const [ecSynthetic, setEcSynthetic] = useState(true);
   const [ecSourceId, setEcSourceId] = useState('');
   const [savingChapter, setSavingChapter] = useState(false);
+  const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
+  const [esTitle, setEsTitle] = useState('');
+  const [esKind, setEsKind] = useState('interview');
+  const [esDate, setEsDate] = useState('');
+  const [esTranscript, setEsTranscript] = useState('');
+  const [savingSource, setSavingSource] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -207,6 +215,40 @@ export function DocumentaryStudio() {
       setError(errorMessage(caught));
     } finally {
       setChBusy(false);
+    }
+  }
+
+  function startEditSource(source: DocumentarySource) {
+    setEditingSourceId(source.id);
+    setEsTitle(source.title);
+    setEsKind(source.kind);
+    setEsDate(source.date_label);
+    setEsTranscript(source.transcript);
+  }
+
+  async function handleSaveSource(sourceId: string) {
+    if (!selected || savingSource) return;
+    if (!esTitle.trim()) return;
+    setSavingSource(true);
+    setError(null);
+    try {
+      const updated = await updateDocumentarySource(selected.id, sourceId, {
+        title: esTitle.trim(),
+        kind: esKind,
+        dateLabel: esDate,
+        transcript: esTranscript,
+      });
+      replaceProject({
+        ...selected,
+        sources: selected.sources.map((item) =>
+          item.id === sourceId ? updated : item,
+        ),
+      });
+      setEditingSourceId(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingSource(false);
     }
   }
 
@@ -576,11 +618,69 @@ export function DocumentaryStudio() {
           ) : (
             <div className="mv-scene-grid">
               {selected.sources.map((source) => (
-                <article key={source.id} className="clean-result ad-cue">
+                <article key={source.id} className="clean-result ad-cue" data-source={source.id}>
                   <div className="mv-scene-head">
                     <strong>{source.title}</strong>
                     <span className="imagine-badge">{source.label}</span>
                   </div>
+                  {editingSourceId === source.id ? (
+                    <div className="creator-form">
+                      <label className="field">
+                        <span className="field-label">Source title</span>
+                        <input
+                          value={esTitle}
+                          maxLength={120}
+                          onChange={(event) => setEsTitle(event.target.value)}
+                        />
+                      </label>
+                      <div className="mv-scene-row">
+                        <label className="field">
+                          <span className="field-label">Kind</span>
+                          <select value={esKind} onChange={(event) => setEsKind(event.target.value)}>
+                            <option value="interview">Interview transcript</option>
+                            <option value="archive">Archive material</option>
+                            <option value="note">Research note</option>
+                          </select>
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Date</span>
+                          <input
+                            value={esDate}
+                            maxLength={60}
+                            onChange={(event) => setEsDate(event.target.value)}
+                          />
+                        </label>
+                      </div>
+                      <label className="field">
+                        <span className="field-label">Transcript or notes</span>
+                        <textarea
+                          rows={3}
+                          value={esTranscript}
+                          maxLength={12000}
+                          onChange={(event) => setEsTranscript(event.target.value)}
+                        />
+                      </label>
+                      <div className="creator-actions">
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={savingSource || !esTitle.trim()}
+                          onClick={() => void handleSaveSource(source.id)}
+                        >
+                          {savingSource ? 'Saving...' : 'Save source'}
+                        </button>
+                        <button
+                          type="button"
+                          className="text-button"
+                          disabled={savingSource}
+                          onClick={() => setEditingSourceId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
                   <p className="field-hint">
                     {source.kind_title}
                     {source.date_label ? ` · ${source.date_label}` : ''}
@@ -589,12 +689,21 @@ export function DocumentaryStudio() {
                   <div className="creator-actions">
                     <button
                       type="button"
+                      className="secondary-button"
+                      onClick={() => startEditSource(source)}
+                    >
+                      Edit source
+                    </button>
+                    <button
+                      type="button"
                       className="text-button"
                       onClick={() => void handleDeleteSource(source.id)}
                     >
                       Remove source
                     </button>
                   </div>
+                    </>
+                  )}
                 </article>
               ))}
             </div>

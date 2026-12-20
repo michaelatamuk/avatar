@@ -167,6 +167,7 @@ def update_project(
     audience: str | None = None,
     key_message: str | None = None,
     tone: str | None = None,
+    channels: list[str] | None = None,
 ) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
@@ -191,6 +192,11 @@ def update_project(
             raise ValueError(f"tone must be one of {', '.join(TONE_MAP)}")
         project["tone"] = tone_id
         project["tone_title"] = TONE_MAP[tone_id]["title"]
+    if channels is not None:
+        cleaned_channels = [str(item).strip().lower() for item in channels]
+        if not cleaned_channels or any(item not in CHANNEL_MAP for item in cleaned_channels):
+            raise ValueError(f"channels must use {', '.join(CHANNEL_MAP)}")
+        project["channels"] = list(dict.fromkeys(cleaned_channels))
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 

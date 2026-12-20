@@ -101,6 +101,26 @@ export function addDocumentarySource(
   );
 }
 
+export function updateDocumentarySource(
+  projectId: string,
+  sourceId: string,
+  input: { title?: string; kind?: string; dateLabel?: string; transcript?: string },
+): Promise<DocumentarySource> {
+  return request<DocumentarySource>(
+    `/api/documentary/projects/${encodeURIComponent(projectId)}/sources/${encodeURIComponent(sourceId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        kind: input.kind,
+        date_label: input.dateLabel,
+        transcript: input.transcript,
+      }),
+    },
+  );
+}
+
 export function deleteDocumentarySource(projectId: string, sourceId: string): Promise<void> {
   return request<void>(
     `/api/documentary/projects/${encodeURIComponent(projectId)}/sources/${encodeURIComponent(sourceId)}`,

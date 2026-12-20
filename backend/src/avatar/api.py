@@ -146,6 +146,7 @@ from avatar.schemas import (
     ExhibitProjectCreate,
     DocumentaryChapterCreate,
     DocumentaryChapterUpdate,
+    DocumentarySourceUpdate,
     DocumentaryProjectCreate,
     DocumentaryProjectUpdate,
     DocumentarySourceCreate,
@@ -749,6 +750,7 @@ from avatar.services.documentary import (
     update_chapter as documentary_update_chapter,
     delete_project as documentary_delete_project,
     delete_source as documentary_delete_source,
+    update_source as documentary_update_source,
     export_html as documentary_export_html,
     export_json as documentary_export_json,
     export_pdf as documentary_export_pdf,
@@ -13785,6 +13787,26 @@ def documentary_source_add(
         ) from exc
     if source is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return source
+
+
+@router.put("/documentary/projects/{project_id}/sources/{source_id}")
+def documentary_source_update(
+    project_id: str,
+    source_id: str,
+    payload: DocumentarySourceUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        source = documentary_update_source(
+            settings, project_id, source_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if source is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
     return source
 
 

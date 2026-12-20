@@ -67,6 +67,7 @@ describe('Campaign Studio', () => {
             key_message: 'a calmer week for every team',
             tone: 'bold',
             tone_title: 'Bold',
+            channels: ['email', 'video'],
           };
         },
       },
@@ -119,6 +120,11 @@ describe('Campaign Studio', () => {
       'a calmer week for every team',
     );
     await user.selectOptions(within(actions).getByLabelText('Tone'), 'bold');
+    expect(within(actions).getByLabelText('Social post')).toBeChecked();
+    expect(within(actions).getByLabelText('Email')).toBeChecked();
+    expect(within(actions).getByLabelText('Short video script')).not.toBeChecked();
+    await user.click(within(actions).getByLabelText('Social post'));
+    await user.click(within(actions).getByLabelText('Short video script'));
     await user.click(within(actions).getByRole('button', { name: 'Save campaign' }));
     expect(
       await within(board).findByRole('heading', { name: 'Autumn launch' }),
@@ -129,6 +135,7 @@ describe('Campaign Studio', () => {
       audience: 'busy teams',
       key_message: 'a calmer week for every team',
       tone: 'bold',
+      channels: ['email', 'video'],
     });
   });
 });

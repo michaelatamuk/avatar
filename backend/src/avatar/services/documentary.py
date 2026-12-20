@@ -198,6 +198,44 @@ def add_source(
     return source
 
 
+def update_source(
+    settings: Settings,
+    project_id: str,
+    source_id: str,
+    *,
+    title: str | None = None,
+    kind: str | None = None,
+    date_label: str | None = None,
+    transcript: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    sources = project.get("sources") if isinstance(project.get("sources"), list) else []
+    source = next((item for item in sources if item.get("id") == source_id), None)
+    if source is None:
+        return None
+    if title is not None:
+        cleaned_title = _clean(title, 120)
+        if not cleaned_title:
+            raise ValueError("Source title cannot be empty")
+        source["title"] = cleaned_title
+    if kind is not None:
+        cleaned_kind = str(kind).strip().lower()
+        if cleaned_kind not in SOURCE_KINDS:
+            raise ValueError(f"kind must be one of {', '.join(sorted(SOURCE_KINDS))}")
+        source["kind"] = cleaned_kind
+        source["kind_title"] = SOURCE_KINDS[cleaned_kind]
+        source["label"] = "Real source" if cleaned_kind in {"interview", "archive"} else "Research note"
+    if date_label is not None:
+        source["date_label"] = _clean(date_label, 60)
+    if transcript is not None:
+        source["transcript"] = _clean_multiline(transcript, 12000)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return source
+
+
 def delete_source(settings: Settings, project_id: str, source_id: str) -> bool:
     project = get_project(settings, project_id)
     if project is None:

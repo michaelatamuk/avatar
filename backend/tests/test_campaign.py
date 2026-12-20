@@ -109,6 +109,7 @@ def test_campaign_template_copy_and_exports(tmp_path: Path) -> None:
                 "audience": "busy teams",
                 "key_message": "a calmer week for every team",
                 "tone": "bold",
+                "channels": ["video", "email"],
             },
         )
         assert edited_campaign.status_code == 200
@@ -119,7 +120,22 @@ def test_campaign_template_copy_and_exports(tmp_path: Path) -> None:
         assert edited_body["key_message"] == "a calmer week for every team"
         assert edited_body["tone"] == "bold"
         assert edited_body["tone_title"] == "Bold"
+        assert edited_body["channels"] == ["video", "email"]
         assert len(edited_body["variants"]) >= 1
+        assert (
+            client.put(
+                f"/api/campaign/projects/{project_id}",
+                json={"channels": ["billboard"]},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/campaign/projects/{project_id}",
+                json={"channels": []},
+            ).status_code
+            == 422
+        )
         assert (
             client.put(f"/api/campaign/projects/{project_id}", json={"title": " "}).status_code
             == 422

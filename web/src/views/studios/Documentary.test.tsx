@@ -57,7 +57,22 @@ describe('Documentary Studio', () => {
     let chapterBody: Record<string, unknown> | null = null;
     let filmBody: Record<string, unknown> | null = null;
     let chapterEditBody: Record<string, unknown> | null = null;
+    let sourceEditBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
+      {
+        method: 'PUT',
+        path: '/api/documentary/projects/doc-1/sources/dcs-1',
+        body: (request: RecordedRequest) => {
+          sourceEditBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...source,
+            title: 'Interview with Mara (revised)',
+            kind: 'note',
+            kind_title: 'Research note',
+            label: 'Research note',
+          };
+        },
+      },
       {
         method: 'PUT',
         path: '/api/documentary/projects/doc-1/chapters/dcc-1',
@@ -216,6 +231,33 @@ describe('Documentary Studio', () => {
       narration: 'New narration text.',
       synthetic: false,
       source_id: '',
+    });
+
+    const sourceCard = workspace.querySelector('[data-source="dcs-1"]') as HTMLElement;
+    await user.click(within(sourceCard).getByRole('button', { name: 'Edit source' }));
+    expect(within(sourceCard).getByLabelText('Source title')).toHaveValue('Interview with Mara');
+    expect(within(sourceCard).getByLabelText('Kind')).toHaveValue('interview');
+    expect(within(sourceCard).getByLabelText('Date')).toHaveValue('March 2024');
+    expect(within(sourceCard).getByLabelText('Transcript or notes')).toHaveValue(
+      'We folded lanterns every winter.',
+    );
+    await user.clear(within(sourceCard).getByLabelText('Source title'));
+    await user.type(
+      within(sourceCard).getByLabelText('Source title'),
+      'Interview with Mara (revised)',
+    );
+    await user.selectOptions(within(sourceCard).getByLabelText('Kind'), 'note');
+    await user.click(within(sourceCard).getByRole('button', { name: 'Save source' }));
+    expect(
+      await within(sourceCard).findByText('Interview with Mara (revised)'),
+    ).toBeInTheDocument();
+    expect(within(sourceCard).getByText('Research note')).toBeInTheDocument();
+    expect(within(sourceCard).getByText(/March 2024/)).toBeInTheDocument();
+    expect(sourceEditBody).toEqual({
+      title: 'Interview with Mara (revised)',
+      kind: 'note',
+      date_label: 'March 2024',
+      transcript: 'We folded lanterns every winter.',
     });
   });
 });

@@ -64,6 +64,7 @@ export function updateCampaignProject(
     audience?: string;
     keyMessage?: string;
     tone?: string;
+    channels?: string[];
   },
 ): Promise<CampaignProject> {
   return request<CampaignProject>(`/api/campaign/projects/${encodeURIComponent(projectId)}`, {
@@ -75,6 +76,7 @@ export function updateCampaignProject(
       audience: input.audience,
       key_message: input.keyMessage,
       tone: input.tone,
+      channels: input.channels,
     }),
   });
 }

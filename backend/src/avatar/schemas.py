@@ -1848,6 +1848,7 @@ class CampaignProjectUpdate(BaseModel):
     audience: str | None = Field(default=None, max_length=160)
     key_message: str | None = Field(default=None, max_length=300)
     tone: str | None = Field(default=None, max_length=20)
+    channels: list[str] | None = Field(default=None, max_length=4)
 
 
 class LookbookProjectCreate(BaseModel):
@@ -1992,6 +1993,13 @@ class DocumentarySourceCreate(BaseModel):
     kind: str = Field(default="interview", max_length=20)
     date_label: str = Field(default="", max_length=60)
     transcript: str = Field(default="", max_length=12000)
+
+
+class DocumentarySourceUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    kind: str | None = Field(default=None, max_length=20)
+    date_label: str | None = Field(default=None, max_length=60)
+    transcript: str | None = Field(default=None, max_length=12000)
 
 
 class DocumentaryChapterCreate(BaseModel):

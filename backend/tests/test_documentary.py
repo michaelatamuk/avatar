@@ -172,6 +172,45 @@ def test_documentary_project_sources_chapters_and_labels(tmp_path: Path) -> None
             == 404
         )
 
+        updated_source = client.put(
+            f"/api/documentary/projects/{project_id}/sources/{source['id']}",
+            json={
+                "title": "Interview with Mara (revised)",
+                "kind": "note",
+                "date_label": "April 2024",
+                "transcript": "We folded lanterns every winter and spring.",
+            },
+        )
+        assert updated_source.status_code == 200
+        source_json = updated_source.json()
+        assert source_json["title"] == "Interview with Mara (revised)"
+        assert source_json["kind"] == "note"
+        assert source_json["kind_title"] == "Research note"
+        assert source_json["label"] == "Research note"
+        assert source_json["date_label"] == "April 2024"
+        assert "every winter and spring" in source_json["transcript"]
+        assert (
+            client.put(
+                f"/api/documentary/projects/{project_id}/sources/{source['id']}",
+                json={"title": " "},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/documentary/projects/{project_id}/sources/{source['id']}",
+                json={"kind": "rumour"},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                "/api/documentary/projects/doc-1/sources/dcs-missing",
+                json={"title": "X"},
+            ).status_code
+            == 404
+        )
+
         assert (
             client.delete(
                 f"/api/documentary/projects/{project_id}/sources/{source['id']}"

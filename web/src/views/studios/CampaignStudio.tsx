@@ -46,6 +46,7 @@ export function CampaignStudio() {
   const [cAudience, setCAudience] = useState('');
   const [cKeyMessage, setCKeyMessage] = useState('');
   const [cTone, setCTone] = useState('warm');
+  const [cChannels, setCChannels] = useState<string[]>(['social']);
   const [savingCampaign, setSavingCampaign] = useState(false);
 
   useEffect(() => {
@@ -120,11 +121,18 @@ export function CampaignStudio() {
     setCAudience(selected.audience);
     setCKeyMessage(selected.key_message);
     setCTone(selected.tone);
+    setCChannels(selected.channels.length > 0 ? selected.channels : ['social']);
+  }
+
+  function toggleCChannel(id: string) {
+    setCChannels((previous) =>
+      previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id],
+    );
   }
 
   async function handleSaveCampaign() {
     if (!selected || savingCampaign) return;
-    if (!cTitle.trim() || !cProduct.trim()) return;
+    if (!cTitle.trim() || !cProduct.trim() || cChannels.length === 0) return;
     setSavingCampaign(true);
     setError(null);
     try {
@@ -134,6 +142,7 @@ export function CampaignStudio() {
         audience: cAudience,
         keyMessage: cKeyMessage,
         tone: cTone,
+        channels: cChannels,
       });
       replaceProject(updated);
       setEditingCampaign(false);
@@ -391,6 +400,23 @@ export function CampaignStudio() {
                       ))}
                     </select>
                   </label>
+                  <fieldset className="field">
+                    <legend className="field-label">Channels</legend>
+                    <div className="tt-npc-picker">
+                      {CHANNELS.map(([id, label]) => (
+                        <label key={id} className="tt-npc-check">
+                          <input
+                            type="checkbox"
+                            checked={cChannels.includes(id)}
+                            onChange={() => toggleCChannel(id)}
+                          />
+                          <span>
+                            <strong>{label}</strong>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                   <p className="field-hint">
                     Brief changes apply to the next Generate copy drafts run; existing drafts stay
                     until regenerated.
@@ -399,7 +425,12 @@ export function CampaignStudio() {
                     <button
                       type="button"
                       className="primary-button"
-                      disabled={savingCampaign || !cTitle.trim() || !cProduct.trim()}
+                      disabled={
+                        savingCampaign ||
+                        !cTitle.trim() ||
+                        !cProduct.trim() ||
+                        cChannels.length === 0
+                      }
                       onClick={() => void handleSaveCampaign()}
                     >
                       {savingCampaign ? 'Saving...' : 'Save campaign'}
