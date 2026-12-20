@@ -663,3 +663,69 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
     buffer = io.BytesIO()
     pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
     return buffer.getvalue()
+
+
+_SRT_TIME_RE = re.compile(r"(\d{1,2}):(\d{1,2}):(\d{1,2})[,.](\d{1,3})")
+
+
+def _srt_time_seconds(value: str) -> float:
+    match = _SRT_TIME_RE.search(value)
+    if match is None:
+        raise ValueError(f"Invalid SRT timestamp: {value.strip()[:40]}")
+    hours, minutes, seconds, millis = match.groups()
+    return (
+        int(hours) * 3600
+        + int(minutes) * 60
+        + int(seconds)
+        + int(millis.ljust(3, "0")) / 1000.0
+    )
+
+
+def parse_srt(text: str) -> list[dict[str, Any]]:
+    normalized = str(text or "").replace("\r\n", "\n").replace("\r", "\n").lstrip("\ufeff").strip()
+    if not normalized:
+        raise ValueError("SRT text is empty")
+    parsed: list[dict[str, Any]] = []
+    for block in re.split(r"\n\s*\n", normalized):
+        lines = [line.strip() for line in block.split("\n") if line.strip()]
+        timing_index = next((index for index, line in enumerate(lines) if "-->" in line), -1)
+        if timing_index < 0:
+            continue
+        start_raw, _, end_raw = lines[timing_index].partition("-->")
+        start = _srt_time_seconds(start_raw)
+        end = _srt_time_seconds(end_raw)
+        if start < 0 or end <= start or end > 86400:
+            raise ValueError("SRT cue times must satisfy 0 <= start < end <= 86400 seconds")
+        cue_text = " ".join(lines[timing_index + 1 :]).strip()
+        if not cue_text:
+            continue
+        parsed.append(
+            {
+                "start_seconds": round(start, 2),
+                "end_seconds": round(end, 2),
+                "text": cue_text[:1000],
+            }
+        )
+    if not parsed:
+        raise ValueError("No valid SRT cues were found")
+    return parsed
+
+
+def import_srt(
+    settings: Settings, project_id: str, srt_text: str, *, append: bool = True
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    imported = parse_srt(srt_text)
+    existing = project.get("cues") if isinstance(project.get("cues"), list) else []
+    base = list(existing) if append else []
+    if len(base) + len(imported) > 100:
+        raise ValueError("A project can have at most 100 description cues")
+    combined = base + [
+        {"id": _new_id("adc"), "order": 0, **cue}
+        for cue in imported
+    ]
+    project["cues"] = _sort_cues(combined)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)

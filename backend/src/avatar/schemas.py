@@ -1967,6 +1967,11 @@ class AudioDescriptionNarrationRequest(BaseModel):
     voice_id: str = Field(default="default", max_length=80)
 
 
+class AudioDescriptionSrtImport(BaseModel):
+    srt: str = Field(min_length=1, max_length=200000)
+    append: bool = True
+
+
 class ArchiveRestoreRequest(BaseModel):
     mode: str = Field(default="restore", max_length=24)
 

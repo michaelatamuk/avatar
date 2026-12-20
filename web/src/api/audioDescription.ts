@@ -107,6 +107,21 @@ export function addAudioDescriptionCue(
   );
 }
 
+export function importAudioDescriptionSrt(
+  projectId: string,
+  srt: string,
+  append = true,
+): Promise<AudioDescriptionProject> {
+  return request<AudioDescriptionProject>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}/import-srt`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ srt, append }),
+    },
+  );
+}
+
 export function updateAudioDescriptionCue(
   projectId: string,
   cueId: string,

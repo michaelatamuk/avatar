@@ -13,6 +13,10 @@ narration track.
 - **Download SRT** - standard SubRip file built locally for the current cues.
 - **Download cue sheet PDF** (`GET .../export?format=pdf`) - printable cue sheet with clocks,
   durations, cue text and the synthetic-narration / user-written-cues footer.
+- **Import SRT** (`POST /api/audio-description/projects/{id}/import-srt`, JSON `srt` + `append`):
+  parses timestamped SRT blocks (`HH:MM:SS,mmm --> HH:MM:SS,mmm`, multi-line text joined) and
+  appends them to existing cues sorted by start time, or replaces all cues when `append` is
+  `false`. Invalid/backwards timestamps, empty files and over-100-cue results return `422`.
 - **Generate narration** - each cue text is synthesized with the local TTS helper (`VoiceClient`,
   local worker or built-in demo TTS) and placed at its cue start time in a 16-bit WAV description
   track. The download link returns `<project>-narration.wav`. A **Narration voice (local TTS)**

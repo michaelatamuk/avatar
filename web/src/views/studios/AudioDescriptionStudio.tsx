@@ -8,6 +8,7 @@ import {
   createAudioDescriptionProject,
   deleteAudioDescriptionCue,
   deleteAudioDescriptionProject,
+  importAudioDescriptionSrt,
   muxAudioDescriptionNarration,
   renderAudioDescriptionNarration,
   updateAudioDescriptionCue,
@@ -145,6 +146,9 @@ export function AudioDescriptionStudio() {
   const [cueEnd, setCueEnd] = useState('4');
   const [cueText, setCueText] = useState('');
   const [addingCue, setAddingCue] = useState(false);
+  const [srtText, setSrtText] = useState('');
+  const [srtAppend, setSrtAppend] = useState(true);
+  const [importingSrt, setImportingSrt] = useState(false);
   const [rendering, setRendering] = useState(false);
 
   useEffect(() => {
@@ -258,6 +262,25 @@ export function AudioDescriptionStudio() {
       setError(errorMessage(caught));
     } finally {
       setAddingCue(false);
+    }
+  }
+
+  async function handleImportSrt() {
+    if (!selected || importingSrt) return;
+    if (!srtText.trim()) {
+      setError('Paste SRT subtitle text to import');
+      return;
+    }
+    setImportingSrt(true);
+    setError(null);
+    try {
+      const updated = await importAudioDescriptionSrt(selected.id, srtText, srtAppend);
+      replaceProject(updated);
+      setSrtText('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setImportingSrt(false);
     }
   }
 
@@ -457,6 +480,38 @@ export function AudioDescriptionStudio() {
             </form>
           ) : (
             <p className="field-hint">Create or pick a project to add cues.</p>
+          )}
+          {selected && (
+            <div className="creator-form">
+              <h3>Import SRT</h3>
+              <label className="field">
+                <span className="field-label">SRT subtitles</span>
+                <textarea
+                  rows={5}
+                  value={srtText}
+                  placeholder={'1\n00:00:01,000 --> 00:00:04,000\nMorning light over the garden.'}
+                  onChange={(event) => setSrtText(event.target.value)}
+                />
+              </label>
+              <label className="checkbox-inline">
+                <input
+                  type="checkbox"
+                  checked={srtAppend}
+                  onChange={(event) => setSrtAppend(event.target.checked)}
+                />
+                Append to existing cues (unchecked replaces all cues)
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={importingSrt || !srtText.trim()}
+                  onClick={() => void handleImportSrt()}
+                >
+                  {importingSrt ? 'Importing...' : 'Import SRT cues'}
+                </button>
+              </div>
+            </div>
           )}
           {selected && <p className="creator-note">{selected.note}</p>}
         </section>

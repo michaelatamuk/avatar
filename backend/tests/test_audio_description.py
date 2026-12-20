@@ -304,3 +304,74 @@ def test_audio_description_mux_uses_local_ffmpeg_with_fallback(tmp_path: Path, m
         assert client.delete(f"/api/audio-description/projects/{project_id}").status_code == 204
         assert client.get(body["muxed_url"]).status_code == 404
     app.dependency_overrides.clear()
+
+
+def test_audio_description_import_srt_appends_and_replaces(tmp_path: Path) -> None:
+    app = create_app(_settings(tmp_path))
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/audio-description/projects",
+            data={"title": "Import film", "duration_seconds": "20"},
+            files={"video": ("import.mp4", b"fake-mp4-bytes", "video/mp4")},
+        )
+        assert created.status_code == 201
+        project_id = created.json()["id"]
+        client.post(
+            f"/api/audio-description/projects/{project_id}/cues",
+            json={"start_seconds": 0, "end_seconds": 1, "text": "Opening shot."},
+        )
+        srt = (
+            "1\n00:00:02,500 --> 00:00:05,250\nMorning light over the quiet garden.\n\n"
+            "2\n00:00:06,000 --> 00:00:08,000\nA robin lands\non the wall.\n"
+        )
+        imported = client.post(
+            f"/api/audio-description/projects/{project_id}/import-srt",
+            json={"srt": srt},
+        )
+        assert imported.status_code == 200
+        body = imported.json()
+        assert [cue["order"] for cue in body["cues"]] == [1, 2, 3]
+        assert [cue["start_seconds"] for cue in body["cues"]] == [0.0, 2.5, 6.0]
+        assert body["cues"][1]["end_seconds"] == 5.25
+        assert body["cues"][1]["text"] == "Morning light over the quiet garden."
+        assert body["cues"][2]["text"] == "A robin lands on the wall."
+        assert all(cue["id"].startswith("adc-") for cue in body["cues"])
+
+        exported = client.get(f"/api/audio-description/projects/{project_id}/srt").text
+        assert "00:00:02,500 --> 00:00:05,250" in exported
+
+        replaced = client.post(
+            f"/api/audio-description/projects/{project_id}/import-srt",
+            json={
+                "srt": "1\n00:00:10,000 --> 00:00:12,000\nOnly cue.\n",
+                "append": False,
+            },
+        )
+        assert replaced.status_code == 200
+        replaced_cues = replaced.json()["cues"]
+        assert len(replaced_cues) == 1
+        assert replaced_cues[0]["text"] == "Only cue."
+        assert replaced_cues[0]["order"] == 1
+
+        assert (
+            client.post(
+                f"/api/audio-description/projects/{project_id}/import-srt",
+                json={"srt": "not a subtitle file"},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                f"/api/audio-description/projects/{project_id}/import-srt",
+                json={"srt": "1\n00:00:09,000 --> 00:00:03,000\nBackwards.\n"},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/api/audio-description/projects/ad-missing/import-srt",
+                json={"srt": "1\n00:00:01,000 --> 00:00:02,000\nHi.\n"},
+            ).status_code
+            == 404
+        )
+    app.dependency_overrides.clear()

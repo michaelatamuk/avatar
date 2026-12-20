@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { AudioDescriptionStudio } from './AudioDescriptionStudio';
@@ -48,6 +48,7 @@ describe('Audio Description Studio', () => {
       text: 'Morning light over the garden.',
     };
     let cueBody: Record<string, unknown> | null = null;
+    const importBodies: Record<string, unknown>[] = [];
     fetchMock = installFetchMock([
       {
         path: '/api/audio-description/info',
@@ -77,6 +78,25 @@ describe('Audio Description Studio', () => {
         },
       },
       { path: '/api/audio-description/projects/ad-1', body: () => state },
+      {
+        method: 'POST',
+        path: '/api/audio-description/projects/ad-1/import-srt',
+        body: (request: RecordedRequest) => {
+          const parsed = JSON.parse(String(request.body)) as Record<string, unknown>;
+          importBodies.push(parsed);
+          const imported = [
+            {
+              id: 'adc-2',
+              order: 2,
+              start_seconds: 6,
+              end_seconds: 8,
+              text: 'A robin lands on the wall.',
+            },
+          ];
+          state.cues = parsed.append ? [cue, ...imported] : imported;
+          return { ...state, cues: [...state.cues] };
+        },
+      },
       {
         method: 'POST',
         path: '/api/audio-description/projects/ad-1/narration',
@@ -124,12 +144,37 @@ describe('Audio Description Studio', () => {
       'Morning light over the garden.',
     );
     await user.click(within(form).getByRole('button', { name: 'Add cue' }));
-    await screen.findByText('Morning light over the garden.');
+    await screen.findByDisplayValue('Morning light over the garden.');
     expect(cueBody).toEqual({
       start_seconds: 1,
       end_seconds: 4,
       text: 'Morning light over the garden.',
     });
+
+    await user.type(
+      within(form).getByLabelText('SRT subtitles'),
+      '1\n00:00:06,000 --> 00:00:08,000\nA robin lands on the wall.',
+    );
+    await user.click(within(form).getByRole('button', { name: 'Import SRT cues' }));
+    await screen.findByDisplayValue('A robin lands on the wall.');
+    expect(importBodies[0]).toEqual({
+      srt: '1\n00:00:06,000 --> 00:00:08,000\nA robin lands on the wall.',
+      append: true,
+    });
+    expect(screen.getByDisplayValue('Morning light over the garden.')).toBeInTheDocument();
+
+    await user.click(within(form).getByLabelText(/Append to existing cues/));
+    await user.type(
+      within(form).getByLabelText('SRT subtitles'),
+      '1\n00:00:10,000 --> 00:00:12,000\nOnly cue.',
+    );
+    await user.click(within(form).getByRole('button', { name: 'Import SRT cues' }));
+    await waitFor(() => expect(importBodies).toHaveLength(2));
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue('Morning light over the garden.')).not.toBeInTheDocument(),
+    );
+    expect(importBodies[1]).toMatchObject({ append: false });
+    expect(screen.getByDisplayValue('A robin lands on the wall.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Generate narration' }));
     const narration = await within(workspace).findByLabelText('Narration track: Garden film');

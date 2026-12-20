@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Audio Description Studio gained SRT import (`POST
+  /api/audio-description/projects/{id}/import-srt`) that appends or replaces timed cues from
+  pasted SRT text.
 - Lesson Studio gained a printable lesson handout PDF (sections, key points, quiz with answers,
   practice task and source label), Podcast / Interview Studio a notebook PDF (summary, show notes,
   clip ideas and transcript) and Dub Studio a bilingual dub script PDF.

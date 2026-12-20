@@ -139,6 +139,7 @@ from avatar.schemas import (
     AudioDescriptionCueCreate,
     AudioDescriptionCueUpdate,
     AudioDescriptionNarrationRequest,
+    AudioDescriptionSrtImport,
     ExhibitNarrationRequest,
     ExhibitObjectUpdate,
     ExhibitProjectCreate,
@@ -561,6 +562,7 @@ from avatar.services.audio_description import (
     export_srt as audio_description_export_srt,
     ffmpeg_available as audio_description_ffmpeg_available,
     get_project as audio_description_get_project,
+    import_srt as audio_description_import_srt,
     list_projects as audio_description_list_projects,
     mux_narration as audio_description_mux_narration,
     muxed_path as audio_description_muxed_path,
@@ -14247,6 +14249,25 @@ def audio_description_project_delete(
     if not audio_description_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/audio-description/projects/{project_id}/import-srt")
+def audio_description_import_srt_endpoint(
+    project_id: str,
+    payload: AudioDescriptionSrtImport,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = audio_description_import_srt(
+            settings, project_id, payload.srt, append=payload.append
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.post(
