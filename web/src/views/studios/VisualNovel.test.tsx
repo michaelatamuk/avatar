@@ -131,6 +131,13 @@ describe('Visual Novel Studio', () => {
     expect(
       await within(board).findByRole('button', { name: 'Story script copied' }),
     ).toBeInTheDocument();
+    const sceneFilter = within(board).getByLabelText('Filter scenes');
+    await user.type(sceneFilter, 'no such scene');
+    expect(within(board).getByText('No scenes match this filter.')).toBeInTheDocument();
+    await user.clear(sceneFilter);
+    await user.type(sceneFilter, 'gate');
+    expect(board.querySelector('[data-scene="vns-1"]')).not.toBeNull();
+    await user.clear(sceneFilter);
     expect(within(board).getByRole('link', { name: 'Download story PDF' })).toHaveAttribute(
       'href',
       '/api/visual-novel/projects/vn-1/export?format=pdf',

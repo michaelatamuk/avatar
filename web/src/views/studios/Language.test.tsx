@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -124,6 +124,7 @@ describe('Language Studio', () => {
     const { user } = renderWithProviders(<LanguageStudio />, {
       route: '/studios/language',
     });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Build a local phrasebook and flashcards' });
     await user.type(screen.getByLabelText('Deck title'), 'Travel Spanish');
     await user.selectOptions(screen.getByLabelText('Language'), 'es');
@@ -147,6 +148,12 @@ describe('Language Studio', () => {
       'href',
       '/api/language/decks/lng-1/export?format=json',
     );
+    await user.click(within(board).getByRole('button', { name: 'Copy phrases' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Travel Spanish - phrases'));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('1. Good morning - '));
+    expect(
+      await within(board).findByRole('button', { name: 'Phrases copied' }),
+    ).toBeInTheDocument();
     expect(within(board).getByRole('link', { name: 'Open flashcards' })).toHaveAttribute(
       'href',
       '/api/language/decks/lng-1/page',

@@ -531,6 +531,13 @@ export function ExhibitStudio() {
               >
                 Download exhibit JSON
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=csv')}
+                download={`${selected.id}-objects.csv`}
+              >
+                Download objects CSV
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open published page
               </a>

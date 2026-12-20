@@ -180,6 +180,14 @@ def test_audio_description_project_cues_srt_and_narration(tmp_path: Path) -> Non
         json_body = json_export.json()
         assert json_body["id"] == project_id
         assert len(json_body["cues"]) == 2
+        csv_export = client.get(f"/api/audio-description/projects/{project_id}/export?format=csv")
+        assert csv_export.status_code == 200
+        assert csv_export.headers["content-type"].startswith("text/csv")
+        assert "attachment" in csv_export.headers["content-disposition"]
+        csv_lines = csv_export.text.strip().splitlines()
+        assert csv_lines[0] == "order,start_seconds,end_seconds,text"
+        assert len(csv_lines) == 3
+        assert csv_lines[1].startswith("1,1.00,4.00,")
         assert (
             client.get(
                 f"/api/audio-description/projects/{project_id}/export?format=html"

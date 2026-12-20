@@ -11,6 +11,9 @@ illustrated story as a self-contained playable HTML reader.
   (order renumbers automatically). **Edit scene** opens inline fields for title, speaker, scene
   text and illustration prompt and saves through `PUT .../scenes/{scene_id}` (title and prompt
   are required there).
+- **Filter scenes:** the scene list has a local **Filter scenes** search box matching title,
+  speaker, text or illustration prompt (client-side, with a "No scenes match this filter." empty
+  state).
 - **Copy story script** copies a plain-text script (premise, numbered scenes with speaker and
   text, and choice labels with target scene numbers) to the clipboard; the button changes to
   "Story script copied".

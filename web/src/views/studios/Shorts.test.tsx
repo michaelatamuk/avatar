@@ -160,6 +160,14 @@ describe('Shorts Studio', () => {
     expect(
       await within(workspace).findByRole('button', { name: 'Captions SRT copied' }),
     ).toBeInTheDocument();
+    await user.click(within(workspace).getByRole('button', { name: 'Copy clip list' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Long talk - clip list'));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('1. 10s - 25s Opening hook'),
+    );
+    expect(
+      await within(workspace).findByRole('button', { name: 'Clip list copied' }),
+    ).toBeInTheDocument();
     expect(within(workspace).getByRole('button', { name: 'Render 9:16 clip' })).toBeDisabled();
     expect(within(workspace).getByText(/ffmpeg not found/)).toBeInTheDocument();
 

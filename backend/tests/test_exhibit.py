@@ -148,6 +148,13 @@ def test_exhibit_project_objects_approval_and_page(tmp_path: Path) -> None:
         json_body = json_export.json()
         assert json_body["id"] == project_id
         assert len(json_body["objects"]) == 2
+        csv_export = client.get(f"/api/exhibit/projects/{project_id}/export?format=csv")
+        assert csv_export.status_code == 200
+        assert csv_export.headers["content-type"].startswith("text/csv")
+        assert "attachment" in csv_export.headers["content-disposition"]
+        csv_lines = csv_export.text.strip().splitlines()
+        assert csv_lines[0] == "order,title,caption,facts,source,approved,narration_ready"
+        assert len(csv_lines) == 3
         assert (
             client.get(f"/api/exhibit/projects/{project_id}/export?format=docx").status_code
             == 422

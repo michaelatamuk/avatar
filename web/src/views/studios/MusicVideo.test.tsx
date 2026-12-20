@@ -224,6 +224,14 @@ describe('Music Video Studio', () => {
     expect(
       within(board).getByRole('link', { name: 'Download scene board JSON' }),
     ).toHaveAttribute('href', '/api/music-video/projects/mv-1/bundle');
+    const sceneFilter = within(board).getByLabelText('Filter scenes');
+    await user.type(sceneFilter, 'no such scene');
+    expect(within(board).getByText('No scenes match this filter.')).toBeInTheDocument();
+    await user.clear(sceneFilter);
+    await user.type(sceneFilter, 'Chorus');
+    expect(board.querySelector('[data-scene="mvs-2"]')).not.toBeNull();
+    expect(board.querySelector('[data-scene="mvs-1"]')).toBeNull();
+    await user.clear(sceneFilter);
 
     const firstCard = board.querySelector('[data-scene="mvs-1"]') as HTMLElement;
     const promptField = within(firstCard).getByLabelText('Scene prompt');

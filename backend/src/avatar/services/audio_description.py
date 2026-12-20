@@ -9,6 +9,7 @@ description track. No cloud service is called.
 from __future__ import annotations
 
 import array
+import csv
 import io
 import json
 import os
@@ -790,3 +791,23 @@ def export_json(settings: Settings, item_id: str) -> str | None:
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)
+
+
+def export_csv(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["order", "start_seconds", "end_seconds", "text"])
+    for index, cue in enumerate(cues):
+        writer.writerow(
+            [
+                index + 1,
+                f"{float(cue.get('start_seconds') or 0.0):.2f}",
+                f"{float(cue.get('end_seconds') or 0.0):.2f}",
+                cue.get("text", ""),
+            ]
+        )
+    return buffer.getvalue()

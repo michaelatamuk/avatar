@@ -185,6 +185,7 @@ export function VisualNovelStudio() {
   const [ePrompt, setEPrompt] = useState('');
   const [savingScene, setSavingScene] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
+  const [sceneFilter, setSceneFilter] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -209,9 +210,23 @@ export function VisualNovelStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  const filteredScenes = useMemo(() => {
+    if (!selected) return [];
+    const query = sceneFilter.trim().toLowerCase();
+    if (!query) return selected.scenes;
+    return selected.scenes.filter((scene) =>
+      [scene.title, scene.speaker, scene.text, scene.prompt]
+        .join(' ')
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [selected, sceneFilter]);
   useEffect(() => {
     setCopiedScript(false);
   }, [selected?.id, selected?.scenes]);
+  useEffect(() => {
+    setSceneFilter('');
+  }, [selectedId]);
 
   function buildStoryScript(): string {
     if (!selected) return '';
@@ -582,11 +597,24 @@ export function VisualNovelStudio() {
               </a>
             </div>
           </div>
+          {selected.scenes.length > 0 && (
+            <label className="field" style={{ maxWidth: 320 }}>
+              <span className="field-label">Filter scenes</span>
+              <input
+                type="search"
+                value={sceneFilter}
+                placeholder="Title, speaker, text or prompt"
+                onChange={(event) => setSceneFilter(event.target.value)}
+              />
+            </label>
+          )}
           {selected.scenes.length === 0 ? (
             <p className="field-hint">No scenes yet. Add the first scene above.</p>
+          ) : filteredScenes.length === 0 ? (
+            <p className="field-hint">No scenes match this filter.</p>
           ) : (
             <div className="mv-scene-grid">
-              {selected.scenes.map((scene: VisualNovelScene) => (
+              {filteredScenes.map((scene: VisualNovelScene) => (
                 <article key={scene.id} className="mv-scene-card" data-scene={scene.id}>
                   <div className="mv-scene-frame">
                     {scene.image_url ? (

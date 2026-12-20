@@ -34,6 +34,8 @@ flashcard page from your own phrase pairs.
   `source,translation,note`) is skipped, quoted fields and commas work, each row appends one
   phrase with a fresh `lnp-` id and existing phrases stay. Rows missing source or target → `422`,
   more than 500 phrases per deck → `422`, unknown deck → `404`.
+- **Copy phrases** copies the deck title/language/level and every numbered phrase pair with its
+  note as plain text to the clipboard (button changes to "Phrases copied").
 - **Filter phrases:** the phrase list has a local **Filter phrases** search box matching source,
   translation or note (client-side, with a "No phrases match this filter." empty state); the quiz
   and CSV import keep using the full deck.

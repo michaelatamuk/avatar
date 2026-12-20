@@ -48,6 +48,7 @@ export function ShortsStudio() {
   const [savingClip, setSavingClip] = useState(false);
   const [copyingSrt, setCopyingSrt] = useState(false);
   const [copiedSrt, setCopiedSrt] = useState(false);
+  const [copiedClipList, setCopiedClipList] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -77,7 +78,30 @@ export function ShortsStudio() {
   );
   useEffect(() => {
     setCopiedSrt(false);
-  }, [selected?.id]);
+    setCopiedClipList(false);
+  }, [selected?.id, selected?.clips]);
+
+  async function handleCopyClipList() {
+    if (!selected) return;
+    const lines = [`${selected.title} - clip list`, ''];
+    if (selected.clips.length === 0) {
+      lines.push('No clips yet.');
+    } else {
+      selected.clips.forEach((clip) => {
+        lines.push(
+          `${clip.order}. ${clip.start_seconds}s - ${clip.end_seconds}s ${clip.title}${
+            clip.caption ? `\nCaption: ${clip.caption}` : ''
+          }`,
+        );
+      });
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopiedClipList(true);
+    } catch {
+      setError('Could not copy the clip list to the clipboard.');
+    }
+  }
 
   async function handleCopySrt() {
     if (!selected || copyingSrt) return;
@@ -553,6 +577,13 @@ export function ShortsStudio() {
                 onClick={() => void handleCopySrt()}
               >
                 {copiedSrt ? 'Captions SRT copied' : 'Copy captions SRT'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleCopyClipList()}
+              >
+                {copiedClipList ? 'Clip list copied' : 'Copy clip list'}
               </button>
             </div>
           </div>

@@ -15,6 +15,8 @@ board JSON bundle. Everything runs on this machine.
   default scene style and performer persona and saves through `PUT /api/music-video/projects/{id}`
   (`title`, `song_id`, `persona_id`, `style`); clearing the song detaches it, choosing a song
   attaches its snapshot for previews and lip-sync.
+- **Filter scenes:** the scene board has a local **Filter scenes** search box matching section,
+  lyrics excerpt or image prompt (client-side, with a "No scenes match this filter." empty state).
 - Edit each scene's prompt, style (Cinematic, Neon, Poster, Portrait, Watercolor), motion hint
   (Still frame, Slow pan, Slow zoom) and duration (2-12 seconds). Add or remove scenes.
 - Generate a scene image with the Imagine service: a local diffusers worker when available,

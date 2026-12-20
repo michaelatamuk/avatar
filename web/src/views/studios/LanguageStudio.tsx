@@ -69,6 +69,7 @@ export function LanguageStudio() {
   const [csvText, setCsvText] = useState('');
   const [importingCsv, setImportingCsv] = useState(false);
   const [phraseFilter, setPhraseFilter] = useState('');
+  const [copiedPhrases, setCopiedPhrases] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,7 +116,35 @@ export function LanguageStudio() {
     setQuizScore(0);
     setQuizDone(false);
     setPhraseFilter('');
+    setCopiedPhrases(false);
   }, [selectedId]);
+  useEffect(() => {
+    setCopiedPhrases(false);
+  }, [selected?.phrases]);
+
+  async function handleCopyPhrases() {
+    if (!selected) return;
+    const lines = [
+      `${selected.title} - phrases`,
+      `Language: ${selected.language_title || selected.language} | Level: ${selected.level}`,
+      '',
+    ];
+    if (selected.phrases.length === 0) {
+      lines.push('No phrases yet.');
+    } else {
+      selected.phrases.forEach((phrase) => {
+        lines.push(
+          `${phrase.order}. ${phrase.source} - ${phrase.target}${phrase.note ? ` (${phrase.note})` : ''}`,
+        );
+      });
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopiedPhrases(true);
+    } catch {
+      setError('Could not copy the phrases to the clipboard.');
+    }
+  }
 
   function startQuiz() {
     if (!selected || selected.phrases.length === 0) return;
@@ -553,6 +582,13 @@ export function LanguageStudio() {
               >
                 Download phrasebook JSON
               </a>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleCopyPhrases()}
+              >
+                {copiedPhrases ? 'Phrases copied' : 'Copy phrases'}
+              </button>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open flashcards
               </a>

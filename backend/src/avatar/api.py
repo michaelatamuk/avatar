@@ -582,6 +582,7 @@ from avatar.services.audio_description import (
     create_project as audio_description_create_project,
     delete_cue as audio_description_delete_cue,
     delete_project as audio_description_delete_project,
+    export_csv as audio_description_export_csv,
     export_json as audio_description_export_json,
     export_pdf as audio_description_export_pdf,
     export_srt as audio_description_export_srt,
@@ -797,6 +798,7 @@ from avatar.services.exhibit import (
     create_project as exhibit_create_project,
     delete_object as exhibit_delete_object,
     delete_project as exhibit_delete_project,
+    export_csv as exhibit_export_csv,
     export_html as exhibit_export_html,
     export_json as exhibit_export_json,
     export_pdf as exhibit_export_pdf,
@@ -14543,10 +14545,19 @@ def exhibit_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf", "json"}:
+    if cleaned not in {"html", "pdf", "json", "csv"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html, pdf or json",
+            detail="format must be html, pdf, json or csv",
+        )
+    if cleaned == "csv":
+        csv_text = exhibit_export_csv(settings, project_id)
+        if csv_text is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=csv_text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-objects.csv"'},
         )
     if cleaned == "json":
         document = exhibit_export_json(settings, project_id)
@@ -15032,10 +15043,19 @@ def audio_description_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"pdf", "json"}:
+    if cleaned not in {"pdf", "json", "csv"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be pdf or json",
+            detail="format must be pdf, json or csv",
+        )
+    if cleaned == "csv":
+        csv_text = audio_description_export_csv(settings, project_id)
+        if csv_text is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=csv_text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-descriptions.csv"'},
         )
     if cleaned == "json":
         document = audio_description_export_json(settings, project_id)

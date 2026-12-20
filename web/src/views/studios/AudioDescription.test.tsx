@@ -155,6 +155,12 @@ describe('Audio Description Studio', () => {
       'href',
       '/api/audio-description/projects/ad-1/export?format=json',
     );
+    expect(
+      within(workspace).getByRole('link', { name: 'Download cues CSV' }),
+    ).toHaveAttribute(
+      'href',
+      '/api/audio-description/projects/ad-1/export?format=csv',
+    );
     await user.click(within(workspace).getByRole('button', { name: 'Copy SRT' }));
     expect(writeText).toHaveBeenCalledWith(srtText);
     expect(await within(workspace).findByRole('button', { name: 'SRT copied' })).toBeInTheDocument();

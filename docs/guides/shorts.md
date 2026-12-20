@@ -11,6 +11,8 @@ file and renders 9:16 MP4 clips when local ffmpeg is available.
   `PUT /api/shorts/projects/{id}/clips/{clip_id}`; clips re-sort by start time after saving.
 - **Preview clip** seeks the source video player to the clip start and plays it, pausing
   automatically at the clip end time.
+- **Copy clip list** copies a plain-text clip list (numbered clips with start-end seconds, title
+  and caption) to the clipboard; the button changes to "Clip list copied".
 - **Copy captions SRT** fetches the current local captions SRT and copies it to the clipboard
   (button changes to "Captions SRT copied"); empty captions or errors show an honest message.
 - **Offline exports:** a JSON clip plan (`format: avatar-shorts-plan-v1`) and an SRT caption file

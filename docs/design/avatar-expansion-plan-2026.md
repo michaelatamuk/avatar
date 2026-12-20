@@ -90,6 +90,10 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Audio Description gained a cues CSV export (`GET .../export?format=csv`) and Exhibit Studio
+  gained an objects CSV checklist export (`GET .../export?format=csv`); Music Video and Visual
+  Novel scene boards gained a Filter scenes search; Language gained Copy phrases; Shorts gained
+  Copy clip list.
 - Documentary, Live Show, Campaign and Lookbook studios gained plain-text copy actions (Copy
   treatment outline / Copy rundown text / Copy campaign copy / Copy lookbook text).
 - Language Studio gained a phrasebook JSON export (`GET /api/language/decks/{id}/export?format=json`)

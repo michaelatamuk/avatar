@@ -250,6 +250,7 @@ export function MusicVideoStudio() {
   const [pPersonaId, setPPersonaId] = useState('');
   const [pStyle, setPStyle] = useState('cinematic');
   const [savingProject, setSavingProject] = useState(false);
+  const [sceneFilter, setSceneFilter] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -284,6 +285,14 @@ export function MusicVideoStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  const filteredScenes = useMemo(() => {
+    if (!selected) return [];
+    const query = sceneFilter.trim().toLowerCase();
+    if (!query) return selected.scenes;
+    return selected.scenes.filter((scene) =>
+      [scene.section, scene.lyrics_excerpt, scene.prompt].join(' ').toLowerCase().includes(query),
+    );
+  }, [selected, sceneFilter]);
 
   useEffect(() => {
     setLipSync((current) => {
@@ -291,6 +300,7 @@ export function MusicVideoStudio() {
       return null;
     });
     setEditingProject(false);
+    setSceneFilter('');
   }, [selectedId]);
 
   useEffect(() => {
@@ -862,11 +872,24 @@ export function MusicVideoStudio() {
             </div>
           )}
 
+          {selected.scenes.length > 0 && (
+            <label className="field" style={{ maxWidth: 320 }}>
+              <span className="field-label">Filter scenes</span>
+              <input
+                type="search"
+                value={sceneFilter}
+                placeholder="Section, lyrics or prompt"
+                onChange={(event) => setSceneFilter(event.target.value)}
+              />
+            </label>
+          )}
           {selected.scenes.length === 0 ? (
             <p className="field-hint">This project has no scenes. Add one to start planning.</p>
+          ) : filteredScenes.length === 0 ? (
+            <p className="field-hint">No scenes match this filter.</p>
           ) : (
             <div className="mv-scene-grid">
-              {selected.scenes.map((scene) => (
+              {filteredScenes.map((scene) => (
                 <SceneCard
                   key={scene.id}
                   projectId={selected.id}

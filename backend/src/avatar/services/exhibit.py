@@ -10,6 +10,7 @@ applied yet and the notes say so; Sculpt GLB files can be made separately with t
 from __future__ import annotations
 
 import base64
+import csv
 import html
 import io
 import json
@@ -614,3 +615,28 @@ def export_json(settings: Settings, project_id: str) -> str | None:
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)
+
+
+def export_csv(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    objects = project.get("objects") if isinstance(project.get("objects"), list) else []
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        ["order", "title", "caption", "facts", "source", "approved", "narration_ready"]
+    )
+    for object in objects:
+        writer.writerow(
+            [
+                object.get("order", ""),
+                object.get("title", ""),
+                object.get("caption", ""),
+                object.get("facts", ""),
+                object.get("source", ""),
+                "yes" if object.get("approved") else "no",
+                "yes" if object.get("narration_ready") else "no",
+            ]
+        )
+    return buffer.getvalue()

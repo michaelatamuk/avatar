@@ -723,6 +723,13 @@ export function AudioDescriptionStudio() {
                 >
                   Download project JSON
                 </a>
+                <a
+                  className="secondary-button"
+                  href={`/api/audio-description/projects/${encodeURIComponent(selected.id)}/export?format=csv`}
+                  download={`${selected.id}-descriptions.csv`}
+                >
+                  Download cues CSV
+                </a>
                 <button
                   type="button"
                   className="secondary-button"
