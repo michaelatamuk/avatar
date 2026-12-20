@@ -267,11 +267,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'choreo',
     title: 'Choreo / Dance Studio',
+    headline: 'Write a dance routine sheet',
     description:
-      'Let a persona dance to a song or copy a reference move, then export a loop or a step-by-step tutorial.',
+      'Build an ordered move list with counts, formations and estimated timing from the BPM and export a self-contained HTML/JSON routine sheet; motion transfer and AI dance video are not applied yet.',
     category: 'stage-play',
-    status: 'planned',
-    keywords: 'dance choreo motion transfer loop tutorial',
+    status: 'available',
+    to: '/studios/choreo',
+    actionKey: 'studios.openChoreo',
+    keywords: 'dance choreo counts routine sheet motion transfer tutorial',
   },
   {
     id: 'karaoke',

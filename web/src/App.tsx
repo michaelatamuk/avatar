@@ -61,6 +61,7 @@ import { CampaignStudio } from './views/studios/CampaignStudio';
 import { LiveShowStudio } from './views/studios/LiveShowStudio';
 import { VenueStudio } from './views/studios/VenueStudio';
 import { PuppetStudio } from './views/studios/PuppetStudio';
+import { ChoreoStudio } from './views/studios/ChoreoStudio';
 import { PodcastStudio } from './views/studios/PodcastStudio';
 import { OtherToolsView } from './views/studios/OtherToolsView';
 import { MemoirChapter } from './views/studios/MemoirChapter';
@@ -202,6 +203,7 @@ export default function App() {
           <Route path="/studios/live-show" element={<LiveShowStudio />} />
           <Route path="/studios/venue" element={<VenueStudio />} />
           <Route path="/studios/puppet" element={<PuppetStudio />} />
+          <Route path="/studios/choreo" element={<ChoreoStudio />} />
         <Route path="/studios/lesson" element={<LessonStudio />} />
         <Route path="/studios/podcast" element={<PodcastStudio />} />
         <Route path="/studios/docent" element={<DocentStudio />} />

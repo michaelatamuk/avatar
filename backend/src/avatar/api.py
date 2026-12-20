@@ -153,6 +153,8 @@ from avatar.schemas import (
     CampaignProjectCreate,
     LiveShowCueCreate,
     LiveShowCueUpdate,
+    ChoreoMoveCreate,
+    ChoreoProjectCreate,
     LiveShowProjectCreate,
     PuppetProjectCreate,
     PuppetSceneCreate,
@@ -559,6 +561,17 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.choreo import (
+    add_move as choreo_add_move,
+    create_project as choreo_create_project,
+    delete_move as choreo_delete_move,
+    delete_project as choreo_delete_project,
+    export_html as choreo_export_html,
+    get_project as choreo_get_project,
+    info as choreo_info,
+    list_projects as choreo_list_projects,
+    timeline as choreo_timeline,
 )
 from avatar.services.puppet import (
     add_scene as puppet_add_scene,
@@ -11607,6 +11620,132 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/choreo/info")
+def choreo_studio_info() -> dict[str, Any]:
+    return choreo_info()
+
+
+@router.post("/choreo/projects", status_code=status.HTTP_201_CREATED)
+def choreo_project_create(
+    payload: ChoreoProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return choreo_create_project(
+            settings,
+            title=payload.title,
+            song_title=payload.song_title,
+            bpm=payload.bpm,
+            style=payload.style,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/choreo/projects")
+def choreo_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": choreo_list_projects(settings)}
+
+
+@router.get("/choreo/projects/{project_id}")
+def choreo_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = choreo_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return {
+        **project,
+        "timeline": choreo_timeline(project),
+    }
+
+
+@router.delete("/choreo/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def choreo_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not choreo_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/choreo/projects/{project_id}/moves", status_code=status.HTTP_201_CREATED)
+def choreo_move_add(
+    project_id: str,
+    payload: ChoreoMoveCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        move = choreo_add_move(
+            settings,
+            project_id,
+            name=payload.name,
+            counts=payload.counts,
+            instruction=payload.instruction,
+            formation=payload.formation,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if move is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return move
+
+
+@router.delete(
+    "/choreo/projects/{project_id}/moves/{move_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+def choreo_move_delete(
+    project_id: str, move_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not choreo_delete_move(settings, project_id, move_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Move not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/choreo/projects/{project_id}/page")
+def choreo_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = choreo_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/choreo/projects/{project_id}/export")
+def choreo_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    project = choreo_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    cleaned = format.strip().lower()
+    if cleaned == "json":
+        return Response(
+            content=json.dumps(
+                {**project, "timeline": choreo_timeline(project)}, ensure_ascii=False, indent=2
+            ),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-routine.json"'},
+        )
+    if cleaned != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html or json"
+        )
+    document = choreo_export_html(settings, project_id)
+    assert document is not None
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-routine.html"'},
+    )
 
 
 @router.get("/puppet/info")

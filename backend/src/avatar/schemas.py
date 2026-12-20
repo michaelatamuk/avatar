@@ -1712,6 +1712,20 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class ChoreoProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    song_title: str = Field(default="", max_length=120)
+    bpm: int = Field(default=100, ge=40, le=240)
+    style: str = Field(default="", max_length=80)
+
+
+class ChoreoMoveCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    counts: int = Field(default=8, ge=1, le=128)
+    instruction: str = Field(default="", max_length=1000)
+    formation: str = Field(default="", max_length=160)
+
+
 class PuppetProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     moral: str = Field(default="", max_length=600)

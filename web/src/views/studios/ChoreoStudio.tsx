@@ -1,0 +1,368 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  addChoreoMove,
+  choreoProjects,
+  createChoreoProject,
+  deleteChoreoMove,
+  deleteChoreoProject,
+  type ChoreoProject,
+} from '../../api/choreo';
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+export function ChoreoStudio() {
+  const [projects, setProjects] = useState<ChoreoProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [songTitle, setSongTitle] = useState('');
+  const [bpm, setBpm] = useState('100');
+  const [style, setStyle] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [mName, setMName] = useState('');
+  const [mCounts, setMCounts] = useState('8');
+  const [mInstruction, setMInstruction] = useState('');
+  const [mFormation, setMFormation] = useState('');
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    choreoProjects()
+      .then((data) => {
+        if (cancelled) return;
+        setProjects(data.projects);
+        setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: ChoreoProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createChoreoProject({
+        title: title.trim(),
+        songTitle,
+        bpm: Number(bpm) || 100,
+        style,
+      });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setSongTitle('');
+      setBpm('100');
+      setStyle('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteProject(projectId: string) {
+    setError(null);
+    try {
+      await deleteChoreoProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddMove(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || adding || !mName.trim()) return;
+    setAdding(true);
+    setError(null);
+    try {
+      const move = await addChoreoMove(selected.id, {
+        name: mName.trim(),
+        counts: Number(mCounts) || 8,
+        instruction: mInstruction,
+        formation: mFormation,
+      });
+      replaceProject({ ...selected, moves: [...selected.moves, move] });
+      setMName('');
+      setMCounts('8');
+      setMInstruction('');
+      setMFormation('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleDeleteMove(moveId: string) {
+    if (!selected) return;
+    setError(null);
+    try {
+      await deleteChoreoMove(selected.id, moveId);
+      replaceProject({
+        ...selected,
+        moves: selected.moves
+          .filter((move) => move.id !== moveId)
+          .map((move, index) => ({ ...move, order: index + 1 })),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  const timeline = useMemo(() => {
+    if (!selected) return [];
+    const tempo = Math.max(1, selected.bpm || 100);
+    let cursor = 0;
+    return selected.moves.map((move) => {
+      const counts = Number(move.counts) || 0;
+      const start = cursor;
+      cursor += counts;
+      return {
+        ...move,
+        startCount: start,
+        endCount: cursor,
+        startSeconds: (start * 60) / tempo,
+        endSeconds: (cursor * 60) / tempo,
+      };
+    });
+  }, [selected]);
+  const totalCounts = timeline.length > 0 ? timeline[timeline.length - 1].endCount : 0;
+  const totalSeconds = selected ? (totalCounts * 60) / Math.max(1, selected.bpm || 100) : 0;
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Choreo / Dance Studio</p>
+          <h1>Write a dance routine sheet</h1>
+          <p className="studio-lede">
+            Build an ordered move list with counts, formations and estimated timing from the BPM,
+            then export a self-contained HTML or JSON routine sheet. Motion transfer and AI dance
+            video are not applied yet.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Choreo Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New routine">
+          <p className="eyebrow">Step 1</p>
+          <h2>Start a routine</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Routine title</span>
+              <input
+                value={title}
+                maxLength={120}
+                placeholder="e.g. Lantern Shuffle"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Song title</span>
+              <input value={songTitle} maxLength={120} onChange={(event) => setSongTitle(event.target.value)} />
+            </label>
+            <div className="mv-scene-row">
+              <label className="field">
+                <span className="field-label">BPM</span>
+                <input
+                  type="number"
+                  min={40}
+                  max={240}
+                  value={bpm}
+                  onChange={(event) => setBpm(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Style or level</span>
+                <input
+                  value={style}
+                  maxLength={80}
+                  placeholder="e.g. beginner"
+                  onChange={(event) => setStyle(event.target.value)}
+                />
+              </label>
+            </div>
+            <div className="creator-actions">
+              <button type="submit" className="primary-button" disabled={creating || !title.trim()}>
+                {creating ? 'Creating locally…' : 'Create routine'}
+              </button>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Routines</p>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No routines yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(project.id)}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>
+                      {project.bpm} BPM · {project.moves.length} move(s)
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button type="button" className="text-button" onClick={() => void handleDeleteProject(selected.id)}>
+              Delete this routine
+            </button>
+          )}
+        </section>
+
+        <section className="creator-card" aria-label="Add routine move">
+          <p className="eyebrow">Step 2</p>
+          <h2>Add a move</h2>
+          {selected ? (
+            <form className="creator-form" onSubmit={(event) => void handleAddMove(event)}>
+              <label className="field">
+                <span className="field-label">Move name</span>
+                <input
+                  value={mName}
+                  maxLength={120}
+                  placeholder="e.g. Step touch"
+                  onChange={(event) => setMName(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Counts</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={128}
+                  value={mCounts}
+                  onChange={(event) => setMCounts(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Instruction</span>
+                <textarea
+                  rows={2}
+                  value={mInstruction}
+                  maxLength={1000}
+                  placeholder="Describe the steps for the dancers."
+                  onChange={(event) => setMInstruction(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Formation</span>
+                <input
+                  value={mFormation}
+                  maxLength={160}
+                  placeholder="e.g. Two lines"
+                  onChange={(event) => setMFormation(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button type="submit" className="secondary-button" disabled={adding || !mName.trim()}>
+                  {adding ? 'Adding…' : 'Add move'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="field-hint">Create or pick a routine first.</p>
+          )}
+          {selected && <p className="creator-note">{selected.note}</p>}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Routine timeline">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 3 · Routine sheet</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.song_title || 'No song set'} · {selected.bpm} BPM · {timeline.length}{' '}
+                move(s) · {totalCounts} counts · ~{totalSeconds.toFixed(1)}s
+                {selected.style ? ` · ${selected.style}` : ''}
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              <a className="primary-button" href={selected.export_url} download>
+                Download HTML routine
+              </a>
+              <a className="secondary-button" href={selected.json_url} download>
+                Download JSON
+              </a>
+              <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
+                Open routine page
+              </a>
+            </div>
+          </div>
+          {timeline.length === 0 ? (
+            <p className="field-hint">No moves yet. Add the first move above.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {timeline.map((move) => (
+                <article key={move.id} className="clean-result ad-cue">
+                  <div className="mv-scene-head">
+                    <strong>
+                      {move.order}. {move.name}
+                    </strong>
+                    <span className="imagine-badge">
+                      {move.startCount}–{move.endCount}
+                    </span>
+                  </div>
+                  <p className="field-hint">
+                    {move.startSeconds.toFixed(1)}s – {move.endSeconds.toFixed(1)}s
+                    {move.formation ? ` · ${move.formation}` : ''}
+                  </p>
+                  {move.instruction && <p className="mv-scene-lyrics">{move.instruction}</p>}
+                  <div className="creator-actions">
+                    <button type="button" className="text-button" onClick={() => void handleDeleteMove(move.id)}>
+                      Remove move
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

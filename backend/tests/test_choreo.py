@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from avatar.app import create_app
+from avatar.config import Settings
+
+
+def _settings(tmp_path: Path, **overrides: object) -> Settings:
+    values: dict[str, object] = {
+        "home": tmp_path / "home",
+        "llm_provider": "mock",
+        "_env_file": None,
+    }
+    values.update(overrides)
+    return Settings(**values)  # type: ignore[arg-type]
+
+
+def test_choreo_routine_moves_timing_and_exports(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        info = client.get("/api/choreo/info")
+        assert info.status_code == 200
+        body = info.json()
+        assert body["local_only"] is True
+        assert body["motion_transfer_available"] is False
+        assert "not applied" in body["note"]
+
+        created = client.post(
+            "/api/choreo/projects",
+            json={
+                "title": "Lantern Shuffle",
+                "song_title": "Paper Lanterns",
+                "bpm": 120,
+                "style": "beginner",
+            },
+        )
+        assert created.status_code == 201
+        project = created.json()
+        project_id = project["id"]
+        assert project_id.startswith("cho-")
+        assert project["label"] == "Local routine sheet"
+        assert "not applied" in project["note"]
+        assert project["moves"] == []
+
+        first = client.post(
+            f"/api/choreo/projects/{project_id}/moves",
+            json={
+                "name": "Step touch",
+                "counts": 8,
+                "instruction": "Right then left, arms swing.",
+                "formation": "Two lines",
+            },
+        )
+        assert first.status_code == 201
+        first_body = first.json()
+        assert first_body["id"].startswith("chm-")
+        assert first_body["order"] == 1
+        second = client.post(
+            f"/api/choreo/projects/{project_id}/moves",
+            json={"name": "Turn and clap", "counts": 8},
+        )
+        assert second.status_code == 201
+        assert second.json()["order"] == 2
+
+        detail = client.get(f"/api/choreo/projects/{project_id}").json()
+        timeline = detail["timeline"]
+        assert [row["name"] for row in timeline] == ["Step touch", "Turn and clap"]
+        assert timeline[0]["start_count"] == 0
+        assert timeline[0]["end_count"] == 8
+        assert timeline[0]["end_seconds"] == 4.0
+        assert timeline[1]["start_seconds"] == 4.0
+        assert timeline[1]["end_seconds"] == 8.0
+
+        assert (
+            client.post(
+                f"/api/choreo/projects/{project_id}/moves",
+                json={"name": "Bad", "counts": 999},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                f"/api/choreo/projects/{project_id}/moves",
+                json={"name": " ", "counts": 8},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/api/choreo/projects",
+                json={"title": "Bad", "bpm": 300},
+            ).status_code
+            == 422
+        )
+        assert client.post("/api/choreo/projects", json={"title": " "}).status_code == 422
+
+        page = client.get(project["page_url"])
+        assert page.status_code == 200
+        assert page.headers["content-type"].startswith("text/html")
+        document = page.text
+        assert "Lantern Shuffle" in document
+        assert "Paper Lanterns" in document
+        assert "120 BPM" in document
+        assert "16 counts" in document
+        assert "~8.0s" in document
+        assert "Step touch" in document
+        assert "Formation: Two lines" in document
+        assert "not applied yet" in document
+        exported = client.get(project["export_url"])
+        assert exported.status_code == 200
+        assert "attachment" in exported.headers["content-disposition"]
+        exported_json = client.get(project["json_url"])
+        assert exported_json.status_code == 200
+        assert len(exported_json.json()["timeline"]) == 2
+        assert client.get(f"/api/choreo/projects/{project_id}/export?format=pdf").status_code == 422
+
+        listed = client.get("/api/choreo/projects")
+        assert [item["id"] for item in listed.json()["projects"]] == [project_id]
+        assert client.get("/api/choreo/projects/cho-missing").status_code == 404
+        assert (
+            client.delete(
+                f"/api/choreo/projects/{project_id}/moves/{first_body['id']}"
+            ).status_code
+            == 204
+        )
+        after = client.get(f"/api/choreo/projects/{project_id}").json()
+        assert [item["order"] for item in after["moves"]] == [1]
+        assert client.delete(f"/api/choreo/projects/{project_id}").status_code == 204
+        assert client.get(project["page_url"]).status_code == 404

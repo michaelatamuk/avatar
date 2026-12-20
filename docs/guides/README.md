@@ -69,4 +69,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Live Show / Stream Studio](live-show.md) - timed rundown cues with overlay text and HTML/JSON export; live control not applied.
 - [Immersive Venue / Space Studio](venue.md) - guided spot walkthrough with Imagine images, access note and accessible text version.
 - [Puppet Theater / Kids Play Studio](puppet.md) - gentle plays with a built-in puppet cast and a self-contained HTML play reader.
+- [Choreo / Dance Studio](choreo.md) - routine sheets with moves, counts and BPM timing, HTML/JSON export; motion transfer not applied.
 - [Sculpt](sculpt.md) - local 2.5D turntable GIF fallback and optional TripoSR worker `POST /v1/sculpt` for GLB models.

@@ -37,7 +37,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Pick an Avatar Studio or a separate tool — each keeps its own shelf.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      "Twenty-five studios that reuse Avatar's persona, voice or chat engine: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel, Language, Briefing, Provenance, Access, Lookbook, Campaign, Live Show, Venue and Puppet Theater.",
+      "Twenty-six studios that reuse Avatar's persona, voice or chat engine: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel, Language, Briefing, Provenance, Access, Lookbook, Campaign, Live Show, Venue, Puppet Theater and Choreo.",
     'studios.otherTools': 'Other tools',
     'studios.otherToolsSub': 'Not Avatar features: separate tools in the same local studio.',
     'studios.otherToolsHint':
@@ -67,6 +67,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openLiveShow': 'Open Live Show Studio',
     'studios.openVenue': 'Open Venue Studio',
     'studios.openPuppet': 'Open Puppet Theater',
+    'studios.openChoreo': 'Open Choreo Studio',
     'studios.openDocent': 'Open Curator Docent',
     'studios.openCare': 'Open session runner',
     'studios.labsTitle': 'More backstage tools live in Labs.',
@@ -122,7 +123,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Выберите Avatar Studio или отдельный инструмент — у каждого своя полка.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      'Двадцать пять студий на персонаже, голосе или чате Avatar: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel, Language, Briefing, Provenance, Access, Lookbook, Campaign, Live Show, Venue и Puppet Theater.',
+      'Двадцать шесть студий на персонаже, голосе или чате Avatar: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel, Language, Briefing, Provenance, Access, Lookbook, Campaign, Live Show, Venue, Puppet Theater и Choreo.',
     'studios.otherTools': 'Другие инструменты',
     'studios.otherToolsSub': 'Не функции Avatar: отдельные инструменты в той же локальной студии.',
     'studios.otherToolsHint':
@@ -152,6 +153,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openLiveShow': 'Открыть студию прямых эфиров',
     'studios.openVenue': 'Открыть студию пространств',
     'studios.openPuppet': 'Открыть кукольный театр',
+    'studios.openChoreo': 'Открыть студию хореографии',
     'studios.openDocent': 'Открыть Гида',
     'studios.openCare': 'Открыть проведение занятия',
     'studios.labsTitle': 'Остальные инструменты — в Лаборатории.',
@@ -207,7 +209,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': '选择 Avatar Studio 或独立工具——每个都有自己的书架。',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      '二十五个复用 Avatar 角色、声音或聊天引擎的工作室：Practice、Storybook、Memoir、Dub、Lesson、Podcast、Music Video、Tabletop、Storyboard、Family Archive、Audio Description、Karaoke、Exhibit、Shorts、Documentary、Visual Novel、Language、Briefing、Provenance、Access、Lookbook、Campaign、Live Show、Venue 和 Puppet Theater。',
+      '二十六个复用 Avatar 角色、声音或聊天引擎的工作室：Practice、Storybook、Memoir、Dub、Lesson、Podcast、Music Video、Tabletop、Storyboard、Family Archive、Audio Description、Karaoke、Exhibit、Shorts、Documentary、Visual Novel、Language、Briefing、Provenance、Access、Lookbook、Campaign、Live Show、Venue、Puppet Theater 和 Choreo。',
     'studios.otherTools': '其他工具',
     'studios.otherToolsSub': '不是 Avatar 功能：同一本地工作室中的独立工具。',
     'studios.otherToolsHint': 'Ask、Library 和 Settings & Labs 位于侧边栏，属于同一本地工作室。',
@@ -236,6 +238,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openLiveShow': '打开直播节目工作室',
     'studios.openVenue': '打开空间导览工作室',
     'studios.openPuppet': '打开木偶剧场工作室',
+    'studios.openChoreo': '打开编舞工作室',
     'studios.openDocent': '打开策展导览',
     'studios.openCare': '打开场次助手',
     'studios.labsTitle': '更多后台工具在实验室。',
