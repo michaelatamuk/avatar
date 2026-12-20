@@ -3383,3 +3383,11 @@
     right: 10px;
   }
 }
+
+/* Ensure the uniform 3x3 launcher cards never inherit old bento column spans */
+.apps-grid > .apps-card,
+.apps-grid > .apps-card:not(.is-featured),
+.apps-grid > .apps-card.is-featured {
+  grid-column: auto;
+  grid-row: auto;
+}
