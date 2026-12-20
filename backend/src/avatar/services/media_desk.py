@@ -324,17 +324,40 @@ def export_pdf(settings: Settings, record_id: str) -> bytes | None:
     if record is None:
         return None
     width, height = 900, 1200
+    pages: list[Image.Image] = []
     page = Image.new("RGB", (width, height), (250, 250, 252))
     draw = ImageDraw.Draw(page)
     margin = 60
     y = 60
 
+    def finish() -> None:
+        draw.text(
+            (margin, height - 58),
+            "Local media ledger - not a C2PA signature and does not independently prove authorship.",
+            font=_pdf_font(10),
+            fill=(105, 100, 130),
+        )
+        draw.text(
+            (margin, height - 42),
+            "Source, licence and disclosure status are stated by the uploader.",
+            font=_pdf_font(10),
+            fill=(105, 100, 130),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (250, 250, 252))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
     def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 76, step: int = 21) -> None:
         nonlocal y
         for raw in str(text or "").split("\n"):
             for line in textwrap.wrap(raw, width=wrap) or [""]:
-                if y + step > height - 70:
-                    break
+                if y + step > height - 75:
+                    new_page()
                 draw.text((margin, y), line, font=font, fill=fill)
                 y += step
 
@@ -367,21 +390,7 @@ def export_pdf(settings: Settings, record_id: str) -> bytes | None:
         y += 16
         lines(str(record.get("notes") or ""), _pdf_font(13), (24, 24, 34), wrap=82)
         y += 10
-    if y > height - 105:
-        # Notes overflowed the printable area; the footer still states the ledger boundary.
-        pass
-    draw.text(
-        (margin, height - 58),
-        "Local media ledger - not a C2PA signature and does not independently prove authorship.",
-        font=_pdf_font(10),
-        fill=(105, 100, 130),
-    )
-    draw.text(
-        (margin, height - 42),
-        "Source, licence and disclosure status are stated by the uploader.",
-        font=_pdf_font(10),
-        fill=(105, 100, 130),
-    )
+    finish()
     buffer = io.BytesIO()
-    page.save(buffer, format="PDF")
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
     return buffer.getvalue()
