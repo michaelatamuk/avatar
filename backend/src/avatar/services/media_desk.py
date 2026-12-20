@@ -316,6 +316,31 @@ def scan_for_record(file_bytes: bytes, filename: str, media_type: str) -> dict[s
     }
 
 
+def create_record_from_scan(
+    settings: Settings, *, file_bytes: bytes, filename: str, media_type: str
+) -> dict[str, Any]:
+    from avatar.services.wave2_light import scan_document
+
+    result = scan_document(file_bytes, filename, media_type)
+    text = _clean_multiline(str(result.get("text") or ""), 2000)
+    if not text:
+        raise ValueError("No readable text found in this document")
+    title = Path(filename or "Scanned document").stem[:160] or "Scanned document"
+    record = create_record(
+        settings,
+        file_bytes=file_bytes,
+        filename=filename or "document.txt",
+        media_type=media_type or "application/octet-stream",
+        title=title,
+        source="scanned document",
+        disclosure_status="unknown",
+        notes=text,
+    )
+    record["scan"] = result
+    record["excerpt"] = _clean(text, 240)
+    return _replace(settings, record)
+
+
 def export_ledger_csv(settings: Settings) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer)

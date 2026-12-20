@@ -46,6 +46,10 @@ def _clean(value: str, limit: int) -> str:
     return " ".join(str(value or "").split())[:limit]
 
 
+def _clean_multiline(value: str, limit: int) -> str:
+    return str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()[:limit]
+
+
 def _root(settings: Settings) -> Path:
     return settings.home / "audio-description"
 
@@ -164,6 +168,8 @@ def create_project(
         "video_bytes": len(video_bytes),
         "duration_seconds": max(0.0, float(duration_seconds or 0.0)),
         "cues": [],
+        "notes": "",
+        "scan": None,
         "label": "Synthetic narration",
         "note": (
             "Local-only audio description: cues are written or edited by you, SRT is exported "
@@ -206,6 +212,52 @@ def update_project(
         if not cleaned:
             raise ValueError("Title cannot be empty")
         project["title"] = cleaned
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def scan_into_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str,
+    replace: bool = False,
+) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scan_document
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    result = scan_document(file_bytes, filename, media_type)
+    text = _clean_multiline(str(result.get("text") or ""), 6000)
+    if not text:
+        raise ValueError("No readable text found in this document")
+    updated_notes = False
+    if replace or not str(project.get("notes") or "").strip():
+        project["notes"] = text
+        updated_notes = True
+    updated_title = False
+    title = str(project.get("title") or "").strip()
+    if not title or title.lower() in {"video", "untitled video"}:
+        stem = Path(filename or "Scanned document").stem[:120]
+        if stem:
+            project["title"] = stem
+            updated_title = True
+    project["scan"] = {
+        "filename": result.get("filename", ""),
+        "source": result.get("source", ""),
+        "text": str(result.get("text") or "")[:20000],
+        "chars": result.get("chars", 0),
+        "words": result.get("words", 0),
+        "tables": result.get("tables", []),
+        "label": result.get("label", "Local document scan"),
+        "note": result.get("note", ""),
+        "created_at": result.get("created_at", ""),
+        "updated_notes": updated_notes,
+        "updated_title": updated_title,
+    }
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 

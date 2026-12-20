@@ -116,6 +116,7 @@ def create_project(
         "intro": _clean_multiline(intro, 1200),
         "cues": [],
         "scribe": None,
+        "scan": None,
         "label": "Local show rundown",
         "note": (
             "Local-only show rundown: cues, timings and overlay text are yours. Live switching, "
@@ -307,6 +308,44 @@ def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None
     if not lines:
         raise ValueError("Add show cues or notes before labeling speakers")
     project["scribe"] = scribe_analyze("\n".join(lines))
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def scan_into_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str,
+    replace: bool = False,
+) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scan_document
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    result = scan_document(file_bytes, filename, media_type)
+    text = _clean_multiline(str(result.get("text") or ""), 12000)
+    if not text:
+        raise ValueError("No readable text found in this document")
+    updated_intro = False
+    if replace or not str(project.get("intro") or "").strip():
+        project["intro"] = _clean_multiline(text, 1200)
+        updated_intro = True
+    project["scan"] = {
+        "filename": result.get("filename", ""),
+        "source": result.get("source", ""),
+        "text": str(result.get("text") or "")[:20000],
+        "chars": result.get("chars", 0),
+        "words": result.get("words", 0),
+        "tables": result.get("tables", []),
+        "label": result.get("label", "Local document scan"),
+        "note": result.get("note", ""),
+        "created_at": result.get("created_at", ""),
+        "updated_intro": updated_intro,
+    }
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 

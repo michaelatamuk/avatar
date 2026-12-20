@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { ScribeResult } from './scribe';
 
 export interface TabletopNpcPreset {
   id: string;
@@ -81,6 +82,7 @@ export interface TabletopCampaign {
   inventory: TabletopInventoryEntry[];
   notes: TabletopNote[];
   log: TabletopLogEntry[];
+  scribe?: ScribeResult | null;
   rules: string;
   illustrations?: TabletopIllustration[];
   ambience?: TabletopAmbience[];
@@ -122,6 +124,13 @@ export function updateTabletopCampaign(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: input.name }),
     },
+  );
+}
+
+export function scribeTabletopCampaign(campaignId: string): Promise<TabletopCampaign> {
+  return request<TabletopCampaign>(
+    `/api/tabletop/campaigns/${encodeURIComponent(campaignId)}/scribe`,
+    { method: 'POST' },
   );
 }
 

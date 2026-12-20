@@ -180,6 +180,7 @@ def create_campaign(
         "inventory": [],
         "notes": [],
         "log": [],
+        "scribe": None,
         "rules": "local dice, shared inventory and campaign notes; no per-line cloud calls",
     }
     campaigns = _load(settings)
@@ -391,6 +392,52 @@ def add_note(
     target["log"] = target["log"][-200:]
     _save(settings, campaigns)
     return note
+
+
+def scribe_campaign(settings: Settings, campaign_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    campaigns = _load(settings)
+    target = _find(campaigns, campaign_id)
+    if target is None:
+        return None
+    lines: list[str] = []
+    for note in target.get("notes") or []:
+        if not isinstance(note, dict):
+            continue
+        text = str(note.get("text") or "").strip()
+        title = str(note.get("title") or "").strip()
+        if text:
+            lines.append(f"{title}: {text}" if title else text)
+        elif title:
+            lines.append(title)
+    for entry in target.get("log") or []:
+        if not isinstance(entry, dict):
+            continue
+        kind = str(entry.get("type") or "")
+        if kind == "gm":
+            speaker = str(entry.get("npc_name") or "Game Master").strip()
+            text = str(entry.get("text") or "").strip() or str(entry.get("action") or "").strip()
+            if text:
+                lines.append(f"{speaker}: {text}")
+        elif kind == "roll":
+            label = str(entry.get("label") or "Roll").strip()
+            lines.append(f"{label}: {entry.get('notation') or ''} = {entry.get('total')}")
+        elif kind == "inventory":
+            action = str(entry.get("action") or "").strip()
+            item = str(entry.get("item") or "").strip()
+            quantity = entry.get("quantity") or 0
+            if item:
+                lines.append(f"Inventory: {action} {quantity} x {item}")
+        elif kind == "note":
+            title = str(entry.get("title") or "").strip()
+            if title:
+                lines.append(f"Note: {title}")
+    if not lines:
+        raise ValueError("Add session notes or campaign log entries before labeling speakers")
+    target["scribe"] = scribe_analyze("\n".join(lines))
+    _save(settings, campaigns)
+    return target
 
 
 def _pdf_font(size: int) -> Any:

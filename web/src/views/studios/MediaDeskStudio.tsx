@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   createProvenanceRecord,
+  createProvenanceRecordFromScan,
   deleteProvenanceRecord,
   provenanceInfo,
   provenanceRecords,
@@ -39,6 +40,7 @@ export function MediaDeskStudio() {
   const [verification, setVerification] = useState<ProvenanceVerification | null>(null);
   const [scanDocFile, setScanDocFile] = useState<File | null>(null);
   const [scanningDoc, setScanningDoc] = useState(false);
+  const [creatingFromScan, setCreatingFromScan] = useState(false);
   const [scanSuggestion, setScanSuggestion] = useState<ProvenanceScanSuggestion | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -198,6 +200,29 @@ export function MediaDeskStudio() {
     }
   }
 
+  async function handleCreateFromScan() {
+    if (!scanDocFile || creatingFromScan) return;
+    setCreatingFromScan(true);
+    setError(null);
+    try {
+      const record = await createProvenanceRecordFromScan(scanDocFile);
+      setRecords((previous) => [record, ...previous]);
+      setSelectedId(record.id);
+      setScanSuggestion(null);
+      setScanDocFile(null);
+      setTitle('');
+      setCreator('');
+      setSource('');
+      setLicence('');
+      setStatus('unknown');
+      setNotes('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreatingFromScan(false);
+    }
+  }
+
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault();
     if (!file || creating) return;
@@ -322,6 +347,16 @@ export function MediaDeskStudio() {
                 <pre className="scan-text" aria-label="Extracted document text">
                   {scanSuggestion.scan.text.slice(0, 2000)}
                 </pre>
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="primary-button"
+                    disabled={creatingFromScan || !scanDocFile}
+                    onClick={() => void handleCreateFromScan()}
+                  >
+                    {creatingFromScan ? 'Creating record...' : 'Create record from scan'}
+                  </button>
+                </div>
               </div>
             )}
           </div>

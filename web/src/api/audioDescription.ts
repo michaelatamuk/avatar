@@ -1,4 +1,10 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
+
+export interface AudioDescriptionScan extends ScanDocumentResult {
+  updated_notes?: boolean;
+  updated_title?: boolean;
+}
 
 export interface AudioDescriptionCue {
   id: string;
@@ -24,6 +30,8 @@ export interface AudioDescriptionProject {
   video_bytes: number;
   duration_seconds: number;
   cues: AudioDescriptionCue[];
+  notes?: string;
+  scan?: AudioDescriptionScan | null;
   draft_note?: string;
   label: string;
   note: string;
@@ -95,6 +103,20 @@ export function updateAudioDescriptionProject(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: input.title }),
     },
+  );
+}
+
+export function scanAudioDescriptionProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<AudioDescriptionProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<AudioDescriptionProject>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
   );
 }
 

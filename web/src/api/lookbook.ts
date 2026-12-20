@@ -1,4 +1,9 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
+
+export interface LookbookScan extends ScanDocumentResult {
+  updated_intro?: boolean;
+}
 
 export interface LookbookLook {
   id: string;
@@ -10,6 +15,13 @@ export interface LookbookLook {
   image_id: string;
   image_url: string;
   image_generator: string;
+  cutout_id?: string;
+  cutout_url?: string;
+  cutout_label?: string;
+  cutout_note?: string;
+  cutout_generator?: string;
+  cutout_source?: string;
+  cutout_created_at?: string;
 }
 
 export interface LookbookProject {
@@ -19,6 +31,7 @@ export interface LookbookProject {
   intro: string;
   style: string;
   looks: LookbookLook[];
+  scan?: LookbookScan | null;
   label: string;
   note: string;
   created_at: string;
@@ -69,6 +82,33 @@ export function deleteLookbookProject(projectId: string): Promise<void> {
   return request<void>(`/api/lookbook/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',
   });
+}
+
+export function scanLookbookProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<LookbookProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<LookbookProject>(
+    `/api/lookbook/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
+  );
+}
+
+export function cutoutLookbookLook(
+  projectId: string,
+  lookId: string,
+  file?: File,
+): Promise<LookbookLook> {
+  const form = new FormData();
+  if (file) form.append('file', file, file.name);
+  return request<LookbookLook>(
+    `/api/lookbook/projects/${encodeURIComponent(projectId)}/looks/${encodeURIComponent(lookId)}/cutout`,
+    { method: 'POST', body: form },
+  );
 }
 
 export function addLookbookLook(

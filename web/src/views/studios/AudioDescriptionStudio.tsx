@@ -12,6 +12,7 @@ import {
   importAudioDescriptionSrt,
   muxAudioDescriptionNarration,
   renderAudioDescriptionNarration,
+  scanAudioDescriptionProject,
   updateAudioDescriptionCue,
   updateAudioDescriptionProject,
   type AudioDescriptionCue,
@@ -198,6 +199,9 @@ export function AudioDescriptionStudio() {
   const [savingTitle, setSavingTitle] = useState(false);
   const [copyingSrt, setCopyingSrt] = useState(false);
   const [copiedSrt, setCopiedSrt] = useState(false);
+  const [scanFile, setScanFile] = useState<File | null>(null);
+  const [scanReplace, setScanReplace] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -428,6 +432,22 @@ export function AudioDescriptionStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingTitle(false);
+    }
+  }
+
+  async function handleScan() {
+    if (!selected || !scanFile || scanning) return;
+    setScanning(true);
+    setError(null);
+    try {
+      const updated = await scanAudioDescriptionProject(selected.id, scanFile, scanReplace);
+      replaceProject(updated);
+      setScanFile(null);
+      setScanReplace(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScanning(false);
     }
   }
 
@@ -701,6 +721,52 @@ export function AudioDescriptionStudio() {
                   {importingSrt ? 'Importing...' : 'Import SRT cues'}
                 </button>
               </div>
+            </div>
+          )}
+          {selected && (
+            <div className="creator-form">
+              <h3>Scan a document</h3>
+              <label className="field">
+                <span className="field-label">Description document</span>
+                <input
+                  type="file"
+                  accept=".txt,.md,.csv,.docx,.pdf,image/*,text/plain,text/markdown,text/csv"
+                  disabled={scanning}
+                  onChange={(event) => setScanFile(event.target.files?.[0] ?? null)}
+                />
+                {scanFile && <span className="field-hint">{scanFile.name}</span>}
+              </label>
+              <label className="field-hint">
+                <input
+                  type="checkbox"
+                  checked={scanReplace}
+                  onChange={(event) => setScanReplace(event.target.checked)}
+                />{' '}
+                Replace existing project notes with scanned text
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={scanning || !scanFile}
+                  onClick={() => void handleScan()}
+                >
+                  {scanning ? 'Scanning document...' : 'Scan document'}
+                </button>
+              </div>
+              {selected.scan && (
+                <div className="clean-result" aria-label="Audio Description scan preview">
+                  <p className="field-hint">
+                    Scanned {selected.scan.filename}: {selected.scan.chars} chars -{' '}
+                    {selected.scan.words} words.{' '}
+                    {selected.scan.updated_notes
+                      ? 'Updated the project notes.'
+                      : 'Kept the existing project notes.'}{' '}
+                    {selected.scan.note}
+                  </p>
+                  <pre className="scan-text">{selected.scan.text.slice(0, 600)}</pre>
+                </div>
+              )}
             </div>
           )}
           {selected && <p className="creator-note">{selected.note}</p>}

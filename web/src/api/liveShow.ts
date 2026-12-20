@@ -1,5 +1,10 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
 import type { ScribeResult } from './scribe';
+
+export interface LiveShowScan extends ScanDocumentResult {
+  updated_intro?: boolean;
+}
 
 export interface LiveShowCue {
   id: string;
@@ -20,6 +25,7 @@ export interface LiveShowProject {
   intro: string;
   cues: LiveShowCue[];
   scribe?: ScribeResult | null;
+  scan?: LiveShowScan | null;
   label: string;
   note: string;
   created_at: string;
@@ -74,6 +80,20 @@ export function scribeLiveShowProject(projectId: string): Promise<LiveShowProjec
   return request<LiveShowProject>(
     `/api/live-show/projects/${encodeURIComponent(projectId)}/scribe`,
     { method: 'POST' },
+  );
+}
+
+export function scanLiveShowProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<LiveShowProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<LiveShowProject>(
+    `/api/live-show/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
   );
 }
 

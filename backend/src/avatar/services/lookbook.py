@@ -130,6 +130,7 @@ def create_project(
         "intro": _clean_multiline(intro, 1200),
         "style": style_id,
         "looks": [],
+        "scan": None,
         "label": "Local lookbook",
         "note": (
             "Local-only lookbook: look text and garment notes are yours, look illustrations use "
@@ -210,6 +211,13 @@ def add_look(
         "image_id": "",
         "image_url": "",
         "image_generator": "",
+        "cutout_id": "",
+        "cutout_url": "",
+        "cutout_label": "",
+        "cutout_note": "",
+        "cutout_generator": "",
+        "cutout_source": "",
+        "cutout_created_at": "",
     }
     looks.append(look)
     project["looks"] = looks
@@ -292,6 +300,81 @@ def generate_look_image(
     look["image_id"] = image["id"]
     look["image_url"] = image["image_url"]
     look["image_generator"] = image["generator"]
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return look
+
+
+def scan_into_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str,
+    replace: bool = False,
+) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scan_document
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    result = scan_document(file_bytes, filename, media_type)
+    text = _clean_multiline(str(result.get("text") or ""), 12000)
+    if not text:
+        raise ValueError("No readable text found in this document")
+    updated_intro = False
+    if replace or not str(project.get("intro") or "").strip():
+        project["intro"] = _clean_multiline(text, 1200)
+        updated_intro = True
+    project["scan"] = {
+        "filename": result.get("filename", ""),
+        "source": result.get("source", ""),
+        "text": str(result.get("text") or "")[:20000],
+        "chars": result.get("chars", 0),
+        "words": result.get("words", 0),
+        "tables": result.get("tables", []),
+        "label": result.get("label", "Local document scan"),
+        "note": result.get("note", ""),
+        "created_at": result.get("created_at", ""),
+        "updated_intro": updated_intro,
+    }
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def cutout_look(
+    settings: Settings,
+    project_id: str,
+    look_id: str,
+    *,
+    file_bytes: bytes | None = None,
+    filename: str = "",
+    media_type: str = "",
+) -> dict[str, Any] | None:
+    from avatar.services import cutout as cutout_service
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    looks = project.get("looks") if isinstance(project.get("looks"), list) else []
+    look = next((item for item in looks if item.get("id") == look_id), None)
+    if look is None:
+        return None
+    uploaded = file_bytes is not None
+    image_bytes = file_bytes if uploaded else _look_image_bytes(settings, look)
+    if not image_bytes:
+        raise ValueError(
+            "Generate a look illustration or upload a look photo before running Cutout"
+        )
+    result = cutout_service.generate_image(settings, image_bytes=image_bytes)
+    look["cutout_id"] = result.get("id", "")
+    look["cutout_url"] = result.get("image_url", "")
+    look["cutout_label"] = result.get("label", "Local edit")
+    look["cutout_note"] = result.get("note", "")
+    look["cutout_generator"] = result.get("generator", "local-demo")
+    look["cutout_source"] = "uploaded photo" if uploaded else "look image"
+    look["cutout_created_at"] = result.get("created_at", "")
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return look

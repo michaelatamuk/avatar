@@ -1,5 +1,10 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
 import type { ScribeResult } from './scribe';
+
+export interface VisualNovelScan extends ScanDocumentResult {
+  updated_notes?: boolean;
+}
 
 export interface VisualNovelChoice {
   id: string;
@@ -27,7 +32,9 @@ export interface VisualNovelProject {
   premise: string;
   style: string;
   scenes: VisualNovelScene[];
+  notes?: string;
   scribe?: ScribeResult | null;
+  scan?: VisualNovelScan | null;
   label: string;
   note: string;
   created_at: string;
@@ -60,6 +67,20 @@ export function scribeVisualNovelProject(projectId: string): Promise<VisualNovel
   return request<VisualNovelProject>(
     `/api/visual-novel/projects/${encodeURIComponent(projectId)}/scribe`,
     { method: 'POST' },
+  );
+}
+
+export function scanVisualNovelProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<VisualNovelProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<VisualNovelProject>(
+    `/api/visual-novel/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
   );
 }
 

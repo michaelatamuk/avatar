@@ -1,5 +1,10 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
 import type { ScribeResult } from './scribe';
+
+export interface ChoreoScan extends ScanDocumentResult {
+  updated_notes?: boolean;
+}
 
 export interface ChoreoMove {
   id: string;
@@ -17,7 +22,9 @@ export interface ChoreoProject {
   bpm: number;
   style: string;
   moves: ChoreoMove[];
+  notes?: string;
   scribe?: ScribeResult | null;
+  scan?: ChoreoScan | null;
   label: string;
   note: string;
   created_at: string;
@@ -69,6 +76,20 @@ export function scribeChoreoProject(projectId: string): Promise<ChoreoProject> {
   return request<ChoreoProject>(`/api/choreo/projects/${encodeURIComponent(projectId)}/scribe`, {
     method: 'POST',
   });
+}
+
+export function scanChoreoProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<ChoreoProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<ChoreoProject>(
+    `/api/choreo/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
+  );
 }
 
 export function deleteChoreoProject(projectId: string): Promise<void> {

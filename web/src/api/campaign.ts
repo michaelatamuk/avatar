@@ -1,4 +1,9 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
+
+export interface CampaignScan extends ScanDocumentResult {
+  updated_key_message?: boolean;
+}
 
 export interface CampaignVariant {
   id: string;
@@ -21,6 +26,7 @@ export interface CampaignProject {
   tone_title: string;
   channels: string[];
   variants: CampaignVariant[];
+  scan?: CampaignScan | null;
   label: string;
   note: string;
   created_at: string;
@@ -79,6 +85,20 @@ export function updateCampaignProject(
       channels: input.channels,
     }),
   });
+}
+
+export function scanCampaignProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<CampaignProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<CampaignProject>(
+    `/api/campaign/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
+  );
 }
 
 export function deleteCampaignProject(projectId: string): Promise<void> {

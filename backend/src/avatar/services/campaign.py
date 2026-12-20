@@ -143,6 +143,7 @@ def create_project(
         "tone_title": TONE_MAP[tone_id]["title"],
         "channels": list(dict.fromkeys(cleaned_channels)),
         "variants": [],
+        "scan": None,
         "label": "Template copy draft",
         "note": (
             "Local-only campaign drafts: copy variants come from deterministic built-in templates "
@@ -256,6 +257,44 @@ def generate_copy(settings: Settings, project_id: str) -> dict[str, Any] | None:
         return None
     channels = project.get("channels") if isinstance(project.get("channels"), list) else ["social"]
     project["variants"] = [_variant_for(project, str(channel)) for channel in channels]
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def scan_into_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str,
+    replace: bool = False,
+) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scan_document
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    result = scan_document(file_bytes, filename, media_type)
+    text = _clean_multiline(str(result.get("text") or ""), 12000)
+    if not text:
+        raise ValueError("No readable text found in this document")
+    updated_key_message = False
+    if replace or not str(project.get("key_message") or "").strip():
+        project["key_message"] = _clean(text, 300)
+        updated_key_message = True
+    project["scan"] = {
+        "filename": result.get("filename", ""),
+        "source": result.get("source", ""),
+        "text": str(result.get("text") or "")[:20000],
+        "chars": result.get("chars", 0),
+        "words": result.get("words", 0),
+        "tables": result.get("tables", []),
+        "label": result.get("label", "Local document scan"),
+        "note": result.get("note", ""),
+        "created_at": result.get("created_at", ""),
+        "updated_key_message": updated_key_message,
+    }
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 

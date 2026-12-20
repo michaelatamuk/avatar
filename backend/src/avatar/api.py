@@ -596,6 +596,7 @@ from avatar.services.audio_description import (
     muxed_path as audio_description_muxed_path,
     narration_path as audio_description_narration_path,
     render_narration as audio_description_render_narration,
+    scan_into_project as audio_description_scan_into_project,
     update_cue as audio_description_update_cue,
     update_project as audio_description_update_project,
     video_path as audio_description_video_path,
@@ -610,6 +611,7 @@ from avatar.services.choreo import (
     get_project as choreo_get_project,
     info as choreo_info,
     list_projects as choreo_list_projects,
+    scan_into_project as choreo_scan_into_project,
     scribe_project as choreo_scribe_project,
     timeline as choreo_timeline,
     update_move as choreo_update_move,
@@ -630,6 +632,7 @@ from avatar.services.puppet import (
     list_projects as puppet_list_projects,
     narration_path as puppet_narration_path,
     render_scene_narration as puppet_render_scene_narration,
+    scan_into_project as puppet_scan_into_project,
     scribe_project as puppet_scribe_project,
 )
 from avatar.services.venue import (
@@ -661,6 +664,7 @@ from avatar.services.live_show import (
     get_project as live_show_get_project,
     info as live_show_info,
     list_projects as live_show_list_projects,
+    scan_into_project as live_show_scan_into_project,
     scribe_project as live_show_scribe_project,
     update_cue as live_show_update_cue,
     update_project as live_show_update_project,
@@ -674,6 +678,7 @@ from avatar.services.campaign import (
     get_project as campaign_get_project,
     info as campaign_info,
     list_projects as campaign_list_projects,
+    scan_into_project as campaign_scan_into_project,
     update_project as campaign_update_project,
 )
 from avatar.services.lookbook import (
@@ -688,6 +693,8 @@ from avatar.services.lookbook import (
     get_project as lookbook_get_project,
     info as lookbook_info,
     list_projects as lookbook_list_projects,
+    cutout_look as lookbook_cutout_look,
+    scan_into_project as lookbook_scan_into_project,
     update_look as lookbook_update_look,
     update_project as lookbook_update_project,
 )
@@ -709,6 +716,7 @@ from avatar.services.access import (
 )
 from avatar.services.media_desk import (
     create_record as provenance_create_record,
+    create_record_from_scan as provenance_create_record_from_scan,
     delete_record as provenance_delete_record,
     export_html as provenance_export_html,
     export_json as provenance_export_json,
@@ -767,6 +775,7 @@ from avatar.services.visual_novel import (
     generate_scene_image as visual_novel_generate_scene_image,
     get_project as visual_novel_get_project,
     list_projects as visual_novel_list_projects,
+    scan_into_project as visual_novel_scan_into_project,
     scribe_project as visual_novel_scribe_project,
     styles as visual_novel_styles,
     update_project as visual_novel_update_project,
@@ -1201,6 +1210,7 @@ from avatar.services.tabletop import export_pdf as tabletop_export_pdf
 from avatar.services.tabletop import get_campaign as get_tabletop_campaign
 from avatar.services.tabletop import list_campaigns as list_tabletop_campaigns
 from avatar.services.tabletop import list_npc_presets as list_tabletop_npcs
+from avatar.services.tabletop import scribe_campaign as tabletop_scribe_campaign
 from avatar.services.tabletop import update_campaign as update_tabletop_campaign
 from avatar.services.tabletop import update_inventory as update_tabletop_inventory
 from avatar.services.tasks import TaskScheduler, as_utc, create_reminder_task
@@ -5084,6 +5094,21 @@ def tabletop_campaign_read(
     campaign_id: str, settings: Settings = Depends(get_settings)
 ) -> dict[str, Any]:
     campaign = get_tabletop_campaign(settings, campaign_id)
+    if campaign is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return campaign
+
+
+@router.post("/tabletop/campaigns/{campaign_id}/scribe")
+def tabletop_campaign_scribe(
+    campaign_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        campaign = tabletop_scribe_campaign(settings, campaign_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
     if campaign is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     return campaign
@@ -11915,6 +11940,39 @@ def choreo_project_scribe(
     return project
 
 
+@router.post("/choreo/projects/{project_id}/scan")
+async def choreo_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            choreo_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.post("/choreo/projects/{project_id}/moves", status_code=status.HTTP_201_CREATED)
 def choreo_move_add(
     project_id: str,
@@ -12089,6 +12147,39 @@ def puppet_project_scribe(
 ) -> dict[str, Any]:
     try:
         project = puppet_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/puppet/projects/{project_id}/scan")
+async def puppet_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            puppet_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -12603,6 +12694,39 @@ def live_show_project_scribe(
     return project
 
 
+@router.post("/live-show/projects/{project_id}/scan")
+async def live_show_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            live_show_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.post("/live-show/projects/{project_id}/cues", status_code=status.HTTP_201_CREATED)
 def live_show_cue_add(
     project_id: str,
@@ -12785,6 +12909,39 @@ def campaign_project_generate(
     return project
 
 
+@router.post("/campaign/projects/{project_id}/scan")
+async def campaign_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            campaign_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.get("/campaign/projects/{project_id}/page")
 def campaign_project_page(
     project_id: str, settings: Settings = Depends(get_settings)
@@ -12900,6 +13057,39 @@ def lookbook_project_delete(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.post("/lookbook/projects/{project_id}/scan")
+async def lookbook_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            lookbook_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.post("/lookbook/projects/{project_id}/looks", status_code=status.HTTP_201_CREATED)
 def lookbook_look_add(
     project_id: str,
@@ -12962,6 +13152,44 @@ def lookbook_look_image(
 ) -> dict[str, Any]:
     try:
         look = lookbook_generate_look_image(settings, project_id, look_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if look is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
+    return look
+
+
+@router.post("/lookbook/projects/{project_id}/looks/{look_id}/cutout")
+async def lookbook_look_cutout(
+    project_id: str,
+    look_id: str,
+    file: UploadFile | None = File(default=None),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    data: bytes | None = None
+    filename = ""
+    media_type = ""
+    if file is not None:
+        filename = (file.filename or "look-photo.png")[:200]
+        media_type = file.content_type or ""
+        data = await file.read(15 * 1024 * 1024 + 1)
+        if len(data) > 15 * 1024 * 1024:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Photo is too large",
+            )
+    try:
+        look = await run_in_threadpool(
+            lookbook_cutout_look,
+            settings,
+            project_id,
+            look_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=media_type,
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -13243,6 +13471,32 @@ async def provenance_scan_document(file: UploadFile = File(...)) -> dict[str, An
             data,
             filename,
             file.content_type or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.post("/provenance/records/from-scan", status_code=status.HTTP_201_CREATED)
+async def provenance_record_from_scan(
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        return await run_in_threadpool(
+            provenance_create_record_from_scan,
+            settings,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
         )
     except ValueError as exc:
         raise HTTPException(
@@ -13978,6 +14232,39 @@ def visual_novel_project_scribe(
 ) -> dict[str, Any]:
     try:
         project = visual_novel_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/visual-novel/projects/{project_id}/scan")
+async def visual_novel_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            visual_novel_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -15265,6 +15552,39 @@ def audio_description_project_delete(
     if not audio_description_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/audio-description/projects/{project_id}/scan")
+async def audio_description_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            audio_description_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.post("/audio-description/projects/{project_id}/import-srt")

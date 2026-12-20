@@ -6,6 +6,7 @@ import {
   deleteTabletopCampaign,
   deleteTabletopNote,
   rollTabletopDice,
+  scribeTabletopCampaign,
   tabletopAmbience,
   tabletopCampaign,
   tabletopCampaigns,
@@ -17,6 +18,7 @@ import {
   type TabletopCampaign,
   type TabletopNpcPreset,
 } from '../../api/tabletop';
+import { ScribeSummary } from './ScribeSummary';
 import { triggerBlobDownload } from './utils';
 
 function errorMessage(error: unknown): string {
@@ -95,6 +97,7 @@ export function TabletopStudio() {
   const [ambiencePrompt, setAmbiencePrompt] = useState('');
   const [ambienceDuration, setAmbienceDuration] = useState(5);
   const [ambienceBusy, setAmbienceBusy] = useState(false);
+  const [scribing, setScribing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -303,6 +306,19 @@ export function TabletopStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingCampaign(false);
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceCampaign(await scribeTabletopCampaign(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -593,6 +609,16 @@ export function TabletopStudio() {
                 <button
                   type="button"
                   className="secondary-button"
+                  disabled={
+                    scribing || (selected.notes.length === 0 && selected.log.length === 0)
+                  }
+                  onClick={() => void handleScribe()}
+                >
+                  {scribing ? 'Labeling speakers…' : 'Label speakers & chapters'}
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
                   disabled={editingCampaign}
                   onClick={startEditCampaign}
                 >
@@ -657,6 +683,9 @@ export function TabletopStudio() {
                   </button>
                 </div>
               </div>
+            )}
+            {selected.scribe && (
+              <ScribeSummary result={selected.scribe} label="Tabletop scribe" />
             )}
             <div className="tt-cast-grid">
               {selected.npcs.map((npc) => {

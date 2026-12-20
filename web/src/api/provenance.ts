@@ -35,6 +35,8 @@ export interface MediaDeskRecord {
   updated_at: string;
   label: string;
   note: string;
+  scan?: ScanDocumentResult | null;
+  excerpt?: string;
   media_verify?: VerifyMediaResult | null;
   media_error?: string | null;
   verified_at?: string;
@@ -74,6 +76,15 @@ export function scanProvenanceDocument(file: File): Promise<ProvenanceScanSugges
   const form = new FormData();
   form.append('file', file, file.name);
   return request<ProvenanceScanSuggestion>('/api/provenance/scan', {
+    method: 'POST',
+    body: form,
+  });
+}
+
+export function createProvenanceRecordFromScan(file: File): Promise<MediaDeskRecord> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return request<MediaDeskRecord>('/api/provenance/records/from-scan', {
     method: 'POST',
     body: form,
   });

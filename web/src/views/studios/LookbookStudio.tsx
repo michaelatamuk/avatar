@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import {
   addLookbookLook,
   createLookbookProject,
+  cutoutLookbookLook,
   deleteLookbookLook,
   deleteLookbookProject,
   generateLookbookImage,
   lookbookProjects,
+  scanLookbookProject,
   updateLookbookLook,
   updateLookbookProject,
   type LookbookLook,
@@ -53,6 +55,9 @@ export function LookbookStudio() {
   const [savingLook, setSavingLook] = useState(false);
   const [copiedBook, setCopiedBook] = useState(false);
   const [lookFilter, setLookFilter] = useState('');
+  const [scanFile, setScanFile] = useState<File | null>(null);
+  const [scanReplace, setScanReplace] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -188,6 +193,22 @@ export function LookbookStudio() {
     }
   }
 
+  async function handleScan() {
+    if (!selected || !scanFile || scanning) return;
+    setScanning(true);
+    setError(null);
+    try {
+      const updated = await scanLookbookProject(selected.id, scanFile, scanReplace);
+      replaceProject(updated);
+      setScanFile(null);
+      setScanReplace(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScanning(false);
+    }
+  }
+
   async function handleAddLook(event: React.FormEvent) {
     event.preventDefault();
     if (!selected || adding || !lTitle.trim()) return;
@@ -248,6 +269,23 @@ export function LookbookStudio() {
     setError(null);
     try {
       const look = await generateLookbookImage(selected.id, lookId);
+      replaceProject({
+        ...selected,
+        looks: selected.looks.map((item) => (item.id === lookId ? look : item)),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleCutout(lookId: string) {
+    if (!selected || busy) return;
+    setBusy(lookId);
+    setError(null);
+    try {
+      const look = await cutoutLookbookLook(selected.id, lookId);
       replaceProject({
         ...selected,
         looks: selected.looks.map((item) => (item.id === lookId ? look : item)),
@@ -412,6 +450,52 @@ export function LookbookStudio() {
             </form>
           ) : (
             <p className="field-hint">Create or pick a lookbook first.</p>
+          )}
+          {selected && (
+            <div className="creator-form">
+              <h3>Scan a document</h3>
+              <label className="field">
+                <span className="field-label">Lookbook document</span>
+                <input
+                  type="file"
+                  accept=".txt,.md,.csv,.docx,.pdf,image/*,text/plain,text/markdown,text/csv"
+                  disabled={scanning}
+                  onChange={(event) => setScanFile(event.target.files?.[0] ?? null)}
+                />
+                {scanFile && <span className="field-hint">{scanFile.name}</span>}
+              </label>
+              <label className="field-hint">
+                <input
+                  type="checkbox"
+                  checked={scanReplace}
+                  onChange={(event) => setScanReplace(event.target.checked)}
+                />{' '}
+                Replace the existing intro with scanned text
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={scanning || !scanFile}
+                  onClick={() => void handleScan()}
+                >
+                  {scanning ? 'Scanning document...' : 'Scan document'}
+                </button>
+              </div>
+              {selected.scan && (
+                <div className="clean-result" aria-label="Lookbook scan preview">
+                  <p className="field-hint">
+                    Scanned {selected.scan.filename}: {selected.scan.chars} chars -{' '}
+                    {selected.scan.words} words.{' '}
+                    {selected.scan.updated_intro
+                      ? 'Updated the intro.'
+                      : 'Kept the existing intro.'}{' '}
+                    {selected.scan.note}
+                  </p>
+                  <pre className="scan-text">{selected.scan.text.slice(0, 600)}</pre>
+                </div>
+              )}
+            </div>
           )}
           {selected && <p className="creator-note">{selected.note}</p>}
         </section>
@@ -638,6 +722,14 @@ export function LookbookStudio() {
                       </button>
                       <button
                         type="button"
+                        className="secondary-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleCutout(look.id)}
+                      >
+                        {busy === look.id ? 'Removing background…' : 'Remove background (Cutout)'}
+                      </button>
+                      <button
+                        type="button"
                         className="text-button"
                         disabled={busy !== null}
                         onClick={() => void handleDeleteLook(look.id)}
@@ -646,6 +738,31 @@ export function LookbookStudio() {
                       </button>
                     </div>
                       </>
+                    )}
+                    {look.cutout_url && (
+                      <div className="clean-result" aria-label={`Cutout: ${look.title}`}>
+                        <div className="creator-result-head">
+                          <div>
+                            <strong>{look.cutout_label || 'Local edit'}</strong>
+                            <p className="field-hint">
+                              Cutout from {look.cutout_source || 'look image'}
+                            </p>
+                          </div>
+                        </div>
+                        <img
+                          src={look.cutout_url}
+                          alt={`Cutout: ${look.title}`}
+                          loading="lazy"
+                        />
+                        {look.cutout_note && <p className="field-hint">{look.cutout_note}</p>}
+                        <a
+                          className="text-button"
+                          href={look.cutout_url}
+                          download={`${selected.id}-${look.id}-cutout.png`}
+                        >
+                          Download cutout PNG
+                        </a>
+                      </div>
                     )}
                   </div>
                 </article>

@@ -6,6 +6,7 @@ import {
   createChoreoProject,
   deleteChoreoMove,
   deleteChoreoProject,
+  scanChoreoProject,
   scribeChoreoProject,
   updateChoreoMove,
   updateChoreoProject,
@@ -46,6 +47,9 @@ export function ChoreoStudio() {
   const [savingMove, setSavingMove] = useState(false);
   const [scribing, setScribing] = useState(false);
   const [copiedRoutine, setCopiedRoutine] = useState(false);
+  const [scanFile, setScanFile] = useState<File | null>(null);
+  const [scanReplace, setScanReplace] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,6 +161,22 @@ export function ChoreoStudio() {
       setError(errorMessage(caught));
     } finally {
       setScribing(false);
+    }
+  }
+
+  async function handleScan() {
+    if (!selected || !scanFile || scanning) return;
+    setScanning(true);
+    setError(null);
+    try {
+      const updated = await scanChoreoProject(selected.id, scanFile, scanReplace);
+      replaceProject(updated);
+      setScanFile(null);
+      setScanReplace(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScanning(false);
     }
   }
 
@@ -435,6 +455,52 @@ export function ChoreoStudio() {
             </form>
           ) : (
             <p className="field-hint">Create or pick a routine first.</p>
+          )}
+          {selected && (
+            <div className="creator-form">
+              <h3>Scan a document</h3>
+              <label className="field">
+                <span className="field-label">Routine document</span>
+                <input
+                  type="file"
+                  accept=".txt,.md,.csv,.docx,.pdf,image/*,text/plain,text/markdown,text/csv"
+                  disabled={scanning}
+                  onChange={(event) => setScanFile(event.target.files?.[0] ?? null)}
+                />
+                {scanFile && <span className="field-hint">{scanFile.name}</span>}
+              </label>
+              <label className="field-hint">
+                <input
+                  type="checkbox"
+                  checked={scanReplace}
+                  onChange={(event) => setScanReplace(event.target.checked)}
+                />{' '}
+                Replace existing routine notes with scanned text
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={scanning || !scanFile}
+                  onClick={() => void handleScan()}
+                >
+                  {scanning ? 'Scanning document...' : 'Scan document'}
+                </button>
+              </div>
+              {selected.scan && (
+                <div className="clean-result" aria-label="Choreo scan preview">
+                  <p className="field-hint">
+                    Scanned {selected.scan.filename}: {selected.scan.chars} chars -{' '}
+                    {selected.scan.words} words.{' '}
+                    {selected.scan.updated_notes
+                      ? 'Updated the routine notes.'
+                      : 'Kept the existing routine notes.'}{' '}
+                    {selected.scan.note}
+                  </p>
+                  <pre className="scan-text">{selected.scan.text.slice(0, 600)}</pre>
+                </div>
+              )}
+            </div>
           )}
           {selected && <p className="creator-note">{selected.note}</p>}
         </section>

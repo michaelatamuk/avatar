@@ -5,6 +5,7 @@ import {
   createCampaignProject,
   deleteCampaignProject,
   generateCampaignCopy,
+  scanCampaignProject,
   updateCampaignProject,
   type CampaignProject,
 } from '../../api/campaign';
@@ -49,6 +50,9 @@ export function CampaignStudio() {
   const [cChannels, setCChannels] = useState<string[]>(['social']);
   const [savingCampaign, setSavingCampaign] = useState(false);
   const [copiedCopy, setCopiedCopy] = useState(false);
+  const [scanFile, setScanFile] = useState<File | null>(null);
+  const [scanReplace, setScanReplace] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -196,6 +200,22 @@ export function CampaignStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  async function handleScan() {
+    if (!selected || !scanFile || scanning) return;
+    setScanning(true);
+    setError(null);
+    try {
+      const updated = await scanCampaignProject(selected.id, scanFile, scanReplace);
+      replaceProject(updated);
+      setScanFile(null);
+      setScanReplace(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScanning(false);
     }
   }
 
@@ -487,6 +507,50 @@ export function CampaignStudio() {
                   </div>
                 </div>
               )}
+              <div className="creator-form">
+                <h3>Scan a document into the brief</h3>
+                <label className="field">
+                  <span className="field-label">Campaign brief document</span>
+                  <input
+                    type="file"
+                    accept=".txt,.md,.csv,.docx,.pdf,image/*,text/plain,text/markdown,text/csv"
+                    disabled={scanning}
+                    onChange={(event) => setScanFile(event.target.files?.[0] ?? null)}
+                  />
+                  {scanFile && <span className="field-hint">{scanFile.name}</span>}
+                </label>
+                <label className="field-hint">
+                  <input
+                    type="checkbox"
+                    checked={scanReplace}
+                    onChange={(event) => setScanReplace(event.target.checked)}
+                  />{' '}
+                  Replace the existing key message with scanned text
+                </label>
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={scanning || !scanFile}
+                    onClick={() => void handleScan()}
+                  >
+                    {scanning ? 'Scanning document...' : 'Scan document'}
+                  </button>
+                </div>
+                {selected.scan && (
+                  <div className="clean-result" aria-label="Campaign scan preview">
+                    <p className="field-hint">
+                      Scanned {selected.scan.filename}: {selected.scan.chars} chars -{' '}
+                      {selected.scan.words} words.{' '}
+                      {selected.scan.updated_key_message
+                        ? 'Updated the key message.'
+                        : 'Kept the existing key message.'}{' '}
+                      {selected.scan.note}
+                    </p>
+                    <pre className="scan-text">{selected.scan.text.slice(0, 600)}</pre>
+                  </div>
+                )}
+              </div>
               <p className="creator-note">{selected.note}</p>
             </>
           ) : (

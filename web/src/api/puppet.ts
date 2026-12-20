@@ -1,5 +1,10 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
 import type { ScribeResult } from './scribe';
+
+export interface PuppetScan extends ScanDocumentResult {
+  updated_notes?: boolean;
+}
 
 export interface PuppetCastMember {
   id: string;
@@ -29,7 +34,9 @@ export interface PuppetProject {
   moral: string;
   cast: PuppetCastMember[];
   scenes: PuppetScene[];
+  notes?: string;
   scribe?: ScribeResult | null;
+  scan?: PuppetScan | null;
   label: string;
   note: string;
   created_at: string;
@@ -81,6 +88,20 @@ export function scribePuppetProject(projectId: string): Promise<PuppetProject> {
   return request<PuppetProject>(`/api/puppet/projects/${encodeURIComponent(projectId)}/scribe`, {
     method: 'POST',
   });
+}
+
+export function scanPuppetProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<PuppetProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<PuppetProject>(
+    `/api/puppet/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
+  );
 }
 
 export function deletePuppetProject(projectId: string): Promise<void> {
