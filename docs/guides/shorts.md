@@ -7,6 +7,8 @@ file and renders 9:16 MP4 clips when local ffmpeg is available.
 
 - Upload an MP4, WebM, MOV, WAV, MP3, M4A or OGG file (up to 25 MB) with an optional title.
 - Mark clips with title, start/end seconds and a caption (ordered by start time; up to 100 clips).
+- **Edit clip:** each clip card has **Edit clip** (title, start/end seconds, caption) saved via
+  `PUT /api/shorts/projects/{id}/clips/{clip_id}`; clips re-sort by start time after saving.
 - **Preview clip** seeks the source video player to the clip start and plays it, pausing
   automatically at the clip end time.
 - **Offline exports:** a JSON clip plan (`format: avatar-shorts-plan-v1`) and an SRT caption file

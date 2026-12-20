@@ -9,6 +9,9 @@ local artwork and self-contained HTML/PDF exports.
   (Cinematic, Neon, Poster, Portrait, Watercolor) and an optional persona reference for Imagine.
 - Lines like `Mara: The road is not safe tonight.` become **speaker + dialogue**; plain lines
   become scene prompts. Without a script the studio creates a three-panel outline.
+- **Edit storyboard:** **Edit storyboard** opens the project title, default panel style, optional
+  persona reference and original script and saves via `PUT /api/storyboard/projects/{id}`;
+  existing panels stay unchanged.
 - Edit each panel's prompt, speaker, dialogue/caption and duration (2, 3, 4, 5, 6, 8, 10 or 12 s).
   Add or remove panels.
 - Generate panel artwork through the local Imagine service: a local diffusers worker when

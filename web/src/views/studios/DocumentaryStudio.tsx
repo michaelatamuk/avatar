@@ -8,6 +8,7 @@ import {
   deleteDocumentaryProject,
   deleteDocumentarySource,
   documentaryProjects,
+  updateDocumentaryProject,
   type DocumentaryProject,
 } from '../../api/documentary';
 
@@ -37,6 +38,11 @@ export function DocumentaryStudio() {
   const [chSynthetic, setChSynthetic] = useState(true);
   const [chSourceId, setChSourceId] = useState('');
   const [chBusy, setChBusy] = useState(false);
+  const [editingFilm, setEditingFilm] = useState(false);
+  const [eFilmTitle, setEFilmTitle] = useState('');
+  const [eFilmSubject, setEFilmSubject] = useState('');
+  const [eFilmIntro, setEFilmIntro] = useState('');
+  const [savingFilm, setSavingFilm] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -100,6 +106,34 @@ export function DocumentaryStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  function startEditFilm() {
+    if (!selected) return;
+    setEditingFilm(true);
+    setEFilmTitle(selected.title);
+    setEFilmSubject(selected.subject);
+    setEFilmIntro(selected.intro);
+  }
+
+  async function handleSaveFilm() {
+    if (!selected || savingFilm) return;
+    if (!eFilmTitle.trim()) return;
+    setSavingFilm(true);
+    setError(null);
+    try {
+      const updated = await updateDocumentaryProject(selected.id, {
+        title: eFilmTitle.trim(),
+        subject: eFilmSubject,
+        intro: eFilmIntro,
+      });
+      replaceProject(updated);
+      setEditingFilm(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingFilm(false);
     }
   }
 
@@ -411,6 +445,14 @@ export function DocumentaryStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={editingFilm}
+                onClick={startEditFilm}
+              >
+                Edit documentary
+              </button>
               <a
                 className="primary-button"
                 href={selected.export_url}
@@ -430,6 +472,53 @@ export function DocumentaryStudio() {
               </a>
             </div>
           </div>
+          {editingFilm && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Title</span>
+                <input
+                  value={eFilmTitle}
+                  maxLength={120}
+                  onChange={(event) => setEFilmTitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Subject</span>
+                <input
+                  value={eFilmSubject}
+                  maxLength={120}
+                  onChange={(event) => setEFilmSubject(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Short intro</span>
+                <textarea
+                  rows={3}
+                  value={eFilmIntro}
+                  maxLength={1200}
+                  onChange={(event) => setEFilmIntro(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingFilm || !eFilmTitle.trim()}
+                  onClick={() => void handleSaveFilm()}
+                >
+                  {savingFilm ? 'Saving...' : 'Save documentary'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingFilm}
+                  onClick={() => setEditingFilm(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           <p className="creator-note">{selected.note}</p>
 
           <h3>Real sources</h3>

@@ -58,6 +58,24 @@ export function createDocumentaryProject(input: {
   });
 }
 
+export function updateDocumentaryProject(
+  projectId: string,
+  input: { title?: string; subject?: string; intro?: string },
+): Promise<DocumentaryProject> {
+  return request<DocumentaryProject>(
+    `/api/documentary/projects/${encodeURIComponent(projectId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        subject: input.subject,
+        intro: input.intro,
+      }),
+    },
+  );
+}
+
 export function deleteDocumentaryProject(projectId: string): Promise<void> {
   return request<void>(`/api/documentary/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

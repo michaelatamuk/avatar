@@ -127,6 +127,26 @@ export function addShortsClip(
   );
 }
 
+export function updateShortsClip(
+  projectId: string,
+  clipId: string,
+  input: { title?: string; startSeconds?: number; endSeconds?: number; caption?: string },
+): Promise<ShortsClip> {
+  return request<ShortsClip>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/clips/${encodeURIComponent(clipId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        start_seconds: input.startSeconds,
+        end_seconds: input.endSeconds,
+        caption: input.caption,
+      }),
+    },
+  );
+}
+
 export function deleteShortsClip(projectId: string, clipId: string): Promise<void> {
   return request<void>(
     `/api/shorts/projects/${encodeURIComponent(projectId)}/clips/${encodeURIComponent(clipId)}`,

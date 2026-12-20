@@ -76,7 +76,22 @@ describe('Storyboard Studio', () => {
       image_url: '/api/imagine/images/img-sb-1',
       image_generator: 'worker-model',
     };
+    let projectBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
+      {
+        method: 'PUT',
+        path: '/api/storyboard/projects/sb-1',
+        body: (request: RecordedRequest) => {
+          projectBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            title: 'The Lantern Road Two',
+            style: 'cinematic',
+            script: 'A new opening beat.',
+            panels: [panelOne, panelTwo],
+          };
+        },
+      },
       { path: '/api/storyboard/info', body: info },
       { path: '/api/storyboard/projects', body: { projects: [] } },
       {
@@ -156,5 +171,27 @@ describe('Storyboard Studio', () => {
     expect(
       within(first).getByText('Panel image made locally by the worker image model.'),
     ).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Edit storyboard' }));
+    expect(within(board).getByLabelText('Project title')).toHaveValue('The Lantern Road');
+    expect(within(board).getByLabelText('Default panel style')).toHaveValue('neon');
+    expect(within(board).getByLabelText('Script or scene beats')).toHaveValue(
+      'Mara: The road is not safe tonight.\nWide shot of the foggy gate.',
+    );
+    await user.clear(within(board).getByLabelText('Project title'));
+    await user.type(within(board).getByLabelText('Project title'), 'The Lantern Road Two');
+    await user.selectOptions(within(board).getByLabelText('Default panel style'), 'cinematic');
+    await user.clear(within(board).getByLabelText('Script or scene beats'));
+    await user.type(within(board).getByLabelText('Script or scene beats'), 'A new opening beat.');
+    await user.click(within(board).getByRole('button', { name: 'Save storyboard' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'The Lantern Road Two' }),
+    ).toBeInTheDocument();
+    expect(projectBody).toEqual({
+      title: 'The Lantern Road Two',
+      script: 'A new opening beat.',
+      style: 'cinematic',
+      persona_id: '',
+    });
   });
 });

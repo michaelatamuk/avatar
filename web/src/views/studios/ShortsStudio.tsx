@@ -11,6 +11,8 @@ import {
   shortsInfo,
   shortsProjects,
   transcribeShortsProject,
+  updateShortsClip,
+  type ShortsClip,
   type ShortsInfo,
   type ShortsProject,
   type ShortsSuggestion,
@@ -38,6 +40,12 @@ export function ShortsStudio() {
   const [transcribing, setTranscribing] = useState(false);
   const [srtText, setSrtText] = useState('');
   const [importingSrt, setImportingSrt] = useState(false);
+  const [editingClipId, setEditingClipId] = useState<string | null>(null);
+  const [eClipTitle, setEClipTitle] = useState('');
+  const [eClipStart, setEClipStart] = useState('0');
+  const [eClipEnd, setEClipEnd] = useState('10');
+  const [eClipCaption, setEClipCaption] = useState('');
+  const [savingClip, setSavingClip] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -246,6 +254,41 @@ export function ShortsStudio() {
       setError(errorMessage(caught));
     } finally {
       setBusy(null);
+    }
+  }
+
+  function startEditClip(clip: ShortsClip) {
+    setEditingClipId(clip.id);
+    setEClipTitle(clip.title);
+    setEClipStart(String(clip.start_seconds));
+    setEClipEnd(String(clip.end_seconds));
+    setEClipCaption(clip.caption);
+  }
+
+  async function handleSaveClip(clipId: string) {
+    if (!selected || savingClip) return;
+    if (!eClipTitle.trim()) return;
+    setSavingClip(true);
+    setError(null);
+    try {
+      const updated = await updateShortsClip(selected.id, clipId, {
+        title: eClipTitle.trim(),
+        startSeconds: Number(eClipStart) || 0,
+        endSeconds: Number(eClipEnd) || 0,
+        caption: eClipCaption,
+      });
+      replaceProject({
+        ...selected,
+        clips: selected.clips
+          .map((item) => (item.id === clipId ? updated : item))
+          .sort((a, b) => a.start_seconds - b.start_seconds)
+          .map((item, index) => ({ ...item, order: index + 1 })),
+      });
+      setEditingClipId(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingClip(false);
     }
   }
 
@@ -583,15 +626,85 @@ export function ShortsStudio() {
           ) : (
             <div className="mv-scene-grid">
               {selected.clips.map((clip) => (
-                <article key={clip.id} className="clean-result ad-cue">
+                <article key={clip.id} className="clean-result ad-cue" data-clip={clip.id}>
                   <strong>
                     {clip.order}. {clip.title}
                   </strong>
                   <p className="field-hint">
                     {clip.start_seconds}s – {clip.end_seconds}s
                   </p>
+                  {editingClipId === clip.id ? (
+                    <div className="creator-form">
+                      <label className="field">
+                        <span className="field-label">Clip title</span>
+                        <input
+                          value={eClipTitle}
+                          maxLength={120}
+                          onChange={(event) => setEClipTitle(event.target.value)}
+                        />
+                      </label>
+                      <div className="mv-scene-row">
+                        <label className="field">
+                          <span className="field-label">Start (s)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step={0.5}
+                            value={eClipStart}
+                            onChange={(event) => setEClipStart(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">End (s)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step={0.5}
+                            value={eClipEnd}
+                            onChange={(event) => setEClipEnd(event.target.value)}
+                          />
+                        </label>
+                      </div>
+                      <label className="field">
+                        <span className="field-label">Caption</span>
+                        <textarea
+                          rows={2}
+                          value={eClipCaption}
+                          maxLength={500}
+                          onChange={(event) => setEClipCaption(event.target.value)}
+                        />
+                      </label>
+                      <div className="creator-actions">
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={savingClip || !eClipTitle.trim()}
+                          onClick={() => void handleSaveClip(clip.id)}
+                        >
+                          {savingClip ? 'Saving...' : 'Save clip'}
+                        </button>
+                        <button
+                          type="button"
+                          className="text-button"
+                          disabled={savingClip}
+                          onClick={() => setEditingClipId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
                   {clip.caption && <p className="mv-scene-lyrics">{clip.caption}</p>}
                   <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={busy !== null}
+                      onClick={() => startEditClip(clip)}
+                    >
+                      Edit clip
+                    </button>
                     {selected.media_media_type.startsWith('video/') && (
                       <button
                         type="button"
@@ -627,6 +740,8 @@ export function ShortsStudio() {
                       Remove
                     </button>
                   </div>
+                    </>
+                  )}
                 </article>
               ))}
             </div>

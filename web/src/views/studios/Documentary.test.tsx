@@ -55,8 +55,24 @@ describe('Documentary Studio', () => {
   it('adds a real source, a synthetic chapter with citation and links treatment export', async () => {
     let sourceBody: Record<string, unknown> | null = null;
     let chapterBody: Record<string, unknown> | null = null;
+    let filmBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       { path: '/api/documentary/projects', body: { projects: [] } },
+      {
+        method: 'PUT',
+        path: '/api/documentary/projects/doc-1',
+        body: (request: RecordedRequest) => {
+          filmBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            title: 'The Lantern Makers Two',
+            subject: 'A craft across generations',
+            intro: 'A longer treatment intro.',
+            sources: [],
+            chapters: [],
+          };
+        },
+      },
       { method: 'POST', path: '/api/documentary/projects', status: 201, body: project },
       {
         method: 'POST',
@@ -98,6 +114,31 @@ describe('Documentary Studio', () => {
       'href',
       '/api/documentary/projects/doc-1/page',
     );
+
+    await user.click(within(workspace).getByRole('button', { name: 'Edit documentary' }));
+    expect(within(workspace).getByLabelText('Title')).toHaveValue('The Lantern Makers');
+    expect(within(workspace).getByLabelText('Subject')).toHaveValue('A village craft');
+    expect(within(workspace).getByLabelText('Short intro')).toHaveValue(
+      'A short documentary treatment.',
+    );
+    await user.clear(within(workspace).getByLabelText('Title'));
+    await user.type(within(workspace).getByLabelText('Title'), 'The Lantern Makers Two');
+    await user.clear(within(workspace).getByLabelText('Subject'));
+    await user.type(
+      within(workspace).getByLabelText('Subject'),
+      'A craft across generations',
+    );
+    await user.clear(within(workspace).getByLabelText('Short intro'));
+    await user.type(within(workspace).getByLabelText('Short intro'), 'A longer treatment intro.');
+    await user.click(within(workspace).getByRole('button', { name: 'Save documentary' }));
+    expect(
+      await within(workspace).findByRole('heading', { name: 'The Lantern Makers Two' }),
+    ).toBeInTheDocument();
+    expect(filmBody).toEqual({
+      title: 'The Lantern Makers Two',
+      subject: 'A craft across generations',
+      intro: 'A longer treatment intro.',
+    });
 
     const sourceForm = screen.getByRole('region', { name: 'Add real source' });
     await user.type(within(sourceForm).getByLabelText('Source title'), 'Interview with Mara');

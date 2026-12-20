@@ -65,6 +65,25 @@ export function createStoryboardProject(input: {
   });
 }
 
+export function updateStoryboardProject(
+  projectId: string,
+  input: { title?: string; script?: string; style?: string; personaId?: string },
+): Promise<StoryboardProject> {
+  return request<StoryboardProject>(
+    `/api/storyboard/projects/${encodeURIComponent(projectId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        script: input.script,
+        style: input.style,
+        persona_id: input.personaId,
+      }),
+    },
+  );
+}
+
 export function deleteStoryboardProject(projectId: string): Promise<void> {
   return request<void>(`/api/storyboard/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

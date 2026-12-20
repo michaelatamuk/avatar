@@ -53,6 +53,7 @@ describe('Shorts Studio', () => {
       caption: 'We agreed to launch on Friday.',
     };
     let srtBody: Record<string, unknown> | null = null;
+    let clipEditBody: Record<string, unknown> | null = null;
     const transcribed = {
       ...project,
       transcript: 'We agreed to launch on Friday. Mara will send the list.',
@@ -90,6 +91,19 @@ describe('Shorts Studio', () => {
         method: 'DELETE',
         path: '/api/shorts/projects/sh-1/suggestions',
         body: { ...transcribed, suggestions: [] },
+      },
+      {
+        method: 'PUT',
+        path: '/api/shorts/projects/sh-1/clips/shc-1',
+        body: (request: RecordedRequest) => {
+          clipEditBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...clip,
+            title: 'Opening hook v2',
+            end_seconds: 30,
+            caption: 'New caption.',
+          };
+        },
       },
       {
         method: 'POST',
@@ -195,5 +209,33 @@ describe('Shorts Studio', () => {
         '1\n00:00:20,000 --> 00:00:24,000\nFrom a file.',
       ),
     );
+
+    const clipCard = workspace.querySelector('[data-clip="shc-1"]') as HTMLElement;
+    await user.click(within(clipCard).getByRole('button', { name: 'Edit clip' }));
+    expect(within(clipCard).getByLabelText('Clip title')).toHaveValue('Opening hook');
+    expect(within(clipCard).getByLabelText('Start (s)')).toHaveValue(10);
+    expect(within(clipCard).getByLabelText('End (s)')).toHaveValue(25);
+    expect(within(clipCard).getByLabelText('Caption')).toHaveValue(
+      'Here is the one idea that changed everything.',
+    );
+    await user.clear(within(clipCard).getByLabelText('Clip title'));
+    await user.type(within(clipCard).getByLabelText('Clip title'), 'Opening hook v2');
+    const endField = within(clipCard).getByLabelText('End (s)');
+    await user.clear(endField);
+    await user.type(endField, '30');
+    await user.clear(within(clipCard).getByLabelText('Caption'));
+    await user.type(within(clipCard).getByLabelText('Caption'), 'New caption.');
+    await user.click(within(clipCard).getByRole('button', { name: 'Save clip' }));
+    expect(await within(clipCard).findByText(/Opening hook v2/)).toBeInTheDocument();
+    expect(
+      within(clipCard).getByText((content) => content.includes('10s') && content.includes('30s')),
+    ).toBeInTheDocument();
+    expect(within(clipCard).getByText('New caption.')).toBeInTheDocument();
+    expect(clipEditBody).toEqual({
+      title: 'Opening hook v2',
+      start_seconds: 10,
+      end_seconds: 30,
+      caption: 'New caption.',
+    });
   });
 });

@@ -10,6 +10,7 @@ import {
   storyboardInfo,
   storyboardProjects,
   updateStoryboardPanel,
+  updateStoryboardProject,
   type StoryboardInfo,
   type StoryboardPanel,
   type StoryboardProject,
@@ -222,6 +223,12 @@ export function StoryboardStudio() {
   const [personaId, setPersonaId] = useState('');
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [editingBoard, setEditingBoard] = useState(false);
+  const [eTitle, setETitle] = useState('');
+  const [eScript, setEScript] = useState('');
+  const [eStyle, setEStyle] = useState('cinematic');
+  const [ePersona, setEPersona] = useState('');
+  const [savingBoard, setSavingBoard] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -291,6 +298,36 @@ export function StoryboardStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  function startEditBoard() {
+    if (!selected) return;
+    setEditingBoard(true);
+    setETitle(selected.title);
+    setEScript(selected.script);
+    setEStyle(selected.style);
+    setEPersona(selected.persona_id);
+  }
+
+  async function handleSaveBoard() {
+    if (!selected || savingBoard) return;
+    if (!eTitle.trim()) return;
+    setSavingBoard(true);
+    setError(null);
+    try {
+      const updated = await updateStoryboardProject(selected.id, {
+        title: eTitle.trim(),
+        script: eScript,
+        style: eStyle,
+        personaId: ePersona,
+      });
+      replaceProject(updated);
+      setEditingBoard(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingBoard(false);
     }
   }
 
@@ -465,6 +502,14 @@ export function StoryboardStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={editingBoard}
+                onClick={startEditBoard}
+              >
+                Edit storyboard
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 disabled={adding || selected.panels.length >= 12}
                 onClick={() => void handleAddPanel()}
               >
@@ -486,6 +531,74 @@ export function StoryboardStudio() {
               </a>
             </div>
           </div>
+          {editingBoard && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Project title</span>
+                <input
+                  value={eTitle}
+                  maxLength={120}
+                  onChange={(event) => setETitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Default panel style</span>
+                <select value={eStyle} onChange={(event) => setEStyle(event.target.value)}>
+                  {styles.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {personas.length > 0 && (
+                <label className="field">
+                  <span className="field-label">Performer persona (optional)</span>
+                  <select
+                    value={ePersona}
+                    onChange={(event) => setEPersona(event.target.value)}
+                  >
+                    <option value="">No persona reference</option>
+                    {personas.map((persona) => (
+                      <option key={persona.id} value={persona.id}>
+                        {persona.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label className="field">
+                <span className="field-label">Script or scene beats</span>
+                <textarea
+                  rows={4}
+                  value={eScript}
+                  maxLength={6000}
+                  onChange={(event) => setEScript(event.target.value)}
+                />
+              </label>
+              <p className="field-hint">
+                Existing panels stay as they are; the script is kept for reference and future projects.
+              </p>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingBoard || !eTitle.trim()}
+                  onClick={() => void handleSaveBoard()}
+                >
+                  {savingBoard ? 'Saving...' : 'Save storyboard'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingBoard}
+                  onClick={() => setEditingBoard(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           <p className="creator-note">{selected.note}</p>
 
           {selected.panels.length === 0 ? (

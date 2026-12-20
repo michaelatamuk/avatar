@@ -89,6 +89,10 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Storyboard Studio gained Edit storyboard (title/style/persona/script via existing
+  `PUT /api/storyboard/projects/{id}`); Documentary Studio gained Edit documentary
+  (title/subject/intro via existing `PUT /api/documentary/projects/{id}`); Shorts Studio gained
+  per-clip editing (`PUT /api/shorts/projects/{id}/clips/{clip_id}`) with inline Edit clip forms.
 - Karaoke lyric parsing now accepts SRT timestamps as well as LRC/plain text (cue starts become
   synced line timings, multi-line text joined); the create form's file picker accepts `.srt`.
 - Live Show Studio gained per-cue editing (`PUT /api/live-show/projects/{id}/cues/{cue_id}`) with
