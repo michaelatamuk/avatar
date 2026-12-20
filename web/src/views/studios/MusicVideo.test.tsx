@@ -1,10 +1,23 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { MusicVideoStudio } from './MusicVideoStudio';
 
 let fetchMock: FetchMock | null = null;
+
+beforeEach(() => {
+  Object.defineProperty(URL, 'createObjectURL', {
+    value: vi.fn(() => 'blob:music-video-lipsync'),
+    configurable: true,
+    writable: true,
+  });
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    value: vi.fn(),
+    configurable: true,
+    writable: true,
+  });
+});
 
 afterEach(() => {
   fetchMock?.restore();
@@ -228,5 +241,39 @@ describe('Music Video Studio', () => {
       within(renderPanel).getByRole('link', { name: 'Download GIF' }),
     ).toHaveAttribute('href', '/api/music-video/renders/mvr-1/download');
     expect(within(renderPanel).getByText(/No audio muxed/)).toBeInTheDocument();
+  });
+});
+
+
+describe('Music Video lip-sync clip', () => {
+  it('renders a lip-sync singing clip for a project with song and persona', async () => {
+    let clipRequested = false;
+    const withPersona = { ...project, persona_id: 'persona-1' };
+    fetchMock = installFetchMock([
+      { path: '/api/music-video/presets', body: presets },
+      { path: '/api/music-video/projects', body: { projects: [withPersona] } },
+      { path: '/api/sing/songs', body: { songs: [song] } },
+      { path: '/api/music-video/projects/mv-1/renders', body: { renders: [] } },
+      {
+        method: 'POST',
+        path: '/api/sing/songs/sing-1/clip',
+        body: () => {
+          clipRequested = true;
+          return {};
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<MusicVideoStudio />, {
+      route: '/studios/music-video',
+    });
+    await screen.findByRole('heading', { name: 'Midnight City' });
+    const panel = await screen.findByLabelText('Lip-sync singing clip');
+    await user.click(within(panel).getByRole('button', { name: 'Make lip-sync clip' }));
+    const video = await within(panel).findByLabelText(
+      'AI-generated lip-sync clip: Midnight City',
+    );
+    expect(clipRequested).toBe(true);
+    expect(video).toHaveAttribute('src', 'blob:music-video-lipsync');
+    expect(within(panel).getByRole('button', { name: 'Download lip-sync clip' })).toBeInTheDocument();
   });
 });

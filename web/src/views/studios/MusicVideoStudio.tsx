@@ -18,8 +18,9 @@ import {
   type MusicVideoRender,
   type MusicVideoScene,
 } from '../../api/musicVideo';
-import { singSongs, type SingSong } from '../../api/sing';
+import { createSingClip, singSongs, type SingSong } from '../../api/sing';
 import { usePersonasOptional } from '../../state/PersonasProvider';
+import { triggerBlobDownload } from './utils';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -238,6 +239,10 @@ export function MusicVideoStudio() {
   const [adding, setAdding] = useState(false);
   const [renders, setRenders] = useState<MusicVideoRender[]>([]);
   const [rendering, setRendering] = useState(false);
+  const [lipSync, setLipSync] = useState<{ projectId: string; url: string; blob: Blob } | null>(
+    null,
+  );
+  const [lipSyncBusy, setLipSyncBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -272,6 +277,13 @@ export function MusicVideoStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+
+  useEffect(() => {
+    setLipSync((current) => {
+      if (current) URL.revokeObjectURL(current.url);
+      return null;
+    });
+  }, [selectedId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -374,6 +386,24 @@ export function MusicVideoStudio() {
       setError(errorMessage(caught));
     } finally {
       setRendering(false);
+    }
+  }
+
+  async function handleLipSync() {
+    if (!selected || lipSyncBusy || !selected.song_id || !selected.persona_id) return;
+    setLipSyncBusy(true);
+    setError(null);
+    try {
+      const blob = await createSingClip(selected.song_id, selected.persona_id);
+      const url = URL.createObjectURL(blob);
+      setLipSync((current) => {
+        if (current) URL.revokeObjectURL(current.url);
+        return { projectId: selected.id, url, blob };
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setLipSyncBusy(false);
     }
   }
 
@@ -593,6 +623,59 @@ export function MusicVideoStudio() {
           </div>
 
           <p className="creator-note">{selected.note}</p>
+
+          {selected.song_id && selected.persona_id && (
+            <div className="mv-lipsync" aria-label="Lip-sync singing clip">
+              <div className="mv-render-head">
+                <div>
+                  <p className="eyebrow">Lip-sync singing clip</p>
+                  <strong>Persona sings the Sing song with local lip-sync</strong>
+                  <p className="field-hint">
+                    Uses the local MuseTalk lip-sync path with the selected persona photo; the
+                    clip is rendered in this browser session.
+                  </p>
+                </div>
+                <div className="mv-board-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={lipSyncBusy}
+                    onClick={() => void handleLipSync()}
+                  >
+                    {lipSyncBusy ? 'Rendering lip-sync…' : 'Make lip-sync clip'}
+                  </button>
+                </div>
+              </div>
+              {lipSync && lipSync.projectId === selected.id && (
+                <>
+                  <video
+                    className="mv-render-media"
+                    controls
+                    loop
+                    playsInline
+                    src={lipSync.url}
+                    aria-label={`AI-generated lip-sync clip: ${selected.title}`}
+                  />
+                  <div className="mv-board-actions">
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() =>
+                        triggerBlobDownload(lipSync.blob, `avatar-music-video-${selected.id}.mp4`)
+                      }
+                    >
+                      Download lip-sync clip
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+          {selected.song_id && !selected.persona_id && (
+            <p className="field-hint">
+              Choose a performer persona when creating a project to make a lip-sync singing clip.
+            </p>
+          )}
 
           {renders.length > 0 && (
             <div className="mv-render-panel" aria-label="Latest render">

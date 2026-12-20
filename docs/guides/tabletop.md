@@ -15,6 +15,8 @@ cloud calls are made.
 - Track shared party inventory: add or remove items with quantity and an optional note.
 - Keep session notes with an optional title.
 - Delete a campaign when the story is over.
+- Download a Markdown session recap (cast, inventory, notes and log) built locally from the
+  campaign sheet — no server round-trip.
 
 ## API (already provided by the backend)
 

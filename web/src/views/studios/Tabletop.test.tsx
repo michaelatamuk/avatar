@@ -124,6 +124,9 @@ describe('Tabletop Studio', () => {
     expect(within(sheet).getByRole('heading', { name: 'The Lantern Road' })).toBeInTheDocument();
     expect(within(sheet).getByText('Mara the Innkeeper')).toBeInTheDocument();
     expect(within(sheet).getByText('Knows every rumour in the village.')).toBeInTheDocument();
+    expect(
+      within(sheet).getByRole('button', { name: 'Download recap (Markdown)' }),
+    ).toBeInTheDocument();
     expect(createBody).toEqual({ name: 'The Lantern Road', npcs: ['innkeeper', 'guard-captain'] });
 
     const dice = screen.getByRole('region', { name: 'Dice roller' });

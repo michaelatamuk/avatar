@@ -12,6 +12,7 @@ import {
   type TabletopCampaign,
   type TabletopNpcPreset,
 } from '../../api/tabletop';
+import { triggerBlobDownload } from './utils';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -108,6 +109,40 @@ export function TabletopStudio() {
     } finally {
       setCreating(false);
     }
+  }
+
+  function handleDownloadRecap() {
+    if (!selected) return;
+    const lines = [
+      `# ${selected.name} — session recap`,
+      '',
+      '## Cast',
+      ...selected.npcs.map((npc) => `- **${npc.name}** — ${npc.role}`),
+      '',
+      '## Inventory',
+      ...(selected.inventory.length > 0
+        ? selected.inventory.map((entry) => `- ${entry.item} × ${entry.quantity}${entry.note ? ` (${entry.note})` : ''}`)
+        : ['- (empty)']),
+      '',
+      '## Session notes',
+      ...(selected.notes.length > 0
+        ? selected.notes.flatMap((note) => [`### ${note.title || 'Session note'}`, note.text, ''])
+        : ['(no notes yet)']),
+      '',
+      '## Log',
+      ...selected.log.map((entry) =>
+        entry.type === 'roll'
+          ? `- ${entry.at} — ${entry.label ? `${entry.label}: ` : ''}${entry.notation} → ${entry.total}`
+          : entry.type === 'inventory'
+            ? `- ${entry.at} — ${entry.action} ${entry.quantity} × ${entry.item}`
+            : `- ${entry.at} — note: ${entry.title || 'session note'}`,
+      ),
+      '',
+    ];
+    triggerBlobDownload(
+      new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }),
+      `${selected.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'campaign'}-recap.md`,
+    );
   }
 
   async function handleDelete(campaignId: string) {
@@ -367,6 +402,15 @@ export function TabletopStudio() {
                 <p className="eyebrow">Step 3 · Campaign sheet</p>
                 <h2>{selected.name}</h2>
                 <p className="field-hint">{selected.rules}</p>
+              </div>
+              <div className="mv-board-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={handleDownloadRecap}
+                >
+                  Download recap (Markdown)
+                </button>
               </div>
             </div>
             <div className="tt-cast-grid">

@@ -76,6 +76,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
 - Audio Description Studio (`/studios/audio-description`, done, S7 core slices): uploaded clip,
   timed cue editing, SRT export and local TTS narration WAV built with cue-start timing.
   Muxing narration into the video remains for a later slice and is labelled honestly.
+- Music Video lip-sync clip composition (done, S1 slice 3): projects with a Sing song and persona
+  can render a local lip-sync singing clip through the existing Sing clip path in the browser;
+  Tabletop Studio also gained a local Markdown campaign recap download.
 - Karaoke / Cover Studio (`/studios/karaoke`, done, S8 slices 1-2 partial): Sing song or audio
   upload, LRC/plain lyric parsing, basic stereo instrumental via Clean, timed lyric player,
   LRC/SRT exports and per-project consent scaffold. AI cover voice conversion remains pending a

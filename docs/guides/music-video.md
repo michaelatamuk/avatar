@@ -17,8 +17,14 @@ board JSON bundle. Everything runs on this machine.
   otherwise the built-in deterministic Pillow demo renderer. Each image carries the
   `AI-generated` label. The scene card shows whether it came from the local image model or the
   local demo renderer.
-- Download the scene board as JSON (`GET /api/music-video/projects/{id}/bundle`). The bundle note
-  states plainly that MP4 render/mux is not applied yet.
+- Download the scene board as JSON (`GET /api/music-video/projects/{id}/bundle`).
+- Render preview: motion hints (still / pan / zoom) produce animated frames; the render is a GIF
+  offline or an MP4 with the Sing song audio when local ffmpeg is available (scene images without
+  art use labelled placeholder cards). The older bundle note still states its own scope.
+- Lip-sync singing clip: when a project has both a Sing song and a performer persona, **Make
+  lip-sync clip** calls the local Sing lip-sync path (`POST /api/sing/songs/{song_id}/clip` with
+  the persona photo) and shows a downloadable MP4 for the browser session. Errors (for example a
+  persona without a photo) are shown plainly.
 
 ## API
 
