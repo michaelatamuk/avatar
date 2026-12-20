@@ -44,7 +44,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   (max 4) and Recently used; compact sidebar `Home · Apps · Studios · Other tools` + Quick apps;
   reduced Home app shelf; 5-item mobile bottom nav with Search; command palette indexes apps and
   studios; Studios shelf grouped into five categories with search/filter and available/planned
-  status (10 available, 16 planned).
+  status (11 available, 15 planned).
 - Sound app (done, Wave 1 slice): backend/worker/UI/tests/guides + built-in synth; `/sound` added
   to `/apps` (9 apps).
 - Enhance and Cutout tools (done, Wave 1/2 helper slices): `/enhance` and `/cutout` other-tool pages,
@@ -73,6 +73,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
 - Sculpt tool (done, A2 first slices): `/sculpt` under Other tools with deterministic 2.5D
   turntable GIF fallback and optional local worker `POST /v1/sculpt` (TripoSR) returning GLB;
   honest disabled state offline, original preserved, tests backend/worker/web.
+- Audio Description Studio (`/studios/audio-description`, done, S7 core slices): uploaded clip,
+  timed cue editing, SRT export and local TTS narration WAV built with cue-start timing.
+  Muxing narration into the video remains for a later slice and is labelled honestly.
 
 ### Shared local-worker foundation
 
@@ -99,7 +102,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   cards plus quick links and a Studios band instead of a card wall; the mobile bottom nav has five
   items (Home, Apps, Studios, Other tools, Search); `Ctrl+K` indexes apps, studios and categories.
   The Studios shelf is grouped into five categories with search/filter URL state, available vs
-  planned status (10 available, 16 planned) and an honest "Planned studio" badge.
+  planned status (11 available, 15 planned) and an honest "Planned studio" badge.
 
 ## Product rules for every new ability
 

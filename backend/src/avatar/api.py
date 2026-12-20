@@ -136,6 +136,9 @@ from avatar.schemas import (
     DubJobCreate,
     DubJobUpdate,
     ArchiveRestoreRequest,
+    AudioDescriptionCueCreate,
+    AudioDescriptionCueUpdate,
+    AudioDescriptionNarrationRequest,
     LessonCreate,
     MusicVideoProjectCreate,
     MusicVideoProjectUpdate,
@@ -508,6 +511,20 @@ from avatar.services.enhance import (
     list_images as enhance_list_images,
     list_modes as enhance_list_modes,
     worker_status as enhance_worker_status,
+)
+from avatar.services.audio_description import (
+    VIDEO_TYPES as AUDIO_DESCRIPTION_VIDEO_TYPES,
+    add_cue as audio_description_add_cue,
+    create_project as audio_description_create_project,
+    delete_cue as audio_description_delete_cue,
+    delete_project as audio_description_delete_project,
+    export_srt as audio_description_export_srt,
+    get_project as audio_description_get_project,
+    list_projects as audio_description_list_projects,
+    narration_path as audio_description_narration_path,
+    render_narration as audio_description_render_narration,
+    update_cue as audio_description_update_cue,
+    video_path as audio_description_video_path,
 )
 from avatar.services.sculpt import (
     create_model as sculpt_create_model,
@@ -11398,6 +11415,215 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/audio-description/info")
+def audio_description_info() -> dict[str, Any]:
+    return {
+        "label": "Synthetic narration",
+        "local_only": True,
+        "video_types": sorted(AUDIO_DESCRIPTION_VIDEO_TYPES),
+        "note": (
+            "Audio Description Studio runs only on this machine: cues are written by you, SRT "
+            "is exported locally and narration is synthesized with the local TTS voice. The "
+            "narration track is not muxed into the video yet; play both together or combine "
+            "them in an editor."
+        ),
+    }
+
+
+@router.post("/audio-description/projects", status_code=status.HTTP_201_CREATED)
+async def audio_description_project_create(
+    video: UploadFile = File(...),
+    title: str = Form(default="", max_length=120),
+    duration_seconds: float = Form(default=0.0, ge=0, le=86400),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (video.filename or "video.mp4")[:200]
+    content_type = (video.content_type or "").split(";")[0].strip().lower()
+    if content_type not in AUDIO_DESCRIPTION_VIDEO_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Video must be MP4, WebM or MOV",
+        )
+    data = await video.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Video upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Video is empty")
+    try:
+        return await run_in_threadpool(
+            audio_description_create_project,
+            settings,
+            video_bytes=data,
+            filename=filename,
+            media_type=content_type,
+            title=title,
+            duration_seconds=duration_seconds,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/audio-description/projects")
+def audio_description_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": audio_description_list_projects(settings)}
+
+
+@router.get("/audio-description/projects/{project_id}")
+def audio_description_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = audio_description_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/audio-description/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def audio_description_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not audio_description_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/audio-description/projects/{project_id}/cues", status_code=status.HTTP_201_CREATED
+)
+def audio_description_cue_add(
+    project_id: str,
+    payload: AudioDescriptionCueCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        cue = audio_description_add_cue(
+            settings,
+            project_id,
+            start_seconds=payload.start_seconds,
+            end_seconds=payload.end_seconds,
+            text=payload.text,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if cue is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return cue
+
+
+@router.put("/audio-description/projects/{project_id}/cues/{cue_id}")
+def audio_description_cue_update(
+    project_id: str,
+    cue_id: str,
+    payload: AudioDescriptionCueUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        cue = audio_description_update_cue(
+            settings, project_id, cue_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if cue is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cue not found")
+    return cue
+
+
+@router.delete(
+    "/audio-description/projects/{project_id}/cues/{cue_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def audio_description_cue_delete(
+    project_id: str, cue_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not audio_description_delete_cue(settings, project_id, cue_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cue not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/audio-description/projects/{project_id}/narration")
+def audio_description_narration(
+    project_id: str,
+    payload: AudioDescriptionNarrationRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    try:
+        project = audio_description_render_narration(
+            settings,
+            project_id,
+            voice=voice,
+            language=payload.language,
+            voice_id=payload.voice_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.get("/audio-description/projects/{project_id}/video")
+def audio_description_video(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path, media_type = audio_description_video_path(settings, project_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found") from exc
+    return FileResponse(
+        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.get("/audio-description/projects/{project_id}/narration")
+def audio_description_narration_file(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = audio_description_narration_path(settings, project_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{project_id}-narration.wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/audio-description/projects/{project_id}/srt")
+def audio_description_srt(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = audio_description_export_srt(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=document,
+        media_type="text/plain; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{project_id}-descriptions.srt"'
+        },
+    )
 
 
 @router.get("/sculpt/info")

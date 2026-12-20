@@ -1,0 +1,459 @@
+"""Audio Description Studio: local-only timed descriptions, SRT and TTS narration track.
+
+Projects store an uploaded video copy and timed description cues under
+<AVATAR_HOME>/audio-description/. SRT export is plain text. Narration uses the local VoiceClient
+(local worker or built-in demo TTS) and places each cue's audio at its start time in a WAV
+description track. No cloud service is called.
+"""
+
+from __future__ import annotations
+
+import array
+import io
+import json
+import os
+import re
+import uuid
+import wave
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from avatar.config import Settings
+
+VIDEO_TYPES = {
+    "video/mp4": "mp4",
+    "video/webm": "webm",
+    "video/quicktime": "mov",
+}
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+
+
+def _clean(value: str, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _root(settings: Settings) -> Path:
+    return settings.home / "audio-description"
+
+
+def _files_dir(settings: Settings) -> Path:
+    return _root(settings) / "files"
+
+
+def _gallery_path(settings: Settings) -> Path:
+    return _root(settings) / "projects.json"
+
+
+def _read_projects(settings: Settings) -> list[dict[str, Any]]:
+    path = _gallery_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("projects") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _gallery_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(
+            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
+    items = _read_projects(settings)
+    for index, item in enumerate(items):
+        if item.get("id") == updated.get("id"):
+            items[index] = updated
+            break
+    _write_projects(settings, items)
+    return updated
+
+
+def list_projects(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(
+        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
+    )
+
+
+def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    return next((item for item in _read_projects(settings) if item.get("id") == project_id), None)
+
+
+def video_path(settings: Settings, project_id: str) -> tuple[Path, str]:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    path = _files_dir(settings) / str(project.get("video_filename") or "")
+    if not path.is_file():
+        raise KeyError("Project not found")
+    return path, str(project.get("video_media_type") or "video/mp4")
+
+
+def narration_path(settings: Settings, project_id: str) -> Path:
+    project = get_project(settings, project_id)
+    if project is None or not project.get("narration_ready"):
+        raise KeyError("Narration not found")
+    path = _files_dir(settings) / f"{project_id}-narration.wav"
+    if not path.is_file():
+        raise KeyError("Narration not found")
+    return path
+
+
+def create_project(
+    settings: Settings,
+    *,
+    video_bytes: bytes,
+    filename: str,
+    media_type: str,
+    title: str = "",
+    duration_seconds: float = 0.0,
+) -> dict[str, Any]:
+    if not video_bytes:
+        raise ValueError("Video is empty")
+    suffix = VIDEO_TYPES.get(media_type.lower(), "")
+    if not suffix:
+        suffix = Path(filename or "video.mp4").suffix.lower().lstrip(".")[:6] or "mp4"
+        media_type = {
+            "mp4": "video/mp4",
+            "webm": "video/webm",
+            "mov": "video/quicktime",
+        }.get(suffix, "video/mp4")
+    project_id = _new_id("ad")
+    directory = _files_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    video_name = f"{project_id}-video.{suffix}"
+    target = directory / video_name
+    temp = directory / f".{video_name}.tmp"
+    try:
+        temp.write_bytes(video_bytes)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    cleaned_title = _clean(title, 120) or Path(filename or "Video").stem[:120] or "Video"
+    now = _now_iso()
+    project: dict[str, Any] = {
+        "id": project_id,
+        "title": cleaned_title,
+        "video_filename": video_name,
+        "video_media_type": media_type,
+        "video_bytes": len(video_bytes),
+        "duration_seconds": max(0.0, float(duration_seconds or 0.0)),
+        "cues": [],
+        "label": "Synthetic narration",
+        "note": (
+            "Local-only audio description: cues are written or edited by you, SRT is exported "
+            "locally, and narration is synthesized with the local TTS voice. The narration track "
+            "is not muxed into the video yet - play both together or combine them in an editor."
+        ),
+        "narration_ready": False,
+        "narration_url": "",
+        "narration_bytes": 0,
+        "narration_duration_seconds": 0.0,
+        "narration_rendered_at": "",
+        "narration_language": "en",
+        "narration_voice_id": "default",
+        "narration_note": "",
+        "created_at": now,
+        "updated_at": now,
+        "video_url": f"/api/audio-description/projects/{project_id}/video",
+        "srt_url": f"/api/audio-description/projects/{project_id}/srt",
+    }
+    items = _read_projects(settings)
+    items.insert(0, project)
+    _write_projects(settings, items)
+    return project
+
+
+def delete_project(settings: Settings, project_id: str) -> bool:
+    items = _read_projects(settings)
+    record = next((item for item in items if item.get("id") == project_id), None)
+    remaining = [item for item in items if item.get("id") != project_id]
+    if len(remaining) == len(items):
+        return False
+    _write_projects(settings, remaining)
+    if record is not None and re.fullmatch(r"ad-[a-z0-9-]+", project_id):
+        (_files_dir(settings) / str(record.get("video_filename") or "")).unlink(missing_ok=True)
+        (_files_dir(settings) / f"{project_id}-narration.wav").unlink(missing_ok=True)
+    return True
+
+
+def _sort_cues(cues: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    ordered = sorted(cues, key=lambda item: float(item.get("start_seconds") or 0.0))
+    for index, cue in enumerate(ordered):
+        cue["order"] = index + 1
+    return ordered
+
+
+def add_cue(
+    settings: Settings,
+    project_id: str,
+    *,
+    start_seconds: float,
+    end_seconds: float,
+    text: str,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cleaned = _clean(text, 1000)
+    if not cleaned:
+        raise ValueError("Description text cannot be empty")
+    start = float(start_seconds)
+    end = float(end_seconds)
+    if start < 0 or end <= start or end > 86400:
+        raise ValueError("Cue times must satisfy 0 <= start < end <= 86400 seconds")
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    if len(cues) >= 100:
+        raise ValueError("A project can have at most 100 description cues")
+    cue = {
+        "id": _new_id("adc"),
+        "order": len(cues) + 1,
+        "start_seconds": round(start, 2),
+        "end_seconds": round(end, 2),
+        "text": cleaned,
+    }
+    cues.append(cue)
+    project["cues"] = _sort_cues(cues)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return cue
+
+
+def update_cue(
+    settings: Settings,
+    project_id: str,
+    cue_id: str,
+    *,
+    start_seconds: float | None = None,
+    end_seconds: float | None = None,
+    text: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    cue = next((item for item in cues if item.get("id") == cue_id), None)
+    if cue is None:
+        return None
+    start = (
+        float(cue.get("start_seconds") or 0.0)
+        if start_seconds is None
+        else float(start_seconds)
+    )
+    end = float(cue.get("end_seconds") or 0.0) if end_seconds is None else float(end_seconds)
+    if start < 0 or end <= start or end > 86400:
+        raise ValueError("Cue times must satisfy 0 <= start < end <= 86400 seconds")
+    if text is not None:
+        cleaned = _clean(text, 1000)
+        if not cleaned:
+            raise ValueError("Description text cannot be empty")
+        cue["text"] = cleaned
+    cue["start_seconds"] = round(start, 2)
+    cue["end_seconds"] = round(end, 2)
+    project["cues"] = _sort_cues(cues)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return cue
+
+
+def delete_cue(settings: Settings, project_id: str, cue_id: str) -> bool:
+    project = get_project(settings, project_id)
+    if project is None:
+        return False
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    remaining = [item for item in cues if item.get("id") != cue_id]
+    if len(remaining) == len(cues):
+        return False
+    project["cues"] = _sort_cues(remaining)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return True
+
+
+def _srt_time(value: float) -> str:
+    millis = int(round(max(0.0, value) * 1000))
+    hours, rem = divmod(millis, 3600000)
+    minutes, rem = divmod(rem, 60000)
+    seconds, ms = divmod(rem, 1000)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d},{ms:03d}"
+
+
+def export_srt(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    blocks: list[str] = []
+    for index, cue in enumerate(cues):
+        blocks.append(
+            f"{index + 1}\n"
+            f"{_srt_time(float(cue.get('start_seconds') or 0))} --> "
+            f"{_srt_time(float(cue.get('end_seconds') or 0))}\n"
+            f"{cue.get('text', '')}\n"
+        )
+    return "\n".join(blocks)
+
+
+def _decode_wav(data: bytes) -> tuple[int, int, int, array.array]:
+    try:
+        with wave.open(io.BytesIO(data), "rb") as reader:
+            channels = reader.getnchannels()
+            rate = reader.getframerate()
+            width = reader.getsampwidth()
+            frames = reader.getnframes()
+            raw = reader.readframes(frames)
+    except Exception as exc:
+        raise ValueError("Narration TTS did not return a readable WAV file") from exc
+    if width != 2:
+        raise ValueError("Narration TTS WAV must be 16-bit PCM")
+    samples = array.array("h")
+    samples.frombytes(raw)
+    return channels, rate, 2, samples
+
+
+def _convert_channels(samples: array.array, source: int, target: int) -> array.array:
+    if source == target:
+        return samples
+    values = list(samples)
+    out = array.array("h")
+    if source == 1 and target == 2:
+        for value in values:
+            out.extend((value, value))
+    elif source == 2 and target == 1:
+        for index in range(0, len(values) - 1, 2):
+            out.append(int((values[index] + values[index + 1]) * 0.5))
+    else:
+        out = samples
+    return out
+
+
+def _resample(
+    samples: array.array, channels: int, source_rate: int, target_rate: int
+) -> array.array:
+    if source_rate == target_rate or source_rate <= 0:
+        return samples
+    frame_count = len(samples) // channels
+    target_frames = max(1, int(round(frame_count * target_rate / source_rate)))
+    out = array.array("h")
+    for index in range(target_frames):
+        source_frame = min(frame_count - 1, int(index * source_rate / target_rate))
+        base = source_frame * channels
+        for channel in range(channels):
+            out.append(samples[base + channel])
+    return out
+
+
+def render_narration(
+    settings: Settings,
+    project_id: str,
+    *,
+    voice: Any,
+    language: str = "en",
+    voice_id: str = "default",
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    if not cues:
+        raise ValueError("Add at least one description cue before generating narration")
+    prepared: list[tuple[float, float, int, int, array.array]] = []
+    for cue in cues:
+        wav = voice.synthesize(
+            str(cue.get("text") or ""),
+            language=language or "en",
+            voice_id=voice_id or "default",
+        )
+        if not wav:
+            raise ValueError("Local TTS returned no audio for a description cue")
+        channels, rate, _width, samples = _decode_wav(wav)
+        prepared.append(
+            (
+                float(cue.get("start_seconds") or 0.0),
+                float(cue.get("end_seconds") or 0.0),
+                channels,
+                rate,
+                samples,
+            )
+        )
+    out_channels = 2 if any(item[2] == 2 for item in prepared) else 1
+    out_rate = max(item[3] for item in prepared)
+    output = array.array("h")
+    cursor_frames = 0
+    last_end_seconds = 0.0
+    overlap_shifted = False
+    for start, end, channels, rate, samples in prepared:
+        converted = _convert_channels(samples, channels, out_channels)
+        resampled = _resample(converted, out_channels, rate, out_rate)
+        start_frame = int(round(start * out_rate))
+        if cursor_frames > start_frame:
+            overlap_shifted = True
+        else:
+            output.extend([0] * ((start_frame - cursor_frames) * out_channels))
+            cursor_frames = start_frame
+        output.extend(resampled)
+        cursor_frames += len(resampled) // out_channels
+        last_end_seconds = max(last_end_seconds, end)
+    end_frame = int(round(last_end_seconds * out_rate))
+    if end_frame > cursor_frames:
+        output.extend([0] * ((end_frame - cursor_frames) * out_channels))
+        cursor_frames = end_frame
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as writer:
+        writer.setnchannels(out_channels)
+        writer.setsampwidth(2)
+        writer.setframerate(out_rate)
+        writer.writeframes(output.tobytes())
+    wav_bytes = buffer.getvalue()
+    directory = _files_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    name = f"{project_id}-narration.wav"
+    target = directory / name
+    temp = directory / f".{name}.tmp"
+    try:
+        temp.write_bytes(wav_bytes)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    note = (
+        "Narration track synthesized locally with TTS and timed to cue start times. "
+        "It is not muxed into the video yet."
+    )
+    if overlap_shifted:
+        note += " Some cues overlapped; later cues shifted after the previous narration."
+    project.update(
+        {
+            "narration_ready": True,
+            "narration_url": f"/api/audio-description/projects/{project_id}/narration",
+            "narration_bytes": len(wav_bytes),
+            "narration_duration_seconds": (
+                round(cursor_frames / float(out_rate), 2) if out_rate else 0.0
+            ),
+            "narration_rendered_at": _now_iso(),
+            "narration_language": language or "en",
+            "narration_voice_id": voice_id or "default",
+            "narration_note": note,
+            "updated_at": _now_iso(),
+        }
+    )
+    _replace(settings, project)
+    return project

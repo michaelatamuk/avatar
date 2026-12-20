@@ -54,4 +54,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Tabletop Studio](tabletop.md) - local tabletop campaigns with NPC cast, dice, inventory and session notes.
 - [Storyboard Studio](storyboard.md) - local script panels, Imagine artwork and HTML/PDF storyboard exports.
 - [Family Archive Studio](archive.md) - local family photo shelf, labelled restore copies and HTML/PDF slideshow exports.
+- [Audio Description Studio](audio-description.md) - timed video description cues, SRT export and local TTS narration track.
 - [Sculpt](sculpt.md) - local 2.5D turntable GIF fallback and optional TripoSR worker `POST /v1/sculpt` for GLB models.

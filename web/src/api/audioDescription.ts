@@ -1,0 +1,125 @@
+import { request } from './http';
+
+export interface AudioDescriptionCue {
+  id: string;
+  order: number;
+  start_seconds: number;
+  end_seconds: number;
+  text: string;
+}
+
+export interface AudioDescriptionProject {
+  id: string;
+  title: string;
+  video_filename: string;
+  video_media_type: string;
+  video_bytes: number;
+  duration_seconds: number;
+  cues: AudioDescriptionCue[];
+  label: string;
+  note: string;
+  narration_ready: boolean;
+  narration_url: string;
+  narration_bytes: number;
+  narration_duration_seconds: number;
+  narration_rendered_at: string;
+  narration_language: string;
+  narration_voice_id: string;
+  narration_note: string;
+  created_at: string;
+  updated_at: string;
+  video_url: string;
+  srt_url: string;
+}
+
+export function audioDescriptionProjects(): Promise<{ projects: AudioDescriptionProject[] }> {
+  return request<{ projects: AudioDescriptionProject[] }>('/api/audio-description/projects');
+}
+
+export function audioDescriptionProject(projectId: string): Promise<AudioDescriptionProject> {
+  return request<AudioDescriptionProject>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}`,
+  );
+}
+
+export function createAudioDescriptionProject(input: {
+  video: File;
+  title?: string;
+  durationSeconds?: number;
+}): Promise<AudioDescriptionProject> {
+  const form = new FormData();
+  form.append('video', input.video, input.video.name);
+  form.append('title', input.title ?? '');
+  form.append('duration_seconds', String(input.durationSeconds ?? 0));
+  return request<AudioDescriptionProject>('/api/audio-description/projects', {
+    method: 'POST',
+    body: form,
+  });
+}
+
+export function deleteAudioDescriptionProject(projectId: string): Promise<void> {
+  return request<void>(`/api/audio-description/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function addAudioDescriptionCue(
+  projectId: string,
+  input: { startSeconds: number; endSeconds: number; text: string },
+): Promise<AudioDescriptionCue> {
+  return request<AudioDescriptionCue>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}/cues`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        start_seconds: input.startSeconds,
+        end_seconds: input.endSeconds,
+        text: input.text,
+      }),
+    },
+  );
+}
+
+export function updateAudioDescriptionCue(
+  projectId: string,
+  cueId: string,
+  input: { startSeconds: number; endSeconds: number; text: string },
+): Promise<AudioDescriptionCue> {
+  return request<AudioDescriptionCue>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}/cues/${encodeURIComponent(cueId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        start_seconds: input.startSeconds,
+        end_seconds: input.endSeconds,
+        text: input.text,
+      }),
+    },
+  );
+}
+
+export function deleteAudioDescriptionCue(projectId: string, cueId: string): Promise<void> {
+  return request<void>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}/cues/${encodeURIComponent(cueId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function renderAudioDescriptionNarration(
+  projectId: string,
+  input: { language?: string; voiceId?: string } = {},
+): Promise<AudioDescriptionProject> {
+  return request<AudioDescriptionProject>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}/narration`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        language: input.language ?? 'en',
+        voice_id: input.voiceId ?? 'default',
+      }),
+    },
+  );
+}

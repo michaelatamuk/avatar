@@ -279,7 +279,20 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
     status: 'planned',
     keywords: 'puppet kids children theater play songs safe',
   },
-  /* Access & Trust — planned */
+  /* Access & Trust - available */
+  {
+    id: 'audio-description',
+    title: 'Audio Description Studio',
+    headline: 'Describe a film for listeners',
+    description:
+      'Upload a clip, write timed audio description cues, export SRT and synthesize a local narration track with the local TTS voice.',
+    category: 'access-trust',
+    status: 'available',
+    to: '/studios/audio-description',
+    actionKey: 'studios.openAudioDescription',
+    keywords: 'audio description accessibility film narration srt cues',
+  },
+  /* Access & Trust - planned */
   {
     id: 'access',
     title: 'Access Studio',
@@ -288,15 +301,6 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
     category: 'access-trust',
     status: 'planned',
     keywords: 'accessibility captions audio description easy read sign',
-  },
-  {
-    id: 'audio-description',
-    title: 'Audio Description Studio',
-    description:
-      'Generate timed audio descriptions for films and clips, edit them and export a narration track.',
-    category: 'access-trust',
-    status: 'planned',
-    keywords: 'audio description accessibility film narration',
   },
   {
     id: 'provenance',

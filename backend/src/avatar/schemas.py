@@ -1712,6 +1712,23 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class AudioDescriptionCueCreate(BaseModel):
+    start_seconds: float = Field(ge=0, le=86400)
+    end_seconds: float = Field(gt=0, le=86400)
+    text: str = Field(min_length=1, max_length=1000)
+
+
+class AudioDescriptionCueUpdate(BaseModel):
+    start_seconds: float | None = Field(default=None, ge=0, le=86400)
+    end_seconds: float | None = Field(default=None, gt=0, le=86400)
+    text: str | None = Field(default=None, max_length=1000)
+
+
+class AudioDescriptionNarrationRequest(BaseModel):
+    language: str = Field(default="en", max_length=12)
+    voice_id: str = Field(default="default", max_length=80)
+
+
 class ArchiveRestoreRequest(BaseModel):
     mode: str = Field(default="restore", max_length=24)
 

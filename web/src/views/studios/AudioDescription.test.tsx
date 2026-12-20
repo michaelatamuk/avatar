@@ -1,0 +1,127 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+import { AudioDescriptionStudio } from './AudioDescriptionStudio';
+
+let fetchMock: FetchMock | null = null;
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const baseProject = {
+  id: 'ad-1',
+  title: 'Garden film',
+  video_filename: 'ad-1-video.mp4',
+  video_media_type: 'video/mp4',
+  video_bytes: 13,
+  duration_seconds: 0,
+  cues: [] as Record<string, unknown>[],
+  label: 'Synthetic narration',
+  note: 'Local-only audio description: cues are written or edited by you.',
+  narration_ready: false,
+  narration_url: '',
+  narration_bytes: 0,
+  narration_duration_seconds: 0,
+  narration_rendered_at: '',
+  narration_language: 'en',
+  narration_voice_id: 'default',
+  narration_note: '',
+  created_at: NOW,
+  updated_at: NOW,
+  video_url: '/api/audio-description/projects/ad-1/video',
+  srt_url: '/api/audio-description/projects/ad-1/srt',
+};
+
+describe('Audio Description Studio', () => {
+  it('uploads a clip, adds timed cues and synthesizes a local narration track', async () => {
+    const state = { ...baseProject, cues: [] as Record<string, unknown>[] };
+    const cue = {
+      id: 'adc-1',
+      order: 1,
+      start_seconds: 1,
+      end_seconds: 4,
+      text: 'Morning light over the garden.',
+    };
+    let cueBody: Record<string, unknown> | null = null;
+    fetchMock = installFetchMock([
+      { path: '/api/audio-description/projects', body: { projects: [] } },
+      {
+        method: 'POST',
+        path: '/api/audio-description/projects',
+        status: 201,
+        body: state,
+      },
+      {
+        method: 'POST',
+        path: '/api/audio-description/projects/ad-1/cues',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          cueBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          state.cues = [cue];
+          return cue;
+        },
+      },
+      { path: '/api/audio-description/projects/ad-1', body: () => state },
+      {
+        method: 'POST',
+        path: '/api/audio-description/projects/ad-1/narration',
+        body: {
+          ...state,
+          cues: [cue],
+          narration_ready: true,
+          narration_url: '/api/audio-description/projects/ad-1/narration',
+          narration_bytes: 42000,
+          narration_duration_seconds: 8,
+          narration_rendered_at: NOW,
+          narration_note: 'Narration track synthesized locally with TTS. It is not muxed into the video yet.',
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<AudioDescriptionStudio />, {
+      route: '/studios/audio-description',
+    });
+    await screen.findByRole('heading', { name: 'Describe a film for listeners' });
+
+    const videoFile = new File(['fake-mp4-bytes'], 'garden.mp4', { type: 'video/mp4' });
+    await user.upload(screen.getByLabelText(/Video/), videoFile);
+    await user.type(screen.getByLabelText('Project title'), 'Garden film');
+    await user.click(screen.getByRole('button', { name: 'Create project' }));
+
+    const workspace = await screen.findByRole('region', {
+      name: 'Audio description workspace',
+    });
+    expect(
+      within(workspace).getByLabelText('Video: Garden film'),
+    ).toHaveAttribute('src', '/api/audio-description/projects/ad-1/video');
+    expect(
+      within(workspace).getByRole('link', { name: 'Download SRT' }),
+    ).toHaveAttribute('href', '/api/audio-description/projects/ad-1/srt');
+
+    const form = screen.getByRole('region', { name: 'Add description cue' });
+    await user.type(
+      within(form).getByLabelText('Description text'),
+      'Morning light over the garden.',
+    );
+    await user.click(within(form).getByRole('button', { name: 'Add cue' }));
+    await screen.findByText('Morning light over the garden.');
+    expect(cueBody).toEqual({
+      start_seconds: 1,
+      end_seconds: 4,
+      text: 'Morning light over the garden.',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Generate narration' }));
+    const narration = await within(workspace).findByLabelText('Narration track: Garden film');
+    expect(narration).toHaveAttribute('src', '/api/audio-description/projects/ad-1/narration');
+    expect(within(workspace).getByText(/8s · 41 KB · voice default/)).toBeInTheDocument();
+    expect(
+      within(workspace).getByRole('link', { name: 'Download narration WAV' }),
+    ).toHaveAttribute('href', '/api/audio-description/projects/ad-1/narration');
+    expect(within(workspace).getByText(/not muxed into the video yet/)).toBeInTheDocument();
+  });
+});

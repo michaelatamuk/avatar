@@ -46,6 +46,7 @@ import { MusicVideoStudio } from './views/studios/MusicVideoStudio';
 import { TabletopStudio } from './views/studios/TabletopStudio';
 import { StoryboardStudio } from './views/studios/StoryboardStudio';
 import { ArchiveStudio } from './views/studios/ArchiveStudio';
+import { AudioDescriptionStudio } from './views/studios/AudioDescriptionStudio';
 import { PodcastStudio } from './views/studios/PodcastStudio';
 import { OtherToolsView } from './views/studios/OtherToolsView';
 import { MemoirChapter } from './views/studios/MemoirChapter';
@@ -172,6 +173,7 @@ export default function App() {
           <Route path="/studios/tabletop" element={<TabletopStudio />} />
           <Route path="/studios/storyboard" element={<StoryboardStudio />} />
           <Route path="/studios/archive" element={<ArchiveStudio />} />
+          <Route path="/studios/audio-description" element={<AudioDescriptionStudio />} />
         <Route path="/studios/lesson" element={<LessonStudio />} />
         <Route path="/studios/podcast" element={<PodcastStudio />} />
         <Route path="/studios/docent" element={<DocentStudio />} />

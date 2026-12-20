@@ -1,0 +1,41 @@
+# Audio Description Studio
+
+Audio Description Studio (`/studios/audio-description`, Access & Trust) helps make a film or clip
+more accessible: upload a video, write timed description cues, export SRT and synthesize a local
+narration track.
+
+## What works today
+
+- Upload an MP4, WebM or MOV clip (up to 25 MB) with an optional title. The video copy is stored
+  locally under `<AVATAR_HOME>/audio-description/files/` and played back in the page.
+- Write timed **description cues** (`start_seconds`, `end_seconds`, text). Cues are kept sorted by
+  start time; edit or remove each one. Times must satisfy `0 <= start < end <= 86400`.
+- **Download SRT** - standard SubRip file built locally for the current cues.
+- **Generate narration** - each cue text is synthesized with the local TTS helper (`VoiceClient`,
+  local worker or built-in demo TTS) and placed at its cue start time in a 16-bit WAV description
+  track. The download link returns `<project>-narration.wav`.
+- The narration track is **not muxed into the video yet**; the UI and API notes say so plainly and
+  suggest playing both together or combining them in an editor. If cues overlap, later narration
+  shifts after the previous line and the note mentions it.
+- No cloud service is called.
+
+## API
+
+- `GET /api/audio-description/info` - label, local-only flag, accepted video types and note.
+- `POST /api/audio-description/projects` (multipart `video`, `title`, `duration_seconds`),
+  `GET /api/audio-description/projects`, `GET/DELETE /api/audio-description/projects/{id}`.
+- `GET /api/audio-description/projects/{id}/video` - stored video.
+- `POST /api/audio-description/projects/{id}/cues` (JSON `start_seconds`, `end_seconds`, `text`),
+  `PUT/DELETE /api/audio-description/projects/{id}/cues/{cue_id}`.
+- `GET /api/audio-description/projects/{id}/srt` - SRT download.
+- `POST /api/audio-description/projects/{id}/narration` (JSON `language`, `voice_id`) - render
+  narration; `GET /api/audio-description/projects/{id}/narration` - WAV download.
+
+## How it is wired
+
+- Backend service: `backend/src/avatar/services/audio_description.py`; routes in
+  `backend/src/avatar/api.py`, schemas in `backend/src/avatar/schemas.py`.
+- Web client and page: `web/src/api/audioDescription.ts`,
+  `web/src/views/studios/AudioDescriptionStudio.tsx`.
+- Tests: `backend/tests/test_audio_description.py` and
+  `web/src/views/studios/AudioDescription.test.tsx`.
