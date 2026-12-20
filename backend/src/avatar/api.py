@@ -17728,3 +17728,80 @@ def persona_figurine(
     record["persona_id"] = persona.id
     record["persona_name"] = persona.name
     return record
+
+from avatar.schemas import ScribeAnalyzeRequest
+
+
+@router.post("/scribe/analyze")
+def scribe_analyze_endpoint(payload: ScribeAnalyzeRequest) -> dict[str, Any]:
+    from avatar.services.wave2_light import scribe_analyze
+    try:
+        return scribe_analyze(payload.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/verify/media")
+async def verify_media_endpoint(file: UploadFile = File(...)) -> dict[str, Any]:
+    from avatar.services.wave2_light import verify_media
+    data = await file.read(25 * 1024 * 1024 + 1)
+    if len(data) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File is too large")
+    try:
+        return verify_media(data, file.filename or "file", file.content_type or "")
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/scan/document")
+async def scan_document_endpoint(file: UploadFile = File(...)) -> dict[str, Any]:
+    from avatar.services.wave2_light import scan_document
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Document is too large")
+    try:
+        return scan_document(data, file.filename or "document", file.content_type or "")
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/revoice/clips", status_code=status.HTTP_201_CREATED)
+async def revoice_clip_create(
+    audio: UploadFile = File(...),
+    voice_id: str = Form(default="default"),
+    consent_confirmed: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services.wave2_light import revoice_speech
+    data = await audio.read(settings.max_audio_bytes + 1)
+    try:
+        return revoice_speech(
+            settings, audio_bytes=data, filename=audio.filename or "speech.wav",
+            media_type=audio.content_type or "audio/wav", voice_id=voice_id,
+            consent_confirmed=consent_confirmed,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+
+@router.get("/revoice/clips/{clip_id}")
+def revoice_clip_file(clip_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services.wave2_light import revoice_path
+    try:
+        path = revoice_path(settings, clip_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Revoice clip not found") from exc
+    return FileResponse(path, media_type="audio/wav", filename=f"{clip_id}.wav")
+
+
+@router.post("/podcast/episodes/{episode_id}/scribe")
+def podcast_episode_scribe(episode_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services.creator_studios import scribe_podcast_episode
+    try:
+        return scribe_podcast_episode(settings, episode_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc

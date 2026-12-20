@@ -2205,3 +2205,6 @@ class ArchiveVoiceRequest(BaseModel):
     text: str = Field(default="", max_length=1000)
     language: str = Field(default="en", max_length=16)
     voice_id: str = Field(default="default", max_length=80)
+
+class ScribeAnalyzeRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=50000)

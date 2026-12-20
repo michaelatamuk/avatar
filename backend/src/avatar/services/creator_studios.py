@@ -1016,3 +1016,24 @@ def export_dub_json(settings: Settings, job_id: str) -> str | None:
     if job is None:
         return None
     return json.dumps(job, ensure_ascii=False, indent=2)
+
+def scribe_podcast_episode(settings: Settings, episode_id: str) -> dict[str, Any]:
+    from avatar.services.wave2_light import scribe_analyze
+
+    path, episodes = _collection(settings, "podcast", "episodes")
+    episode = next((item for item in episodes if item.get("id") == episode_id), None)
+    if episode is None:
+        raise KeyError("Episode not found")
+    lines: list[str] = []
+    host = str(episode.get("host_name") or "Host")
+    guest = str(episode.get("guest_name") or "Guest")
+    for turn in episode.get("turns", []):
+        if not isinstance(turn, dict):
+            continue
+        speaker = host if turn.get("role") == "host" else guest
+        lines.append(f"{speaker}: {turn.get('text', '')}")
+    result = scribe_analyze("\n".join(lines))
+    episode["scribe"] = result
+    episode["updated_at"] = _now_iso()
+    _save_collection(path, "episodes", episodes)
+    return episode
