@@ -223,6 +223,7 @@ export function LiveShowStudio() {
   const [eShowHost, setEShowHost] = useState('');
   const [eShowIntro, setEShowIntro] = useState('');
   const [savingShow, setSavingShow] = useState(false);
+  const [copiedRundown, setCopiedRundown] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -247,6 +248,46 @@ export function LiveShowStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedRundown(false);
+  }, [selected?.id, selected?.cues, selected?.title, selected?.host]);
+
+  function formatClock(seconds: number): string {
+    const total = Math.max(0, Math.round(seconds));
+    const minutes = Math.floor(total / 60);
+    const rest = total % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+  }
+
+  function buildRundownText(): string {
+    if (!selected) return '';
+    const lines = [`${selected.title} - rundown`];
+    if (selected.host.trim()) lines.push(`Host: ${selected.host.trim()}`);
+    if (selected.intro.trim()) lines.push('', selected.intro.trim());
+    if (selected.cues.length === 0) {
+      lines.push('', 'No cues yet.');
+      return lines.join('\n');
+    }
+    lines.push('');
+    selected.cues.forEach((cue) => {
+      const start = formatClock(cue.offset_seconds);
+      const end = formatClock(cue.offset_seconds + cue.duration_seconds);
+      lines.push(`${cue.order}. ${start} - ${end} ${cue.title} (${cue.kind_title})`);
+      if (cue.overlay_text.trim()) lines.push(`Overlay: ${cue.overlay_text.trim()}`);
+      if (cue.notes.trim()) lines.push(`Notes: ${cue.notes.trim()}`);
+    });
+    return lines.join('\n');
+  }
+
+  async function handleCopyRundown() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(buildRundownText());
+      setCopiedRundown(true);
+    } catch {
+      setError('Could not copy the rundown text to the clipboard.');
+    }
+  }
 
   function replaceProject(updated: LiveShowProject) {
     setProjects((previous) =>
@@ -513,6 +554,13 @@ export function LiveShowStudio() {
               >
                 Download PDF rundown
               </a>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleCopyRundown()}
+              >
+                {copiedRundown ? 'Rundown copied' : 'Copy rundown text'}
+              </button>
               <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open rundown page
               </a>

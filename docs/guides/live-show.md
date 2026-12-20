@@ -13,6 +13,9 @@ and overlay text.
   after saving.
 - **Edit show:** **Edit show** opens show title, host and short intro and saves via
   `PUT /api/live-show/projects/{id}`; updated fields appear in the HTML/PDF/JSON rundown exports.
+- **Copy rundown text** copies a plain-text rundown (host, intro and numbered cues with
+  `MM:SS - MM:SS` ranges, kind, overlay text and notes) to the clipboard; the button changes to
+  "Rundown copied".
 - **Download PDF rundown** (`GET .../export?format=pdf`) produces a multi-page cue sheet with
   clocks, kind, title, overlay text, notes and the live-control notice.
 - **Open rundown page**, **Download HTML rundown** and **Download JSON** produce a self-contained

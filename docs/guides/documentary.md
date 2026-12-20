@@ -19,6 +19,9 @@ with explicit real-vs-synthetic labels.
   has **Edit chapter** (title, narration draft, synthetic/editor-written toggle, source
   citation) saved through `PUT /api/documentary/projects/{id}/chapters/{chapter_id}`; invalid
   source or empty title → `422`.
+- **Copy treatment outline** copies a plain-text treatment outline (subject, intro, labelled
+  sources and ordered chapters with citation titles) to the clipboard; the button changes to
+  "Treatment outline copied".
 - **Download JSON treatment** (`GET .../export?format=json`): full project JSON with sources,
   chapters and labels.
 - **Open treatment page** (`GET /api/documentary/projects/{id}/page`), **Download HTML

@@ -90,6 +90,8 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Documentary, Live Show, Campaign and Lookbook studios gained plain-text copy actions (Copy
+  treatment outline / Copy rundown text / Copy campaign copy / Copy lookbook text).
 - Language Studio gained a phrasebook JSON export (`GET /api/language/decks/{id}/export?format=json`)
   and Family Archive gained an archive CSV export (`GET /api/archive/export?format=csv`);
   Karaoke gained Copy LRC; Visual Novel, Puppet and Storyboard gained Copy story script / Copy

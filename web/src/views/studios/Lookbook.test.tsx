@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -98,6 +98,7 @@ describe('Lookbook Studio', () => {
       },
     ]);
     const { user } = renderWithProviders(<LookbookStudio />, { route: '/studios/lookbook' });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Build an editorial lookbook' });
     await user.type(screen.getByLabelText('Collection title'), 'Autumn Notes');
     await user.type(screen.getByLabelText('Season'), 'FW 2026');
@@ -112,6 +113,14 @@ describe('Lookbook Studio', () => {
       'href',
       '/api/lookbook/projects/lb-1/export?format=json',
     );
+    await user.click(within(board).getByRole('button', { name: 'Copy lookbook text' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Autumn Notes - lookbook'),
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Coat and scarf'),
+    );
+    expect(await within(board).findByRole('button', { name: 'Lookbook copied' })).toBeInTheDocument();
     expect(within(board).getByRole('link', { name: 'Download PDF lookbook' })).toHaveAttribute(
       'href',
       '/api/lookbook/projects/lb-1/export?format=pdf',

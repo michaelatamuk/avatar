@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -127,6 +127,7 @@ describe('Documentary Studio', () => {
     const { user } = renderWithProviders(<DocumentaryStudio />, {
       route: '/studios/documentary',
     });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Plan a documentary with honest labels' });
     await user.type(screen.getByLabelText('Title'), 'The Lantern Makers');
     await user.type(screen.getByLabelText('Subject'), 'A village craft');
@@ -145,6 +146,13 @@ describe('Documentary Studio', () => {
       'href',
       '/api/documentary/projects/doc-1/export?format=json',
     );
+    await user.click(within(workspace).getByRole('button', { name: 'Copy treatment outline' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('The Lantern Makers - treatment outline'),
+    );
+    expect(
+      await within(workspace).findByRole('button', { name: 'Treatment outline copied' }),
+    ).toBeInTheDocument();
     expect(within(workspace).getByRole('link', { name: 'Open treatment page' })).toHaveAttribute(
       'href',
       '/api/documentary/projects/doc-1/page',

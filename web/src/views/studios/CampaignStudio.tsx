@@ -48,6 +48,7 @@ export function CampaignStudio() {
   const [cTone, setCTone] = useState('warm');
   const [cChannels, setCChannels] = useState<string[]>(['social']);
   const [savingCampaign, setSavingCampaign] = useState(false);
+  const [copiedCopy, setCopiedCopy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +73,39 @@ export function CampaignStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedCopy(false);
+  }, [selected?.id, selected?.variants, selected?.title, selected?.product]);
+
+  function buildCampaignText(): string {
+    if (!selected) return '';
+    const lines = [
+      `${selected.title} - campaign copy`,
+      `Product: ${selected.product}${selected.audience ? ` | Audience: ${selected.audience}` : ''}${selected.tone_title ? ` | Tone: ${selected.tone_title}` : ''}`,
+    ];
+    if (selected.key_message.trim()) lines.push(`Key message: ${selected.key_message.trim()}`);
+    if (selected.variants.length === 0) {
+      lines.push('', 'No copy drafts yet.');
+      return lines.join('\n');
+    }
+    selected.variants.forEach((variant) => {
+      lines.push('', `## ${variant.channel_title}`);
+      if (variant.headline.trim()) lines.push(variant.headline.trim());
+      if (variant.body.trim()) lines.push(variant.body.trim());
+      if (variant.cta.trim()) lines.push(`CTA: ${variant.cta.trim()}`);
+    });
+    return lines.join('\n');
+  }
+
+  async function handleCopyCampaign() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(buildCampaignText());
+      setCopiedCopy(true);
+    } catch {
+      setError('Could not copy the campaign copy to the clipboard.');
+    }
+  }
 
   function replaceProject(updated: CampaignProject) {
     setProjects((previous) =>
@@ -344,6 +378,13 @@ export function CampaignStudio() {
                 >
                   Download PDF pack
                 </a>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void handleCopyCampaign()}
+                >
+                  {copiedCopy ? 'Campaign copy copied' : 'Copy campaign copy'}
+                </button>
                 <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
                   Open campaign page
                 </a>

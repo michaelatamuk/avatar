@@ -51,6 +51,7 @@ export function LookbookStudio() {
   const [lEditPieces, setLEditPieces] = useState('');
   const [lEditPrompt, setLEditPrompt] = useState('');
   const [savingLook, setSavingLook] = useState(false);
+  const [copiedBook, setCopiedBook] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +76,36 @@ export function LookbookStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedBook(false);
+  }, [selected?.id, selected?.looks, selected?.title, selected?.season]);
+
+  function buildLookbookText(): string {
+    if (!selected) return '';
+    const lines = [`${selected.title} - lookbook`];
+    if (selected.season.trim()) lines.push(`Season: ${selected.season.trim()}`);
+    if (selected.intro.trim()) lines.push('', selected.intro.trim());
+    if (selected.looks.length === 0) {
+      lines.push('', 'No looks yet.');
+      return lines.join('\n');
+    }
+    selected.looks.forEach((look) => {
+      lines.push('', `${look.order}. ${look.title}`);
+      if (look.pieces.trim()) lines.push(`Pieces: ${look.pieces.trim()}`);
+      if (look.caption.trim()) lines.push(`Caption: ${look.caption.trim()}`);
+    });
+    return lines.join('\n');
+  }
+
+  async function handleCopyLookbook() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(buildLookbookText());
+      setCopiedBook(true);
+    } catch {
+      setError('Could not copy the lookbook text to the clipboard.');
+    }
+  }
 
   function replaceProject(updated: LookbookProject) {
     setProjects((previous) =>
@@ -407,6 +438,13 @@ export function LookbookStudio() {
               >
                 Download lookbook JSON
               </a>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleCopyLookbook()}
+              >
+                {copiedBook ? 'Lookbook copied' : 'Copy lookbook text'}
+              </button>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open lookbook page
               </a>

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -74,6 +74,7 @@ describe('Live Show Studio', () => {
       },
     ]);
     const { user } = renderWithProviders(<LiveShowStudio />, { route: '/studios/live-show' });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Plan a live show rundown' });
     await user.type(screen.getByLabelText('Show title'), 'Friday Workshop');
     await user.type(screen.getByLabelText('Host'), 'Mara');
@@ -92,6 +93,14 @@ describe('Live Show Studio', () => {
       'href',
       '/api/live-show/projects/lvs-1/export?format=pdf',
     );
+    await user.click(within(board).getByRole('button', { name: 'Copy rundown text' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Friday Workshop - rundown'),
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('1. 00:00 - 05:00 Welcome (Intro)'),
+    );
+    expect(await within(board).findByRole('button', { name: 'Rundown copied' })).toBeInTheDocument();
     expect(within(board).getByText(/Welcome$/)).toBeInTheDocument();
     expect(within(board).getByText('00:00 – 05:00')).toBeInTheDocument();
     expect(within(board).getByText('Overlay: Welcome to Friday Workshop')).toBeInTheDocument();

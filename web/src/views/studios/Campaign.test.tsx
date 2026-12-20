@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -73,6 +73,7 @@ describe('Campaign Studio', () => {
       },
     ]);
     const { user } = renderWithProviders(<CampaignStudio />, { route: '/studios/campaign' });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Draft campaign copy from a short brief' });
     await user.type(screen.getByLabelText('Campaign title'), 'Spring launch');
     await user.type(screen.getByLabelText('Product or brand'), 'Lantern Notes');
@@ -99,6 +100,16 @@ describe('Campaign Studio', () => {
     expect(within(board).getByText('Template copy draft')).toBeInTheDocument();
     expect(within(board).getAllByText(/not an LLM/).length).toBeGreaterThan(0);
     expect(within(board).getByText('CTA: Learn more')).toBeInTheDocument();
+    await user.click(within(actions).getByRole('button', { name: 'Copy campaign copy' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Spring launch - campaign copy'),
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Lantern Notes: made with care'),
+    );
+    expect(
+      await within(actions).findByRole('button', { name: 'Campaign copy copied' }),
+    ).toBeInTheDocument();
 
     await user.click(within(actions).getByRole('button', { name: 'Edit campaign' }));
     expect(within(actions).getByLabelText('Campaign title')).toHaveValue('Spring launch');

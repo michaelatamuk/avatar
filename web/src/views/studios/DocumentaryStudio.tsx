@@ -59,6 +59,7 @@ export function DocumentaryStudio() {
   const [esDate, setEsDate] = useState('');
   const [esTranscript, setEsTranscript] = useState('');
   const [savingSource, setSavingSource] = useState(false);
+  const [copiedOutline, setCopiedOutline] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,6 +84,47 @@ export function DocumentaryStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedOutline(false);
+  }, [selected?.id, selected?.sources, selected?.chapters, selected?.title, selected?.subject]);
+
+  function buildTreatmentOutline(): string {
+    if (!selected) return '';
+    const lines = [`${selected.title} - treatment outline`];
+    if (selected.subject.trim()) lines.push(`Subject: ${selected.subject.trim()}`);
+    if (selected.intro.trim()) lines.push('', selected.intro.trim());
+    lines.push('', 'Sources:');
+    if (selected.sources.length === 0) {
+      lines.push('- (none yet)');
+    } else {
+      selected.sources.forEach((source) => {
+        const details = [source.kind_title, source.date_label].filter(Boolean).join(', ');
+        lines.push(`- [${source.label}] ${source.title}${details ? ` (${details})` : ''}`);
+      });
+    }
+    lines.push('', 'Chapters:');
+    if (selected.chapters.length === 0) {
+      lines.push('- (none yet)');
+    } else {
+      selected.chapters.forEach((chapter) => {
+        const source = selected.sources.find((item) => item.id === chapter.source_id);
+        const citation = source ? ` [Source: ${source.title}]` : '';
+        lines.push(`${chapter.order}. ${chapter.title} [${chapter.label}]${citation}`);
+        if (chapter.narration.trim()) lines.push(chapter.narration.trim());
+      });
+    }
+    return lines.join('\n');
+  }
+
+  async function handleCopyOutline() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(buildTreatmentOutline());
+      setCopiedOutline(true);
+    } catch {
+      setError('Could not copy the treatment outline to the clipboard.');
+    }
+  }
 
   function replaceProject(updated: DocumentaryProject) {
     setProjects((previous) =>
@@ -558,6 +600,13 @@ export function DocumentaryStudio() {
               >
                 Download JSON treatment
               </a>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleCopyOutline()}
+              >
+                {copiedOutline ? 'Treatment outline copied' : 'Copy treatment outline'}
+              </button>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open treatment page
               </a>
