@@ -747,6 +747,59 @@ def create_app(
             ) from exc
         return Response(content=result, media_type="model/gltf-binary")
 
+    @app.post("/v1/gesture", dependencies=[Depends(verify_token)])
+    async def gesture(
+        photo: UploadFile = File(...),
+        audio: UploadFile | None = File(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Optional local gesture clip endpoint; honest 503 unless a gesture engine is installed."""
+        content_type = (photo.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Picture must be JPEG, PNG or WebP",
+            )
+        data = await photo.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Picture is too large",
+            )
+        if not data:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
+            )
+        if audio is not None and audio.filename:
+            audio_type = (audio.content_type or "").split(";")[0].strip().lower()
+            if audio_type and audio_type not in ALLOWED_AUDIO_TYPES:
+                raise HTTPException(
+                    status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                    detail="Audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+                )
+            audio_data = await audio.read(settings.max_audio_bytes + 1)
+            if len(audio_data) > settings.max_audio_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Audio is too large",
+                )
+        if not svc.gesture_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "Gesture clip generation needs local gesture worker with an installed "
+                    f"gesture engine module ('{settings.gesture_module}' was not found); no "
+                    "fake body motion was produced."
+                ),
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Gesture engine module is present but gesture inference is not configured in "
+                "this worker; no fake body motion was produced."
+            ),
+        )
+
     @app.post("/v1/translate", dependencies=[Depends(verify_token)])
     async def translate_local(
         text: str = Form(default=""),

@@ -391,6 +391,226 @@ def check_pronunciation(
     return result
 
 
+def check_pronunciation_audio(
+    settings: Settings,
+    deck_id: str,
+    phrase_id: str,
+    *,
+    audio_bytes: bytes,
+    filename: str = "speech.webm",
+    content_type: str = "audio/webm",
+    voice: Any,
+) -> dict[str, Any] | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    phrase = next((item for item in phrases if item.get("id") == phrase_id), None)
+    if phrase is None:
+        return None
+    if not audio_bytes:
+        raise ValueError("Audio is empty")
+    result = voice.transcribe(
+        audio_bytes,
+        filename or "speech.webm",
+        content_type or "audio/webm",
+    )
+    if not isinstance(result, dict):
+        result = {}
+    transcript = _clean_multiline(str(result.get("text") or ""), 1000)
+    target = str(phrase.get("target") or "")
+    normalized_target = _normalize_speech_text(target)
+    normalized_transcript = _normalize_speech_text(transcript)
+    if normalized_target and normalized_transcript:
+        score = int(
+            round(
+                100
+                * difflib.SequenceMatcher(
+                    None, normalized_target, normalized_transcript, autojunk=False
+                ).ratio()
+            )
+        )
+    else:
+        score = 0
+    score = max(0, min(100, score))
+    if not transcript:
+        feedback = "No speech was transcribed - check the recording and try again."
+    elif score >= 95:
+        feedback = "Excellent match - the transcript matches the phrase closely."
+    elif score >= 80:
+        feedback = "Close match - check the transcript for missing or different words."
+    elif score >= 50:
+        feedback = "Partial match - some words are missing or different."
+    else:
+        feedback = "Not matched yet - listen to the reference audio and try again."
+    entry: dict[str, Any] = {
+        "deck_id": deck_id,
+        "phrase_id": phrase_id,
+        "target": target,
+        "transcript": transcript,
+        "spoken_text": transcript,
+        "score": score,
+        "matched": score >= 80,
+        "feedback": feedback,
+        "method": "local-stt-text-similarity",
+        "label": "Local speech transcription comparison",
+        "language": result.get("language"),
+        "duration_seconds": result.get("duration_seconds"),
+        "note": (
+            "Transcribed locally by the worker speech recognition model, then compared with "
+            "the phrase using normalized text similarity. This is not phoneme-level "
+            "pronunciation scoring; real phoneme scoring needs a local acoustic model."
+        ),
+        "created_at": _now_iso(),
+    }
+    phrase["pronunciation_audio"] = entry
+    deck["updated_at"] = _now_iso()
+    _replace(settings, deck)
+    return entry
+
+
+def _fallback_roleplay_reply(
+    deck: dict[str, Any], *, user_text: str = "", opening: bool = False
+) -> str:
+    language_title = str(deck.get("language_title") or deck.get("language") or "the language")
+    level = str(deck.get("level") or "beginner")
+    phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    targets = [str(item.get("target") or "").strip() for item in phrases if isinstance(item, dict)]
+    targets = [item for item in targets if item]
+    sample = targets[min(1, len(targets) - 1)] if len(targets) > 1 else (targets[0] if targets else "")
+    if opening:
+        if targets:
+            return (
+                f"Scripted roleplay practice ({language_title}, {level}): imagine a friendly "
+                f"everyday conversation. Start by trying to say: \"{targets[0]}\""
+            )
+        return (
+            f"Scripted roleplay practice ({language_title}, {level}): imagine meeting someone "
+            f"new. Say hello in {language_title} and introduce yourself."
+        )
+    cleaned = " ".join(str(user_text or "").split())[:160]
+    if sample:
+        return (
+            f"Scripted practice reply: you wrote \"{cleaned}\". Keep going by trying another "
+            f"phrase from this deck: \"{sample}\""
+        )
+    return (
+        f"Scripted practice reply: you wrote \"{cleaned}\". Add a couple of phrases to this "
+        "deck to get phrase-based practice prompts."
+    )
+
+
+def _llm_roleplay(
+    deck: dict[str, Any], *, llm: Any, user_text: str = "", opening: bool = False
+) -> str | None:
+    if llm is None or getattr(llm, "is_mock", True):
+        return None
+    from avatar.services.llm import ChatMessage
+
+    language_title = str(deck.get("language_title") or deck.get("language") or "the language")
+    level = str(deck.get("level") or "beginner")
+    phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    phrase_lines = [
+        f"- {item.get('source', '')} / {item.get('target', '')}"
+        for item in phrases[:8]
+        if isinstance(item, dict)
+    ]
+    system = (
+        f"You are a friendly language roleplay partner for a learner of {language_title} "
+        f"at {level} level. Keep every reply short (1-2 sentences), use {language_title} "
+        "when practical, and end with a simple question or prompt. No markdown."
+    )
+    if opening:
+        user = (
+            "Start a short everyday roleplay scenario for this learner."
+            + (" Useful phrases from the deck:\n" + "\n".join(phrase_lines) if phrase_lines else "")
+        )
+    else:
+        user = (
+            f"Learner said: {user_text}\n"
+            "Reply in character and keep the roleplay going."
+            + (" Deck phrases:\n" + "\n".join(phrase_lines) if phrase_lines else "")
+        )
+    try:
+        reply = llm.complete(
+            [ChatMessage(role="system", content=system), ChatMessage(role="user", content=user)]
+        )
+    except Exception:
+        return None
+    cleaned = " ".join(str(reply or "").split())[:800]
+    return cleaned or None
+
+
+def roleplay_start(
+    settings: Settings, deck_id: str, *, llm: Any = None
+) -> dict[str, Any] | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    reply = _llm_roleplay(deck, llm=llm, opening=True)
+    source = "llm"
+    label = "Configured LLM roleplay"
+    note = (
+        "Opening line generated by the configured LLM provider for language practice; check "
+        "important phrases with a teacher or fluent speaker."
+    )
+    if reply is None:
+        reply = _fallback_roleplay_reply(deck, opening=True)
+        source = "fallback"
+        label = "Scripted local fallback (no LLM)"
+        note = (
+            "No real LLM is configured (mock provider), so this is a deterministic scripted "
+            "practice prompt, not AI-generated output."
+        )
+    return {
+        "deck_id": deck_id,
+        "title": str(deck.get("title") or ""),
+        "language": str(deck.get("language") or ""),
+        "language_title": str(deck.get("language_title") or ""),
+        "level": str(deck.get("level") or ""),
+        "reply": reply,
+        "source": source,
+        "label": label,
+        "note": note,
+        "created_at": _now_iso(),
+    }
+
+
+def roleplay_turn(
+    settings: Settings, deck_id: str, *, user_text: str, llm: Any = None
+) -> dict[str, Any] | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    cleaned = _clean_multiline(user_text, 1000)
+    if not cleaned:
+        raise ValueError("Enter what you would say in the roleplay")
+    reply = _llm_roleplay(deck, llm=llm, user_text=cleaned, opening=False)
+    source = "llm"
+    label = "Configured LLM roleplay"
+    note = (
+        "Reply generated by the configured LLM provider for language practice; check "
+        "important phrases with a teacher or fluent speaker."
+    )
+    if reply is None:
+        reply = _fallback_roleplay_reply(deck, user_text=cleaned, opening=False)
+        source = "fallback"
+        label = "Scripted local fallback (no LLM)"
+        note = (
+            "No real LLM is configured (mock provider), so this is a deterministic scripted "
+            "practice reply, not AI-generated output."
+        )
+    return {
+        "deck_id": deck_id,
+        "user_text": cleaned,
+        "reply": reply,
+        "source": source,
+        "label": label,
+        "note": note,
+        "created_at": _now_iso(),
+    }
+
+
 def _wav_duration(data: bytes) -> float:
     try:
         with wave.open(io.BytesIO(data), "rb") as reader:

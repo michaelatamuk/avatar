@@ -20,6 +20,7 @@ import {
   type ShortsProject,
   type ShortsSuggestion,
 } from '../../api/shorts';
+import { RevoicePanel } from './RevoicePanel';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -916,6 +917,13 @@ export function ShortsStudio() {
           )}
         </section>
       )}
+
+      <details className="creator-card shorts-revoice-card" aria-label="Revoice a short clip">
+        <summary>
+          <strong>Revoice a short clip</strong>
+        </summary>
+        <RevoicePanel />
+      </details>
     </div>
   );
 }

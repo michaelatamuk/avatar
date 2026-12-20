@@ -1960,6 +1960,10 @@ class LanguagePronunciationRequest(BaseModel):
     text: str = Field(default="", max_length=500)
 
 
+class LanguageRoleplayTurnRequest(BaseModel):
+    user_text: str = Field(default="", max_length=1000)
+
+
 class VisualNovelProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     premise: str = Field(default="", max_length=1200)

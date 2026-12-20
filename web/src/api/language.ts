@@ -14,6 +14,37 @@ export interface LanguagePronunciationResult {
   created_at: string;
 }
 
+export interface LanguagePronunciationAudioResult {
+  deck_id: string;
+  phrase_id: string;
+  target: string;
+  transcript: string;
+  spoken_text: string;
+  score: number;
+  matched: boolean;
+  feedback: string;
+  method: string;
+  label: string;
+  language?: string | null;
+  duration_seconds?: number | null;
+  note: string;
+  created_at: string;
+}
+
+export interface LanguageRoleplayReply {
+  deck_id: string;
+  title?: string;
+  language?: string;
+  language_title?: string;
+  level?: string;
+  user_text?: string;
+  reply: string;
+  source: string;
+  label: string;
+  note: string;
+  created_at: string;
+}
+
 export interface LanguagePhrase {
   id: string;
   order: number;
@@ -21,6 +52,7 @@ export interface LanguagePhrase {
   target: string;
   note: string;
   pronunciation?: LanguagePronunciationResult | null;
+  pronunciation_audio?: LanguagePronunciationAudioResult | null;
   narration_ready?: boolean;
   narration_url?: string;
   narration_bytes?: number;
@@ -147,6 +179,40 @@ export function checkLanguagePronunciation(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ spoken_text: spokenText }),
+    },
+  );
+}
+
+export function checkLanguagePronunciationAudio(
+  deckId: string,
+  phraseId: string,
+  audio: File,
+): Promise<LanguagePronunciationAudioResult> {
+  const form = new FormData();
+  form.append('audio', audio, audio.name);
+  return request<LanguagePronunciationAudioResult>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/phrases/${encodeURIComponent(phraseId)}/pronunciation-audio`,
+    { method: 'POST', body: form },
+  );
+}
+
+export function startLanguageRoleplay(deckId: string): Promise<LanguageRoleplayReply> {
+  return request<LanguageRoleplayReply>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/roleplay`,
+    { method: 'POST' },
+  );
+}
+
+export function sendLanguageRoleplayTurn(
+  deckId: string,
+  userText: string,
+): Promise<LanguageRoleplayReply> {
+  return request<LanguageRoleplayReply>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/roleplay/turn`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_text: userText }),
     },
   );
 }

@@ -86,6 +86,12 @@ class WorkerSettings(BaseSettings):
     voice_convert_model: str = "Plachtaa/seed-vc"
     voice_convert_max_seconds: int = 120
 
+    # Optional local gesture clip engine (Gesture core): disabled unless a module is installed.
+    # gesture_backend: "none" disables; otherwise gesture_module is checked with importlib.
+    gesture_backend: str = "emage"
+    gesture_module: str = "emage"
+    gesture_model: str = "EMAGE"
+
     # Optional local image-to-3D (Sculpt tool): TripoSR, no cloud APIs.
     # sculpt_backend: "triposr" (default) or "none" to disable.
     sculpt_backend: str = "triposr"

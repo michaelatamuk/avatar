@@ -13,6 +13,7 @@ import {
   type LiveShowCue,
   type LiveShowProject,
 } from '../../api/liveShow';
+import { RevoicePanel } from './RevoicePanel';
 import { ScribeSummary } from './ScribeSummary';
 
 function errorMessage(error: unknown) {
@@ -740,6 +741,13 @@ export function LiveShowStudio() {
           )}
         </section>
       )}
+
+      <details className="creator-card live-show-revoice-card" aria-label="Revoice a host clip">
+        <summary>
+          <strong>Revoice a host clip</strong>
+        </summary>
+        <RevoicePanel />
+      </details>
     </div>
   );
 }

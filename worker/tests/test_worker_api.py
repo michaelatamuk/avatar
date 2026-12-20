@@ -794,3 +794,27 @@ def test_voice_convert_forwards_source_reference_and_voice() -> None:
         files={"audio": ("song.wav", b"", "audio/wav")},
     )
     assert empty.status_code == 400
+
+
+def test_gesture_returns_honest_503_without_gesture_module() -> None:
+    client, _, _ = make_client()
+    health = client.get("/health").json()
+    assert health["capabilities"]["gesture"] is False
+    response = client.post(
+        "/v1/gesture",
+        files={"photo": ("person.png", b"fake-png", "image/png")},
+    )
+    assert response.status_code == 503
+    detail = response.json()["detail"].lower()
+    assert "needs local gesture worker" in detail
+    assert "no fake body motion" in detail
+    bad_type = client.post(
+        "/v1/gesture",
+        files={"photo": ("notes.txt", b"hello", "text/plain")},
+    )
+    assert bad_type.status_code == 415
+    empty = client.post(
+        "/v1/gesture",
+        files={"photo": ("person.png", b"", "image/png")},
+    )
+    assert empty.status_code == 400

@@ -1,5 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n';
+import { CaptureTourPanel } from '../tools/CaptureTourPanel';
+import { DressTryOnPanel } from '../tools/DressTryOnPanel';
+import { GestureClipPanel } from '../tools/GestureClipPanel';
+import { MirrorMotionPanel } from '../tools/MirrorMotionPanel';
+import { RestyleClipPanel } from '../tools/RestyleClipPanel';
 import { ScanDocumentPanel } from '../tools/ScanDocumentPanel';
 import { ScribeTextPanel } from '../tools/ScribeTextPanel';
 import { VerifyMediaPanel } from '../tools/VerifyMediaPanel';
@@ -41,6 +46,49 @@ const WAVE2_TOOLS = [
     description:
       'Paste a transcript or notes to get local rule-based speaker labels and chapter breaks.',
     actionKey: 'tools.openScribe',
+  },
+];
+
+const WAVE2_BATCH5_TOOLS = [
+  {
+    id: 'mirror',
+    anchor: 'tool-mirror',
+    eyebrow: 'Mirror',
+    title: 'Mirror motion check',
+    description:
+      'Upload a video or image to sample frames locally and estimate simple frame-difference motion. Real-time face/hand tracking needs a local MediaPipe/worker.',
+  },
+  {
+    id: 'gesture',
+    anchor: 'tool-gesture',
+    eyebrow: 'Gesture',
+    title: 'Gesture clips',
+    description:
+      'Worker-gated gesture clip generation. Shows an honest disabled state and produces no fake body motion without a local gesture worker.',
+  },
+  {
+    id: 'capture',
+    anchor: 'tool-capture',
+    eyebrow: 'Capture',
+    title: 'Photo tour spaces',
+    description:
+      'Build a self-contained 360-style photo tour fallback from up to 6 photos with Next/Prev navigation. Not 3D reconstruction.',
+  },
+  {
+    id: 'restyle',
+    anchor: 'tool-restyle',
+    eyebrow: 'Restyle',
+    title: 'Restyle clips',
+    description:
+      'Apply a simple local ffmpeg colour filter (warm, cool, noir) to a video and download the MP4. Not an AI model restyle.',
+  },
+  {
+    id: 'dress',
+    anchor: 'tool-dress',
+    eyebrow: 'Dress',
+    title: 'Dress try-on',
+    description:
+      'Worker-gated virtual try-on with an honest disabled state when the local try-on worker is unavailable. No fake try-on or records.',
   },
 ];
 
@@ -191,6 +239,43 @@ export function OtherToolsView() {
       </div>
       <div className="tools-utility-panels" id="tool-scribe">
         <ScribeTextPanel />
+      </div>
+      <header className="studios-shelf-head">
+        <p className="eyebrow">Wave 2 batch 5</p>
+        <h2>Motion, gesture, capture, restyle and dress</h2>
+        <p className="studios-shelf-sub">
+          Honest local checks and worker-gated helpers with no fake output when a worker or model
+          is unavailable.
+        </p>
+      </header>
+      <div className="studios-card-grid">
+        {WAVE2_BATCH5_TOOLS.map((tool) => (
+          <article key={tool.id} className="studios-card" data-tool={tool.id}>
+            <span className="eyebrow">{tool.eyebrow}</span>
+            <h3>{tool.title}</h3>
+            <p>{tool.description}</p>
+            <div className="persona-action-row">
+              <a className="ui-button ui-button-primary" href={`#${tool.anchor}`}>
+                Open {tool.title}
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="tools-utility-panels" id="tool-mirror">
+        <MirrorMotionPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-gesture">
+        <GestureClipPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-capture">
+        <CaptureTourPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-restyle">
+        <RestyleClipPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-dress">
+        <DressTryOnPanel />
       </div>
     </div>
   );

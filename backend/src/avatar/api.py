@@ -190,6 +190,7 @@ from avatar.schemas import (
     LanguagePhraseNarrationRequest,
     LanguagePhraseUpdate,
     LanguagePronunciationRequest,
+    LanguageRoleplayTurnRequest,
     ShortsClipCreate,
     ShortsSrtImport,
     ShortsClipUpdate,
@@ -745,9 +746,17 @@ from avatar.services.briefing import (
     transcribe_into_project as briefing_transcribe_into_project,
     update_project as briefing_update_project,
 )
+from avatar.services import capture as capture_service
+from avatar.services import dress as dress_service
+from avatar.services import gesture as gesture_service
+from avatar.services import mirror as mirror_service
+from avatar.services import restyle as restyle_service
 from avatar.services.language import (
     add_phrase as language_add_phrase,
     check_pronunciation as language_check_pronunciation,
+    check_pronunciation_audio as language_check_pronunciation_audio,
+    roleplay_start as language_roleplay_start,
+    roleplay_turn as language_roleplay_turn,
     create_deck as language_create_deck,
     delete_deck as language_delete_deck,
     delete_phrase as language_delete_phrase,
@@ -14096,6 +14105,76 @@ def language_phrase_pronunciation(
     return result
 
 
+@router.post("/language/decks/{deck_id}/phrases/{phrase_id}/pronunciation-audio")
+async def language_phrase_pronunciation_audio(
+    deck_id: str,
+    phrase_id: str,
+    audio: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio upload is too large",
+        )
+    try:
+        result = await run_in_threadpool(
+            language_check_pronunciation_audio,
+            settings,
+            deck_id,
+            phrase_id,
+            audio_bytes=data,
+            filename=audio.filename or "speech.webm",
+            content_type=audio.content_type or "audio/webm",
+            voice=voice,
+        )
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
+    return result
+
+
+@router.post("/language/decks/{deck_id}/roleplay")
+def language_deck_roleplay(
+    deck_id: str,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    result = language_roleplay_start(settings, deck_id, llm=llm)
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return result
+
+
+@router.post("/language/decks/{deck_id}/roleplay/turn")
+def language_deck_roleplay_turn(
+    deck_id: str,
+    payload: LanguageRoleplayTurnRequest,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    try:
+        result = language_roleplay_turn(
+            settings, deck_id, user_text=payload.user_text, llm=llm
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return result
+
+
 @router.get("/language/decks/{deck_id}/page")
 def language_deck_page(deck_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = language_export_html(settings, deck_id)
@@ -18405,7 +18484,7 @@ async def revoice_clip_create(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     from avatar.services.wave2_light import revoice_speech
-    data = await audio.read(settings.max_audio_bytes + 1)
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
     try:
         return revoice_speech(
             settings, audio_bytes=data, filename=audio.filename or "speech.wav",
@@ -18426,6 +18505,239 @@ def revoice_clip_file(clip_id: str, settings: Settings = Depends(get_settings)) 
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Revoice clip not found") from exc
     return FileResponse(path, media_type="audio/wav", filename=f"{clip_id}.wav")
+
+
+# ---------------------------------------------------------------- Wave 2 batch 5 cores
+
+
+@router.get("/mirror/info")
+def mirror_app_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return mirror_service.info(settings)
+
+
+@router.post("/mirror/analyze")
+async def mirror_analyze(
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    data = await file.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Video or image upload is too large",
+        )
+    try:
+        return await run_in_threadpool(
+            mirror_service.analyze,
+            settings,
+            file_bytes=data,
+            filename=file.filename or "upload",
+            media_type=file.content_type or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/gesture/info")
+def gesture_app_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return gesture_service.info(settings)
+
+
+@router.post("/gesture/clips", status_code=status.HTTP_201_CREATED)
+async def gesture_clip_create(
+    photo: UploadFile = File(...),
+    audio: UploadFile | None = File(default=None),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    photo_data = await photo.read(settings.max_upload_bytes + 1)
+    if len(photo_data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Photo is too large"
+        )
+    audio_data = b""
+    audio_filename = ""
+    audio_type = ""
+    if audio is not None and audio.filename:
+        audio_data = await audio.read(settings.max_audio_upload_bytes + 1)
+        if len(audio_data) > settings.max_audio_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Audio is too large",
+            )
+        audio_filename = audio.filename
+        audio_type = audio.content_type or ""
+    try:
+        return await run_in_threadpool(
+            gesture_service.create_clip,
+            settings,
+            photo_bytes=photo_data,
+            filename=photo.filename or "photo.png",
+            media_type=photo.content_type or "",
+            audio_bytes=audio_data,
+            audio_filename=audio_filename,
+            audio_type=audio_type,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+
+
+@router.get("/gesture/clips/{clip_id}")
+def gesture_clip_file(clip_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    try:
+        path = gesture_service.clip_path(settings, clip_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Gesture clip not found") from exc
+    return FileResponse(path, media_type="video/mp4", filename=f"{clip_id}.mp4")
+
+
+@router.get("/capture/info")
+def capture_app_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return capture_service.info(settings)
+
+
+@router.post("/capture/spaces", status_code=status.HTTP_201_CREATED)
+async def capture_space_create(
+    title: str = Form(default=""),
+    photos: list[UploadFile] = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    if len(photos) > capture_service.MAX_PHOTOS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Upload up to {capture_service.MAX_PHOTOS} photos for a photo tour",
+        )
+    payload: list[tuple[bytes, str, str]] = []
+    for index, photo in enumerate(photos):
+        data = await photo.read(settings.max_upload_bytes + 1)
+        if len(data) > settings.max_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=f"Photo {index + 1} is too large",
+            )
+        payload.append((data, photo.filename or f"photo-{index + 1}", photo.content_type or ""))
+    try:
+        return await run_in_threadpool(
+            capture_service.create_space, settings, title=title, photos=payload
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/capture/spaces")
+def capture_spaces_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"spaces": capture_service.list_spaces(settings)}
+
+
+@router.get("/capture/spaces/{space_id}/page")
+def capture_space_page(space_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    try:
+        document = capture_service.page_html(settings, space_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo tour not found") from exc
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/capture/spaces/{space_id}/photos/{index}")
+def capture_space_photo(
+    space_id: str, index: int, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = capture_service.photo_path(settings, space_id, index)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found") from exc
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@router.get("/restyle/presets")
+def restyle_app_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return restyle_service.info(settings)
+
+
+@router.post("/restyle/clips", status_code=status.HTTP_201_CREATED)
+async def restyle_clip_create(
+    file: UploadFile = File(...),
+    preset: str = Form(default="warm"),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    data = await file.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large"
+        )
+    try:
+        return await run_in_threadpool(
+            restyle_service.create_clip,
+            settings,
+            video_bytes=data,
+            filename=file.filename or "clip.mp4",
+            media_type=file.content_type or "",
+            preset=preset,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/restyle/clips/{clip_id}")
+def restyle_clip_file(
+    clip_id: str,
+    download: bool = False,
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    try:
+        path = restyle_service.clip_path(settings, clip_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restyle clip not found") from exc
+    if download:
+        return FileResponse(path, media_type="video/mp4", filename=f"restyle-{clip_id}.mp4")
+    return FileResponse(path, media_type="video/mp4")
+
+
+@router.get("/dress/info")
+def dress_app_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return dress_service.info(settings)
+
+
+@router.post("/dress/tryons", status_code=status.HTTP_201_CREATED)
+async def dress_tryon_create(
+    person: UploadFile = File(...),
+    garment: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    person_data = await person.read(settings.max_upload_bytes + 1)
+    garment_data = await garment.read(settings.max_upload_bytes + 1)
+    if len(person_data) > settings.max_upload_bytes or len(garment_data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Image is too large"
+        )
+    try:
+        return await run_in_threadpool(
+            dress_service.create_tryon,
+            settings,
+            person_bytes=person_data,
+            garment_bytes=garment_data,
+            person_filename=person.filename or "person.png",
+            garment_filename=garment.filename or "garment.png",
+        )
+    except dress_service.TryOnUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
 
 
 @router.post("/podcast/episodes/{episode_id}/scribe")

@@ -184,6 +184,21 @@ class WorkerService:
             self._lipsync = MuseTalkLipsync(self.settings)
         return self._lipsync
 
+    def gesture_available(self) -> bool:
+        """True only when a gesture engine module is configured and importable."""
+        backend = str(getattr(self.settings, "gesture_backend", "none") or "none").strip().lower()
+        if backend in {"", "none", "off", "disabled"}:
+            return False
+        module = str(getattr(self.settings, "gesture_module", "") or "").strip()
+        if not module:
+            return False
+        try:
+            import importlib.util
+
+            return importlib.util.find_spec(module) is not None
+        except Exception:
+            return False
+
     def _ensure_engines(self) -> None:
         if self._engines_created:
             return
@@ -225,6 +240,7 @@ class WorkerService:
             "sculpt": self._get_sculpt_engine().available(),
             "clean": self._get_clean_engine().available(),
             "voice_convert": self._get_voice_convert_engine().available(),
+            "gesture": self.gesture_available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -305,6 +321,14 @@ class WorkerService:
                     backend=self.settings.voice_convert_backend,
                     model=self._voice_convert_state.model,
                     error=self._voice_convert_state.error,
+                ),
+                "gesture": ModelStatus(
+                    state="ready" if self.gesture_available() else "not_loaded",
+                    backend=self.settings.gesture_backend,
+                    model=self.settings.gesture_model,
+                    error=None
+                    if self.gesture_available()
+                    else f"gesture module '{self.settings.gesture_module}' is not installed",
                 ),
             },
         )

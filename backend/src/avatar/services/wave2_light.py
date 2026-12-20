@@ -167,7 +167,7 @@ def revoice_speech(
         raise ValueError("Confirm you have the right to use this recording and consent to local voice conversion")
     if not audio_bytes:
         raise ValueError("Audio is empty")
-    if len(audio_bytes) > settings.max_audio_bytes:
+    if len(audio_bytes) > settings.max_audio_upload_bytes:
         raise ValueError("Audio is too large")
     from avatar.services import karaoke as karaoke_service
     wav = karaoke_service._call_worker_cover(settings, audio_bytes, filename or "speech.wav", media_type or "audio/wav", voice_id or "default")

@@ -17,6 +17,7 @@ import {
   type DocumentaryProject,
   type DocumentarySource,
 } from '../../api/documentary';
+import { RevoicePanel } from './RevoicePanel';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -979,6 +980,13 @@ export function DocumentaryStudio() {
           )}
         </section>
       )}
+
+      <details className="creator-card documentary-revoice-card" aria-label="Revoice a narration clip">
+        <summary>
+          <strong>Revoice a narration clip</strong>
+        </summary>
+        <RevoicePanel />
+      </details>
     </div>
   );
 }

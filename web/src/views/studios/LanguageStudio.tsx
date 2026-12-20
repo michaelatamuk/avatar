@@ -3,16 +3,20 @@ import { Link } from 'react-router-dom';
 import {
   addLanguagePhrase,
   checkLanguagePronunciation,
+  checkLanguagePronunciationAudio,
   createLanguageDeck,
   deleteLanguageDeck,
   deleteLanguagePhrase,
   importLanguagePhrasesCsv,
   languageDecks,
   renderLanguagePhraseAudio,
+  sendLanguageRoleplayTurn,
+  startLanguageRoleplay,
   updateLanguageDeck,
   updateLanguagePhrase,
   type LanguageDeck,
   type LanguagePhrase,
+  type LanguagePronunciationAudioResult,
   type LanguagePronunciationResult,
 } from '../../api/language';
 import { useLocalVoices } from '../../state/useLocalVoices';
@@ -101,6 +105,201 @@ function PronunciationCheck({
           <p>{result.feedback}</p>
           <p className="creator-note">{result.note}</p>
         </div>
+      )}
+    </div>
+  );
+}
+
+function PronunciationAudioCheck({
+  deckId,
+  phrase,
+  onResult,
+}: {
+  deckId: string;
+  phrase: LanguagePhrase;
+  onResult: (result: LanguagePronunciationAudioResult) => void;
+}) {
+  const [audio, setAudio] = useState<File | null>(null);
+  const [result, setResult] = useState<LanguagePronunciationAudioResult | null>(
+    phrase.pronunciation_audio ?? null,
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleCheck() {
+    if (busy || !audio) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await checkLanguagePronunciationAudio(deckId, phrase.id, audio);
+      setResult(next);
+      onResult(next);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="creator-form">
+      <span className="field-label">Check spoken pronunciation</span>
+      <label className="field">
+        <span className="field-label">Spoken pronunciation audio</span>
+        <input
+          type="file"
+          accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm"
+          onChange={(event) => {
+            setAudio(event.target.files?.[0] ?? null);
+            setError(null);
+          }}
+        />
+        {audio && <span className="field-hint">{audio.name}</span>}
+      </label>
+      <div className="creator-actions">
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={busy || !audio}
+          onClick={() => void handleCheck()}
+        >
+          {busy ? 'Transcribing...' : 'Check spoken pronunciation'}
+        </button>
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {result && (
+        <div className="clean-result" aria-label="Spoken pronunciation result">
+          <strong>Spoken match score: {result.score}/100</strong>
+          <p className="field-hint">
+            Transcript: {result.transcript || '(no speech transcribed)'} - {result.label}
+          </p>
+          <p>{result.feedback}</p>
+          <p className="creator-note">{result.note}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LanguageRoleplay({ deck }: { deck: LanguageDeck }) {
+  const [started, setStarted] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [messages, setMessages] = useState<{ role: 'tutor' | 'you'; text: string }[]>([]);
+  const [meta, setMeta] = useState<{ label: string; note: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setStarted(false);
+    setStarting(false);
+    setInput('');
+    setSending(false);
+    setMessages([]);
+    setMeta(null);
+    setError(null);
+  }, [deck.id]);
+
+  async function handleStart() {
+    if (starting) return;
+    setStarting(true);
+    setError(null);
+    try {
+      const next = await startLanguageRoleplay(deck.id);
+      setStarted(true);
+      setMessages([{ role: 'tutor', text: next.reply }]);
+      setMeta({ label: next.label, note: next.note });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  async function handleSend(event: React.FormEvent) {
+    event.preventDefault();
+    const text = input.trim();
+    if (!text || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      const next = await sendLanguageRoleplayTurn(deck.id, text);
+      setMessages((previous) => [
+        ...previous,
+        { role: 'you', text },
+        { role: 'tutor', text: next.reply },
+      ]);
+      setMeta({ label: next.label, note: next.note });
+      setInput('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="clean-result ad-cue" role="region" aria-label="Roleplay in this language">
+      <strong>Roleplay in this language</strong>
+      <p className="field-hint">
+        Practice a short conversation in {deck.language_title}. Uses the configured LLM when
+        available, otherwise a clearly labelled scripted local fallback.
+      </p>
+      {!started ? (
+        <div className="creator-actions">
+          <button
+            type="button"
+            className="primary-button"
+            disabled={starting}
+            onClick={() => void handleStart()}
+          >
+            {starting ? 'Starting roleplay...' : 'Start roleplay'}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="tt-log" aria-label="Roleplay transcript">
+            {messages.map((message, index) => (
+              <p key={`${message.role}-${index}`}>
+                <strong>{message.role === 'tutor' ? 'Tutor' : 'You'}:</strong> {message.text}
+              </p>
+            ))}
+          </div>
+          <form className="creator-form" onSubmit={(event) => void handleSend(event)}>
+            <label className="field">
+              <span className="field-label">Your reply</span>
+              <input
+                value={input}
+                maxLength={1000}
+                placeholder="Type your reply in the language"
+                onChange={(event) => setInput(event.target.value)}
+              />
+            </label>
+            <div className="creator-actions">
+              <button
+                type="submit"
+                className="secondary-button"
+                disabled={sending || !input.trim()}
+              >
+                {sending ? 'Sending...' : 'Send reply'}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+      {meta && (
+        <p className="creator-note">
+          <span className="imagine-badge">{meta.label}</span> {meta.note}
+        </p>
+      )}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
       )}
     </div>
   );
@@ -888,6 +1087,21 @@ export function LanguageStudio() {
                         })
                       }
                     />
+                    <PronunciationAudioCheck
+                      key={`${phrase.id}-${phrase.target}-audio`}
+                      deckId={selected.id}
+                      phrase={phrase}
+                      onResult={(result) =>
+                        replaceDeck({
+                          ...selected,
+                          phrases: selected.phrases.map((item) =>
+                            item.id === phrase.id
+                              ? { ...item, pronunciation_audio: result }
+                              : item,
+                          ),
+                        })
+                      }
+                    />
                   </article>
                 );
               })}
@@ -978,6 +1192,7 @@ export function LanguageStudio() {
               )}
             </div>
           )}
+          <LanguageRoleplay deck={selected} />
         </section>
       )}
     </div>
