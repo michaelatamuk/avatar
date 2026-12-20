@@ -316,6 +316,7 @@ from avatar.schemas import (
     SwarmStatusRead,
     SyncCheckRequest,
     TabletopCampaignCreate,
+    TabletopCampaignUpdate,
     TabletopInventoryRequest,
     TabletopNoteRequest,
     TabletopRollRequest,
@@ -1157,6 +1158,7 @@ from avatar.services.tabletop import export_pdf as tabletop_export_pdf
 from avatar.services.tabletop import get_campaign as get_tabletop_campaign
 from avatar.services.tabletop import list_campaigns as list_tabletop_campaigns
 from avatar.services.tabletop import list_npc_presets as list_tabletop_npcs
+from avatar.services.tabletop import update_campaign as update_tabletop_campaign
 from avatar.services.tabletop import update_inventory as update_tabletop_inventory
 from avatar.services.tasks import TaskScheduler, as_utc, create_reminder_task
 from avatar.services.temporal_facts import add_fact as add_temporal_fact
@@ -5062,6 +5064,25 @@ def tabletop_campaign_export(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{campaign_id}-recap.pdf"'},
     )
+
+
+@router.put("/tabletop/campaigns/{campaign_id}")
+def tabletop_campaign_update(
+    campaign_id: str,
+    payload: TabletopCampaignUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        campaign = update_tabletop_campaign(
+            settings, campaign_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if campaign is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return campaign
 
 
 @router.delete("/tabletop/campaigns/{campaign_id}", status_code=status.HTTP_204_NO_CONTENT)

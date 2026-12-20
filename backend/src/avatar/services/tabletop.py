@@ -187,6 +187,24 @@ def create_campaign(
     return campaign
 
 
+def update_campaign(
+    settings: Settings, campaign_id: str, *, name: str | None = None
+) -> dict[str, Any] | None:
+    campaigns = _load(settings)
+    target = _find(campaigns, campaign_id)
+    if target is None:
+        return None
+    if name is not None:
+        clean_name = " ".join(str(name).split())
+        if not clean_name:
+            raise ValueError("Campaign name cannot be empty")
+        if len(clean_name) > 100:
+            raise ValueError("Campaign name cannot exceed 100 characters")
+        target["name"] = clean_name
+        _save(settings, campaigns)
+    return target
+
+
 def delete_campaign(settings: Settings, campaign_id: str) -> bool:
     campaigns = _load(settings)
     remaining = [item for item in campaigns if item.get("id") != campaign_id]

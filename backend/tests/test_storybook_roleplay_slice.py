@@ -408,6 +408,18 @@ def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
             "note"
         ]
         assert len(client.get("/api/tabletop/campaigns").json()["campaigns"]) == 1
+        renamed_campaign = client.put(
+            f"/api/tabletop/campaigns/{cid}", json={"name": "The Lantern Road (night)"}
+        )
+        assert renamed_campaign.status_code == 200
+        assert renamed_campaign.json()["name"] == "The Lantern Road (night)"
+        assert renamed_campaign.json()["npcs"] == stored["npcs"]
+        assert (
+            client.put(f"/api/tabletop/campaigns/{cid}", json={"name": "   "}).status_code == 422
+        )
+        assert (
+            client.put("/api/tabletop/campaigns/missing", json={"name": "X"}).status_code == 404
+        )
         pdf = client.get(f"/api/tabletop/campaigns/{cid}/export?format=pdf")
         assert pdf.status_code == 200
         assert pdf.headers["content-type"] == "application/pdf"

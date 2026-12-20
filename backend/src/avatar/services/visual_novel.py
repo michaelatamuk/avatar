@@ -439,7 +439,7 @@ footer {{ color: #9d96b8; font-size: 11px; margin-top: 18px; }}
 </div>
 </div>
 </section>
-<footer>Scene illustrations marked AI-generated are made locally. Scenes with choices jump to the chosen scene; other scenes continue in order. Branch flags, inventory and voice acting are not applied yet.</footer>
+<footer>Scene illustrations marked AI-generated are made locally. Scenes with choices jump to the chosen scene; other scenes continue in order. Arrow keys move Back/Next when there are no choices; number keys 1-6 pick a choice. Branch flags, inventory and voice acting are not applied yet.</footer>
 </main>
 <script>
 const story = {payload};
@@ -490,6 +490,19 @@ function render() {{
 }}
 back.addEventListener('click', () => {{ if (index > 0) {{ index -= 1; render(); }} }});
 next.addEventListener('click', () => {{ if (index < story.length - 1) {{ index += 1; render(); }} }});
+document.addEventListener('keydown', (event) => {{
+  const scene = story[index];
+  const hasChoices = scene && Array.isArray(scene.choices) && scene.choices.length > 0;
+  if (event.key === 'ArrowLeft' && index > 0) {{ index -= 1; render(); }}
+  if (event.key === 'ArrowRight' && !hasChoices && index < story.length - 1) {{ index += 1; render(); }}
+  if (/^[1-6]$/.test(event.key) && hasChoices) {{
+    const choice = scene.choices[Number(event.key) - 1];
+    if (choice && typeof choice.target === 'number' && story[choice.target]) {{
+      index = choice.target;
+      render();
+    }}
+  }}
+}});
 render();
 </script>
 </body>

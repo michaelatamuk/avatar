@@ -89,6 +89,8 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Tabletop Studio gained campaign renaming (`PUT /api/tabletop/campaigns/{id}`); Visual Novel
+  exported HTML readers gained Left/Right arrow navigation and number keys 1-6 for choices.
 - Documentary Studio gained Edit source (title/kind/date/transcript via
   `PUT /api/documentary/projects/{id}/sources/{source_id}`); Campaign Studio brief editing now
   includes channel checkboxes (`channels` in `PUT /api/campaign/projects/{id}`).

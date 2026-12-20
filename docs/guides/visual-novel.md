@@ -24,7 +24,9 @@ illustrated story as a self-contained playable HTML reader.
   HTML with base64 illustrations; scenes with choices show choice buttons that jump to the target
   scene (Next is hidden, Back still works), while scenes without choices use the linear Next/Back
   reader. The PDF prints scenes in order and lists each scene's choices under its text. Both
-  footers state that branch flags, inventory and voice acting are not applied yet.
+  footers state that branch flags, inventory and voice acting are not applied yet. In the HTML
+  reader the Left/Right arrow keys move Back/Next on scenes without choices, and number keys
+  1-6 pick a choice when the scene has choices.
 - **Honest boundary:** branching is simple scene jumps only (`branching_available: true`); state
   flags, inventory, voiced characters and visuals beyond per-scene illustrations remain future
   work. No cloud service is called.

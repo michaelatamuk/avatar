@@ -17,6 +17,9 @@ cloud calls are made.
 - Delete a campaign when the story is over.
 - **Remove note:** each note in Session notes has **Remove note**
   (`DELETE /api/tabletop/campaigns/{id}/notes/{note_id}`); removing a missing note returns `404`.
+- **Edit campaign:** **Edit campaign** renames the campaign via
+  `PUT /api/tabletop/campaigns/{id}` (`{ "name": ... }`, max 100 chars; blank → `422`); cast,
+  inventory, notes and log stay unchanged.
 - **Download recap PDF** (`GET /api/tabletop/campaigns/{id}/export?format=pdf`) - printable
   session recap with cast, inventory, notes and the last 20 dice rolls, footer noting the local
   storage and no per-line cloud calls.

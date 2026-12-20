@@ -139,6 +139,10 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
         assert '"choices": [{"label": "Ring the bell", "target": 1}]' in document
         assert "scene.choices" in document
         assert "choose a path" in document
+        assert "document.addEventListener('keydown'" in document
+        assert "event.key === 'ArrowRight'" in document
+        assert "/^[1-6]$/.test(event.key)" in document
+        assert "number keys 1-6 pick a choice" in document
         assert "Branch flags, inventory and voice acting are not applied yet." in document
         exported = client.get(project["export_url"])
         assert exported.status_code == 200

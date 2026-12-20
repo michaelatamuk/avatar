@@ -9,6 +9,7 @@ import {
   tabletopCampaign,
   tabletopCampaigns,
   tabletopNpcs,
+  updateTabletopCampaign,
   updateTabletopInventory,
   type TabletopCampaign,
   type TabletopNpcPreset,
@@ -43,6 +44,9 @@ export function TabletopStudio() {
   const [noteTitle, setNoteTitle] = useState('');
   const [noteText, setNoteText] = useState('');
   const [noteBusy, setNoteBusy] = useState(false);
+  const [editingCampaign, setEditingCampaign] = useState(false);
+  const [eCampaignName, setECampaignName] = useState('');
+  const [savingCampaign, setSavingCampaign] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,6 +224,29 @@ export function TabletopStudio() {
       setError(errorMessage(caught));
     } finally {
       setNoteBusy(false);
+    }
+  }
+
+  function startEditCampaign() {
+    if (!selected) return;
+    setEditingCampaign(true);
+    setECampaignName(selected.name);
+  }
+
+  async function handleSaveCampaign() {
+    if (!selected || savingCampaign) return;
+    if (!eCampaignName.trim()) return;
+    setSavingCampaign(true);
+    setError(null);
+    try {
+      replaceCampaign(
+        await updateTabletopCampaign(selected.id, { name: eCampaignName.trim() }),
+      );
+      setEditingCampaign(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingCampaign(false);
     }
   }
 
@@ -425,6 +452,14 @@ export function TabletopStudio() {
                 <button
                   type="button"
                   className="secondary-button"
+                  disabled={editingCampaign}
+                  onClick={startEditCampaign}
+                >
+                  Edit campaign
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
                   onClick={handleDownloadRecap}
                 >
                   Download recap (Markdown)
@@ -438,6 +473,36 @@ export function TabletopStudio() {
                 </a>
               </div>
             </div>
+            {editingCampaign && (
+              <div className="creator-form">
+                <label className="field">
+                  <span className="field-label">Campaign name</span>
+                  <input
+                    value={eCampaignName}
+                    maxLength={100}
+                    onChange={(event) => setECampaignName(event.target.value)}
+                  />
+                </label>
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="primary-button"
+                    disabled={savingCampaign || !eCampaignName.trim()}
+                    onClick={() => void handleSaveCampaign()}
+                  >
+                    {savingCampaign ? 'Saving...' : 'Save campaign name'}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={savingCampaign}
+                    onClick={() => setEditingCampaign(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="tt-cast-grid">
               {selected.npcs.map((npc) => {
                 const preset = presets.find((item) => item.id === npc.id);

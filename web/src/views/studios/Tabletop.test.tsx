@@ -48,6 +48,7 @@ describe('Tabletop Studio', () => {
     let rollBody: Record<string, unknown> | null = null;
     let invBody: Record<string, unknown> | null = null;
     let noteBody: Record<string, unknown> | null = null;
+    let campaignEditBody: Record<string, unknown> | null = null;
 
     fetchMock = installFetchMock([
       { path: '/api/tabletop/npcs', body: { npcs, rules: 'local-first' } },
@@ -113,6 +114,14 @@ describe('Tabletop Studio', () => {
         path: '/api/tabletop/campaigns/campaign-1/notes/note-1',
         status: 204,
       },
+      {
+        method: 'PUT',
+        path: '/api/tabletop/campaigns/campaign-1',
+        body: (request: RecordedRequest) => {
+          campaignEditBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return { ...state, name: 'The Lantern Road Night' };
+        },
+      },
     ]);
 
     const { user } = renderWithProviders(<TabletopStudio />, {
@@ -169,5 +178,15 @@ describe('Tabletop Studio', () => {
           call.url === '/api/tabletop/campaigns/campaign-1/notes/note-1',
       ),
     ).toBe(true);
+
+    await user.click(within(sheet).getByRole('button', { name: 'Edit campaign' }));
+    expect(within(sheet).getByLabelText('Campaign name')).toHaveValue('The Lantern Road');
+    await user.clear(within(sheet).getByLabelText('Campaign name'));
+    await user.type(within(sheet).getByLabelText('Campaign name'), 'The Lantern Road Night');
+    await user.click(within(sheet).getByRole('button', { name: 'Save campaign name' }));
+    expect(
+      await within(sheet).findByRole('heading', { name: 'The Lantern Road Night' }),
+    ).toBeInTheDocument();
+    expect(campaignEditBody).toEqual({ name: 'The Lantern Road Night' });
   });
 });

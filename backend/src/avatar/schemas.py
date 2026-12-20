@@ -1333,6 +1333,10 @@ class TabletopCampaignCreate(BaseModel):
     npcs: list[str] = Field(default_factory=lambda: ["innkeeper"], max_length=6)
 
 
+class TabletopCampaignUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=100)
+
+
 class TabletopRollRequest(BaseModel):
     notation: str = Field(min_length=1, max_length=40)
     label: str = Field(default="", max_length=80)

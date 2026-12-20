@@ -78,6 +78,20 @@ export function createTabletopCampaign(input: {
   });
 }
 
+export function updateTabletopCampaign(
+  campaignId: string,
+  input: { name: string },
+): Promise<TabletopCampaign> {
+  return request<TabletopCampaign>(
+    `/api/tabletop/campaigns/${encodeURIComponent(campaignId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: input.name }),
+    },
+  );
+}
+
 export function deleteTabletopCampaign(campaignId: string): Promise<void> {
   return request<void>(`/api/tabletop/campaigns/${encodeURIComponent(campaignId)}`, {
     method: 'DELETE',
