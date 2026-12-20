@@ -4,6 +4,7 @@ import {
   addShortsClip,
   analyzeShortsProject,
   clearShortsSuggestions,
+  createShortsDubJob,
   createShortsProject,
   importShortsSrtSuggestions,
   deleteShortsClip,
@@ -20,11 +21,24 @@ import {
   type ShortsProject,
   type ShortsSuggestion,
 } from '../../api/shorts';
+import type { DubJob } from '../../api/studios';
 import { RevoicePanel } from './RevoicePanel';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
+
+const DUB_TARGET_LANGUAGES = [
+  ['es', 'Spanish'],
+  ['fr', 'French'],
+  ['de', 'German'],
+  ['it', 'Italian'],
+  ['pt', 'Portuguese'],
+  ['ru', 'Russian'],
+  ['ja', 'Japanese'],
+  ['ko', 'Korean'],
+  ['zh', 'Chinese'],
+];
 
 export function ShortsStudio() {
   const [info, setInfo] = useState<ShortsInfo | null>(null);
@@ -55,6 +69,9 @@ export function ShortsStudio() {
   const [copyingSrt, setCopyingSrt] = useState(false);
   const [copiedSrt, setCopiedSrt] = useState(false);
   const [copiedClipList, setCopiedClipList] = useState(false);
+  const [dubTarget, setDubTarget] = useState('es');
+  const [creatingDub, setCreatingDub] = useState(false);
+  const [dubResult, setDubResult] = useState<DubJob | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -85,7 +102,21 @@ export function ShortsStudio() {
   useEffect(() => {
     setCopiedSrt(false);
     setCopiedClipList(false);
+    setDubResult(null);
   }, [selected?.id, selected?.clips]);
+
+  async function handleCreateDub() {
+    if (!selected || creatingDub) return;
+    setCreatingDub(true);
+    setError(null);
+    try {
+      setDubResult(await createShortsDubJob(selected.id, dubTarget));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreatingDub(false);
+    }
+  }
 
   async function handleCopyClipList() {
     if (!selected) return;
@@ -777,7 +808,31 @@ export function ShortsStudio() {
               Download one JSON share pack with clips, captions SRT, transcript and dub script.
               Transcript and captions can be used as a dub script in Dub Studio.
             </p>
+            <div className="mv-scene-row">
+              <label className="field" style={{ maxWidth: 260 }}>
+                <span className="field-label">Target language</span>
+                <select
+                  aria-label="Dub target language"
+                  value={dubTarget}
+                  onChange={(event) => setDubTarget(event.target.value)}
+                >
+                  {DUB_TARGET_LANGUAGES.map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <div className="creator-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={creatingDub}
+                onClick={() => void handleCreateDub()}
+              >
+                {creatingDub ? 'Creating dub job...' : 'Create dub job'}
+              </button>
               <a
                 className="secondary-button"
                 href={shortsPackUrl(selected.id)}
@@ -789,6 +844,19 @@ export function ShortsStudio() {
                 Open Dub Studio
               </Link>
             </div>
+            {dubResult && (
+              <div className="clean-result" role="status" aria-label="Dub job result">
+                <strong>Dub job created: {dubResult.title}</strong>
+                <p className="field-hint">
+                  {dubResult.source_language_title} to {dubResult.target_language_title} -{' '}
+                  {dubResult.translation_mode}
+                </p>
+                <p className="field-hint">{dubResult.note}</p>
+                <Link className="text-button" to="/studios/dub">
+                  Open dub job in Dub Studio
+                </Link>
+              </div>
+            )}
           </div>
           {selected.clips.length === 0 ? (
             <p className="field-hint">No clips yet. Mark the first moment above.</p>

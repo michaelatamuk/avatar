@@ -702,6 +702,32 @@ def _story_html(story: dict[str, Any], illustration: bytes, audio: bytes | None)
     return "\n".join(parts)
 
 
+def set_story_ambience(
+    settings: Settings, story_id: str, *, sound_id: str = ""
+) -> dict[str, Any] | None:
+    """Attach a local Sound clip as story ambience; empty sound_id clears it."""
+    from avatar.services import sound as sound_service
+
+    stories = _load_stories(settings)
+    story = next((item for item in stories if item.get("id") == story_id), None)
+    if story is None:
+        return None
+    cleaned = str(sound_id or "").strip()
+    snapshot: dict[str, Any] | None = None
+    if cleaned:
+        try:
+            snapshot = sound_service.clip_snapshot(settings, cleaned)
+        except KeyError as exc:
+            raise ValueError("Sound clip not found") from exc
+    story["ambience"] = snapshot
+    story["ambience_sound_id"] = snapshot["id"] if snapshot else ""
+    story["ambience_title"] = snapshot["title"] if snapshot else ""
+    story["ambience_audio_url"] = snapshot["audio_url"] if snapshot else ""
+    story["ambience_updated_at"] = datetime.now(UTC).isoformat(timespec="seconds")
+    _save_stories(settings, stories)
+    return story
+
+
 def export_story(settings: Settings, story_id: str, fmt: str = "html") -> tuple[bytes, str, str]:
     story = get_story(settings, story_id)
     if story is None:

@@ -380,6 +380,49 @@ def cutout_look(
     return look
 
 
+def tryon_look(
+    settings: Settings,
+    project_id: str,
+    look_id: str,
+    *,
+    garment_bytes: bytes,
+    garment_filename: str = "garment.png",
+    person_bytes: bytes | None = None,
+    person_filename: str = "",
+) -> dict[str, Any] | None:
+    """Run the worker-gated Dress try-on for a look; raises TryOnUnavailable honestly."""
+    from avatar.services import dress as dress_service
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    looks = project.get("looks") if isinstance(project.get("looks"), list) else []
+    look = next((item for item in looks if item.get("id") == look_id), None)
+    if look is None:
+        return None
+    if person_bytes is not None:
+        resolved_person = person_bytes
+        resolved_person_name = person_filename or "person.png"
+    else:
+        resolved_person = _look_image_bytes(settings, look)
+        if not resolved_person:
+            raise ValueError(
+                "Upload a person photo or generate the look image before trying on a garment"
+            )
+        resolved_person_name = "look-image.png"
+    result = dress_service.create_tryon(
+        settings,
+        person_bytes=resolved_person,
+        garment_bytes=garment_bytes,
+        person_filename=resolved_person_name,
+        garment_filename=garment_filename or "garment.png",
+    )
+    look["tryon"] = result
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return look
+
+
 def _image_b64(settings: Settings, look: dict[str, Any]) -> str | None:
     image_id = str(look.get("image_id") or "")
     if not image_id:

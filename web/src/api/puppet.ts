@@ -104,6 +104,13 @@ export function scanPuppetProject(
   );
 }
 
+export function animatePuppetProject(projectId: string): Promise<PuppetProject> {
+  return request<PuppetProject>(
+    `/api/puppet/projects/${encodeURIComponent(projectId)}/animate`,
+    { method: 'POST' },
+  );
+}
+
 export function deletePuppetProject(projectId: string): Promise<void> {
   return request<void>(`/api/puppet/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

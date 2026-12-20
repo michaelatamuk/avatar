@@ -414,3 +414,33 @@ def create_clip(
     items.insert(0, record)
     _write_gallery(settings, items)
     return record
+def clip_snapshot(settings: Settings, clip_id: str) -> dict[str, Any]:
+    """Return the stored metadata for an existing Sound clip; raises KeyError if missing."""
+    cleaned = str(clip_id or "").strip()
+    if not cleaned:
+        raise KeyError("Sound clip not found")
+    audio_path(settings, cleaned)
+    clip = next((item for item in list_clips(settings) if item.get("id") == cleaned), None)
+    if clip is None:
+        clip = {
+            "id": cleaned,
+            "title": cleaned,
+            "audio_url": f"/api/sound/clips/{cleaned}",
+        }
+    return {
+        "id": str(clip.get("id") or cleaned),
+        "sound_id": str(clip.get("id") or cleaned),
+        "title": str(clip.get("title") or ""),
+        "prompt": str(clip.get("prompt") or ""),
+        "preset": str(clip.get("preset") or ""),
+        "preset_title": str(clip.get("preset_title") or ""),
+        "duration": clip.get("duration", 0),
+        "sample_rate": clip.get("sample_rate", SAMPLE_RATE),
+        "generator": str(clip.get("generator") or "local-demo"),
+        "model": str(clip.get("model") or "local-demo"),
+        "label": str(clip.get("label") or AI_LABEL),
+        "note": str(clip.get("note") or ""),
+        "created_at": str(clip.get("created_at") or ""),
+        "audio_url": str(clip.get("audio_url") or f"/api/sound/clips/{cleaned}"),
+        "attached_at": _now_iso(),
+    }

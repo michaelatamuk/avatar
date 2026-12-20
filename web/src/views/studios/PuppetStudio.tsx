@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addPuppetScene,
+  animatePuppetProject,
   createPuppetProject,
   deletePuppetProject,
   deletePuppetScene,
@@ -54,6 +55,7 @@ export function PuppetStudio() {
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [scanReplace, setScanReplace] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [animating, setAnimating] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -181,6 +183,19 @@ export function PuppetStudio() {
       setError(errorMessage(caught));
     } finally {
       setScribing(false);
+    }
+  }
+
+  async function handleAnimate() {
+    if (!selected || animating) return;
+    setAnimating(true);
+    setError(null);
+    try {
+      replaceProject(await animatePuppetProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAnimating(false);
     }
   }
 
@@ -541,6 +556,14 @@ export function PuppetStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={animating}
+                onClick={() => void handleAnimate()}
+              >
+                {animating ? 'Checking animation worker...' : 'Animate puppet performance'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 disabled={scribing || selected.scenes.length === 0}
                 onClick={() => void handleScribe()}
               >
@@ -583,6 +606,10 @@ export function PuppetStudio() {
               </a>
             </div>
           </div>
+          <p className="field-hint">
+            Puppet performance video needs local gesture/animation worker; no fake animation is
+            produced.
+          </p>
           {editingPlay && (
             <div className="creator-form">
               <label className="field">

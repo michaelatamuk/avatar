@@ -1,5 +1,6 @@
 import { request } from './http';
 import type { ScanDocumentResult } from './scan';
+import type { ScribeResult } from './scribe';
 
 export interface AudioDescriptionScan extends ScanDocumentResult {
   updated_notes?: boolean;
@@ -32,6 +33,7 @@ export interface AudioDescriptionProject {
   cues: AudioDescriptionCue[];
   notes?: string;
   scan?: AudioDescriptionScan | null;
+  scribe?: ScribeResult | null;
   draft_note?: string;
   label: string;
   note: string;
@@ -141,6 +143,15 @@ export function addAudioDescriptionCue(
         text: input.text,
       }),
     },
+  );
+}
+
+export function scribeAudioDescriptionProject(
+  projectId: string,
+): Promise<AudioDescriptionProject> {
+  return request<AudioDescriptionProject>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}/scribe`,
+    { method: 'POST' },
   );
 }
 

@@ -9,6 +9,7 @@ import {
   generateLookbookImage,
   lookbookProjects,
   scanLookbookProject,
+  tryonLookbookLook,
   updateLookbookLook,
   updateLookbookProject,
   type LookbookLook,
@@ -58,6 +59,10 @@ export function LookbookStudio() {
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [scanReplace, setScanReplace] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [tryonGarment, setTryonGarment] = useState<Record<string, File | null>>({});
+  const [tryonPerson, setTryonPerson] = useState<Record<string, File | null>>({});
+  const [tryonBusy, setTryonBusy] = useState<string | null>(null);
+  const [tryonErrors, setTryonErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -294,6 +299,36 @@ export function LookbookStudio() {
       setError(errorMessage(caught));
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function handleTryon(lookId: string) {
+    if (!selected || tryonBusy) return;
+    const garment = tryonGarment[lookId];
+    if (!garment) {
+      setTryonErrors((previous) => ({
+        ...previous,
+        [lookId]: 'Choose a garment image before trying on.',
+      }));
+      return;
+    }
+    setTryonBusy(lookId);
+    setTryonErrors((previous) => ({ ...previous, [lookId]: '' }));
+    try {
+      const look = await tryonLookbookLook(
+        selected.id,
+        lookId,
+        garment,
+        tryonPerson[lookId] ?? null,
+      );
+      replaceProject({
+        ...selected,
+        looks: selected.looks.map((item) => (item.id === lookId ? look : item)),
+      });
+    } catch (caught) {
+      setTryonErrors((previous) => ({ ...previous, [lookId]: errorMessage(caught) }));
+    } finally {
+      setTryonBusy(null);
     }
   }
 
@@ -736,6 +771,58 @@ export function LookbookStudio() {
                       >
                         Remove
                       </button>
+                    </div>
+                    <div className="creator-form" aria-label={`Try on: ${look.title}`}>
+                      <p className="field-hint">
+                        Garment try-on needs local try-on worker; no fake try-on is produced.
+                      </p>
+                      <label className="field">
+                        <span className="field-label">Garment image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          aria-label={`Garment image: ${look.title}`}
+                          disabled={tryonBusy === look.id}
+                          onChange={(event) =>
+                            setTryonGarment((previous) => ({
+                              ...previous,
+                              [look.id]: event.target.files?.[0] ?? null,
+                            }))
+                          }
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Person photo (optional)</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          aria-label={`Person photo (optional): ${look.title}`}
+                          disabled={tryonBusy === look.id}
+                          onChange={(event) =>
+                            setTryonPerson((previous) => ({
+                              ...previous,
+                              [look.id]: event.target.files?.[0] ?? null,
+                            }))
+                          }
+                        />
+                      </label>
+                      <div className="creator-actions">
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          disabled={tryonBusy !== null}
+                          onClick={() => void handleTryon(look.id)}
+                        >
+                          {tryonBusy === look.id
+                            ? 'Checking try-on worker...'
+                            : 'Try on (needs local try-on worker)'}
+                        </button>
+                      </div>
+                      {tryonErrors[look.id] && (
+                        <p className="form-error" role="alert">
+                          {tryonErrors[look.id]}
+                        </p>
+                      )}
                     </div>
                       </>
                     )}

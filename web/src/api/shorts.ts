@@ -1,5 +1,6 @@
 import { request } from './http';
 import type { ScribeChapter, ScribeResult } from './scribe';
+import type { DubJob } from './studios';
 
 export interface ShortsClip {
   id: string;
@@ -96,6 +97,20 @@ export function scribeShortsProject(projectId: string): Promise<ShortsProject> {
   return request<ShortsProject>(
     `/api/shorts/projects/${encodeURIComponent(projectId)}/scribe`,
     { method: 'POST' },
+  );
+}
+
+export function createShortsDubJob(
+  projectId: string,
+  targetLanguage: string,
+): Promise<DubJob> {
+  return request<DubJob>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/dub`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target_language: targetLanguage }),
+    },
   );
 }
 

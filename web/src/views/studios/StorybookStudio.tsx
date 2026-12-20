@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  attachStorybookAmbience,
+  clearStorybookAmbience,
   createStorybookStory,
   deleteStorybookVoice,
   downloadStorybookExport,
@@ -17,6 +19,7 @@ import {
   type StorybookTheme,
   type StoryParentVoice,
 } from '../../api/studios';
+import { soundClips, type SoundClip } from '../../api/sound';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { startAudioRecording, type ActiveRecorder } from './recorder';
 import { triggerBlobDownload } from './utils';
@@ -65,16 +68,25 @@ export function StorybookStudio() {
   const [currentMs, setCurrentMs] = useState(0);
   const narrationAudioRef = useRef<HTMLAudioElement | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
+  const [soundList, setSoundList] = useState<SoundClip[]>([]);
+  const [ambienceChoice, setAmbienceChoice] = useState('');
+  const [ambienceBusy, setAmbienceBusy] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([storybookThemes(), storybookVoices(), storybookStories()])
-      .then(([themeData, voiceData, storyData]) => {
+    Promise.all([
+      storybookThemes(),
+      storybookVoices(),
+      storybookStories(),
+      soundClips().catch(() => ({ clips: [] as SoundClip[] })),
+    ])
+      .then(([themeData, voiceData, storyData, soundData]) => {
         if (cancelled) return;
         setThemes(themeData.themes);
         if (themeData.themes.length > 0) setTheme(themeData.themes[0].id);
         setVoice(voiceData);
         setStories(storyData.stories);
+        setSoundList(soundData.clips);
         setSelectedId((current) => current ?? storyData.stories[0]?.id ?? null);
       })
       .catch((caught) => {
@@ -97,12 +109,41 @@ export function StorybookStudio() {
     if (!selected) {
       setEditTitle('');
       setEditLines('');
+      setAmbienceChoice('');
       return;
     }
     setEditTitle(selected.title);
     setEditLines(selected.lines.join('\n'));
     setCurrentMs(0);
-  }, [selected?.id, selected?.title, selected?.lines]);
+    setAmbienceChoice(selected.ambience_sound_id ?? '');
+  }, [selected?.id, selected?.title, selected?.lines, selected?.ambience_sound_id]);
+
+  async function handleAttachAmbience() {
+    if (!selected || ambienceBusy || !ambienceChoice) return;
+    setAmbienceBusy('attach');
+    setStoryError(null);
+    try {
+      patchStory(await attachStorybookAmbience(selected.id, ambienceChoice));
+    } catch (caught) {
+      setStoryError(errorMessage(caught));
+    } finally {
+      setAmbienceBusy(null);
+    }
+  }
+
+  async function handleClearAmbience() {
+    if (!selected || ambienceBusy) return;
+    setAmbienceBusy('clear');
+    setStoryError(null);
+    try {
+      patchStory(await clearStorybookAmbience(selected.id));
+      setAmbienceChoice('');
+    } catch (caught) {
+      setStoryError(errorMessage(caught));
+    } finally {
+      setAmbienceBusy(null);
+    }
+  }
 
   useEffect(() => {
     return () => {
@@ -587,6 +628,52 @@ export function StorybookStudio() {
                     {storyError}
                   </p>
                 )}
+                <div className="clean-result storybook-ambience" aria-label="Story ambience">
+                  <span className="field-label">Story ambience</span>
+                  <label className="field">
+                    <span className="field-label">Ambience clip</span>
+                    <select
+                      aria-label="Story ambience clip"
+                      value={ambienceChoice}
+                      onChange={(event) => setAmbienceChoice(event.target.value)}
+                    >
+                      <option value="">No ambience</option>
+                      {soundList.map((clip) => (
+                        <option key={clip.id} value={clip.id}>
+                          {clip.title} ({clip.duration}s)
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="ui-button ui-button-secondary ui-button-sm"
+                      disabled={ambienceBusy !== null || !ambienceChoice}
+                      onClick={() => void handleAttachAmbience()}
+                    >
+                      {ambienceBusy === 'attach' ? 'Attaching...' : 'Attach ambience'}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={
+                        ambienceBusy !== null ||
+                        !(selected.ambience_audio_url || selected.ambience)
+                      }
+                      onClick={() => void handleClearAmbience()}
+                    >
+                      {ambienceBusy === 'clear' ? 'Clearing...' : 'Clear ambience'}
+                    </button>
+                  </div>
+                  {selected.ambience_audio_url && (
+                    <audio
+                      controls
+                      src={selected.ambience_audio_url}
+                      aria-label="Story ambience"
+                    />
+                  )}
+                </div>
                 <details className="storybook-more">
                   <summary>Edit story</summary>
                   <div className="storybook-more-actions">

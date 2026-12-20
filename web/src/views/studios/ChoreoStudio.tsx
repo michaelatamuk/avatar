@@ -6,6 +6,7 @@ import {
   createChoreoProject,
   deleteChoreoMove,
   deleteChoreoProject,
+  mirrorChoreoProject,
   scanChoreoProject,
   scribeChoreoProject,
   updateChoreoMove,
@@ -50,6 +51,8 @@ export function ChoreoStudio() {
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [scanReplace, setScanReplace] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [mirrorFile, setMirrorFile] = useState<File | null>(null);
+  const [mirrorBusy, setMirrorBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -161,6 +164,20 @@ export function ChoreoStudio() {
       setError(errorMessage(caught));
     } finally {
       setScribing(false);
+    }
+  }
+
+  async function handleMirrorCheck() {
+    if (!selected || !mirrorFile || mirrorBusy) return;
+    setMirrorBusy(true);
+    setError(null);
+    try {
+      replaceProject(await mirrorChoreoProject(selected.id, mirrorFile));
+      setMirrorFile(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setMirrorBusy(false);
     }
   }
 
@@ -621,6 +638,46 @@ export function ChoreoStudio() {
           {selected.scribe && (
             <ScribeSummary result={selected.scribe} label="Choreo scribe" />
           )}
+          <div className="creator-form" aria-label="Mirror motion check">
+            <h3>Mirror motion check</h3>
+            <p className="field-hint">
+              Upload a short dance video for a local frame-difference motion summary. Real-time
+              face/hand tracking needs a local MediaPipe/worker.
+            </p>
+            <label className="field" style={{ maxWidth: 360 }}>
+              <span className="field-label">Motion check video</span>
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,image/*"
+                disabled={mirrorBusy}
+                onChange={(event) => setMirrorFile(event.target.files?.[0] ?? null)}
+              />
+              {mirrorFile && <span className="field-hint">{mirrorFile.name}</span>}
+            </label>
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={mirrorBusy || !mirrorFile}
+                onClick={() => void handleMirrorCheck()}
+              >
+                {mirrorBusy ? 'Analyzing motion...' : 'Check mirror motion'}
+              </button>
+            </div>
+            {selected.mirror && (
+              <div className="clean-result" aria-label="Choreo mirror report">
+                <strong>
+                  Motion score: {selected.mirror.motion_score}/100 (
+                  {selected.mirror.motion_level})
+                </strong>
+                <p className="field-hint">
+                  {selected.mirror.kind} - {selected.mirror.frames_sampled} frame(s) sampled -{' '}
+                  {selected.mirror.filename}
+                </p>
+                <p className="creator-note">{selected.mirror.note}</p>
+              </div>
+            )}
+          </div>
           {timeline.length === 0 ? (
             <p className="field-hint">No moves yet. Add the first move above.</p>
           ) : (

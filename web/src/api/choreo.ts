@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { MirrorAnalysis } from './mirror';
 import type { ScanDocumentResult } from './scan';
 import type { ScribeResult } from './scribe';
 
@@ -25,6 +26,7 @@ export interface ChoreoProject {
   notes?: string;
   scribe?: ScribeResult | null;
   scan?: ChoreoScan | null;
+  mirror?: MirrorAnalysis | null;
   label: string;
   note: string;
   created_at: string;
@@ -88,6 +90,15 @@ export function scanChoreoProject(
   form.append('replace', replace ? 'true' : 'false');
   return request<ChoreoProject>(
     `/api/choreo/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
+  );
+}
+
+export function mirrorChoreoProject(projectId: string, file: File): Promise<ChoreoProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return request<ChoreoProject>(
+    `/api/choreo/projects/${encodeURIComponent(projectId)}/mirror`,
     { method: 'POST', body: form },
   );
 }

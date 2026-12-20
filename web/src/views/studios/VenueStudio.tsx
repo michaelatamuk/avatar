@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addVenueSpot,
+  attachVenueAmbience,
+  clearVenueAmbience,
   createVenueProject,
   deleteVenueProject,
   deleteVenueSpot,
@@ -14,6 +16,7 @@ import {
   type VenueProject,
   type VenueSpot,
 } from '../../api/venue';
+import { soundClips, type SoundClip } from '../../api/sound';
 import { useLocalVoices } from '../../state/useLocalVoices';
 
 function errorMessage(error: unknown) {
@@ -61,13 +64,17 @@ export function VenueStudio() {
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [scanReplace, setScanReplace] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [soundList, setSoundList] = useState<SoundClip[]>([]);
+  const [ambienceChoice, setAmbienceChoice] = useState('');
+  const [ambienceBusy, setAmbienceBusy] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    venueProjects()
-      .then((data) => {
+    Promise.all([venueProjects(), soundClips().catch(() => ({ clips: [] as SoundClip[] }))])
+      .then(([data, soundData]) => {
         if (cancelled) return;
         setProjects(data.projects);
+        setSoundList(soundData.clips);
         setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
       })
       .catch((caught) => {
@@ -101,6 +108,37 @@ export function VenueStudio() {
     setProjects((previous) =>
       previous.map((project) => (project.id === updated.id ? updated : project)),
     );
+  }
+
+  useEffect(() => {
+    setAmbienceChoice(selected?.ambience_sound_id ?? '');
+  }, [selected?.id, selected?.ambience_sound_id]);
+
+  async function handleAttachAmbience() {
+    if (!selected || ambienceBusy || !ambienceChoice) return;
+    setAmbienceBusy('attach');
+    setError(null);
+    try {
+      replaceProject(await attachVenueAmbience(selected.id, ambienceChoice));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAmbienceBusy(null);
+    }
+  }
+
+  async function handleClearAmbience() {
+    if (!selected || ambienceBusy) return;
+    setAmbienceBusy('clear');
+    setError(null);
+    try {
+      replaceProject(await clearVenueAmbience(selected.id));
+      setAmbienceChoice('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAmbienceBusy(null);
+    }
   }
 
   async function handleCreate(event: React.FormEvent) {
@@ -518,6 +556,63 @@ export function VenueStudio() {
                 Open walkthrough page
               </a>
             </div>
+          </div>
+          <div className="creator-form" role="region" aria-label="Venue ambience">
+            <h3>Venue ambience</h3>
+            <p className="field-hint">
+              Attach a local Sound clip as the venue ambience track.
+            </p>
+            <label className="field" style={{ maxWidth: 360 }}>
+              <span className="field-label">Sound clip</span>
+              <select
+                aria-label="Venue ambience clip"
+                value={ambienceChoice}
+                onChange={(event) => setAmbienceChoice(event.target.value)}
+              >
+                <option value="">No ambience</option>
+                {soundList.map((clip) => (
+                  <option key={clip.id} value={clip.id}>
+                    {clip.title} ({clip.duration}s)
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={ambienceBusy !== null || !ambienceChoice}
+                onClick={() => void handleAttachAmbience()}
+              >
+                {ambienceBusy === 'attach' ? 'Attaching...' : 'Attach ambience'}
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                disabled={
+                  ambienceBusy !== null ||
+                  !(selected.ambience_audio_url || selected.ambience)
+                }
+                onClick={() => void handleClearAmbience()}
+              >
+                {ambienceBusy === 'clear' ? 'Clearing...' : 'Clear ambience'}
+              </button>
+            </div>
+            {selected.ambience_audio_url && (
+              <div className="clean-result" aria-label="Venue ambience player">
+                <span className="field-label">
+                  {selected.ambience_title || selected.ambience?.title || 'Venue ambience'}
+                </span>
+                <audio
+                  controls
+                  src={selected.ambience_audio_url}
+                  aria-label="Venue ambience"
+                />
+                {selected.ambience?.note && (
+                  <p className="field-hint">{selected.ambience.note}</p>
+                )}
+              </div>
+            )}
           </div>
           {editingProject && (
             <div className="creator-form">

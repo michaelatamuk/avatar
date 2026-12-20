@@ -2193,6 +2193,19 @@ class SoundClipCreate(BaseModel):
     duration: int = Field(default=5, ge=1, le=30)
 
 
+class SoundAttachRequest(BaseModel):
+    sound_id: str = Field(default="", max_length=80)
+
+
+class VenueAmbienceRequest(BaseModel):
+    sound_id: str = Field(default="", max_length=80)
+    spot_id: str = Field(default="", max_length=80)
+
+
+class ShortsDubRequest(BaseModel):
+    target_language: str = Field(min_length=2, max_length=8)
+
+
 class StoryboardNarrationRequest(BaseModel):
     language: str = Field(default="en", max_length=16)
     voice_id: str = Field(default="default", max_length=80)

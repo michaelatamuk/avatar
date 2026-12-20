@@ -541,6 +541,63 @@ def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None
     return _replace(settings, project)
 
 
+def create_dub_from_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    target_language: str,
+    llm: Any = None,
+) -> dict[str, Any] | None:
+    """Create a Dub Studio job from the project transcript or clip captions (English source)."""
+    from avatar.services.creator_studios import create_dub_job
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    script = str(project.get("transcript") or "").strip()
+    if not script:
+        clips = project.get("clips") if isinstance(project.get("clips"), list) else []
+        ordered_clips = sorted(
+            [item for item in clips if isinstance(item, dict)],
+            key=lambda item: (
+                float(item.get("start_seconds") or 0),
+                int(item.get("order") or 0),
+            ),
+        )
+        captions = [
+            str(clip.get("caption") or "").strip()
+            for clip in ordered_clips
+            if str(clip.get("caption") or "").strip()
+        ]
+        if not captions:
+            suggestions = (
+                project.get("suggestions") if isinstance(project.get("suggestions"), list) else []
+            )
+            ordered_suggestions = sorted(
+                [item for item in suggestions if isinstance(item, dict)],
+                key=lambda item: float(item.get("start_seconds") or 0),
+            )
+            captions = [
+                str(item.get("caption") or "").strip()
+                for item in ordered_suggestions
+                if str(item.get("caption") or "").strip()
+            ]
+        script = "\n".join(captions)
+    if not script.strip():
+        raise ValueError(
+            "Transcribe this clip or add clip captions before creating a dub job"
+        )
+    return create_dub_job(
+        settings,
+        title=f"{project.get('title') or 'Shorts'} dub",
+        source_language="en",
+        target_language=target_language,
+        script=script,
+        voice_id="default",
+        llm=llm,
+    )
+
+
 def clear_suggestions(settings: Settings, project_id: str) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:

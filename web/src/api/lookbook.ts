@@ -111,6 +111,21 @@ export function cutoutLookbookLook(
   );
 }
 
+export function tryonLookbookLook(
+  projectId: string,
+  lookId: string,
+  garment: File,
+  person?: File | null,
+): Promise<LookbookLook> {
+  const form = new FormData();
+  form.append('garment', garment, garment.name);
+  if (person) form.append('person', person, person.name);
+  return request<LookbookLook>(
+    `/api/lookbook/projects/${encodeURIComponent(projectId)}/looks/${encodeURIComponent(lookId)}/tryon`,
+    { method: 'POST', body: form },
+  );
+}
+
 export function addLookbookLook(
   projectId: string,
   input: { title: string; caption?: string; pieces?: string; prompt?: string },

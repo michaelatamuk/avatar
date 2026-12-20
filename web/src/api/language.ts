@@ -61,6 +61,41 @@ export interface LanguagePhrase {
   narration_label?: string;
 }
 
+export interface LanguageLessonStep {
+  order: number;
+  kind: 'phrase' | 'quiz' | 'practice' | string;
+  title: string;
+  prompt?: string;
+  phrase_id?: string;
+  source?: string;
+  target?: string;
+  note?: string;
+  question?: string;
+  options?: string[];
+  answer_index?: number;
+  answer?: string;
+  explanation?: string;
+}
+
+export interface LanguageLesson {
+  id: string;
+  deck_id: string;
+  title: string;
+  language: string;
+  language_title: string;
+  level: string;
+  steps: LanguageLessonStep[];
+  step_count: number;
+  source: string;
+  label: string;
+  note: string;
+  audio_ready: boolean;
+  audio_url: string;
+  audio_label: string;
+  audio_note: string;
+  created_at: string;
+}
+
 export interface LanguageDeck {
   id: string;
   title: string;
@@ -68,6 +103,7 @@ export interface LanguageDeck {
   language_title: string;
   level: string;
   phrases: LanguagePhrase[];
+  lessons?: LanguageLesson[];
   label: string;
   note: string;
   created_at: string;
@@ -214,6 +250,13 @@ export function sendLanguageRoleplayTurn(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_text: userText }),
     },
+  );
+}
+
+export function buildLanguageLesson(deckId: string): Promise<LanguageLesson> {
+  return request<LanguageLesson>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/lessons`,
+    { method: 'POST' },
   );
 }
 

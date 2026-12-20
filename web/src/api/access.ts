@@ -23,6 +23,18 @@ export interface AccessProject {
   export_url: string;
 }
 
+export interface AccessSignInfo {
+  label: string;
+  local_only: boolean;
+  available: boolean;
+  needs_local_sign_model: boolean;
+  note: string;
+}
+
+export function accessSignInfo(): Promise<AccessSignInfo> {
+  return request<AccessSignInfo>('/api/access/sign/info');
+}
+
 export function accessProjects(): Promise<{ projects: AccessProject[] }> {
   return request<{ projects: AccessProject[] }>('/api/access/projects');
 }

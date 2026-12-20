@@ -327,6 +327,17 @@ def delete_scene(settings: Settings, project_id: str, scene_id: str) -> bool:
     return True
 
 
+def animate_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    """Honest gate: puppet performance video needs a local gesture/animation worker."""
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    raise ValueError(
+        "Puppet performance video needs local gesture/animation worker; no fake puppet "
+        "animation was produced"
+    )
+
+
 def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
     from avatar.services.wave2_light import scribe_analyze
 

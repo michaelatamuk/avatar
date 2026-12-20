@@ -298,6 +298,28 @@ def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None
     return _replace(settings, project)
 
 
+def analyze_mirror(
+    settings: Settings,
+    project_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str = "",
+) -> dict[str, Any] | None:
+    """Run the local Mirror motion check on an uploaded video/image and store the report."""
+    from avatar.services import mirror as mirror_service
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    report = mirror_service.analyze(
+        settings, file_bytes=file_bytes, filename=filename, media_type=media_type
+    )
+    project["mirror"] = report
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def scan_into_project(
     settings: Settings,
     project_id: str,

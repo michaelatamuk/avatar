@@ -598,6 +598,7 @@ from avatar.services.audio_description import (
     narration_path as audio_description_narration_path,
     render_narration as audio_description_render_narration,
     scan_into_project as audio_description_scan_into_project,
+    scribe_project as audio_description_scribe_project,
     update_cue as audio_description_update_cue,
     update_project as audio_description_update_project,
     video_path as audio_description_video_path,
@@ -612,6 +613,7 @@ from avatar.services.choreo import (
     get_project as choreo_get_project,
     info as choreo_info,
     list_projects as choreo_list_projects,
+    analyze_mirror as choreo_analyze_mirror,
     scan_into_project as choreo_scan_into_project,
     scribe_project as choreo_scribe_project,
     timeline as choreo_timeline,
@@ -635,6 +637,7 @@ from avatar.services.puppet import (
     render_scene_narration as puppet_render_scene_narration,
     scan_into_project as puppet_scan_into_project,
     scribe_project as puppet_scribe_project,
+    animate_project as puppet_animate_project,
 )
 from avatar.services.venue import (
     add_spot as venue_add_spot,
@@ -652,6 +655,7 @@ from avatar.services.venue import (
     narration_path as venue_narration_path,
     render_spot_narration as venue_render_spot_narration,
     scan_into_project as venue_scan_into_project,
+    set_ambience as venue_set_ambience,
     update_project as venue_update_project,
     update_spot as venue_update_spot,
 )
@@ -667,6 +671,7 @@ from avatar.services.live_show import (
     list_projects as live_show_list_projects,
     scan_into_project as live_show_scan_into_project,
     scribe_project as live_show_scribe_project,
+    set_sound as live_show_set_sound,
     update_cue as live_show_update_cue,
     update_project as live_show_update_project,
 )
@@ -680,6 +685,7 @@ from avatar.services.campaign import (
     info as campaign_info,
     list_projects as campaign_list_projects,
     scan_into_project as campaign_scan_into_project,
+    set_sound as campaign_set_sound,
     update_project as campaign_update_project,
 )
 from avatar.services.lookbook import (
@@ -695,6 +701,7 @@ from avatar.services.lookbook import (
     info as lookbook_info,
     list_projects as lookbook_list_projects,
     cutout_look as lookbook_cutout_look,
+    tryon_look as lookbook_tryon_look,
     scan_into_project as lookbook_scan_into_project,
     update_look as lookbook_update_look,
     update_project as lookbook_update_project,
@@ -712,6 +719,7 @@ from avatar.services.access import (
     list_projects as access_list_projects,
     scan_into_project as access_scan_into_project,
     scribe_project as access_scribe_project,
+    sign_info as access_sign_info,
     update_line as access_update_line,
     update_project as access_update_project,
 )
@@ -772,6 +780,8 @@ from avatar.services.language import (
     list_decks as language_list_decks,
     phrase_audio_path as language_phrase_audio_path,
     render_phrase_audio as language_render_phrase_audio,
+    build_lesson as language_build_lesson,
+    lesson_audio_path as language_lesson_audio_path,
 )
 from avatar.services.visual_novel import (
     add_scene as visual_novel_add_scene,
@@ -825,6 +835,7 @@ from avatar.services.shorts import (
     media_path as shorts_media_path,
     render_clip as shorts_render_clip,
     render_path as shorts_render_path,
+    create_dub_from_project as shorts_create_dub_from_project,
     scribe_project as shorts_scribe_project,
     transcribe_project as shorts_transcribe_project,
     update_clip as shorts_update_clip,
@@ -1200,6 +1211,7 @@ from avatar.services.storybook import list_stories as list_storybook_stories
 from avatar.services.storybook import list_themes as list_storybook_themes
 from avatar.services.storybook import narrate_story as narrate_storybook_story
 from avatar.services.storybook import narration_audio_path as storybook_narration_path
+from avatar.services.storybook import set_story_ambience as storybook_set_story_ambience
 from avatar.services.storybook import store_persona_voice_sample as store_storybook_persona_voice
 from avatar.services.storybook import update_settings as update_storybook_settings
 from avatar.services.storybook import update_story as update_storybook_story
@@ -18749,3 +18761,304 @@ def podcast_episode_scribe(episode_id: str, settings: Settings = Depends(get_set
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found") from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Wave 2 batch 6
+
+
+from avatar.schemas import ShortsDubRequest, SoundAttachRequest, VenueAmbienceRequest
+
+
+@router.post("/language/decks/{deck_id}/lessons")
+def language_lesson_build(
+    deck_id: str,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    try:
+        lesson = language_build_lesson(settings, deck_id, voice=voice)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if lesson is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return lesson
+
+
+@router.get("/language/decks/{deck_id}/lessons/{lesson_id}/audio")
+def language_lesson_audio_file(
+    deck_id: str, lesson_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = language_lesson_audio_path(settings, deck_id, lesson_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson audio not found") from exc
+    return FileResponse(path, media_type="audio/wav", filename=f"{lesson_id}-lesson.wav")
+
+
+@router.post("/lookbook/projects/{project_id}/looks/{look_id}/tryon")
+async def lookbook_look_tryon(
+    project_id: str,
+    look_id: str,
+    garment: UploadFile = File(...),
+    person: UploadFile | None = File(default=None),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    garment_data = await garment.read(settings.max_upload_bytes + 1)
+    if len(garment_data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Garment image is too large"
+        )
+    person_data: bytes | None = None
+    person_filename = ""
+    if person is not None and person.filename:
+        person_data = await person.read(settings.max_upload_bytes + 1)
+        if len(person_data) > settings.max_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Person image is too large"
+            )
+        person_filename = person.filename or "person.png"
+    try:
+        look = await run_in_threadpool(
+            lookbook_tryon_look,
+            settings,
+            project_id,
+            look_id,
+            garment_bytes=garment_data,
+            garment_filename=garment.filename or "garment.png",
+            person_bytes=person_data,
+            person_filename=person_filename,
+        )
+    except dress_service.TryOnUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if look is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
+    return look
+
+
+@router.post("/campaign/projects/{project_id}/sound")
+def campaign_project_sound(
+    project_id: str,
+    payload: SoundAttachRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = campaign_set_sound(settings, project_id, sound_id=payload.sound_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/campaign/projects/{project_id}/sound")
+def campaign_project_sound_clear(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = campaign_set_sound(settings, project_id, sound_id="")
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/venue/projects/{project_id}/ambience")
+def venue_project_ambience(
+    project_id: str,
+    payload: VenueAmbienceRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = venue_set_ambience(
+            settings, project_id, sound_id=payload.sound_id, spot_id=payload.spot_id
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/venue/projects/{project_id}/ambience")
+def venue_project_ambience_clear(
+    project_id: str,
+    spot_id: str = Query(default="", max_length=80),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = venue_set_ambience(settings, project_id, sound_id="", spot_id=spot_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/choreo/projects/{project_id}/mirror")
+async def choreo_project_mirror(
+    project_id: str,
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    data = await file.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Video upload is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            choreo_analyze_mirror,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=file.filename or "clip.mp4",
+            media_type=file.content_type or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/puppet/projects/{project_id}/animate")
+def puppet_project_animate(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = puppet_animate_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/shorts/projects/{project_id}/dub", status_code=status.HTTP_201_CREATED)
+def shorts_project_dub(
+    project_id: str,
+    payload: ShortsDubRequest,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    try:
+        job = shorts_create_dub_from_project(
+            settings, project_id, target_language=payload.target_language, llm=llm
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return job
+
+
+@router.get("/access/sign/info")
+def access_sign_language_info() -> dict[str, Any]:
+    return access_sign_info()
+
+
+@router.post("/live-show/projects/{project_id}/sound")
+def live_show_project_sound(
+    project_id: str,
+    payload: SoundAttachRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = live_show_set_sound(settings, project_id, sound_id=payload.sound_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/live-show/projects/{project_id}/sound")
+def live_show_project_sound_clear(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = live_show_set_sound(settings, project_id, sound_id="")
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/storybook/stories/{story_id}/ambience")
+def storybook_story_ambience(
+    story_id: str,
+    payload: SoundAttachRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        story = storybook_set_story_ambience(settings, story_id, sound_id=payload.sound_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if story is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
+    return story
+
+
+@router.delete("/storybook/stories/{story_id}/ambience")
+def storybook_story_ambience_clear(
+    story_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        story = storybook_set_story_ambience(settings, story_id, sound_id="")
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if story is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
+    return story
+
+
+@router.post("/audio-description/projects/{project_id}/scribe")
+def audio_description_project_scribe(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = audio_description_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project

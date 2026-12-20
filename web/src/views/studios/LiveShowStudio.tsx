@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addLiveShowCue,
+  attachLiveShowSound,
+  clearLiveShowSound,
   createLiveShowProject,
   deleteLiveShowCue,
   deleteLiveShowProject,
@@ -13,6 +15,7 @@ import {
   type LiveShowCue,
   type LiveShowProject,
 } from '../../api/liveShow';
+import { soundClips, type SoundClip } from '../../api/sound';
 import { RevoicePanel } from './RevoicePanel';
 import { ScribeSummary } from './ScribeSummary';
 
@@ -232,13 +235,17 @@ export function LiveShowStudio() {
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [scanReplace, setScanReplace] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [soundList, setSoundList] = useState<SoundClip[]>([]);
+  const [soundChoice, setSoundChoice] = useState('');
+  const [soundBusy, setSoundBusy] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    liveShowProjects()
-      .then((data) => {
+    Promise.all([liveShowProjects(), soundClips().catch(() => ({ clips: [] as SoundClip[] }))])
+      .then(([data, soundData]) => {
         if (cancelled) return;
         setProjects(data.projects);
+        setSoundList(soundData.clips);
         setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
       })
       .catch((caught) => {
@@ -259,6 +266,36 @@ export function LiveShowStudio() {
   useEffect(() => {
     setCopiedRundown(false);
   }, [selected?.id, selected?.cues, selected?.title, selected?.host]);
+  useEffect(() => {
+    setSoundChoice(selected?.sound_id ?? '');
+  }, [selected?.id, selected?.sound_id]);
+
+  async function handleAttachSound() {
+    if (!selected || soundBusy || !soundChoice) return;
+    setSoundBusy('attach');
+    setError(null);
+    try {
+      replaceProject(await attachLiveShowSound(selected.id, soundChoice));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSoundBusy(null);
+    }
+  }
+
+  async function handleClearSound() {
+    if (!selected || soundBusy) return;
+    setSoundBusy('clear');
+    setError(null);
+    try {
+      replaceProject(await clearLiveShowSound(selected.id));
+      setSoundChoice('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSoundBusy(null);
+    }
+  }
 
   function formatClock(seconds: number): string {
     const total = Math.max(0, Math.round(seconds));
@@ -656,6 +693,63 @@ export function LiveShowStudio() {
                 Open rundown page
               </a>
             </div>
+          </div>
+          <div className="creator-form" role="region" aria-label="Show stinger sound">
+            <h3>Show stinger sound</h3>
+            <p className="field-hint">
+              Attach a local Sound clip as the show stinger.
+            </p>
+            <label className="field" style={{ maxWidth: 360 }}>
+              <span className="field-label">Sound clip</span>
+              <select
+                aria-label="Show stinger clip"
+                value={soundChoice}
+                onChange={(event) => setSoundChoice(event.target.value)}
+              >
+                <option value="">No stinger</option>
+                {soundList.map((clip) => (
+                  <option key={clip.id} value={clip.id}>
+                    {clip.title} ({clip.duration}s)
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={soundBusy !== null || !soundChoice}
+                onClick={() => void handleAttachSound()}
+              >
+                {soundBusy === 'attach' ? 'Attaching...' : 'Attach stinger'}
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                disabled={
+                  soundBusy !== null ||
+                  !(selected.sound_audio_url || selected.sound)
+                }
+                onClick={() => void handleClearSound()}
+              >
+                {soundBusy === 'clear' ? 'Clearing...' : 'Clear stinger'}
+              </button>
+            </div>
+            {selected.sound_audio_url && (
+              <div className="clean-result" aria-label="Show stinger player">
+                <span className="field-label">
+                  {selected.sound_title || selected.sound?.title || 'Show stinger'}
+                </span>
+                <audio
+                  controls
+                  src={selected.sound_audio_url}
+                  aria-label="Show stinger"
+                />
+                {selected.sound?.note && (
+                  <p className="field-hint">{selected.sound.note}</p>
+                )}
+              </div>
+            )}
           </div>
           {editingShow && (
             <div className="creator-form">

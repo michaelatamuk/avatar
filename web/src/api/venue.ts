@@ -1,5 +1,6 @@
 import { request } from './http';
 import type { ScanDocumentResult } from './scan';
+import type { SoundAttachment } from './sound';
 
 export interface VenueSpot {
   id: string;
@@ -16,6 +17,10 @@ export interface VenueSpot {
   narration_duration_seconds: number;
   narration_note: string;
   narration_label: string;
+  ambience?: SoundAttachment | null;
+  ambience_sound_id?: string;
+  ambience_title?: string;
+  ambience_audio_url?: string;
 }
 
 export interface VenueProject {
@@ -27,6 +32,10 @@ export interface VenueProject {
   style: string;
   spots: VenueSpot[];
   scan?: ScanDocumentResult | null;
+  ambience?: SoundAttachment | null;
+  ambience_sound_id?: string;
+  ambience_title?: string;
+  ambience_audio_url?: string;
   label: string;
   note: string;
   created_at: string;
@@ -88,6 +97,32 @@ export function scanVenueProject(
     method: 'POST',
     body: form,
   });
+}
+
+export function attachVenueAmbience(
+  projectId: string,
+  soundId: string,
+  spotId?: string,
+): Promise<VenueProject> {
+  return request<VenueProject>(
+    `/api/venue/projects/${encodeURIComponent(projectId)}/ambience`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sound_id: soundId, spot_id: spotId ?? '' }),
+    },
+  );
+}
+
+export function clearVenueAmbience(
+  projectId: string,
+  spotId?: string,
+): Promise<VenueProject> {
+  const query = spotId ? `?spot_id=${encodeURIComponent(spotId)}` : '';
+  return request<VenueProject>(
+    `/api/venue/projects/${encodeURIComponent(projectId)}/ambience${query}`,
+    { method: 'DELETE' },
+  );
 }
 
 export function deleteVenueProject(projectId: string): Promise<void> {

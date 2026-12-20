@@ -838,6 +838,33 @@ def import_srt(
     return _replace(settings, project)
 
 
+def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    ordered = sorted(
+        [item for item in cues if isinstance(item, dict)],
+        key=lambda item: (float(item.get("start_seconds") or 0), int(item.get("order") or 0)),
+    )
+    lines = [
+        str(cue.get("text") or "").strip()
+        for cue in ordered
+        if str(cue.get("text") or "").strip()
+    ]
+    if not lines:
+        notes = str(project.get("notes") or "").strip()
+        if notes:
+            lines = [line.strip() for line in notes.splitlines() if line.strip()]
+    if not lines:
+        raise ValueError("Add description cues or notes before labeling speakers")
+    project["scribe"] = scribe_analyze("\n".join(lines[:200]))
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def export_json(settings: Settings, item_id: str) -> str | None:
     project = get_project(settings, item_id) if 'get_project' in globals() else get_campaign(settings, item_id)
     if project is None:

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addLanguagePhrase,
+  buildLanguageLesson,
   checkLanguagePronunciation,
   checkLanguagePronunciationAudio,
   createLanguageDeck,
@@ -15,6 +16,7 @@ import {
   updateLanguageDeck,
   updateLanguagePhrase,
   type LanguageDeck,
+  type LanguageLesson,
   type LanguagePhrase,
   type LanguagePronunciationAudioResult,
   type LanguagePronunciationResult,
@@ -342,6 +344,8 @@ export function LanguageStudio() {
   const [importingCsv, setImportingCsv] = useState(false);
   const [phraseFilter, setPhraseFilter] = useState('');
   const [copiedPhrases, setCopiedPhrases] = useState(false);
+  const [lesson, setLesson] = useState<LanguageLesson | null>(null);
+  const [lessonBuilding, setLessonBuilding] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -389,7 +393,26 @@ export function LanguageStudio() {
     setQuizDone(false);
     setPhraseFilter('');
     setCopiedPhrases(false);
+    setLesson(null);
   }, [selectedId]);
+
+  async function handleBuildLesson() {
+    if (!selected || lessonBuilding) return;
+    setLessonBuilding(true);
+    setError(null);
+    try {
+      const built = await buildLanguageLesson(selected.id);
+      setLesson(built);
+      replaceDeck({
+        ...selected,
+        lessons: [built, ...(selected.lessons ?? []).filter((item) => item.id !== built.id)],
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setLessonBuilding(false);
+    }
+  }
   useEffect(() => {
     setCopiedPhrases(false);
   }, [selected?.phrases]);
@@ -821,6 +844,14 @@ export function LanguageStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={lessonBuilding || selected.phrases.length === 0}
+                onClick={() => void handleBuildLesson()}
+              >
+                {lessonBuilding ? 'Building mini-lesson...' : 'Build a mini-lesson'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 disabled={editingDeck}
                 onClick={startEditDeck}
               >
@@ -866,6 +897,33 @@ export function LanguageStudio() {
               </a>
             </div>
           </div>
+          {lesson && (
+            <div className="clean-result" role="region" aria-label="Mini-lesson">
+              <div className="mv-scene-head">
+                <strong>{lesson.title}</strong>
+                <span className="imagine-badge">{lesson.label}</span>
+              </div>
+              <ol className="tt-log">
+                {lesson.steps.map((step) => (
+                  <li key={step.order}>
+                    <strong>
+                      {step.order}. {step.title}:
+                    </strong>{' '}
+                    {step.kind === 'quiz' ? step.question : step.prompt}
+                    {step.kind === 'quiz' && step.options && (
+                      <span> Options: {step.options.join(' / ')}</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {lesson.audio_ready && lesson.audio_url && (
+                <audio controls src={lesson.audio_url} aria-label="Mini-lesson audio" />
+              )}
+              <p className="creator-note">
+                {lesson.note} {lesson.audio_note}
+              </p>
+            </div>
+          )}
           {editingDeck && (
             <div className="creator-form">
               <label className="field">

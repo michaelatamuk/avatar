@@ -201,6 +201,42 @@ def delete_project(settings: Settings, project_id: str) -> bool:
     return True
 
 
+def set_ambience(
+    settings: Settings,
+    project_id: str,
+    *,
+    sound_id: str = "",
+    spot_id: str = "",
+) -> dict[str, Any] | None:
+    """Attach a local Sound clip as project or per-spot ambience; empty sound_id clears it."""
+    from avatar.services import sound as sound_service
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cleaned_spot = str(spot_id or "").strip()
+    target: dict[str, Any] = project
+    if cleaned_spot:
+        spots = project.get("spots") if isinstance(project.get("spots"), list) else []
+        spot = next((item for item in spots if item.get("id") == cleaned_spot), None)
+        if spot is None:
+            raise KeyError("Spot not found")
+        target = spot
+    cleaned = str(sound_id or "").strip()
+    snapshot: dict[str, Any] | None = None
+    if cleaned:
+        try:
+            snapshot = sound_service.clip_snapshot(settings, cleaned)
+        except KeyError as exc:
+            raise ValueError("Sound clip not found") from exc
+    target["ambience"] = snapshot
+    target["ambience_sound_id"] = snapshot["id"] if snapshot else ""
+    target["ambience_title"] = snapshot["title"] if snapshot else ""
+    target["ambience_audio_url"] = snapshot["audio_url"] if snapshot else ""
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def scan_into_project(
     settings: Settings,
     project_id: str,

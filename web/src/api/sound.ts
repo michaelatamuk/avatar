@@ -40,6 +40,24 @@ export interface SoundClip {
   audio_url: string;
 }
 
+export interface SoundAttachment {
+  id: string;
+  sound_id?: string;
+  title: string;
+  prompt?: string;
+  preset?: string;
+  preset_title?: string;
+  duration?: number;
+  sample_rate?: number;
+  generator?: string;
+  model?: string;
+  label?: string;
+  note?: string;
+  created_at?: string;
+  attached_at?: string;
+  audio_url: string;
+}
+
 export function soundCatalog(): Promise<SoundCatalog> {
   return request<SoundCatalog>('/api/sound/presets');
 }

@@ -13,6 +13,7 @@ import {
   muxAudioDescriptionNarration,
   renderAudioDescriptionNarration,
   scanAudioDescriptionProject,
+  scribeAudioDescriptionProject,
   updateAudioDescriptionCue,
   updateAudioDescriptionProject,
   type AudioDescriptionCue,
@@ -20,6 +21,7 @@ import {
   type AudioDescriptionProject,
 } from '../../api/audioDescription';
 import { useLocalVoices } from '../../state/useLocalVoices';
+import { ScribeSummary } from './ScribeSummary';
 
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
@@ -202,6 +204,7 @@ export function AudioDescriptionStudio() {
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [scanReplace, setScanReplace] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [scribing, setScribing] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -315,6 +318,19 @@ export function AudioDescriptionStudio() {
       setError(errorMessage(caught));
     } finally {
       setAddingCue(false);
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceProject(await scribeAudioDescriptionProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -788,6 +804,17 @@ export function AudioDescriptionStudio() {
               <div className="mv-board-actions">
                 <button
                   type="button"
+                  className="secondary-button"
+                  disabled={
+                    scribing ||
+                    (selected.cues.length === 0 && !(selected.notes ?? '').trim())
+                  }
+                  onClick={() => void handleScribe()}
+                >
+                  {scribing ? 'Labeling speakers...' : 'Label speakers & chapters'}
+                </button>
+                <button
+                  type="button"
                   className="primary-button"
                   disabled={rendering || selected.cues.length === 0}
                   onClick={() => void handleNarration()}
@@ -841,6 +868,9 @@ export function AudioDescriptionStudio() {
               </div>
             </div>
             {selected.draft_note && <p className="field-hint">{selected.draft_note}</p>}
+            {selected.scribe && (
+              <ScribeSummary result={selected.scribe} label="Audio Description scribe" />
+            )}
             {renaming && (
               <div className="creator-form">
                 <label className="field">

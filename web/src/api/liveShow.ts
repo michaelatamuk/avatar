@@ -1,6 +1,7 @@
 import { request } from './http';
 import type { ScanDocumentResult } from './scan';
 import type { ScribeResult } from './scribe';
+import type { SoundAttachment } from './sound';
 
 export interface LiveShowScan extends ScanDocumentResult {
   updated_intro?: boolean;
@@ -26,6 +27,10 @@ export interface LiveShowProject {
   cues: LiveShowCue[];
   scribe?: ScribeResult | null;
   scan?: LiveShowScan | null;
+  sound?: SoundAttachment | null;
+  sound_id?: string;
+  sound_title?: string;
+  sound_audio_url?: string;
   label: string;
   note: string;
   created_at: string;
@@ -74,6 +79,27 @@ export function deleteLiveShowProject(projectId: string): Promise<void> {
   return request<void>(`/api/live-show/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',
   });
+}
+
+export function attachLiveShowSound(
+  projectId: string,
+  soundId: string,
+): Promise<LiveShowProject> {
+  return request<LiveShowProject>(
+    `/api/live-show/projects/${encodeURIComponent(projectId)}/sound`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sound_id: soundId }),
+    },
+  );
+}
+
+export function clearLiveShowSound(projectId: string): Promise<LiveShowProject> {
+  return request<LiveShowProject>(
+    `/api/live-show/projects/${encodeURIComponent(projectId)}/sound`,
+    { method: 'DELETE' },
+  );
 }
 
 export function scribeLiveShowProject(projectId: string): Promise<LiveShowProject> {

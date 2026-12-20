@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  attachCampaignSound,
   campaignProjects,
+  clearCampaignSound,
   createCampaignProject,
   deleteCampaignProject,
   generateCampaignCopy,
@@ -9,6 +11,7 @@ import {
   updateCampaignProject,
   type CampaignProject,
 } from '../../api/campaign';
+import { soundClips, type SoundClip } from '../../api/sound';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -53,13 +56,17 @@ export function CampaignStudio() {
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [scanReplace, setScanReplace] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [soundList, setSoundList] = useState<SoundClip[]>([]);
+  const [soundChoice, setSoundChoice] = useState('');
+  const [soundBusy, setSoundBusy] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    campaignProjects()
-      .then((data) => {
+    Promise.all([campaignProjects(), soundClips().catch(() => ({ clips: [] as SoundClip[] }))])
+      .then(([data, soundData]) => {
         if (cancelled) return;
         setProjects(data.projects);
+        setSoundList(soundData.clips);
         setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
       })
       .catch((caught) => {
@@ -80,6 +87,36 @@ export function CampaignStudio() {
   useEffect(() => {
     setCopiedCopy(false);
   }, [selected?.id, selected?.variants, selected?.title, selected?.product]);
+  useEffect(() => {
+    setSoundChoice(selected?.sound_id ?? '');
+  }, [selected?.id, selected?.sound_id]);
+
+  async function handleAttachSound() {
+    if (!selected || soundBusy || !soundChoice) return;
+    setSoundBusy('attach');
+    setError(null);
+    try {
+      replaceProject(await attachCampaignSound(selected.id, soundChoice));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSoundBusy(null);
+    }
+  }
+
+  async function handleClearSound() {
+    if (!selected || soundBusy) return;
+    setSoundBusy('clear');
+    setError(null);
+    try {
+      replaceProject(await clearCampaignSound(selected.id));
+      setSoundChoice('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSoundBusy(null);
+    }
+  }
 
   function buildCampaignText(): string {
     if (!selected) return '';
@@ -548,6 +585,63 @@ export function CampaignStudio() {
                       {selected.scan.note}
                     </p>
                     <pre className="scan-text">{selected.scan.text.slice(0, 600)}</pre>
+                  </div>
+                )}
+              </div>
+              <div className="creator-form" role="region" aria-label="Campaign sound">
+                <h3>Campaign sound</h3>
+                <p className="field-hint">
+                  Attach a local Sound clip as a stinger or backing track.
+                </p>
+                <label className="field">
+                  <span className="field-label">Sound clip</span>
+                  <select
+                    aria-label="Campaign sound clip"
+                    value={soundChoice}
+                    onChange={(event) => setSoundChoice(event.target.value)}
+                  >
+                    <option value="">No sound</option>
+                    {soundList.map((clip) => (
+                      <option key={clip.id} value={clip.id}>
+                        {clip.title} ({clip.duration}s)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={soundBusy !== null || !soundChoice}
+                    onClick={() => void handleAttachSound()}
+                  >
+                    {soundBusy === 'attach' ? 'Attaching...' : 'Attach sound'}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={
+                      soundBusy !== null ||
+                      !(selected.sound_audio_url || selected.sound)
+                    }
+                    onClick={() => void handleClearSound()}
+                  >
+                    {soundBusy === 'clear' ? 'Clearing...' : 'Clear sound'}
+                  </button>
+                </div>
+                {selected.sound_audio_url && (
+                  <div className="clean-result" aria-label="Campaign sound player">
+                    <span className="field-label">
+                      {selected.sound_title || selected.sound?.title || 'Campaign sound'}
+                    </span>
+                    <audio
+                      controls
+                      src={selected.sound_audio_url}
+                      aria-label="Campaign sound"
+                    />
+                    {selected.sound?.note && (
+                      <p className="field-hint">{selected.sound.note}</p>
+                    )}
                   </div>
                 )}
               </div>

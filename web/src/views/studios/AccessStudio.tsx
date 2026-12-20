@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   accessProjects,
+  accessSignInfo,
   addAccessLine,
   createAccessProject,
   deleteAccessLine,
@@ -11,6 +12,7 @@ import {
   updateAccessLine,
   updateAccessProject,
   type AccessProject,
+  type AccessSignInfo,
 } from '../../api/access';
 import { ScribeSummary } from './ScribeSummary';
 
@@ -103,13 +105,15 @@ export function AccessStudio() {
   const [scanReplace, setScanReplace] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scribing, setScribing] = useState(false);
+  const [signInfo, setSignInfo] = useState<AccessSignInfo | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    accessProjects()
-      .then((data) => {
+    Promise.all([accessProjects(), accessSignInfo().catch(() => null)])
+      .then(([data, signData]) => {
         if (cancelled) return;
         setProjects(data.projects);
+        setSignInfo(signData);
         setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
       })
       .catch((caught) => {
@@ -276,6 +280,22 @@ export function AccessStudio() {
         </p>
       )}
       {loading && <p className="field-hint">Opening Access Studio…</p>}
+
+      <section className="creator-card" aria-label="Sign language avatar">
+        <div className="mv-scene-head">
+          <div>
+            <p className="eyebrow">Sign language avatar</p>
+            <h2>{signInfo?.label ?? 'Sign language avatar'}</h2>
+          </div>
+          <span className="imagine-badge">
+            {signInfo?.available ? 'Available' : 'Unavailable'}
+          </span>
+        </div>
+        <p className="field-hint">
+          {signInfo?.note ??
+            'Sign language avatar is unavailable: local sign-language avatar model not installed. No fake sign animation is produced.'}
+        </p>
+      </section>
 
       <div className="creator-grid mv-grid">
         <section className="creator-card" aria-label="New easy-read page">

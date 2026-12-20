@@ -978,3 +978,176 @@ def export_json(settings: Settings, deck_id: str) -> str | None:
     if deck is None:
         return None
     return json.dumps(deck, ensure_ascii=False, indent=2)
+
+
+def _lesson_quiz_options(phrases: list[dict[str, Any]], index: int) -> tuple[list[str], int]:
+    target = str(phrases[index].get("target") or "").strip()
+    options = [target]
+    for offset in range(1, len(phrases)):
+        candidate = str(phrases[(index + offset) % len(phrases)].get("target") or "").strip()
+        if candidate and candidate not in options:
+            options.append(candidate)
+        if len(options) >= 4:
+            break
+    for filler in ("Not in this deck", "A different phrase from the deck"):
+        if len(options) >= 4:
+            break
+        if filler not in options:
+            options.append(filler)
+    options = options[:4]
+    answer_index = index % len(options)
+    correct = options.pop(0)
+    options.insert(answer_index, correct)
+    return options, answer_index
+
+
+def build_lesson(
+    settings: Settings,
+    deck_id: str,
+    *,
+    voice: Any = None,
+    voice_id: str = "default",
+) -> dict[str, Any] | None:
+    """Build a deterministic mini-lesson from a deck's phrases and quiz questions."""
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    phrases = [
+        item
+        for item in (deck.get("phrases") if isinstance(deck.get("phrases"), list) else [])
+        if isinstance(item, dict)
+        and str(item.get("source") or "").strip()
+        and str(item.get("target") or "").strip()
+    ]
+    if not phrases:
+        raise ValueError("Add at least one phrase to this deck before building a mini-lesson")
+    language_title = str(deck.get("language_title") or deck.get("language") or "the language")
+    steps: list[dict[str, Any]] = []
+    phrase_picks = phrases[:2]
+    for index, phrase in enumerate(phrase_picks):
+        source = str(phrase.get("source") or "").strip()
+        target = str(phrase.get("target") or "").strip()
+        steps.append(
+            {
+                "kind": "phrase",
+                "title": f"Practice phrase {index + 1}",
+                "phrase_id": str(phrase.get("id") or ""),
+                "source": source,
+                "target": target,
+                "prompt": f"{source} -> {target}",
+                "note": str(phrase.get("note") or ""),
+            }
+        )
+    quiz_picks = phrases[: min(2, len(phrases))]
+    for index, phrase in enumerate(quiz_picks):
+        source = str(phrase.get("source") or "").strip()
+        target = str(phrase.get("target") or "").strip()
+        options, answer_index = _lesson_quiz_options(phrases, index)
+        steps.append(
+            {
+                "kind": "quiz",
+                "title": f"Quick check {index + 1}",
+                "phrase_id": str(phrase.get("id") or ""),
+                "question": f"What is the {language_title} for \"{source}\"?",
+                "options": options,
+                "answer_index": answer_index,
+                "answer": target,
+                "explanation": f"\"{source}\" is \"{target}\".",
+            }
+        )
+    first_target = str(phrases[0].get("target") or "").strip()
+    steps.append(
+        {
+            "kind": "practice",
+            "title": "Say it aloud",
+            "prompt": f"Say \"{first_target}\" aloud, then write one new sentence using it.",
+        }
+    )
+    steps = steps[:5]
+    for order, step in enumerate(steps, start=1):
+        step["order"] = order
+    now = _now_iso()
+    lesson_id = _new_id("lnl")
+    lesson: dict[str, Any] = {
+        "id": lesson_id,
+        "deck_id": deck_id,
+        "title": f"{deck.get('title', 'Deck')}: mini-lesson",
+        "language": str(deck.get("language") or ""),
+        "language_title": language_title,
+        "level": str(deck.get("level") or "beginner"),
+        "steps": steps,
+        "step_count": len(steps),
+        "source": "local-deterministic",
+        "label": "Local mini-lesson (rule-based)",
+        "note": (
+            "Built deterministically from this deck's phrases and quiz questions; no LLM or "
+            "cloud service was used."
+        ),
+        "audio_ready": False,
+        "audio_url": "",
+        "audio_filename": "",
+        "audio_label": "Synthetic speech",
+        "audio_note": "Text-only lesson; local TTS is not configured.",
+        "created_at": now,
+    }
+    voice_configured = voice is not None and bool(getattr(voice, "configured", True))
+    if voice_configured:
+        script_parts = [lesson["title"]]
+        for step in steps:
+            if step["kind"] == "phrase":
+                script_parts.append(f"{step['source']}. {step['target']}.")
+            elif step["kind"] == "quiz":
+                script_parts.append(str(step.get("question") or ""))
+            else:
+                script_parts.append(str(step.get("prompt") or ""))
+        script_text = " ".join(script_parts)[:1500]
+        try:
+            wav = voice.synthesize(
+                script_text,
+                language=str(deck.get("language") or "en"),
+                voice_id=voice_id or "default",
+            )
+        except Exception:  # noqa: BLE001 - optional local TTS falls back to text
+            wav = None
+        if wav:
+            directory = _audio_dir(settings)
+            directory.mkdir(parents=True, exist_ok=True)
+            filename = f"{deck_id}-{lesson_id}.wav"
+            target_path = directory / filename
+            temp_path = directory / f".{filename}.tmp"
+            try:
+                temp_path.write_bytes(wav)
+                os.replace(temp_path, target_path)
+            finally:
+                temp_path.unlink(missing_ok=True)
+            lesson.update(
+                {
+                    "audio_ready": True,
+                    "audio_filename": filename,
+                    "audio_url": f"/api/language/decks/{deck_id}/lessons/{lesson_id}/audio",
+                    "audio_note": "Synthetic speech generated locally with TTS for this lesson.",
+                }
+            )
+    lessons = deck.get("lessons") if isinstance(deck.get("lessons"), list) else []
+    lessons.insert(0, lesson)
+    deck["lessons"] = lessons[:20]
+    deck["updated_at"] = now
+    _replace(settings, deck)
+    return lesson
+
+
+def lesson_audio_path(settings: Settings, deck_id: str, lesson_id: str) -> Path:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        raise KeyError("Deck not found")
+    lessons = deck.get("lessons") if isinstance(deck.get("lessons"), list) else []
+    lesson = next(
+        (item for item in lessons if isinstance(item, dict) and item.get("id") == lesson_id),
+        None,
+    )
+    if lesson is None or not lesson.get("audio_ready"):
+        raise KeyError("Lesson audio not found")
+    path = _audio_dir(settings) / str(lesson.get("audio_filename") or "")
+    if not path.is_file():
+        raise KeyError("Lesson audio not found")
+    return path

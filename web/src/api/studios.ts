@@ -1,4 +1,5 @@
 import { ensureOk, jsonBody, request } from './http';
+import type { SoundAttachment } from './sound';
 
 /* ------------------------------------------------------------------ Memoir Studio */
 
@@ -310,6 +311,10 @@ export interface Story {
     note: string;
   };
   narration: StoryNarration | null;
+  ambience?: SoundAttachment | null;
+  ambience_sound_id?: string;
+  ambience_title?: string;
+  ambience_audio_url?: string;
 }
 
 export const STORYBOOK_CONSENT_PROMPT =
@@ -395,6 +400,23 @@ export function narrateStorybookStory(
     method: 'POST',
     ...jsonBody({ language }),
   });
+}
+
+export function attachStorybookAmbience(
+  storyId: string,
+  soundId: string,
+): Promise<Story> {
+  return request<Story>(
+    `/api/storybook/stories/${encodeURIComponent(storyId)}/ambience`,
+    { method: 'POST', ...jsonBody({ sound_id: soundId }) },
+  );
+}
+
+export function clearStorybookAmbience(storyId: string): Promise<Story> {
+  return request<Story>(
+    `/api/storybook/stories/${encodeURIComponent(storyId)}/ambience`,
+    { method: 'DELETE' },
+  );
 }
 
 export function storybookIllustrationUrl(storyId: string): string {

@@ -333,6 +333,19 @@ footer {{ margin-top: 28px; font-size: 16px; color: #333333; }}
 """
 
 
+def sign_info() -> dict[str, Any]:
+    return {
+        "label": "Sign language avatar",
+        "local_only": True,
+        "available": False,
+        "needs_local_sign_model": True,
+        "note": (
+            "Sign language avatar is unavailable: local sign-language avatar model not "
+            "installed. No fake sign animation is produced."
+        ),
+    }
+
+
 def info() -> dict[str, Any]:
     return {
         "label": "Easy-read draft",

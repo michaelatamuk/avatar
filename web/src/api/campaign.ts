@@ -1,5 +1,6 @@
 import { request } from './http';
 import type { ScanDocumentResult } from './scan';
+import type { SoundAttachment } from './sound';
 
 export interface CampaignScan extends ScanDocumentResult {
   updated_key_message?: boolean;
@@ -27,6 +28,10 @@ export interface CampaignProject {
   channels: string[];
   variants: CampaignVariant[];
   scan?: CampaignScan | null;
+  sound?: SoundAttachment | null;
+  sound_id?: string;
+  sound_title?: string;
+  sound_audio_url?: string;
   label: string;
   note: string;
   created_at: string;
@@ -105,6 +110,27 @@ export function deleteCampaignProject(projectId: string): Promise<void> {
   return request<void>(`/api/campaign/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',
   });
+}
+
+export function attachCampaignSound(
+  projectId: string,
+  soundId: string,
+): Promise<CampaignProject> {
+  return request<CampaignProject>(
+    `/api/campaign/projects/${encodeURIComponent(projectId)}/sound`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sound_id: soundId }),
+    },
+  );
+}
+
+export function clearCampaignSound(projectId: string): Promise<CampaignProject> {
+  return request<CampaignProject>(
+    `/api/campaign/projects/${encodeURIComponent(projectId)}/sound`,
+    { method: 'DELETE' },
+  );
 }
 
 export function generateCampaignCopy(projectId: string): Promise<CampaignProject> {
