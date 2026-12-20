@@ -4,7 +4,7 @@ Companion to [avatar-expansion-plan-2026.md](avatar-expansion-plan-2026.md). Wav
 Wave 2 build the model abilities and studios; **Wave 3 makes the existing Apps and Studios
 feel alive, personal and finished**, without growing the top-level App list.
 
-Status: **plan only — not started.** Start after Wave 2 is 60/60 and deployed.
+Status: **in progress — Phase 0 + first 10-slice batch (Wave 3 batch 1) implemented locally and tested; deployment pending.** Batch 1 covers the capability registry, Diagram, Vector and Mix/Master cores with backend APIs, frontend Tools panels/tests, Imagine Diagram tab, Lookbook vector badge hook, and Podcast/Music Video Mix/Master hooks. Phase 2+ (Sketch, Erase, Relight, Voice/Express/Gaze/Duplex/Interpreter, Sense, Avatar 3D) is not started.
 
 ## Goals
 
@@ -116,6 +116,16 @@ payoff, and proves the Wave 3 contracts before GPU work begins.
 
 Acceptance for the batch: all tests green, `tsc` clean, web+backend deployed, every new action
 works offline with the deterministic fallback, and docs/README explain what needs a local worker.
+
+Batch 1 status: **implemented locally (tests + `tsc` green; deploy pending).** Backend services
+`wave3.py`, `diagram.py`, `vector.py`, `mix_master.py` back `GET /api/wave3/info`,
+`/api/diagram/*`, `/api/vector/*` and `/api/mix-master/*`. Frontend adds `api/wave3.ts`,
+`api/diagram.ts`, `api/vector.ts`, `api/mixMaster.ts`, Tools panels `DiagramPanel`,
+`VectorPanel`, `MixMasterPanel`, Imagine's Diagram tab, Lookbook's vector badge card, and
+Podcast/Music Video Mix/Master cards. Diagram and Vector need no worker; Mix/Master needs local
+ffmpeg and returns an honest 422 (and disabled UI state) when it is missing. Secondary hooks
+(Lesson/Present/Briefing, Campaign, Present) and optional LLM/StarVector/Matchering engines are
+follow-ups, not faked.
 
 ## Open decisions before Phase 2/3/5
 
