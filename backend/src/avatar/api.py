@@ -734,6 +734,7 @@ from avatar.services.language import (
     update_phrase as language_update_phrase,
     export_csv as language_export_csv,
     export_html as language_export_html,
+    export_json as language_export_json,
     export_pdf as language_export_pdf,
     get_deck as language_get_deck,
     info as language_info,
@@ -833,6 +834,7 @@ from avatar.services.archive import (
     create_entry as archive_create_entry,
     delete_entry as archive_delete_entry,
     entry_image_path as archive_image_path,
+    export_csv as archive_export_csv,
     export_html as archive_export_html,
     export_json as archive_export_json,
     export_pdf as archive_export_pdf,
@@ -13579,10 +13581,19 @@ def language_deck_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf", "csv"}:
+    if cleaned not in {"html", "pdf", "csv", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html, pdf or csv",
+            detail="format must be html, pdf, csv or json",
+        )
+    if cleaned == "json":
+        document = language_export_json(settings, deck_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{deck_id}-phrasebook.json"'},
         )
     if cleaned == "csv":
         csv_text = language_export_csv(settings, deck_id)
@@ -15228,9 +15239,17 @@ def archive_export(
     format: str = Query(default="json", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "json":
+    cleaned = format.strip().lower()
+    if cleaned not in {"json", "csv"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be json"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be json or csv",
+        )
+    if cleaned == "csv":
+        return Response(
+            content=archive_export_csv(settings),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="family-archive.csv"'},
         )
     return Response(
         content=archive_export_json(settings),

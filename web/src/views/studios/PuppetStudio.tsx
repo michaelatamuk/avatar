@@ -45,6 +45,7 @@ export function PuppetStudio() {
   const [ePlayTitle, setEPlayTitle] = useState('');
   const [ePlayMoral, setEPlayMoral] = useState('');
   const [savingPlay, setSavingPlay] = useState(false);
+  const [copiedScript, setCopiedScript] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,6 +70,43 @@ export function PuppetStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedScript(false);
+  }, [selected?.id, selected?.scenes, selected?.title, selected?.moral]);
+
+  function buildPlayScript(): string {
+    if (!selected) return '';
+    const lines = [`${selected.title} - play script`];
+    if (selected.moral.trim()) {
+      lines.push(`Practice: ${selected.moral.trim()}`);
+    }
+    lines.push('', `Cast: ${selected.cast.map((member) => member.name).join(', ')}`);
+    if (selected.scenes.length === 0) {
+      lines.push('', 'No scenes yet.');
+      return lines.join('\n');
+    }
+    selected.scenes.forEach((scene) => {
+      const speaker =
+        selected.cast.find((member) => member.id === scene.speaker_id)?.name ??
+        (scene.speaker_id || 'Narrator');
+      lines.push('', `${scene.order}. ${scene.title || 'Scene'}`);
+      lines.push(`${speaker}: ${scene.text.trim()}`);
+      if (scene.sound_effect.trim()) {
+        lines.push(`(Sound: ${scene.sound_effect.trim()})`);
+      }
+    });
+    return lines.join('\n');
+  }
+
+  async function handleCopyScript() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(buildPlayScript());
+      setCopiedScript(true);
+    } catch {
+      setError('Could not copy the play script to the clipboard.');
+    }
+  }
 
   function replaceProject(updated: PuppetProject) {
     setProjects((previous) =>
@@ -431,6 +469,13 @@ export function PuppetStudio() {
               >
                 Download play JSON
               </a>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleCopyScript()}
+              >
+                {copiedScript ? 'Play script copied' : 'Copy play script'}
+              </button>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open play reader
               </a>

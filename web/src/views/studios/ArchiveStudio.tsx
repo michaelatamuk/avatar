@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  archiveCsvUrl,
   archiveEntries,
   archiveInfo,
   archiveJsonUrl,
@@ -481,6 +482,13 @@ export function ArchiveStudio() {
               download="family-archive.json"
             >
               Export archive JSON
+            </a>
+            <a
+              className="secondary-button"
+              href={archiveCsvUrl()}
+              download="family-archive.csv"
+            >
+              Export archive CSV
             </a>
           </div>
           <p className="field-hint">

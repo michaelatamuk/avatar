@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -95,6 +95,7 @@ describe('Puppet Studio', () => {
       },
     ]);
     const { user } = renderWithProviders(<PuppetStudio />, { route: '/studios/puppet' });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Write a gentle puppet play for kids' });
     await user.type(screen.getByLabelText('Play title'), 'The Lost Lantern');
     await user.type(
@@ -112,6 +113,16 @@ describe('Puppet Studio', () => {
       'href',
       '/api/puppet/projects/ppt-1/export?format=json',
     );
+    await user.click(within(board).getByRole('button', { name: 'Copy play script' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('The Lost Lantern - play script'),
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Rusty the Fox: Oh no, my lantern went out!'),
+    );
+    expect(
+      await within(board).findByRole('button', { name: 'Play script copied' }),
+    ).toBeInTheDocument();
     expect(within(board).getByRole('link', { name: 'Download script PDF' })).toHaveAttribute(
       'href',
       '/api/puppet/projects/ppt-1/export?format=pdf',

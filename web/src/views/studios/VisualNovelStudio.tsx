@@ -184,6 +184,7 @@ export function VisualNovelStudio() {
   const [eText, setEText] = useState('');
   const [ePrompt, setEPrompt] = useState('');
   const [savingScene, setSavingScene] = useState(false);
+  const [copiedScript, setCopiedScript] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -208,6 +209,49 @@ export function VisualNovelStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedScript(false);
+  }, [selected?.id, selected?.scenes]);
+
+  function buildStoryScript(): string {
+    if (!selected) return '';
+    const lines = [`${selected.title} - story script`];
+    if (selected.premise.trim()) {
+      lines.push('', selected.premise.trim());
+    }
+    if (selected.scenes.length === 0) {
+      lines.push('', 'No scenes yet.');
+      return lines.join('\n');
+    }
+    selected.scenes.forEach((scene) => {
+      lines.push('', `${scene.order}. ${scene.title || 'Scene'}`);
+      if (scene.speaker.trim()) {
+        lines.push(`Speaker: ${scene.speaker.trim()}`);
+      }
+      if (scene.text.trim()) {
+        lines.push(scene.text.trim());
+      }
+      const choices = scene.choices ?? [];
+      if (choices.length > 0) {
+        lines.push('Choices:');
+        choices.forEach((choice) => {
+          const target = selected.scenes.find((item) => item.id === choice.target_scene_id);
+          lines.push(`- ${choice.label}${target ? ` -> scene ${target.order}` : ''}`);
+        });
+      }
+    });
+    return lines.join('\n');
+  }
+
+  async function handleCopyScript() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(buildStoryScript());
+      setCopiedScript(true);
+    } catch {
+      setError('Could not copy the story script to the clipboard.');
+    }
+  }
 
   function replaceProject(updated: VisualNovelProject) {
     setProjects((previous) =>
@@ -526,6 +570,13 @@ export function VisualNovelStudio() {
               >
                 Download story JSON
               </a>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleCopyScript()}
+              >
+                {copiedScript ? 'Story script copied' : 'Copy story script'}
+              </button>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open playable story
               </a>

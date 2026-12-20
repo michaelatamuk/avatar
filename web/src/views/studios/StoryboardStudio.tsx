@@ -229,6 +229,7 @@ export function StoryboardStudio() {
   const [eStyle, setEStyle] = useState('cinematic');
   const [ePersona, setEPersona] = useState('');
   const [savingBoard, setSavingBoard] = useState(false);
+  const [copiedShots, setCopiedShots] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -257,6 +258,40 @@ export function StoryboardStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedShots(false);
+  }, [selected?.id, selected?.panels, selected?.title, selected?.style]);
+
+  function buildShotList(): string {
+    if (!selected) return '';
+    const lines = [`${selected.title} - shot list`, `Style: ${selected.style}`];
+    if (selected.panels.length === 0) {
+      lines.push('', 'No panels yet.');
+      return lines.join('\n');
+    }
+    selected.panels.forEach((panel) => {
+      lines.push('', `${panel.order}. Panel ${panel.order} (${panel.duration}s)`);
+      if (panel.speaker.trim() || panel.dialogue.trim()) {
+        lines.push(
+          `${panel.speaker.trim() || 'Narrator'}: ${panel.dialogue.trim() || '(no dialogue)'}`,
+        );
+      }
+      if (panel.prompt.trim()) {
+        lines.push(`Image prompt: ${panel.prompt.trim()}`);
+      }
+    });
+    return lines.join('\n');
+  }
+
+  async function handleCopyShotList() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(buildShotList());
+      setCopiedShots(true);
+    } catch {
+      setError('Could not copy the shot list to the clipboard.');
+    }
+  }
 
   function replaceProject(updated: StoryboardProject) {
     setProjects((previous) =>
@@ -536,6 +571,14 @@ export function StoryboardStudio() {
               >
                 Export JSON
               </a>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={selected.panels.length === 0}
+                onClick={() => void handleCopyShotList()}
+              >
+                {copiedShots ? 'Shot list copied' : 'Copy shot list'}
+              </button>
             </div>
           </div>
           {editingBoard && (

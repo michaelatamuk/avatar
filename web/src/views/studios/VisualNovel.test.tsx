@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -107,6 +107,7 @@ describe('Visual Novel Studio', () => {
     const { user } = renderWithProviders(<VisualNovelStudio />, {
       route: '/studios/visual-novel',
     });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Write an illustrated story' });
     await user.type(screen.getByLabelText('Story title'), 'The Lantern Road');
     await user.click(screen.getByRole('button', { name: 'Create story' }));
@@ -120,6 +121,16 @@ describe('Visual Novel Studio', () => {
       'href',
       '/api/visual-novel/projects/vn-1/export?format=json',
     );
+    await user.click(within(board).getByRole('button', { name: 'Copy story script' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('The Lantern Road - story script'),
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('1. The gate'),
+    );
+    expect(
+      await within(board).findByRole('button', { name: 'Story script copied' }),
+    ).toBeInTheDocument();
     expect(within(board).getByRole('link', { name: 'Download story PDF' })).toHaveAttribute(
       'href',
       '/api/visual-novel/projects/vn-1/export?format=pdf',

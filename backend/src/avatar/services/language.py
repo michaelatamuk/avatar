@@ -684,3 +684,10 @@ def import_phrases_csv(settings: Settings, deck_id: str, csv_text: str) -> dict[
     deck["phrases"] = phrases
     deck["updated_at"] = _now_iso()
     return _replace(settings, deck)
+
+
+def export_json(settings: Settings, deck_id: str) -> str | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    return json.dumps(deck, ensure_ascii=False, indent=2)

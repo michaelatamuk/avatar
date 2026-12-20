@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -41,7 +41,9 @@ const project = {
 describe('Karaoke Studio', () => {
   it('prepares a stereo WAV karaoke project and shows synced lines with LRC/SRT links', async () => {
     let updateBody: Record<string, unknown> | null = null;
+    const lrcText = '[00:05.00]First line\n[00:12.50]Second line\n';
     fetchMock = installFetchMock([
+      { path: '/api/karaoke/projects/kar-1/export?format=lrc', text: lrcText },
       { path: '/api/karaoke/projects', body: { projects: [] } },
       { path: '/api/sing/songs', body: { songs: [] } },
       { method: 'POST', path: '/api/karaoke/projects', status: 201, body: project },
@@ -79,6 +81,7 @@ describe('Karaoke Studio', () => {
     const { user } = renderWithProviders(<KaraokeStudio />, {
       route: '/studios/karaoke',
     });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Sing along with synced lyrics' });
     await user.type(screen.getByLabelText('Project title'), 'Lantern Song');
     await user.upload(
@@ -110,6 +113,9 @@ describe('Karaoke Studio', () => {
       'href',
       '/api/karaoke/projects/kar-1/export?format=lrc',
     );
+    await user.click(within(player).getByRole('button', { name: 'Copy LRC' }));
+    expect(writeText).toHaveBeenCalledWith(lrcText);
+    expect(await within(player).findByRole('button', { name: 'LRC copied' })).toBeInTheDocument();
     expect(within(player).getByRole('link', { name: 'Download SRT' })).toHaveAttribute(
       'href',
       '/api/karaoke/projects/kar-1/export?format=srt',

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -120,6 +120,7 @@ describe('Storyboard Studio', () => {
     const { user } = renderWithProviders(<StoryboardStudio />, {
       route: '/studios/storyboard',
     });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Turn a script into a storyboard' });
     await screen.findByRole('option', { name: 'Cinematic' });
 
@@ -150,6 +151,14 @@ describe('Storyboard Studio', () => {
       'href',
       '/api/storyboard/projects/sb-1/export?format=json',
     );
+    await user.click(within(board).getByRole('button', { name: 'Copy shot list' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('The Lantern Road - shot list'),
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Mara: The road is not safe tonight.'),
+    );
+    expect(await within(board).findByRole('button', { name: 'Shot list copied' })).toBeInTheDocument();
 
     const first = board.querySelector('[data-panel="sbp-1"]') as HTMLElement;
     const prompt = within(first).getByLabelText('Panel prompt');

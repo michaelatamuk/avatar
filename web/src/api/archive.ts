@@ -104,3 +104,7 @@ export function archiveSlideshowUrl(format: 'html' | 'pdf'): string {
 export function archiveJsonUrl(): string {
   return '/api/archive/export?format=json';
 }
+
+export function archiveCsvUrl(): string {
+  return '/api/archive/export?format=csv';
+}

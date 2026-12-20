@@ -115,6 +115,14 @@ def test_archive_info_and_entry_lifecycle(tmp_path: Path) -> None:
         json_body = json_export.json()
         assert json_body["label"] == "Family archive"
         assert [item["id"] for item in json_body["entries"]] == [entry["id"]]
+        csv_export = client.get("/api/archive/export?format=csv")
+        assert csv_export.status_code == 200
+        assert csv_export.headers["content-type"].startswith("text/csv")
+        assert "attachment" in csv_export.headers["content-disposition"]
+        csv_lines = csv_export.text.strip().splitlines()
+        assert csv_lines[0].startswith("id,title,caption,date_label,people,memory,restored")
+        assert len(csv_lines) == 2
+        assert entry["id"] in csv_lines[1]
         assert client.get("/api/archive/export?format=html").status_code == 422
 
         listed = client.get("/api/archive/entries")

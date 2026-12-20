@@ -8,6 +8,7 @@ HTML or multi-page PDF built on this machine; no cloud service is called.
 from __future__ import annotations
 
 import base64
+import csv
 import html
 import io
 import json
@@ -487,3 +488,39 @@ def export_json(settings: Settings) -> str:
         ensure_ascii=False,
         indent=2,
     )
+
+
+def export_csv(settings: Settings) -> str:
+    entries = list_entries(settings)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        [
+            "id",
+            "title",
+            "caption",
+            "date_label",
+            "people",
+            "memory",
+            "restored",
+            "restored_mode_title",
+            "restored_label",
+            "created_at",
+        ]
+    )
+    for entry in entries:
+        writer.writerow(
+            [
+                entry.get("id", ""),
+                entry.get("title", ""),
+                entry.get("caption", ""),
+                entry.get("date_label", ""),
+                entry.get("people", ""),
+                entry.get("memory", ""),
+                "yes" if entry.get("restored") else "no",
+                entry.get("restored_mode_title", ""),
+                entry.get("restored_label", ""),
+                entry.get("created_at", ""),
+            ]
+        )
+    return buffer.getvalue()

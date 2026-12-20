@@ -546,6 +546,13 @@ export function LanguageStudio() {
               >
                 Download phrasebook CSV
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=json')}
+                download={`${selected.id}-phrasebook.json`}
+              >
+                Download phrasebook JSON
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open flashcards
               </a>

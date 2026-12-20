@@ -9,6 +9,9 @@ Puppet Theater (`/studios/puppet`, Stage & Play) writes short, gentle puppet pla
   Star). Custom characters, child faces and child voices are not accepted.
 - Add scenes with title, speaker (a cast puppet or Narrator), short text and a **text-only
   sound-effect cue**; remove scenes (order renumbers).
+- **Copy play script** copies a plain-text script (cast names, numbered scenes with speaker
+  names, dialogue and sound cues, plus the practice line) to the clipboard; the button changes
+  to "Play script copied".
 - **Download play JSON** (`GET .../export?format=json`): full play JSON with cast, scenes,
   speakers, sound cues and narration fields.
 - **Edit play:** **Edit play** opens fields for play title and "What we practice" and saves via

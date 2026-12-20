@@ -30,6 +30,8 @@ prepare a basic local backing track.
   only when the title or lyrics changed),
   re-parses timestamps and refreshes the player lines; LRC timestamps are kept as synced, plain
   text falls back to 4-second line spacing.
+- **Copy LRC** fetches the current local LRC file and copies it to the clipboard (button changes
+  to "LRC copied"); empty lyrics or errors show an honest message.
 - **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`), SRT with line-to-line timings, a
   printable lyric sheet PDF (`...?format=pdf`) with timestamps and the no-cover-conversion footer,
   and full project JSON (`...?format=json`).

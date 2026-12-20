@@ -17,6 +17,9 @@ local artwork and self-contained HTML/PDF exports.
 - Generate panel artwork through the local Imagine service: a local diffusers worker when
   available, otherwise the built-in deterministic Pillow demo renderer. Each image carries the
   `AI-generated` label.
+- **Copy shot list** copies a plain-text shot list (style, numbered panels with duration,
+  speaker/dialogue and image prompt) to the clipboard; the button changes to "Shot list copied"
+  and is disabled when there are no panels.
 - **Export JSON** (`GET .../export?format=json`): full project JSON (title, script, style,
   persona, panels) for reuse in other local tools.
 - Export a **self-contained HTML storyboard** (panel images embedded as base64 data URIs, no

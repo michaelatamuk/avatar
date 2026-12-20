@@ -41,6 +41,8 @@ export function KaraokeStudio() {
   const [savingLyrics, setSavingLyrics] = useState(false);
   const [syncingLineId, setSyncingLineId] = useState<string | null>(null);
   const [shifting, setShifting] = useState(false);
+  const [copyingLrc, setCopyingLrc] = useState(false);
+  const [copiedLrc, setCopiedLrc] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
@@ -75,11 +77,35 @@ export function KaraokeStudio() {
     );
   }
 
+  async function handleCopyLrc() {
+    if (!selected || copyingLrc) return;
+    setCopyingLrc(true);
+    setError(null);
+    try {
+      const response = await fetch(selected.lrc_url);
+      if (!response.ok) {
+        throw new Error(`Could not read the LRC file (${response.status}).`);
+      }
+      const text = await response.text();
+      if (!text.trim()) {
+        setError('There are no lyric lines to copy yet.');
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopiedLrc(true);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCopyingLrc(false);
+    }
+  }
+
   useEffect(() => {
     setCurrentTime(0);
     setTrack('original');
     setEditLyrics(selected?.lyrics_raw ?? '');
     setEditTitle(selected?.title ?? '');
+    setCopiedLrc(false);
   }, [selected?.id, selected?.lyrics_raw, selected?.title]);
 
   async function handleCreate(event: React.FormEvent) {
@@ -409,6 +435,14 @@ export function KaraokeStudio() {
               <a className="primary-button" href={selected.lrc_url} download>
                 Download LRC
               </a>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={copyingLrc}
+                onClick={() => void handleCopyLrc()}
+              >
+                {copiedLrc ? 'LRC copied' : 'Copy LRC'}
+              </button>
               <a className="secondary-button" href={selected.srt_url} download>
                 Download SRT
               </a>

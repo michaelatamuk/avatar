@@ -103,6 +103,19 @@ def test_language_deck_phrases_and_flashcard_export(tmp_path: Path) -> None:
         assert len(csv_lines) == 3
         assert csv_lines[1].startswith("Good morning,")
         assert csv_lines[1].endswith(",greeting")
+        json_export = client.get(f"/api/language/decks/{deck_id}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == deck_id
+        assert [item["source"] for item in json_body["phrases"]] == [
+            "Good morning",
+            "Where is the station?",
+        ]
+        assert (
+            client.get("/api/language/decks/lng-missing/export?format=json").status_code == 404
+        )
         assert (
             client.get(f"/api/language/decks/{deck_id}/export?format=docx").status_code == 422
         )

@@ -37,6 +37,8 @@ flashcard page from your own phrase pairs.
 - **Filter phrases:** the phrase list has a local **Filter phrases** search box matching source,
   translation or note (client-side, with a "No phrases match this filter." empty state); the quiz
   and CSV import keep using the full deck.
+- **Download phrasebook JSON** (`GET .../export?format=json`): full deck JSON with phrases,
+  narration fields and deck metadata.
 - **Download phrasebook CSV** (`GET .../export?format=csv`): plain CSV with columns
   `source,target,note` for every phrase (useful for spreadsheets or flashcard import).
 - **Download phrasebook PDF** (`GET .../export?format=pdf`): printable phrasebook with deck
