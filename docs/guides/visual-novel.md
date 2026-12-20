@@ -12,9 +12,11 @@ illustrated story as a self-contained playable HTML reader.
   style.
 - Generate a scene illustration through the local Imagine service (local diffusers worker or
   deterministic Pillow demo renderer); each image carries the `AI-generated` label.
-- **Open playable story** (`GET /api/visual-novel/projects/{id}/page`) and **Download story HTML**
-  (`GET .../export?format=html`): self-contained HTML with base64 illustrations and a simple
-  Next/Back reader, plus a note that branching choices are not applied yet.
+- **Open playable story** (`GET /api/visual-novel/projects/{id}/page`), **Download story HTML**
+  (`GET .../export?format=html`) and **Download story PDF** (`...?format=pdf`): self-contained
+  HTML with base64 illustrations and a simple Next/Back reader, or a multi-page Pillow story PDF
+  (one scene per page with 16:9 illustration, speaker, title and text), plus a note that
+  branching choices are not applied yet.
 - **Honest boundary:** the reader is linear (`branching_available: false`); voiced characters and
   branching choices remain future work. No cloud service is called.
 

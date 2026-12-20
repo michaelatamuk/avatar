@@ -84,7 +84,8 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   Theater scenes gained optional labelled synthetic local TTS narration (with a no-child-voice-
   cloning note) embedded in the HTML play reader; Language Studio phrases gained optional labelled
   synthetic TTS pronunciation audio embedded in the HTML phrasebook; Briefing Studio gained a
-  multi-page PDF briefing pack export (`?format=pdf`).
+  multi-page PDF briefing pack export (`?format=pdf`); Visual Novel Studio gained a multi-page
+  illustrated story PDF; Campaign Studio gained a PDF campaign pack export.
 - Studio shelf completion and docs consistency pass (done): all 26 studios now available; README
   table covers 44 entries (9 Apps, 26 Studios, 9 Other tools), architecture diagrams show studio
   category counts instead of an overflowing long list (`?v=21`), catalog test asserts unique

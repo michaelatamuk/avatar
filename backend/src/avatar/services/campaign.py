@@ -8,13 +8,17 @@ review. Export is a self-contained HTML or JSON campaign pack. No cloud service 
 from __future__ import annotations
 
 import html
+import io
 import json
 import os
 import re
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -276,3 +280,87 @@ def info() -> dict[str, Any]:
             "service is called."
         ),
     }
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (246, 245, 251))
+    draw = ImageDraw.Draw(page)
+    margin = 56
+    y = 64
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 34),
+            "Campaign pack - template-based drafts, not an LLM - review every line before publishing",
+            font=_pdf_font(10),
+            fill=(93, 88, 114),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (246, 245, 251))
+        draw = ImageDraw.Draw(page)
+        y = 64
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 84) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y > height - 70:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += 23 if getattr(font, "size", 12) >= 14 else 19
+
+    lines(str(project.get("title") or "Campaign"), _pdf_font(26), (30, 27, 46), wrap=44)
+    y += 4
+    lines(
+        f"Product: {project.get('product') or ''} - Tone: {project.get('tone_title') or ''} - "
+        f"Audience: {project.get('audience') or 'not set'}",
+        _pdf_font(12),
+        (93, 88, 114),
+    )
+    if project.get("key_message"):
+        lines(f"Key message: {project.get('key_message')}", _pdf_font(12), (61, 55, 84))
+    y += 14
+    variants = project.get("variants") or []
+    if not variants:
+        lines("No copy variants yet. Generate drafts in Campaign Studio.", _pdf_font(13), (93, 88, 114))
+    for index, variant in enumerate(variants):
+        if y > height - 220:
+            new_page()
+        draw.text(
+            (margin, y),
+            f"{index + 1}. {variant.get('channel_title') or variant.get('channel') or 'Variant'}",
+            font=_pdf_font(15),
+            fill=(79, 59, 184),
+        )
+        y += 26
+        lines("Template copy draft", _pdf_font(10), (138, 82, 0))
+        y += 2
+        lines(str(variant.get("headline") or ""), _pdf_font(16), (30, 27, 46), wrap=64)
+        y += 4
+        lines(str(variant.get("body") or ""), _pdf_font(12), (61, 55, 84))
+        y += 4
+        lines(f"CTA: {variant.get('cta') or ''}", _pdf_font(12), (79, 59, 184))
+        y += 18
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

@@ -10,12 +10,16 @@ from __future__ import annotations
 
 import base64
 import html
+import io
 import json
 import os
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from avatar.config import Settings
 from avatar.services import imagine as imagine_service
@@ -408,3 +412,80 @@ render();
 </body>
 </html>
 """
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _scene_image_bytes(settings: Settings, scene: dict[str, Any]) -> bytes | None:
+    image_id = str(scene.get("image_id") or "")
+    if not image_id:
+        return None
+    try:
+        return imagine_service.image_path(settings, image_id).read_bytes()
+    except Exception:
+        return None
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    scenes = project.get("scenes") or [{"title": "No scenes yet", "text": "", "prompt": ""}]
+    for index, scene in enumerate(scenes):
+        page = Image.new("RGB", (width, height), (20, 18, 31))
+        draw = ImageDraw.Draw(page)
+        draw.text((56, 40), "Illustrated story", font=_pdf_font(12), fill=(185, 168, 255))
+        draw.text(
+            (56, 62),
+            f"{project.get('title', 'Story')} - Scene {index + 1}",
+            font=_pdf_font(22),
+            fill=(245, 242, 255),
+        )
+        frame = (56, 104, width - 56, 104 + 443)
+        artwork = _scene_image_bytes(settings, scene)
+        if artwork:
+            try:
+                with Image.open(io.BytesIO(artwork)) as opened:
+                    fitted = ImageOps.fit(
+                        opened.convert("RGB"),
+                        (frame[2] - frame[0], frame[3] - frame[1]),
+                        method=Image.Resampling.LANCZOS,
+                    )
+                    page.paste(fitted, (frame[0], frame[1]))
+            except Exception:
+                draw.rectangle(frame, fill=(42, 36, 66), outline=(80, 70, 115))
+                draw.text((frame[0] + 16, frame[1] + 16), "Scene image could not be read", font=_pdf_font(14), fill=(200, 190, 225))
+        else:
+            draw.rectangle(frame, fill=(42, 36, 66), outline=(80, 70, 115))
+            draw.text((frame[0] + 16, frame[1] + 16), "No illustration yet", font=_pdf_font(14), fill=(200, 190, 225))
+        y = 584
+        speaker = str(scene.get("speaker") or "")
+        if speaker:
+            draw.text((56, y), speaker.upper(), font=_pdf_font(12), fill=(185, 168, 255))
+            y += 24
+        draw.text((56, y), str(scene.get("title") or "")[:70], font=_pdf_font(20), fill=(245, 242, 255))
+        y += 34
+        for raw in str(scene.get("text") or "").split("\n"):
+            for line in textwrap.wrap(raw, width=74)[:18] or [""]:
+                draw.text((56, y), line, font=_pdf_font(15), fill=(222, 216, 240))
+                y += 24
+        draw.text(
+            (56, height - 36),
+            "Local story PDF - scene illustrations marked AI-generated are made locally - linear story; branching choices are not applied yet",
+            font=_pdf_font(10),
+            fill=(157, 150, 184),
+        )
+        pages.append(page)
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

@@ -616,6 +616,7 @@ from avatar.services.campaign import (
     create_project as campaign_create_project,
     delete_project as campaign_delete_project,
     export_html as campaign_export_html,
+    export_pdf as campaign_export_pdf,
     generate_copy as campaign_generate_copy,
     get_project as campaign_get_project,
     info as campaign_info,
@@ -682,6 +683,7 @@ from avatar.services.visual_novel import (
     delete_project as visual_novel_delete_project,
     delete_scene as visual_novel_delete_scene,
     export_html as visual_novel_export_html,
+    export_pdf as visual_novel_export_pdf,
     generate_scene_image as visual_novel_generate_scene_image,
     get_project as visual_novel_get_project,
     list_projects as visual_novel_list_projects,
@@ -12312,9 +12314,19 @@ def campaign_project_export(
             media_type="application/json",
             headers={"Content-Disposition": f'attachment; filename="{project_id}-campaign.json"'},
         )
+    if cleaned == "pdf":
+        pdf = campaign_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-campaign.pdf"'},
+        )
     if cleaned != "html":
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html or json"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html, json or pdf",
         )
     document = campaign_export_html(settings, project_id)
     assert document is not None
@@ -13116,9 +13128,20 @@ def visual_novel_project_export(
     format: str = Query(default="html", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "html":
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = visual_novel_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-story.pdf"'},
         )
     document = visual_novel_export_html(settings, project_id)
     if document is None:

@@ -71,6 +71,10 @@ describe('Campaign Studio', () => {
       'href',
       '/api/campaign/projects/cmp-1/export?format=json',
     );
+    expect(within(actions).getByRole('link', { name: 'Download PDF pack' })).toHaveAttribute(
+      'href',
+      '/api/campaign/projects/cmp-1/export?format=pdf',
+    );
     await user.click(screen.getByRole('button', { name: 'Generate copy drafts' }));
     const board = await screen.findByRole('region', { name: 'Campaign copy drafts' });
     expect(await within(board).findByText('Lantern Notes: made with care')).toBeInTheDocument();

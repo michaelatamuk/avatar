@@ -288,6 +288,13 @@ export function CampaignStudio() {
                 <a className="secondary-button" href={selected.json_url} download>
                   Download JSON
                 </a>
+                <a
+                  className="secondary-button"
+                  href={selected.json_url.replace('format=json', 'format=pdf')}
+                  download
+                >
+                  Download PDF pack
+                </a>
                 <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
                   Open campaign page
                 </a>

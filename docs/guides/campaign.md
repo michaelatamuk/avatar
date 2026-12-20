@@ -10,8 +10,9 @@ brief using deterministic local templates.
 - **Generate copy drafts** builds one variant per selected channel from built-in templates
   (`label: Template copy draft`, `llm_used: false`) with headline, body and call-to-action.
   Every variant says it was built from built-in templates, not an LLM, and must be reviewed.
-- **Open campaign page**, **Download HTML pack** and **Download JSON** produce a self-contained
-  campaign pack with drafts and the template notice. No external requests.
+- **Open campaign page**, **Download HTML pack**, **Download JSON** and **Download PDF pack**
+  (`...?format=pdf`, multi-page Pillow pack with every variant and the "template-based drafts, not
+  an LLM" notice) produce a self-contained campaign pack. No external requests.
 - **Honest boundary:** no LLM copywriting, presenter ad rendering or multilingual variants yet;
   no cloud service is called.
 - API: `GET /api/campaign/info`; `POST/GET /api/campaign/projects`; `GET/DELETE

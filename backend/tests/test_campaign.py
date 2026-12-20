@@ -90,7 +90,16 @@ def test_campaign_template_copy_and_exports(tmp_path: Path) -> None:
         exported_json = client.get(project["json_url"])
         assert exported_json.status_code == 200
         assert exported_json.json()["variants"][0]["channel"] == "social"
-        assert client.get(f"/api/campaign/projects/{project_id}/export?format=pdf").status_code == 422
+        pdf = client.get(f"/api/campaign/projects/{project_id}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 2000
+        assert (
+            client.get(f"/api/campaign/projects/{project_id}/export?format=docx").status_code
+            == 422
+        )
 
         assert client.post("/api/campaign/projects", json={"title": " ", "product": "X"}).status_code == 422
         assert client.post("/api/campaign/projects", json={"title": "T", "product": " "}).status_code == 422
