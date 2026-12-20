@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { KaraokeStudio } from './KaraokeStudio';
@@ -50,12 +50,19 @@ describe('Karaoke Studio', () => {
         path: '/api/karaoke/projects/kar-1',
         body: (request: RecordedRequest) => {
           updateBody = JSON.parse(String(request.body)) as Record<string, unknown>;
-          return {
-            ...project,
-            lyrics_raw: '[00:20.00]Updated line',
-            synced: true,
-            lines: [{ id: 'kln-001', start_seconds: 20, text: 'Updated line' }],
-          };
+          const raw = String(updateBody.lyrics ?? '');
+          const lines: { id: string; start_seconds: number; text: string }[] = [];
+          for (const rawLine of raw.split('\n')) {
+            const match = /^\[(\d{2}):(\d{2}\.\d{2})\](.*)$/.exec(rawLine.trim());
+            if (!match) continue;
+            lines.push({
+              id: `kln-${lines.length + 1}`,
+              start_seconds: Number(match[1]) * 60 + Number(match[2]),
+              text: match[3],
+            });
+          }
+          lines.sort((a, b) => a.start_seconds - b.start_seconds);
+          return { ...project, lyrics_raw: raw, synced: true, lines };
         },
       },
     ]);
@@ -118,5 +125,22 @@ describe('Karaoke Studio', () => {
     await user.click(within(player).getByRole('button', { name: 'Save lyrics' }));
     expect(await within(player).findByText('Updated line')).toBeInTheDocument();
     expect(updateBody).toEqual({ lyrics: '[00:20.00]Updated line' });
+
+    const currentAudio = within(player).getByLabelText(
+      'Karaoke audio: Lantern Song',
+    ) as HTMLAudioElement;
+    currentAudio.currentTime = 33.4;
+    await user.click(
+      within(player).getByRole('button', {
+        name: 'Sync line at 20.0s to current playback time',
+      }),
+    );
+    expect(updateBody).toEqual({ lyrics: '[00:33.40]Updated line' });
+    expect(await within(player).findByText('33.4s')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(player).getByLabelText(/Edit lyrics and timing/)).toHaveValue(
+        '[00:33.40]Updated line',
+      ),
+    );
   });
 });

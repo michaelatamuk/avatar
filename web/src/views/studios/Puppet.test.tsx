@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { PuppetStudio } from './PuppetStudio';
 
@@ -55,9 +55,25 @@ const project = {
 
 describe('Puppet Studio', () => {
   it('creates a puppet play with a built-in cast and links the play reader', async () => {
+    let editBody: Record<string, unknown> | null = null;
+    const editedScene = {
+      ...scene,
+      title: 'The bright path',
+      speaker_id: 'owl',
+      text: 'A bright path appeared.',
+      sound_effect: 'soft chime',
+    };
     fetchMock = installFetchMock([
       { path: '/api/puppet/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/puppet/projects', status: 201, body: project },
+      {
+        method: 'PUT',
+        path: '/api/puppet/projects/ppt-1/scenes/pps-1',
+        body: (request: RecordedRequest) => {
+          editBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return editedScene;
+        },
+      },
       {
         method: 'POST',
         path: '/api/puppet/projects/ppt-1/scenes/pps-1/narration',
@@ -91,6 +107,28 @@ describe('Puppet Studio', () => {
     expect(within(board).getByText(/Asking for help is brave/)).toBeInTheDocument();
     expect(within(board).getByText(/Oh no, my lantern went out/)).toBeInTheDocument();
     expect(within(board).getByText('Sound: soft wind')).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Edit scene' }));
+    expect(within(board).getByLabelText('Scene title')).toHaveValue('The dark path');
+    expect(within(board).getByLabelText('Speaker')).toHaveValue('fox');
+    expect(within(board).getByLabelText('Sound effect')).toHaveValue('soft wind');
+    await user.clear(within(board).getByLabelText('Scene title'));
+    await user.type(within(board).getByLabelText('Scene title'), 'The bright path');
+    await user.selectOptions(within(board).getByLabelText('Speaker'), 'owl');
+    const sceneText = within(board).getByLabelText('Scene text');
+    await user.clear(sceneText);
+    await user.type(sceneText, 'A bright path appeared.');
+    await user.clear(within(board).getByLabelText('Sound effect'));
+    await user.type(within(board).getByLabelText('Sound effect'), 'soft chime');
+    await user.click(within(board).getByRole('button', { name: 'Save scene' }));
+    expect(await within(board).findByText('A bright path appeared.')).toBeInTheDocument();
+    expect(within(board).getByText('Sound: soft chime')).toBeInTheDocument();
+    expect(editBody).toEqual({
+      title: 'The bright path',
+      speaker_id: 'owl',
+      text: 'A bright path appeared.',
+      sound_effect: 'soft chime',
+    });
 
     await user.click(screen.getByRole('button', { name: 'Generate narration' }));
     const audio = await screen.findByLabelText('Narration: The dark path');

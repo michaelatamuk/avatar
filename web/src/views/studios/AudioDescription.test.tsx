@@ -151,6 +151,19 @@ describe('Audio Description Studio', () => {
       text: 'Morning light over the garden.',
     });
 
+    const video = within(workspace).getByLabelText('Video: Garden film') as HTMLVideoElement;
+    video.currentTime = 0.5;
+    await user.click(screen.getByRole('button', { name: 'Preview at start' }));
+    expect(video.currentTime).toBe(1);
+    video.currentTime = 2.5;
+    await user.click(
+      within(form).getByRole('button', { name: 'Use current video time as start' }),
+    );
+    expect(within(form).getByLabelText('Start (s)')).toHaveValue(2.5);
+    video.currentTime = 6;
+    await user.click(within(form).getByRole('button', { name: 'Use current video time as end' }));
+    expect(within(form).getByLabelText('End (s)')).toHaveValue(6);
+
     await user.type(
       within(form).getByLabelText('SRT subtitles'),
       '1\n00:00:06,000 --> 00:00:08,000\nA robin lands on the wall.',

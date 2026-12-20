@@ -13,6 +13,13 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
 
+function formatLrcTimestamp(seconds: number): string {
+  const safe = Math.max(0, seconds);
+  const minutes = Math.floor(safe / 60);
+  const rest = safe - minutes * 60;
+  return `${String(minutes).padStart(2, '0')}:${rest.toFixed(2).padStart(5, '0')}`;
+}
+
 export function KaraokeStudio() {
   const [projects, setProjects] = useState<KaraokeProject[]>([]);
   const [songs, setSongs] = useState<SingSong[]>([]);
@@ -31,6 +38,7 @@ export function KaraokeStudio() {
   const [savingConsent, setSavingConsent] = useState(false);
   const [editLyrics, setEditLyrics] = useState('');
   const [savingLyrics, setSavingLyrics] = useState(false);
+  const [syncingLineId, setSyncingLineId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
@@ -129,6 +137,30 @@ export function KaraokeStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingConsent(false);
+    }
+  }
+
+  async function handleSyncLine(line: { id: string; start_seconds: number; text: string }) {
+    if (!selected || syncingLineId) return;
+    const audio = audioRef.current;
+    const seconds = Math.max(0, Number(audio?.currentTime ?? currentTime) || 0);
+    const rounded = Math.round(seconds * 100) / 100;
+    const nextLines = selected.lines
+      .map((item) => (item.id === line.id ? { ...item, start_seconds: rounded } : item))
+      .sort((a, b) => a.start_seconds - b.start_seconds);
+    const lrc = nextLines
+      .map((item) => `[${formatLrcTimestamp(item.start_seconds)}]${item.text}`)
+      .join('\n');
+    setSyncingLineId(line.id);
+    setError(null);
+    try {
+      const updated = await updateKaraokeProject(selected.id, { lyrics: lrc });
+      replaceProject(updated);
+      setEditLyrics(updated.lyrics_raw ?? '');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSyncingLineId(null);
     }
   }
 
@@ -375,6 +407,15 @@ export function KaraokeStudio() {
                     >
                       <span>{line.start_seconds.toFixed(1)}s</span>
                       <strong>{line.text}</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button karaoke-sync-button"
+                      disabled={syncingLineId !== null}
+                      aria-label={`Sync line at ${line.start_seconds.toFixed(1)}s to current playback time`}
+                      onClick={() => void handleSyncLine(line)}
+                    >
+                      {syncingLineId === line.id ? 'Syncing...' : 'Sync to current time'}
                     </button>
                   </li>
                 ))}

@@ -1209,3 +1209,13 @@
   padding: 0;
   cursor: pointer;
 }
+
+.karaoke-lines li {
+  flex-wrap: wrap;
+}
+
+.karaoke-sync-button {
+  margin-left: auto;
+  font-size: 11px;
+  white-space: nowrap;
+}

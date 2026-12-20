@@ -8,7 +8,9 @@ import {
   PUPPET_PRESETS,
   puppetProjects,
   renderPuppetSceneNarration,
+  updatePuppetScene,
   type PuppetProject,
+  type PuppetScene,
 } from '../../api/puppet';
 import { useLocalVoices } from '../../state/useLocalVoices';
 
@@ -32,6 +34,12 @@ export function PuppetStudio() {
   const [sSfx, setSSfx] = useState('');
   const [adding, setAdding] = useState(false);
   const [narrating, setNarrating] = useState<string | null>(null);
+  const [editingSceneId, setEditingSceneId] = useState<string | null>(null);
+  const [eTitle, setETitle] = useState('');
+  const [eSpeakerId, setESpeakerId] = useState('');
+  const [eText, setEText] = useState('');
+  const [eSfx, setESfx] = useState('');
+  const [savingScene, setSavingScene] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -138,6 +146,38 @@ export function PuppetStudio() {
       setError(errorMessage(caught));
     } finally {
       setNarrating(null);
+    }
+  }
+
+  function startEditScene(scene: PuppetScene) {
+    setEditingSceneId(scene.id);
+    setETitle(scene.title);
+    setESpeakerId(scene.speaker_id);
+    setEText(scene.text);
+    setESfx(scene.sound_effect);
+  }
+
+  async function handleSaveScene(sceneId: string) {
+    if (!selected || savingScene) return;
+    if (!eTitle.trim() || !eText.trim()) return;
+    setSavingScene(true);
+    setError(null);
+    try {
+      const updated = await updatePuppetScene(selected.id, sceneId, {
+        title: eTitle.trim(),
+        speakerId: eSpeakerId,
+        text: eText,
+        soundEffect: eSfx,
+      });
+      replaceProject({
+        ...selected,
+        scenes: selected.scenes.map((item) => (item.id === sceneId ? updated : item)),
+      });
+      setEditingSceneId(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingScene(false);
     }
   }
 
@@ -404,10 +444,83 @@ export function PuppetStudio() {
                           ? 'Regenerate narration'
                           : 'Generate narration'}
                     </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={narrating !== null || editingSceneId === scene.id}
+                      onClick={() => startEditScene(scene)}
+                    >
+                      Edit scene
+                    </button>
                     <button type="button" className="text-button" onClick={() => void handleDeleteScene(scene.id)}>
                       Remove scene
                     </button>
                   </div>
+                  {editingSceneId === scene.id && (
+                    <div className="creator-form">
+                      <label className="field">
+                        <span className="field-label">Scene title</span>
+                        <input
+                          value={eTitle}
+                          maxLength={120}
+                          onChange={(event) => setETitle(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Speaker</span>
+                        <select
+                          value={eSpeakerId}
+                          onChange={(event) => setESpeakerId(event.target.value)}
+                        >
+                          <option value="">Narrator</option>
+                          {selected.cast.map((member) => (
+                            <option key={member.id} value={member.id}>
+                              {member.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Scene text</span>
+                        <textarea
+                          rows={3}
+                          value={eText}
+                          maxLength={2000}
+                          onChange={(event) => setEText(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Sound effect</span>
+                        <input
+                          value={eSfx}
+                          maxLength={120}
+                          onChange={(event) => setESfx(event.target.value)}
+                        />
+                      </label>
+                      <p className="field-hint">
+                        Changing the speaker or text removes the old local narration audio; generate
+                        it again after saving.
+                      </p>
+                      <div className="creator-actions">
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={savingScene || !eTitle.trim() || !eText.trim()}
+                          onClick={() => void handleSaveScene(scene.id)}
+                        >
+                          {savingScene ? 'Saving...' : 'Save scene'}
+                        </button>
+                        <button
+                          type="button"
+                          className="text-button"
+                          disabled={savingScene}
+                          onClick={() => setEditingSceneId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {scene.narration_ready && scene.narration_url && (
                     <div className="clean-result">
                       <span className="field-label">

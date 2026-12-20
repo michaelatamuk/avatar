@@ -222,6 +222,66 @@ def add_scene(
     return scene
 
 
+def update_scene(
+    settings: Settings,
+    project_id: str,
+    scene_id: str,
+    *,
+    title: str | None = None,
+    speaker_id: str | None = None,
+    text: str | None = None,
+    sound_effect: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    scenes = project.get("scenes") if isinstance(project.get("scenes"), list) else []
+    scene = next((item for item in scenes if item.get("id") == scene_id), None)
+    if scene is None:
+        return None
+    audio_changed = False
+    if title is not None:
+        cleaned_title = _clean(title, 120)
+        if not cleaned_title:
+            raise ValueError("Scene title cannot be empty")
+        scene["title"] = cleaned_title
+    if speaker_id is not None:
+        speaker = str(speaker_id or "").strip().lower()
+        if speaker and speaker not in {item["id"] for item in project.get("cast", [])}:
+            raise ValueError("Speaker must be one of this play's puppets")
+        if speaker != str(scene.get("speaker_id") or ""):
+            audio_changed = True
+        scene["speaker_id"] = speaker
+    if text is not None:
+        cleaned_text = _clean_multiline(text, 2000)
+        if not cleaned_text:
+            raise ValueError("Scene text cannot be empty")
+        if cleaned_text != str(scene.get("text") or ""):
+            audio_changed = True
+        scene["text"] = cleaned_text
+    if sound_effect is not None:
+        scene["sound_effect"] = _clean(sound_effect, 120)
+    if audio_changed and scene.get("narration_ready"):
+        old_name = str(scene.get("narration_filename") or "")
+        if old_name:
+            (_narration_dir(settings) / old_name).unlink(missing_ok=True)
+        scene.update(
+            {
+                "narration_ready": False,
+                "narration_filename": "",
+                "narration_url": "",
+                "narration_bytes": 0,
+                "narration_duration_seconds": 0.0,
+                "narration_rendered_at": "",
+                "narration_note": "",
+                "narration_label": "Synthetic narration",
+            }
+        )
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return scene
+
+
 def delete_scene(settings: Settings, project_id: str, scene_id: str) -> bool:
     project = get_project(settings, project_id)
     if project is None:

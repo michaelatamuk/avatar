@@ -9,6 +9,10 @@ Puppet Theater (`/studios/puppet`, Stage & Play) writes short, gentle puppet pla
   Star). Custom characters, child faces and child voices are not accepted.
 - Add scenes with title, speaker (a cast puppet or Narrator), short text and a **text-only
   sound-effect cue**; remove scenes (order renumbers).
+- **Edit scene:** **Edit scene** opens inline fields for title, speaker (built-in cast or
+  Narrator), scene text and sound effect, saved via `PUT .../scenes/{scene_id}`. Changing the
+  speaker or text removes the old local narration audio and resets narration fields; a
+  sound-effect-only edit keeps existing narration.
 - **Narration voice:** a **Narration voice (local TTS)** picker lists the voices reported by the
   local voice worker (`GET /api/voices`) and sends the chosen `voice_id` with each scene narration
   request.

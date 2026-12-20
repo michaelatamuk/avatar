@@ -86,6 +86,26 @@ export function addPuppetScene(
   });
 }
 
+export function updatePuppetScene(
+  projectId: string,
+  sceneId: string,
+  input: { title?: string; speakerId?: string; text?: string; soundEffect?: string },
+): Promise<PuppetScene> {
+  return request<PuppetScene>(
+    `/api/puppet/projects/${encodeURIComponent(projectId)}/scenes/${encodeURIComponent(sceneId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        speaker_id: input.speakerId,
+        text: input.text,
+        sound_effect: input.soundEffect,
+      }),
+    },
+  );
+}
+
 export function renderPuppetSceneNarration(
   projectId: string,
   sceneId: string,

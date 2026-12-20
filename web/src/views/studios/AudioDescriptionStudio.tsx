@@ -31,12 +31,14 @@ function CueCard({
   onUpdated,
   onDeleted,
   onError,
+  onPreview,
 }: {
   projectId: string;
   cue: AudioDescriptionCue;
   onUpdated: (cue: AudioDescriptionCue) => void;
   onDeleted: (cueId: string) => void;
   onError: (message: string) => void;
+  onPreview: (seconds: number) => void;
 }) {
   const [start, setStart] = useState(String(cue.start_seconds));
   const [end, setEnd] = useState(String(cue.end_seconds));
@@ -96,6 +98,13 @@ function CueCard({
           />
         </label>
         <span className="field-hint">Cue {cue.order}</span>
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => onPreview(cue.start_seconds)}
+        >
+          Preview at start
+        </button>
       </div>
       <label className="field">
         <span className="field-label">Description</span>
@@ -150,6 +159,7 @@ export function AudioDescriptionStudio() {
   const [srtAppend, setSrtAppend] = useState(true);
   const [importingSrt, setImportingSrt] = useState(false);
   const [rendering, setRendering] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -262,6 +272,33 @@ export function AudioDescriptionStudio() {
       setError(errorMessage(caught));
     } finally {
       setAddingCue(false);
+    }
+  }
+
+  function captureVideoTime(target: 'start' | 'end') {
+    const video = videoRef.current;
+    if (!video) return;
+    const seconds = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+    const value = Math.round(seconds * 10) / 10;
+    if (target === 'start') {
+      setCueStart(String(value));
+      if ((Number(cueEnd) || 0) <= value) {
+        setCueEnd(String(Math.round((value + 3) * 10) / 10));
+      }
+    } else {
+      setCueEnd(String(value));
+    }
+  }
+
+  function previewVideoAt(seconds: number) {
+    const video = videoRef.current;
+    if (!video) return;
+    try {
+      video.currentTime = seconds;
+      const promise = video.play();
+      if (promise && typeof promise.catch === 'function') void promise.catch(() => undefined);
+    } catch {
+      // Playback may be blocked in tests or by browser autoplay rules.
     }
   }
 
@@ -446,6 +483,14 @@ export function AudioDescriptionStudio() {
                     value={cueStart}
                     onChange={(event) => setCueStart(event.target.value)}
                   />
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-label="Use current video time as start"
+                    onClick={() => captureVideoTime('start')}
+                  >
+                    Use current time
+                  </button>
                 </label>
                 <label className="field">
                   <span className="field-label">End (s)</span>
@@ -456,6 +501,14 @@ export function AudioDescriptionStudio() {
                     value={cueEnd}
                     onChange={(event) => setCueEnd(event.target.value)}
                   />
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-label="Use current video time as end"
+                    onClick={() => captureVideoTime('end')}
+                  >
+                    Use current time
+                  </button>
                 </label>
               </div>
               <label className="field">
@@ -572,6 +625,7 @@ export function AudioDescriptionStudio() {
               <figure className="archive-single">
                 <figcaption className="field-label">Video on this machine</figcaption>
                 <video
+                  ref={videoRef}
                   className="look-video"
                   controls
                   src={selected.video_url}
@@ -658,6 +712,7 @@ export function AudioDescriptionStudio() {
                     onUpdated={handleCueUpdated}
                     onDeleted={handleCueDeleted}
                     onError={setError}
+                    onPreview={previewVideoAt}
                   />
                 ))}
               </div>

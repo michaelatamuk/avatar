@@ -160,6 +160,7 @@ from avatar.schemas import (
     PuppetNarrationRequest,
     PuppetProjectCreate,
     PuppetSceneCreate,
+    PuppetSceneUpdate,
     VenueNarrationRequest,
     VenueProjectCreate,
     VenueSpotCreate,
@@ -589,6 +590,7 @@ from avatar.services.puppet import (
     create_project as puppet_create_project,
     delete_project as puppet_delete_project,
     delete_scene as puppet_delete_scene,
+    update_scene as puppet_update_scene,
     export_html as puppet_export_html,
     export_pdf as puppet_export_pdf,
     get_project as puppet_get_project,
@@ -11878,6 +11880,26 @@ def puppet_scene_add(
         ) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return scene
+
+
+@router.put("/puppet/projects/{project_id}/scenes/{scene_id}")
+def puppet_scene_update(
+    project_id: str,
+    scene_id: str,
+    payload: PuppetSceneUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        scene = puppet_update_scene(
+            settings, project_id, scene_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return scene
 
 

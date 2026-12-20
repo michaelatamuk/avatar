@@ -203,6 +203,53 @@ def test_puppet_scene_synthetic_narration_and_reader_embed(tmp_path: Path) -> No
         assert "data:audio/wav;base64," in page
         assert "Synthetic narration (local TTS)" in page
         assert '"audio":' in page
+
+        sfx_only = client.put(
+            f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}",
+            json={"sound_effect": "soft chime"},
+        )
+        assert sfx_only.status_code == 200
+        assert sfx_only.json()["sound_effect"] == "soft chime"
+        # A sound-effect-only edit keeps existing narration audio.
+        assert sfx_only.json()["narration_ready"] is True
+
+        edited = client.put(
+            f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}",
+            json={"title": "Opening again", "speaker_id": "owl", "text": "Hello again, friends!"},
+        )
+        assert edited.status_code == 200
+        edited_body = edited.json()
+        assert edited_body["title"] == "Opening again"
+        assert edited_body["speaker_id"] == "owl"
+        assert edited_body["text"] == "Hello again, friends!"
+        assert edited_body["narration_ready"] is False
+        assert edited_body["narration_url"] == ""
+        assert edited_body["narration_bytes"] == 0
+        assert (
+            client.get(f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}/narration").status_code
+            == 404
+        )
+        assert (
+            client.put(
+                f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}",
+                json={"speaker_id": "dragon"},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}",
+                json={"text": "   "},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/puppet/projects/{project['id']}/scenes/pps-missing",
+                json={"title": "Missing"},
+            ).status_code
+            == 404
+        )
         assert client.delete(f"/api/puppet/projects/{project['id']}").status_code == 204
         assert client.get(body["narration_url"]).status_code == 404
     app.dependency_overrides.clear()

@@ -89,6 +89,10 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Audio Description Studio gained video-time helpers (capture Start/End from the video clock,
+  Preview at start per cue); Karaoke lines gained Sync to current time (rebuilds LRC from the
+  audio clock); Puppet Theater gained scene editing (`PUT /api/puppet/projects/{id}/scenes/{id}`)
+  that invalidates narration when speaker/text changes but keeps it on sound-effect edits.
 - Language Studio gained inline phrase editing (`PUT /api/language/decks/{id}/phrases/{phrase_id}`)
   that keeps pronunciation audio on note-only edits and invalidates/removes it when the
   translation changes; Visual Novel Studio gained an Edit scene form for title, speaker, text and
