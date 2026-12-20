@@ -707,3 +707,25 @@ def test_image_edit_validation_limits() -> None:
     assert client.post("/v1/image/edit", data={"prompt": "ok"}, files={"image": ("notes.txt", b"ok", "text/plain")}).status_code == 415
     assert client.post("/v1/image/edit", data={"prompt": "ok"}, files={"image": ("p.png", b"0123456789", "image/png")}).status_code == 413
     assert client.post("/v1/image/edit", data={"prompt": "ok"}).status_code == 422
+
+
+def test_sculpt_forwards_image_and_reports_capability(client: TestClient) -> None:
+    health = client.get("/health").json()
+    assert health["capabilities"]["sculpt"] is True
+    assert health["models"]["sculpt"]["state"] == "ready"
+    assert health["models"]["sculpt"]["model"] == "fake-sculpt"
+    response = client.post(
+        "/v1/sculpt",
+        files={"image": ("photo.png", b"fake-png", "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "model/gltf-binary"
+    assert response.content == b"glTFfake-glb"
+    assert client.app.state.service._sculpt_engine.calls == [b"fake-png"]
+    assert (
+        client.post(
+            "/v1/sculpt",
+            files={"image": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )

@@ -57,6 +57,15 @@ const OTHER_TOOLS = [
     actionKey: 'tools.openClean',
   },
   {
+    id: 'sculpt',
+    to: '/sculpt',
+    eyebrow: 'Sculpt',
+    title: 'Turn a photo into a turntable preview',
+    description:
+      'Make a local animated 2.5D turntable GIF offline, or generate a real GLB mesh when the local TripoSR worker is available - labelled honestly, no cloud 3D service.',
+    actionKey: 'tools.openSculpt',
+  },
+  {
     id: 'library',
     to: '/library',
     eyebrow: 'Library',

@@ -1137,3 +1137,20 @@
   object-fit: contain;
   max-height: 420px;
 }
+
+/* Sculpt tool */
+
+.sculpt-preview {
+  display: grid;
+  place-items: center;
+  background: #141122;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.sculpt-preview img {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  border-radius: 12px;
+}

@@ -77,6 +77,11 @@ class WorkerSettings(BaseSettings):
     cutout_backend: str = "rembg"
     cutout_model: str = "u2net"
 
+    # Optional local image-to-3D (Sculpt tool): TripoSR, no cloud APIs.
+    # sculpt_backend: "triposr" (default) or "none" to disable.
+    sculpt_backend: str = "triposr"
+    sculpt_model: str = "stabilityai/TripoSR"
+
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False

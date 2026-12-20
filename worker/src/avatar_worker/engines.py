@@ -1312,6 +1312,81 @@ class CutoutEngine:
                 raise EngineError(f"Cutout failed: {exc.__class__.__name__}") from exc
 
 
+class SculptEngine:
+    """Optional local image-to-3D engine backed by TripoSR (GLB output, no cloud calls)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.sculpt_model
+        self._model: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.sculpt_backend.strip().lower()
+        if backend in {"", "none", "disabled"}:
+            return False
+        try:
+            import importlib.util
+
+            return importlib.util.find_spec("tsr") is not None
+        except Exception:
+            return False
+
+    def load(self) -> None:
+        if not self.available():
+            raise EngineError("Sculpt is disabled on this worker")
+        try:
+            import torch  # noqa: F401
+            from tsr.system import TSR
+        except ImportError as exc:  # pragma: no cover - requires sculpt extra
+            raise EngineError(
+                "Sculpt is not installed: add the worker 'sculpt' extra (torch, tsr)"
+            ) from exc
+        try:
+            model = TSR.from_pretrained(
+                self.model_name, config_name="config.yaml", weight_name="model.ckpt"
+            )
+            model.renderer.set_chunk_size(8192)
+            model.to(self.device)
+            self._model = model
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load sculpt model: {exc.__class__.__name__}") from exc
+
+    def generate(self, image_bytes: bytes) -> bytes:
+        if not self.available():
+            raise EngineError("Sculpt is disabled on this worker")
+        with self._lock:
+            if self._model is None:
+                self.load()
+            try:
+                import numpy as np
+                from PIL import Image as PILImage
+                from tsr.utils import remove_background, resize_foreground
+
+                try:
+                    with PILImage.open(io.BytesIO(image_bytes)) as source:
+                        image = source.convert("RGB")
+                except Exception as exc:
+                    raise EngineError("Source picture is not a valid image") from exc
+                prepared = remove_background(image)
+                prepared = resize_foreground(prepared, 0.85)
+                array = np.array(prepared).astype(np.float32) / 255.0
+                array = array[:, :, :3] * array[:, :, 3:4] + (1 - array[:, :, 3:4]) * 0.5
+                scene_codes = self._model([array], device=self.device)
+                meshes = self._model.extract_mesh(scene_codes, has_vertex_color=True)
+                data = meshes[0].export(file_type="glb")
+                if isinstance(data, str):
+                    data = data.encode("utf-8")
+                if not data or bytes(data[:4]) != b"glTF":
+                    raise EngineError("Sculpt model returned no GLB data")
+                return bytes(data)
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Sculpt failed: {exc.__class__.__name__}") from exc
+
+
 def build_stt(settings: WorkerSettings) -> STTEngine | None:
     backend = settings.stt_backend.strip().lower()
     if backend in {"", "none", "disabled"}:

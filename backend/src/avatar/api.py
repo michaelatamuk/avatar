@@ -509,6 +509,15 @@ from avatar.services.enhance import (
     list_modes as enhance_list_modes,
     worker_status as enhance_worker_status,
 )
+from avatar.services.sculpt import (
+    create_model as sculpt_create_model,
+    delete_model as sculpt_delete_model,
+    list_modes as sculpt_list_modes,
+    list_models as sculpt_list_models,
+    model_path as sculpt_model_path,
+    model_record as sculpt_model_record,
+    worker_status as sculpt_worker_status,
+)
 from avatar.services.archive import (
     create_entry as archive_create_entry,
     delete_entry as archive_delete_entry,
@@ -11389,6 +11398,107 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/sculpt/info")
+def sculpt_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    worker = sculpt_worker_status(settings)
+    return {
+        "modes": sculpt_list_modes(),
+        "label": "Local demo 2.5D",
+        "local_only": True,
+        "worker": worker,
+        "model_available": worker["worker_sculpt_available"],
+        "note": (
+            "Sculpt runs only on this machine: the built-in Pillow renderer makes a 2.5D "
+            "turntable GIF (not a 3D mesh); a real GLB model needs the local TripoSR worker. "
+            "No cloud 3D service is called."
+        ),
+    }
+
+
+@router.post("/sculpt/models", status_code=status.HTTP_201_CREATED)
+async def sculpt_model_create(
+    image: UploadFile = File(...),
+    mode: str = Form(default="turntable"),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    content_type = (image.content_type or "").lower()
+    if content_type and content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Photo must be JPEG, PNG or WebP",
+        )
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Photo is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Photo is empty")
+    try:
+        return await run_in_threadpool(
+            sculpt_create_model, settings, image_bytes=data, mode=mode
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/sculpt/models")
+def sculpt_models_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"models": sculpt_list_models(settings)}
+
+
+@router.get("/sculpt/models/{model_id}")
+def sculpt_model_read(
+    model_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    record = sculpt_model_record(settings, model_id)
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found")
+    return record
+
+
+@router.get("/sculpt/models/{model_id}/file")
+def sculpt_model_file(model_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    record = sculpt_model_record(settings, model_id)
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found")
+    try:
+        path = sculpt_model_path(settings, model_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type=str(record.get("media_type") or "application/octet-stream"),
+        filename=str(record.get("filename") or path.name),
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/sculpt/models/{model_id}/original")
+def sculpt_model_original(model_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    try:
+        path = sculpt_model_path(settings, model_id, original=True)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found"
+        ) from exc
+    return FileResponse(
+        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.delete("/sculpt/models/{model_id}", status_code=status.HTTP_204_NO_CONTENT)
+def sculpt_model_delete(model_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not sculpt_delete_model(settings, model_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/archive/info")

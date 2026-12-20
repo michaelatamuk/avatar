@@ -574,8 +574,9 @@ protected by the `X-Avatar-Token` header when `AVATAR_WORKER_TOKEN` is set. The 
 through `VoiceClient` (`services/voice.py`) when `AVATAR_WORKER_URL` is set (default empty; timeout
 180 seconds). The worker exposes `/health`, `/v1/voices`, `/v1/tts`, `/v1/stt`, `/v1/lipsync`,
 `/v1/image`, `/v1/image/edit`, `/v1/animate`, `/v1/vision`, `/v1/sing`, `/v1/sound`,
-`/v1/enhance` and `/v1/cutout`, and reports capability flags for STT, TTS, lip-sync, voice clone,
-local image generation, animation, vision, singing, sound, enhancement and cutout. Text chat runs with the default
+`/v1/enhance`, `/v1/cutout` and `/v1/sculpt`, and reports capability flags for STT, TTS, lip-sync,
+voice clone, local image generation, animation, vision, singing, sound, enhancement, cutout and
+sculpting (TripoSR GLB). Text chat runs with the default
 install; speech endpoints become available when the worker URL is configured and return a clear
 unavailable error otherwise. Imagine (`services/imagine.py`, `POST /api/imagine/images`), Animate
 (`services/animate.py`, `POST /api/animate/videos`), Look (`services/look.py`,

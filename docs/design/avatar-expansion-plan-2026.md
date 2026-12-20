@@ -70,6 +70,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   captions/dates/people/memories, local Enhance restore copy with untouched original, labelled
   restore copies, self-contained HTML and multi-page PDF slideshow exports. Voice memories reuse
   Memoir and AI colourisation remains future work.
+- Sculpt tool (done, A2 first slices): `/sculpt` under Other tools with deterministic 2.5D
+  turntable GIF fallback and optional local worker `POST /v1/sculpt` (TripoSR) returning GLB;
+  honest disabled state offline, original preserved, tests backend/worker/web.
 
 ### Shared local-worker foundation
 

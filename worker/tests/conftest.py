@@ -168,6 +168,19 @@ class FakeCutout:
         return b"\x89PNGfake-cutout"
 
 
+@dataclass
+class FakeSculpt:
+    model_name: str = "fake-sculpt"
+    calls: list[bytes] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, image_bytes: bytes) -> bytes:
+        self.calls.append(image_bytes)
+        return b"glTFfake-glb"
+
+
 def make_client(
     token: str = "",
     max_audio_bytes: int = 1024 * 1024,
@@ -181,6 +194,7 @@ def make_client(
     sound: FakeSound | None = None,
     enhance: FakeEnhance | None = None,
     cutout: FakeCutout | None = None,
+    sculpt: FakeSculpt | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
     settings = WorkerSettings(
         token=token,
@@ -202,6 +216,7 @@ def make_client(
         sound_engine=sound or FakeSound(),
         enhance_engine=enhance or FakeEnhance(),
         cutout_engine=cutout or FakeCutout(),
+        sculpt_engine=sculpt or FakeSculpt(),
     )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 

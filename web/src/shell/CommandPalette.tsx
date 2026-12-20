@@ -162,6 +162,13 @@ export function CommandPalette({
         run: go(ROUTES.clean),
       },
       {
+        id: 'tool-sculpt',
+        label: 'Open Sculpt',
+        hint: 'Other tool · 3D',
+        keywords: 'sculpt 3d turntable glb triposr model photo',
+        run: go(ROUTES.sculpt),
+      },
+      {
         id: 'nav-present',
         label: 'Go to Present',
         hint: 'Navigate',

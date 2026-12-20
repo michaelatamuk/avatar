@@ -638,6 +638,35 @@ def create_app(
             ) from exc
         return Response(content=result, media_type="image/png")
 
+    @app.post("/v1/sculpt", dependencies=[Depends(verify_token)])
+    async def sculpt(
+        image: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        content_type = (image.content_type or "").lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Picture must be JPEG, PNG or WebP",
+            )
+        data = await image.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Picture is too large",
+            )
+        if not data:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
+            )
+        try:
+            result = svc.sculpt_model(data)
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=result, media_type="model/gltf-binary")
+
     return app
 
 

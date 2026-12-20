@@ -16,6 +16,7 @@ from avatar_worker.engines import (
     CutoutEngine,
     EnhanceEngine,
     ImageEngine,
+    SculptEngine,
     SingEngine,
     SoundEngine,
     STTEngine,
@@ -53,6 +54,7 @@ class WorkerService:
         sound_engine: SoundEngine | None = None,
         enhance_engine: EnhanceEngine | None = None,
         cutout_engine: CutoutEngine | None = None,
+        sculpt_engine: SculptEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -105,6 +107,11 @@ class WorkerService:
             state="ready" if cutout_engine is not None else "not_loaded",
             model=getattr(cutout_engine, "model_name", settings.cutout_model),
         )
+        self._sculpt_engine: SculptEngine | None = sculpt_engine
+        self._sculpt_state = _EngineSlot(
+            state="ready" if sculpt_engine is not None else "not_loaded",
+            model=getattr(sculpt_engine, "model_name", settings.sculpt_model),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -142,6 +149,11 @@ class WorkerService:
         if self._cutout_engine is None:
             self._cutout_engine = CutoutEngine(self.settings)
         return self._cutout_engine
+
+    def _get_sculpt_engine(self) -> SculptEngine:
+        if self._sculpt_engine is None:
+            self._sculpt_engine = SculptEngine(self.settings)
+        return self._sculpt_engine
 
     def _get_lipsync(self) -> MuseTalkLipsync:
         if self._lipsync is None:
@@ -186,6 +198,7 @@ class WorkerService:
             "sound": self._get_sound_engine().available(),
             "enhance": self._get_enhance_engine().available(),
             "cutout": self._get_cutout_engine().available(),
+            "sculpt": self._get_sculpt_engine().available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -248,6 +261,12 @@ class WorkerService:
                     backend=self.settings.cutout_backend,
                     model=self._cutout_state.model,
                     error=self._cutout_state.error,
+                ),
+                "sculpt": ModelStatus(
+                    state=self._sculpt_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.sculpt_backend,
+                    model=self._sculpt_state.model,
+                    error=self._sculpt_state.error,
                 ),
             },
         )
@@ -512,6 +531,25 @@ class WorkerService:
             raise WorkerError(f"Cutout failed: {exc.__class__.__name__}") from exc
         self._cutout_state.state = "ready"
         self._cutout_state.error = None
+        return result
+
+    def sculpt_model(self, image_bytes: bytes) -> bytes:
+        engine = self._get_sculpt_engine()
+        if not engine.available():
+            raise WorkerError("Sculpt is not available on this worker")
+        self._sculpt_state.state = "loading"
+        try:
+            result = engine.generate(image_bytes)
+        except EngineError as exc:
+            self._sculpt_state.state = "error"
+            self._sculpt_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._sculpt_state.state = "error"
+            self._sculpt_state.error = exc.__class__.__name__
+            raise WorkerError(f"Sculpt failed: {exc.__class__.__name__}") from exc
+        self._sculpt_state.state = "ready"
+        self._sculpt_state.error = None
         return result
 
     def transcribe(self, audio_path: Path) -> Transcript:

@@ -70,6 +70,7 @@ enhance = [
   "Pillow>=10,<13",
 ]
 cutout = ["rembg>=2.0.50,<3", "Pillow>=10,<13"]
+sculpt = ["torch>=2.1", "numpy>=1.26", "Pillow>=10,<13", "trimesh>=4"]
 all = [
   "faster-whisper>=1.1,<2",
   "av>=11",
