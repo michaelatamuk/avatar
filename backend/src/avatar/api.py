@@ -139,6 +139,7 @@ from avatar.schemas import (
     AudioDescriptionCueCreate,
     AudioDescriptionCueUpdate,
     AudioDescriptionNarrationRequest,
+    KaraokeProjectUpdate,
     LessonCreate,
     MusicVideoProjectCreate,
     MusicVideoProjectUpdate,
@@ -525,6 +526,17 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.karaoke import (
+    AUDIO_TYPES as KARAOKE_AUDIO_TYPES,
+    audio_path as karaoke_audio_path,
+    create_project as karaoke_create_project,
+    delete_project as karaoke_delete_project,
+    export_lrc as karaoke_export_lrc,
+    export_srt as karaoke_export_srt,
+    get_project as karaoke_get_project,
+    list_projects as karaoke_list_projects,
+    update_project as karaoke_update_project,
 )
 from avatar.services.sculpt import (
     create_model as sculpt_create_model,
@@ -11415,6 +11427,167 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/karaoke/info")
+def karaoke_info() -> dict[str, Any]:
+    return {
+        "audio_types": sorted(KARAOKE_AUDIO_TYPES),
+        "label": "Karaoke - local",
+        "local_only": True,
+        "conversion_available": False,
+        "note": (
+            "Karaoke playback, synced lyrics and LRC/SRT exports run on this machine. Basic "
+            "instrumental separation uses Clean on stereo WAV. AI cover conversion needs a local "
+            "voice-conversion worker plus explicit consent and is not applied yet."
+        ),
+    }
+
+
+@router.post("/karaoke/projects", status_code=status.HTTP_201_CREATED)
+async def karaoke_project_create(
+    title: str = Form(default="", max_length=120),
+    lyrics: str = Form(default="", max_length=8000),
+    consent_confirmed: bool = Form(default=False),
+    song_id: str = Form(default="", max_length=80),
+    audio: UploadFile | None = File(default=None),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    audio_bytes: bytes | None = None
+    audio_filename = ""
+    audio_media_type = ""
+    if audio is not None and audio.filename:
+        audio_filename = audio.filename[:200]
+        audio_media_type = (audio.content_type or "").split(";")[0].strip().lower()
+        if audio_media_type and audio_media_type not in KARAOKE_AUDIO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Upload WAV, MP3, M4A, OGG, FLAC or WebM audio",
+            )
+        audio_bytes = await audio.read(settings.max_audio_upload_bytes + 1)
+        if len(audio_bytes) > settings.max_audio_upload_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Audio upload is too large",
+            )
+        if not audio_bytes:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+    try:
+        return await run_in_threadpool(
+            karaoke_create_project,
+            settings,
+            title=title,
+            lyrics=lyrics,
+            consent_confirmed=consent_confirmed,
+            song_id=song_id,
+            audio_bytes=audio_bytes,
+            audio_filename=audio_filename,
+            audio_media_type=audio_media_type,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/karaoke/projects")
+def karaoke_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": karaoke_list_projects(settings)}
+
+
+@router.get("/karaoke/projects/{project_id}")
+def karaoke_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = karaoke_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/karaoke/projects/{project_id}")
+def karaoke_project_update(
+    project_id: str,
+    payload: KaraokeProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = karaoke_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/karaoke/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def karaoke_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not karaoke_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/karaoke/projects/{project_id}/audio")
+def karaoke_project_audio(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path, media_type = karaoke_audio_path(settings, project_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio not found") from exc
+    return FileResponse(
+        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.get("/karaoke/projects/{project_id}/instrumental")
+def karaoke_project_instrumental(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path, media_type = karaoke_audio_path(settings, project_id, instrumental=True)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Instrumental not found"
+        ) from exc
+    return FileResponse(
+        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.get("/karaoke/projects/{project_id}/export")
+def karaoke_project_export(
+    project_id: str,
+    format: str = Query(default="lrc", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    cleaned = format.strip().lower()
+    if cleaned not in {"lrc", "srt"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be lrc or srt",
+        )
+    document = (
+        karaoke_export_lrc(settings, project_id)
+        if cleaned == "lrc"
+        else karaoke_export_srt(settings, project_id)
+    )
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    media = "application/x-lrc; charset=utf-8" if cleaned == "lrc" else "text/plain; charset=utf-8"
+    return Response(
+        content=document,
+        media_type=media,
+        headers={
+            "Content-Disposition": f'attachment; filename="{project_id}-lyrics.{cleaned}"'
+        },
+    )
 
 
 @router.get("/audio-description/info")

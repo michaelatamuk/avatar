@@ -252,11 +252,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'karaoke',
     title: 'Karaoke / Cover Studio',
+    headline: 'Sing along with synced lyrics',
     description:
-      'Separate a song, convert the lead vocal to a consented persona voice and export a cover with synced lyrics.',
+      'Bring a Sing song or audio track, paste LRC or plain lyrics, play along with timed lines, use a basic stereo backing track from Clean and export LRC/SRT; AI cover conversion needs a local worker and consent.',
     category: 'stage-play',
-    status: 'planned',
-    keywords: 'karaoke cover sing voice conversion lyrics',
+    status: 'available',
+    to: '/studios/karaoke',
+    actionKey: 'studios.openKaraoke',
+    keywords: 'karaoke cover sing voice conversion lyrics lrc srt',
   },
   {
     id: 'tabletop',

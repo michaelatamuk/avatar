@@ -1,0 +1,349 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  createKaraokeProject,
+  deleteKaraokeProject,
+  karaokeProjects,
+  updateKaraokeProject,
+  type KaraokeProject,
+} from '../../api/karaoke';
+import { singSongs, type SingSong } from '../../api/sing';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+export function KaraokeStudio() {
+  const [projects, setProjects] = useState<KaraokeProject[]>([]);
+  const [songs, setSongs] = useState<SingSong[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const [title, setTitle] = useState('');
+  const [songId, setSongId] = useState('');
+  const [audio, setAudio] = useState<File | null>(null);
+  const [lyrics, setLyrics] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [track, setTrack] = useState<'original' | 'instrumental'>('original');
+  const [currentTime, setCurrentTime] = useState(0);
+  const [savingConsent, setSavingConsent] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([karaokeProjects(), singSongs().catch(() => ({ songs: [] as SingSong[] }))])
+      .then(([projectData, songData]) => {
+        if (cancelled) return;
+        setProjects(projectData.projects);
+        setSelectedId((current) => current ?? projectData.projects[0]?.id ?? null);
+        setSongs(songData.songs);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: KaraokeProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  useEffect(() => {
+    setCurrentTime(0);
+    setTrack('original');
+  }, [selected?.id]);
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || creating) return;
+    if (!songId && !audio) {
+      setError('Choose a Sing song or upload an audio file.');
+      return;
+    }
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createKaraokeProject({
+        title: title.trim(),
+        lyrics,
+        consentConfirmed: consent,
+        songId,
+        audio,
+      });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setSongId('');
+      setAudio(null);
+      setLyrics('');
+      setConsent(false);
+      if (fileRef.current) fileRef.current.value = '';
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDelete(projectId: string) {
+    setError(null);
+    try {
+      await deleteKaraokeProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function toggleConsent() {
+    if (!selected || savingConsent) return;
+    setSavingConsent(true);
+    setError(null);
+    try {
+      replaceProject(
+        await updateKaraokeProject(selected.id, {
+          consentConfirmed: !selected.consent_confirmed,
+        }),
+      );
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingConsent(false);
+    }
+  }
+
+  const activeIndex = selected
+    ? selected.lines.reduce(
+        (found, line, index) =>
+          currentTime + 0.15 >= line.start_seconds ? index : found,
+        -1,
+      )
+    : -1;
+  const trackUrl = selected
+    ? track === 'instrumental' && selected.instrumental_ready
+      ? selected.instrumental_url
+      : selected.audio_url
+    : '';
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Karaoke / Cover Studio</p>
+          <h1>Sing along with synced lyrics</h1>
+          <p className="studio-lede">
+            Bring a Sing song or an audio track, paste LRC or plain lyrics, play the song with
+            timed lyrics and export LRC/SRT. Basic stereo instrumental comes from Clean; AI cover
+            voice conversion needs a local worker plus consent and is not applied yet.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Karaoke Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New karaoke project">
+          <p className="eyebrow">Step 1</p>
+          <h2>Add a song and lyrics</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Project title</span>
+              <input
+                type="text"
+                value={title}
+                maxLength={120}
+                placeholder="e.g. Lantern Song"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Song from Sing (optional)</span>
+              <select value={songId} onChange={(event) => setSongId(event.target.value)}>
+                <option value="">No Sing song</option>
+                {songs.map((song) => (
+                  <option key={song.id} value={song.id}>
+                    {song.title} · {song.style_title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">Or upload audio (WAV, MP3, M4A, OGG, FLAC, WebM)</span>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm"
+                onChange={(event) => setAudio(event.target.files?.[0] ?? null)}
+              />
+              <span className="field-hint">
+                Stereo 16-bit WAV can also get a basic center-channel instrumental track.
+              </span>
+            </label>
+            <label className="field">
+              <span className="field-label">Lyrics (LRC [mm:ss.xx] lines or plain text)</span>
+              <textarea
+                rows={5}
+                value={lyrics}
+                maxLength={8000}
+                placeholder={'[00:05.00]First line\n[00:12.50]Second line'}
+                onChange={(event) => setLyrics(event.target.value)}
+              />
+            </label>
+            <label className="field-hint">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(event) => setConsent(event.target.checked)}
+              />{' '}
+              I confirm I have the right to use this recording and consent to a future local cover
+              conversion of my own voice.
+            </label>
+            <div className="creator-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={creating || !title.trim()}
+              >
+                {creating ? 'Preparing locally…' : 'Create karaoke project'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section className="creator-card" aria-label="Karaoke projects">
+          <p className="eyebrow">Projects</p>
+          <h2>Your karaoke shelf</h2>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No karaoke projects yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(project.id)}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>
+                      {project.lines.length} line{project.lines.length === 1 ? '' : 's'} ·{' '}
+                      {project.synced ? 'LRC timing' : 'plain lyrics'}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button
+              type="button"
+              className="text-button mv-delete-project"
+              onClick={() => void handleDelete(selected.id)}
+            >
+              Delete this project
+            </button>
+          )}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Karaoke player">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 2 · Sing along</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.label} · {selected.source_type === 'sing' ? 'Sing song' : 'Uploaded audio'}
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              {selected.instrumental_ready && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() =>
+                    setTrack((current) =>
+                      current === 'original' ? 'instrumental' : 'original',
+                    )
+                  }
+                >
+                  {track === 'original' ? 'Switch to instrumental' : 'Switch to original'}
+                </button>
+              )}
+              <a className="primary-button" href={selected.lrc_url} download>
+                Download LRC
+              </a>
+              <a className="secondary-button" href={selected.srt_url} download>
+                Download SRT
+              </a>
+            </div>
+          </div>
+          <audio
+            key={trackUrl}
+            className="mv-song-audio"
+            controls
+            src={trackUrl}
+            aria-label={`Karaoke audio: ${selected.title}`}
+            onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+          />
+          <p className="field-hint">
+            {selected.instrumental_ready
+              ? selected.instrumental_note
+              : selected.instrumental_note}
+          </p>
+          {selected.lines.length === 0 ? (
+            <p className="field-hint">Paste lyrics to see synced lines here.</p>
+          ) : (
+            <ol className="karaoke-lines">
+              {selected.lines.map((line, index) => (
+                <li
+                  key={line.id}
+                  className={index === activeIndex ? 'is-active' : undefined}
+                  data-start={line.start_seconds}
+                >
+                  <span>{line.start_seconds.toFixed(1)}s</span>
+                  <strong>{line.text}</strong>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="creator-note">
+            <p>{selected.conversion_note}</p>
+            <button
+              type="button"
+              className="text-button"
+              disabled={savingConsent}
+              onClick={() => void toggleConsent()}
+            >
+              {selected.consent_confirmed ? 'Consent recorded — click to withdraw' : 'Record consent for future cover conversion'}
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

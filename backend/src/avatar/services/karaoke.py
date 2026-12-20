@@ -1,0 +1,394 @@
+"""Karaoke / Cover Studio: local-only synced lyrics, backing track and consent scaffold.
+
+Projects keep an original audio copy, optional basic instrumental (via Clean center-channel
+cancellation when the source is suitable), timed lyric lines parsed from LRC or plain text, and
+LRC/SRT exports. Voice conversion to a persona voice is NOT applied yet and requires a local
+voice-conversion worker plus explicit consent; that boundary is labelled honestly.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import re
+import uuid
+import wave
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from avatar.config import Settings
+from avatar.services import clean as clean_service
+from avatar.services import sing as sing_service
+
+AUDIO_TYPES = {
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+    "audio/mpeg": "mp3",
+    "audio/mp3": "mp3",
+    "audio/mp4": "m4a",
+    "audio/ogg": "ogg",
+    "audio/flac": "flac",
+    "audio/webm": "webm",
+}
+MEDIA_BY_SUFFIX = {
+    "wav": "audio/wav",
+    "mp3": "audio/mpeg",
+    "m4a": "audio/mp4",
+    "ogg": "audio/ogg",
+    "flac": "audio/flac",
+    "webm": "audio/webm",
+}
+LRC_RE = re.compile(r"\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]")
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+
+
+def _clean(value: str, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _clean_multiline(value: str, limit: int) -> str:
+    text_value = str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    return text_value[:limit]
+
+
+def _root(settings: Settings) -> Path:
+    return settings.home / "karaoke"
+
+
+def _files_dir(settings: Settings) -> Path:
+    return _root(settings) / "files"
+
+
+def _gallery_path(settings: Settings) -> Path:
+    return _root(settings) / "projects.json"
+
+
+def _read_projects(settings: Settings) -> list[dict[str, Any]]:
+    path = _gallery_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("projects") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _gallery_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(
+            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def list_projects(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(
+        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
+    )
+
+
+def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    return next((item for item in _read_projects(settings) if item.get("id") == project_id), None)
+
+
+def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
+    items = _read_projects(settings)
+    for index, item in enumerate(items):
+        if item.get("id") == updated.get("id"):
+            items[index] = updated
+            break
+    _write_projects(settings, items)
+    return updated
+
+
+def parse_lyrics(text: str) -> tuple[list[dict[str, Any]], bool]:
+    raw = _clean_multiline(text, 8000)
+    lines: list[dict[str, Any]] = []
+    synced_any = False
+    for raw_line in raw.split("\n"):
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        matches = LRC_RE.findall(stripped)
+        content = LRC_RE.sub("", stripped).strip()
+        if not content:
+            continue
+        if matches:
+            synced_any = True
+            for minutes, seconds, fraction in matches:
+                frac = float("0." + fraction) if fraction else 0.0
+                start = int(minutes) * 60 + int(seconds) + frac
+                lines.append({"start_seconds": round(start, 2), "text": content[:300]})
+        else:
+            lines.append({"start_seconds": -1.0, "text": content[:300]})
+    if not synced_any:
+        for index, line in enumerate(lines):
+            line["start_seconds"] = round(index * 4.0, 2)
+    else:
+        unsynced = [line for line in lines if line["start_seconds"] < 0]
+        if unsynced:
+            last = max((line["start_seconds"] for line in lines if line["start_seconds"] >= 0), default=0.0)
+            for offset, line in enumerate(unsynced, start=1):
+                line["start_seconds"] = round(last + offset * 4.0, 2)
+    lines.sort(key=lambda item: float(item["start_seconds"]))
+    for index, line in enumerate(lines[:200]):
+        line["id"] = f"kln-{index + 1:03d}"
+    return lines[:200], synced_any
+
+
+def _format_lrc_time(seconds: float) -> str:
+    total = max(0.0, seconds)
+    minutes = int(total // 60)
+    rest = total - minutes * 60
+    return f"[{minutes:02d}:{rest:05.2f}]"
+
+
+def _srt_time(value: float) -> str:
+    millis = int(round(max(0.0, value) * 1000))
+    hours, rem = divmod(millis, 3600000)
+    minutes, rem = divmod(rem, 60000)
+    seconds, ms = divmod(rem, 1000)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d},{ms:03d}"
+
+
+def export_lrc(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    lines = project.get("lines") or []
+    parts = [f"[ti:{project.get('title', 'Karaoke')}]"]
+    for line in lines:
+        parts.append(f"{_format_lrc_time(float(line.get('start_seconds') or 0))}{line.get('text', '')}")
+    return "\n".join(parts) + "\n"
+
+
+def export_srt(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    lines = project.get("lines") or []
+    blocks: list[str] = []
+    for index, line in enumerate(lines):
+        start = float(line.get("start_seconds") or 0)
+        end = (
+            float(lines[index + 1].get("start_seconds") or start + 4)
+            if index + 1 < len(lines)
+            else start + 4
+        )
+        if end <= start:
+            end = start + 4
+        blocks.append(
+            f"{index + 1}\n{_srt_time(start)} --> {_srt_time(end)}\n{line.get('text', '')}\n"
+        )
+    return "\n".join(blocks)
+
+
+def audio_path(settings: Settings, project_id: str, instrumental: bool = False) -> tuple[Path, str]:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    key = "instrumental_filename" if instrumental else "audio_filename"
+    if instrumental and not project.get("instrumental_ready"):
+        raise KeyError("Instrumental not found")
+    path = _files_dir(settings) / str(project.get(key) or "")
+    if not path.is_file():
+        raise KeyError("Project not found")
+    media_type = "audio/wav" if instrumental else str(project.get("audio_media_type") or "audio/wav")
+    return path, media_type
+
+
+def _wav_stereo_ok(data: bytes) -> bool:
+    try:
+        with wave.open(io.BytesIO(data), "rb") as reader:
+            return reader.getnchannels() == 2 and reader.getsampwidth() == 2 and reader.getnframes() > 0
+    except Exception:
+        return False
+
+
+def _build_instrumental(settings: Settings, wav_bytes: bytes) -> tuple[bytes | None, str]:
+    if not _wav_stereo_ok(wav_bytes):
+        return None, (
+            "Basic instrumental separation needs a stereo 16-bit WAV source; the original "
+            "audio plays as-is."
+        )
+    try:
+        clip = clean_service.create_clip(
+            settings,
+            audio_bytes=wav_bytes,
+            filename="karaoke-source.wav",
+            mode="instrumental",
+        )
+        try:
+            result = clean_service.audio_path(settings, clip["id"]).read_bytes()
+        finally:
+            clean_service.delete_clip(settings, clip["id"])
+        return result, "Basic center-channel instrumental made locally with Clean (not neural stems)."
+    except ValueError as exc:
+        return None, f"Basic instrumental separation unavailable: {exc}"
+
+
+def create_project(
+    settings: Settings,
+    *,
+    title: str,
+    lyrics: str = "",
+    consent_confirmed: bool = False,
+    song_id: str = "",
+    audio_bytes: bytes | None = None,
+    audio_filename: str = "",
+    audio_media_type: str = "",
+) -> dict[str, Any]:
+    cleaned_title = _clean(title, 120)
+    if not cleaned_title:
+        raise ValueError("Title cannot be empty")
+    cleaned_song = _clean(song_id, 80)
+    source_type = ""
+    if cleaned_song:
+        song = next(
+            (item for item in sing_service.list_songs(settings) if item.get("id") == cleaned_song),
+            None,
+        )
+        if song is None:
+            raise ValueError("Song not found in Sing songs")
+        try:
+            song_path = sing_service.audio_path(settings, cleaned_song)
+        except KeyError as exc:
+            raise ValueError("Sing song audio file is missing") from exc
+        original_bytes = song_path.read_bytes()
+        suffix = "wav"
+        media_type = "audio/wav"
+        source_type = "sing"
+        if not cleaned_title:
+            cleaned_title = _clean(str(song.get("title") or ""), 120)
+    elif audio_bytes:
+        suffix = AUDIO_TYPES.get(audio_media_type.lower(), "")
+        if not suffix:
+            suffix = Path(audio_filename or "song.wav").suffix.lower().lstrip(".")[:6] or "wav"
+        media_type = MEDIA_BY_SUFFIX.get(suffix, "audio/wav")
+        original_bytes = audio_bytes
+        source_type = "upload"
+    else:
+        raise ValueError("Choose a Sing song or upload an audio file")
+    project_id = _new_id("kar")
+    directory = _files_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    audio_name = f"{project_id}-original.{suffix}"
+    target = directory / audio_name
+    temp = directory / f".{audio_name}.tmp"
+    try:
+        temp.write_bytes(original_bytes)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    instrumental_name = ""
+    instrumental_ready = False
+    instrumental_note = (
+        "Basic instrumental separation needs a stereo 16-bit WAV source; the original audio "
+        "plays as-is."
+    )
+    if suffix == "wav":
+        instrumental_bytes, instrumental_note = _build_instrumental(settings, original_bytes)
+        if instrumental_bytes:
+            instrumental_name = f"{project_id}-instrumental.wav"
+            inst_target = directory / instrumental_name
+            inst_temp = directory / f".{instrumental_name}.tmp"
+            try:
+                inst_temp.write_bytes(instrumental_bytes)
+                os.replace(inst_temp, inst_target)
+            finally:
+                inst_temp.unlink(missing_ok=True)
+            instrumental_ready = True
+    lines, synced = parse_lyrics(lyrics)
+    now = _now_iso()
+    project: dict[str, Any] = {
+        "id": project_id,
+        "title": cleaned_title,
+        "source_type": source_type,
+        "song_id": cleaned_song,
+        "audio_filename": audio_name,
+        "audio_media_type": media_type,
+        "audio_url": f"/api/karaoke/projects/{project_id}/audio",
+        "instrumental_filename": instrumental_name,
+        "instrumental_ready": instrumental_ready,
+        "instrumental_note": instrumental_note,
+        "instrumental_url": (
+            f"/api/karaoke/projects/{project_id}/instrumental" if instrumental_ready else ""
+        ),
+        "lyrics_raw": _clean_multiline(lyrics, 8000),
+        "synced": synced,
+        "lines": lines,
+        "consent_confirmed": bool(consent_confirmed),
+        "label": "Karaoke - local",
+        "note": (
+            "Karaoke playback and synced lyrics are local. Cover voice conversion needs a local "
+            "voice-conversion worker (RVC / Seed-VC) and explicit consent; it is not applied yet, "
+            "so no synthetic cover vocal is claimed."
+        ),
+        "conversion_note": (
+            "AI cover conversion is not applied in this slice. If enabled later it requires the "
+            "local voice-conversion worker, explicit consent and a visible AI cover label."
+        ),
+        "created_at": now,
+        "updated_at": now,
+        "lrc_url": f"/api/karaoke/projects/{project_id}/export?format=lrc",
+        "srt_url": f"/api/karaoke/projects/{project_id}/export?format=srt",
+    }
+    _write_projects(settings, [project, *_read_projects(settings)])
+    return project
+
+
+def update_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    title: str | None = None,
+    lyrics: str | None = None,
+    consent_confirmed: bool | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if title is not None:
+        cleaned = _clean(title, 120)
+        if not cleaned:
+            raise ValueError("Title cannot be empty")
+        project["title"] = cleaned
+    if lyrics is not None:
+        project["lyrics_raw"] = _clean_multiline(lyrics, 8000)
+        project["lines"], project["synced"] = parse_lyrics(lyrics)
+    if consent_confirmed is not None:
+        project["consent_confirmed"] = bool(consent_confirmed)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def delete_project(settings: Settings, project_id: str) -> bool:
+    items = _read_projects(settings)
+    record = next((item for item in items if item.get("id") == project_id), None)
+    remaining = [item for item in items if item.get("id") != project_id]
+    if len(remaining) == len(items):
+        return False
+    _write_projects(settings, remaining)
+    if record is not None and re.fullmatch(r"kar-[a-z0-9-]+", project_id):
+        for key in ("audio_filename", "instrumental_filename"):
+            name = str(record.get(key) or "")
+            if name:
+                (_files_dir(settings) / name).unlink(missing_ok=True)
+    return True

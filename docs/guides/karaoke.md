@@ -1,0 +1,36 @@
+# Karaoke / Cover Studio
+
+Karaoke Studio (`/studios/karaoke`, Stage & Play) helps you sing along with synced lyrics and
+prepare a basic local backing track.
+
+## What works today
+
+- Create a project from a **Sing song** or an uploaded audio file (WAV, MP3, M4A, OGG, FLAC, WebM).
+- Paste **LRC lyrics** (`[mm:ss.xx] line`) or plain text. LRC timestamps are parsed into timed lines;
+  plain lyrics get sequential 4-second timings and are marked as not synced. Up to 200 lines.
+- **Basic instrumental:** when the source is a stereo 16-bit WAV, the Clean center-channel
+  cancellation makes a local backing track (`instrumental_ready`); the original audio is preserved.
+  Other sources play as-is and the UI says so.
+- **Player:** original/instrumental toggle and timed lyric list that highlights the active line as
+  the audio plays.
+- **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`) and SRT with line-to-line timings.
+- **Consent scaffold:** a consent checkbox is stored per project and can be toggled in the UI.
+- **Honest boundary:** AI cover voice conversion needs a local voice-conversion worker (RVC /
+  Seed-VC) and explicit consent; it is **not applied** in this slice, so no synthetic cover vocal is
+  claimed. The project note and UI say this plainly.
+
+## API
+
+- `GET /api/karaoke/info` - label, local-only flag, `conversion_available: false`, note.
+- `POST /api/karaoke/projects` (multipart `title`, `lyrics`, `consent_confirmed`, `song_id`, `audio`).
+- `GET /api/karaoke/projects`, `GET/PUT/DELETE /api/karaoke/projects/{id}`.
+- `GET /api/karaoke/projects/{id}/audio`, `/instrumental`.
+- `GET /api/karaoke/projects/{id}/export?format=lrc|srt`.
+
+Data lives in `<AVATAR_HOME>/karaoke/`.
+
+## How it is wired
+
+- Backend service: `backend/src/avatar/services/karaoke.py`; routes in `backend/src/avatar/api.py`.
+- Web client and page: `web/src/api/karaoke.ts`, `web/src/views/studios/KaraokeStudio.tsx`.
+- Tests: `backend/tests/test_karaoke.py` and `web/src/views/studios/Karaoke.test.tsx`.

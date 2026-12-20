@@ -50,6 +50,8 @@
 <text x="349.0" y="636.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#0F172A" text-anchor="middle">Family Archive Studio</text>
 <rect x="26" y="660" width="210" height="42" rx="9" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
 <text x="131.0" y="686.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.4" font-weight="600" fill="#0F172A" text-anchor="middle">Audio Description Studio</text>
+<rect x="244" y="660" width="210" height="42" rx="9" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="349.0" y="686.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#0F172A" text-anchor="middle">Karaoke Studio</text>
 <text x="26" y="724" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="700" fill="#64748B" text-anchor="start" letter-spacing="0.7">OTHER TOOLS</text>
 <rect x="26" y="733" width="210" height="42" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
 <text x="131.0" y="759.5" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="600" fill="#0F172A" text-anchor="middle">Curator Docent</text>

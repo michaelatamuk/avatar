@@ -1712,6 +1712,12 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class KaraokeProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    lyrics: str | None = Field(default=None, max_length=8000)
+    consent_confirmed: bool | None = None
+
+
 class AudioDescriptionCueCreate(BaseModel):
     start_seconds: float = Field(ge=0, le=86400)
     end_seconds: float = Field(gt=0, le=86400)
