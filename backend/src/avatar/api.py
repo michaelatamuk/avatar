@@ -699,6 +699,7 @@ from avatar.services.briefing import (
     create_project as briefing_create_project,
     delete_project as briefing_delete_project,
     export_html as briefing_export_html,
+    export_markdown as briefing_export_markdown,
     export_pdf as briefing_export_pdf,
     get_project as briefing_get_project,
     info as briefing_info,
@@ -13271,10 +13272,19 @@ def briefing_project_export(
             media_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="{project_id}-briefing.pdf"'},
         )
+    if cleaned == "md":
+        markdown = briefing_export_markdown(settings, project_id)
+        if markdown is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=markdown,
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-briefing.md"'},
+        )
     if cleaned != "html":
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html, json or pdf",
+            detail="format must be html, json, pdf or md",
         )
     document = briefing_export_html(settings, project_id)
     assert document is not None

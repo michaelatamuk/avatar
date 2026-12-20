@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Exhibit Studio objects gained optional Caption fields (add form and object card) and stale
+  narration invalidation when approved facts change; Language deck language changes remove all
+  phrase pronunciation audio; Briefing Studio gained a Markdown briefing export (`?format=md`).
 - Audio Description Studio now invalidates stale narration/muxed MP4 renders (and deletes their
   files) whenever cues change or are imported, and clears a previous muxed MP4 when narration is
   re-rendered.

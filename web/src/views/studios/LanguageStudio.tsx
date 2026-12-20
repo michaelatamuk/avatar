@@ -459,6 +459,10 @@ export function LanguageStudio() {
                   </select>
                 </label>
               </div>
+              <p className="field-hint">
+                Changing the language removes existing local pronunciation audio; generate it
+                again after saving.
+              </p>
               <div className="creator-actions">
                 <button
                   type="button"

@@ -10,7 +10,9 @@ flashcard page from your own phrase pairs.
 - Add phrase pairs (source, translation, optional note); remove phrases; up to 500 phrases per
   deck. Locally toggle each translation with "Reveal translation".
 - **Edit deck:** **Edit deck** opens deck title, language and level fields and saves via
-  `PUT /api/language/decks/{id}`; invalid language/level or an empty title → `422`.
+  `PUT /api/language/decks/{id}`; invalid language/level or an empty title → `422`. Changing the
+  target language removes existing pronunciation audio for all phrases and resets their narration
+  fields (title/level edits keep audio).
 - **Edit phrase:** **Edit phrase** opens inline inputs for source, translation and note and saves
   via `PUT /api/language/decks/{id}/phrases/{phrase_id}`. A note-only edit keeps existing
   pronunciation audio; changing the translation removes the old local TTS file and resets the

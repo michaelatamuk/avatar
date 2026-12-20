@@ -110,6 +110,7 @@ describe('Exhibit Studio', () => {
     const addRegion = screen.getByRole('region', { name: 'Add exhibit object' });
     await user.upload(within(addRegion).getByLabelText('Object photo'), file);
     await user.type(within(addRegion).getByLabelText('Object title'), 'Paper lantern');
+    await user.type(within(addRegion).getByLabelText('Caption (optional)'), 'Held in the window');
     await user.type(
       within(addRegion).getByLabelText('Curator facts'),
       'Lanterns were folded from rice paper.',
@@ -121,6 +122,7 @@ describe('Exhibit Studio', () => {
     expect(await within(shelf).findByDisplayValue('Paper lantern')).toBeInTheDocument();
     expect(addForm).not.toBeNull();
     expect(addForm!.get('title')).toBe('Paper lantern');
+    expect(addForm!.get('caption')).toBe('Held in the window');
     expect((addForm!.get('image') as File).name).toBe('lantern.png');
     expect(
       within(shelf).getByRole('link', { name: 'Download exhibit HTML' }),
@@ -138,6 +140,7 @@ describe('Exhibit Studio', () => {
     expect(await within(card).findByText('Approved')).toBeInTheDocument();
     expect(updateBody).toMatchObject({
       title: 'Paper lantern',
+      caption: '',
       facts: 'Lanterns were folded from rice paper.',
       source: 'Village archive, box 2',
       approved: true,

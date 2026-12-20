@@ -82,6 +82,20 @@ def test_briefing_analysis_and_exports(tmp_path: Path) -> None:
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        markdown = client.get(f"/api/briefing/projects/{project_id}/export?format=md")
+        assert markdown.status_code == 200
+        assert markdown.headers["content-type"].startswith("text/markdown")
+        assert "attachment" in markdown.headers["content-disposition"]
+        md = markdown.text
+        assert md.startswith("# Launch sync")
+        assert "## Summary lines" in md
+        assert "## Decisions" in md
+        assert "## Action items" in md
+        assert "## Open questions" in md
+        assert "launch the beta" in md
+        assert "Who will own support during launch?" in md
+        assert "not an LLM" in md
+        assert "## Transcript" in md
         assert (
             client.get(f"/api/briefing/projects/{project_id}/export?format=docx").status_code
             == 422

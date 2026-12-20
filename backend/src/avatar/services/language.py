@@ -175,6 +175,23 @@ def update_deck(
         deck["title"] = cleaned
     if language is not None:
         language_id = _validate_language(language)
+        if language_id != str(deck.get("language") or ""):
+            for phrase in deck.get("phrases") or []:
+                old_name = str(phrase.get("narration_filename") or "")
+                if old_name:
+                    (_audio_dir(settings) / old_name).unlink(missing_ok=True)
+                phrase.update(
+                    {
+                        "narration_ready": False,
+                        "narration_filename": "",
+                        "narration_url": "",
+                        "narration_bytes": 0,
+                        "narration_duration_seconds": 0.0,
+                        "narration_rendered_at": "",
+                        "narration_note": "",
+                        "narration_label": "Synthetic speech",
+                    }
+                )
         deck["language"] = language_id
         deck["language_title"] = LANGUAGE_TITLES[language_id]
     if level is not None:

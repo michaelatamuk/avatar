@@ -307,7 +307,24 @@ def update_object(
     if caption is not None:
         obj["caption"] = _clean(caption, 200)
     if facts is not None:
-        obj["facts"] = _clean_multiline(facts, 2000)
+        cleaned_facts = _clean_multiline(facts, 2000)
+        if cleaned_facts != str(obj.get("facts") or "") and obj.get("narration_ready"):
+            old_name = str(obj.get("narration_filename") or "")
+            if old_name:
+                (_files_dir(settings) / old_name).unlink(missing_ok=True)
+            obj.update(
+                {
+                    "narration_ready": False,
+                    "narration_filename": "",
+                    "narration_url": "",
+                    "narration_bytes": 0,
+                    "narration_rendered_at": "",
+                    "narration_language": "en",
+                    "narration_voice_id": "default",
+                    "narration_note": "",
+                }
+            )
+        obj["facts"] = cleaned_facts
         obj["label"] = AI_LABEL if obj["facts"].strip() else ""
     if source is not None:
         obj["source"] = _clean(source, 200)

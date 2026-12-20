@@ -405,3 +405,53 @@ def transcribe_into_project(
     project["analysis"] = None
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
+
+
+def export_markdown(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    title = str(project.get("title") or "Briefing")
+    source_label = str(project.get("source_label") or "Local transcript")
+    lines = [
+        f"# {title}",
+        "",
+        f"- Source: {source_label}",
+        f"- Label: {project.get('label') or 'Local briefing'}",
+        "",
+    ]
+    analysis = project.get("analysis")
+    if isinstance(analysis, dict):
+        lines.append(
+            f"_{analysis.get('label') or 'Basic local extractor'} - "
+            f"{analysis.get('line_count') or 0} line(s) - {analysis.get('method') or 'rule-based-local'}_"
+        )
+        lines.append("")
+        for heading, key in (
+            ("Summary lines", "summary"),
+            ("Decisions", "decisions"),
+            ("Action items", "actions"),
+            ("Open questions", "questions"),
+        ):
+            lines.append(f"## {heading}")
+            lines.append("")
+            items = analysis.get(key) or []
+            if items:
+                lines.extend(f"- {item}" for item in items)
+            else:
+                lines.append("_None detected._")
+            lines.append("")
+    else:
+        lines.extend(["_Not analyzed yet. Run the local rule-based pass._", ""])
+    lines.extend(
+        [
+            "## Transcript",
+            "",
+            str(project.get("transcript") or "(no transcript)"),
+            "",
+            "---",
+            "Extractor is deterministic and rule-based (not an LLM); no cloud calls.",
+            "",
+        ]
+    )
+    return "\n".join(lines)

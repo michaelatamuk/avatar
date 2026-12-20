@@ -107,6 +107,10 @@ describe('Briefing Studio', () => {
       'href',
       '/api/briefing/projects/brf-1/export?format=pdf',
     );
+    expect(within(details).getByRole('link', { name: 'Download Markdown' })).toHaveAttribute(
+      'href',
+      '/api/briefing/projects/brf-1/export?format=md',
+    );
 
     await user.upload(
       within(details).getByLabelText(/Upload audio or video to transcribe locally/),

@@ -254,6 +254,22 @@ def test_language_update_phrase_and_invalidate_stale_narration(tmp_path: Path) -
         # A note-only edit keeps the existing pronunciation audio.
         assert noted.json()["narration_ready"] is True
 
+        renamed = client.put(
+            f"/api/language/decks/{deck_id}", json={"title": "Edit deck (renamed)"}
+        )
+        assert renamed.status_code == 200
+        assert renamed.json()["title"] == "Edit deck (renamed)"
+        # Renaming keeps narration audio; changing the target language resets it.
+        assert renamed.json()["phrases"][0]["narration_ready"] is True
+        relanguaged = client.put(
+            f"/api/language/decks/{deck_id}", json={"language": "fr"}
+        )
+        assert relanguaged.status_code == 200
+        assert relanguaged.json()["language_title"] == "French"
+        assert relanguaged.json()["phrases"][0]["narration_ready"] is False
+        assert relanguaged.json()["phrases"][0]["narration_url"] == ""
+        assert list(audio_dir.glob("*.wav")) == []
+
         edited = client.put(
             f"/api/language/decks/{deck_id}/phrases/{phrase_id}",
             json={"source": "Hello", "target": "Hola"},

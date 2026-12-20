@@ -19,6 +19,9 @@ notes into a local briefing pack.
   - decisions: lines matching decision/agreed/approved/conclusion/sign-off terms;
   - action items: lines matching action/todo/will need to/follow-up/owner/deadline terms;
   - open questions: lines ending in `?` or starting with question words.
+- **Download Markdown** (`GET .../export?format=md`) exports a Markdown briefing with source
+  label, extractor metadata, summary/decisions/actions/questions lists, the transcript and the
+  "deterministic and rule-based (not an LLM)" footer.
 - **Open briefing page**, **Download HTML briefing**, **Download JSON** and **Download PDF
   briefing** (`...?format=pdf`, multi-page Pillow pack with the same sections and extractor
   notice) produce a self-contained briefing pack with no external requests.

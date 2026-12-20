@@ -31,6 +31,7 @@ function ObjectCard({
   onError: (message: string) => void;
 }) {
   const [title, setTitle] = useState(object.title);
+  const [caption, setCaption] = useState(object.caption);
   const [facts, setFacts] = useState(object.facts);
   const [source, setSource] = useState(object.source);
   const [busy, setBusy] = useState<'save' | 'approve' | 'narration' | 'delete' | null>(null);
@@ -38,6 +39,7 @@ function ObjectCard({
   async function save(nextApproved = object.approved) {
     const saved = await updateExhibitObject(projectId, object.id, {
       title,
+      caption,
       facts,
       source,
       approved: nextApproved,
@@ -71,6 +73,15 @@ function ObjectCard({
         <label className="field">
           <span className="field-label">Object title</span>
           <input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} />
+        </label>
+        <label className="field">
+          <span className="field-label">Caption</span>
+          <input
+            value={caption}
+            maxLength={200}
+            placeholder="Short caption shown under the title"
+            onChange={(event) => setCaption(event.target.value)}
+          />
         </label>
         <label className="field">
           <span className="field-label">Approved facts</span>
@@ -162,6 +173,7 @@ export function ExhibitStudio() {
   const [intro, setIntro] = useState('');
   const [creating, setCreating] = useState(false);
   const [objTitle, setObjTitle] = useState('');
+  const [objCaption, setObjCaption] = useState('');
   const [objFacts, setObjFacts] = useState('');
   const [objSource, setObjSource] = useState('');
   const [objImage, setObjImage] = useState<File | null>(null);
@@ -258,11 +270,13 @@ export function ExhibitStudio() {
       const obj = await addExhibitObject(selected.id, {
         image: objImage,
         title: objTitle.trim(),
+        caption: objCaption,
         facts: objFacts,
         source: objSource,
       });
       replaceProject({ ...selected, objects: [...selected.objects, obj] });
       setObjTitle('');
+      setObjCaption('');
       setObjFacts('');
       setObjSource('');
       setObjImage(null);
@@ -414,6 +428,15 @@ export function ExhibitStudio() {
                   value={objTitle}
                   maxLength={120}
                   onChange={(event) => setObjTitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Caption (optional)</span>
+                <input
+                  value={objCaption}
+                  maxLength={200}
+                  placeholder="Short caption shown under the title"
+                  onChange={(event) => setObjCaption(event.target.value)}
                 />
               </label>
               <label className="field">

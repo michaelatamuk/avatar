@@ -146,6 +146,25 @@ def test_exhibit_project_objects_approval_and_page(tmp_path: Path) -> None:
             == 422
         )
 
+        meta_only = client.put(
+            f"/api/exhibit/projects/{project_id}/objects/{obj['id']}",
+            json={"title": "Paper lantern (window)", "caption": "Held in the east window"},
+        )
+        assert meta_only.status_code == 200
+        assert meta_only.json()["title"] == "Paper lantern (window)"
+        assert meta_only.json()["caption"] == "Held in the east window"
+        assert meta_only.json()["narration_ready"] is True
+        facts_edit = client.put(
+            f"/api/exhibit/projects/{project_id}/objects/{obj['id']}",
+            json={"facts": "Lanterns were folded from rice paper and bamboo."},
+        )
+        assert facts_edit.status_code == 200
+        facts_body = facts_edit.json()
+        assert facts_body["facts"] == "Lanterns were folded from rice paper and bamboo."
+        assert facts_body["narration_ready"] is False
+        assert facts_body["narration_url"] == ""
+        assert client.get(narrated_obj["narration_url"]).status_code == 404
+
         bad_type = client.post(
             f"/api/exhibit/projects/{project_id}/objects",
             data={"title": "Bad"},
