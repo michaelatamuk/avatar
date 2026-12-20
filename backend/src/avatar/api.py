@@ -158,6 +158,7 @@ from avatar.schemas import (
     LiveShowProjectCreate,
     PuppetProjectCreate,
     PuppetSceneCreate,
+    VenueNarrationRequest,
     VenueProjectCreate,
     VenueSpotCreate,
     LookbookLookCreate,
@@ -593,6 +594,8 @@ from avatar.services.venue import (
     get_project as venue_get_project,
     info as venue_info,
     list_projects as venue_list_projects,
+    narration_path as venue_narration_path,
+    render_spot_narration as venue_render_spot_narration,
 )
 from avatar.services.live_show import (
     add_cue as live_show_add_cue,
@@ -686,6 +689,7 @@ from avatar.services.documentary import (
     delete_project as documentary_delete_project,
     delete_source as documentary_delete_source,
     export_html as documentary_export_html,
+    export_pdf as documentary_export_pdf,
     get_project as documentary_get_project,
     list_projects as documentary_list_projects,
     update_project as documentary_update_project,
@@ -11952,6 +11956,54 @@ def venue_spot_image(
     return spot
 
 
+@router.post("/venue/projects/{project_id}/spots/{spot_id}/narration")
+def venue_spot_narration(
+    project_id: str,
+    spot_id: str,
+    payload: VenueNarrationRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    try:
+        spot = venue_render_spot_narration(
+            settings,
+            project_id,
+            spot_id,
+            voice=voice,
+            language=payload.language,
+            voice_id=payload.voice_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if spot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
+    return spot
+
+
+@router.get("/venue/projects/{project_id}/spots/{spot_id}/narration")
+def venue_spot_narration_file(
+    project_id: str, spot_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = venue_narration_path(settings, project_id, spot_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{spot_id}-narration.wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
 @router.get("/venue/projects/{project_id}/page")
 def venue_project_page(
     project_id: str, settings: Settings = Depends(get_settings)
@@ -13120,9 +13172,22 @@ def documentary_project_export(
     format: str = Query(default="html", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "html":
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = documentary_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="{project_id}-documentary.pdf"'
+            },
         )
     document = documentary_export_html(settings, project_id)
     if document is None:

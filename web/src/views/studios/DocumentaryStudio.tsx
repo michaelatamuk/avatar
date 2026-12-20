@@ -418,6 +418,13 @@ export function DocumentaryStudio() {
               >
                 Download HTML treatment
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=pdf')}
+                download={`${selected.id}-documentary.pdf`}
+              >
+                Download PDF treatment
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open treatment page
               </a>

@@ -6,6 +6,7 @@ import {
   deleteVenueProject,
   deleteVenueSpot,
   generateVenueSpotImage,
+  renderVenueSpotNarration,
   venueProjects,
   type VenueProject,
 } from '../../api/venue';
@@ -135,6 +136,23 @@ export function VenueStudio() {
     setError(null);
     try {
       const spot = await generateVenueSpotImage(selected.id, spotId);
+      replaceProject({
+        ...selected,
+        spots: selected.spots.map((item) => (item.id === spotId ? spot : item)),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleNarration(spotId: string) {
+    if (!selected || busy) return;
+    setBusy(spotId);
+    setError(null);
+    try {
+      const spot = await renderVenueSpotNarration(selected.id, spotId);
       replaceProject({
         ...selected,
         spots: selected.spots.map((item) => (item.id === spotId ? spot : item)),
@@ -355,6 +373,14 @@ export function VenueStudio() {
                       </button>
                       <button
                         type="button"
+                        className="secondary-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleNarration(spot.id)}
+                      >
+                        {busy === spot.id ? 'Working…' : spot.narration_ready ? 'Regenerate narration' : 'Generate narration'}
+                      </button>
+                      <button
+                        type="button"
                         className="text-button"
                         disabled={busy !== null}
                         onClick={() => void handleDeleteSpot(spot.id)}
@@ -362,6 +388,19 @@ export function VenueStudio() {
                         Remove
                       </button>
                     </div>
+                    {spot.narration_ready && (
+                      <div className="clean-result">
+                        <span className="field-label">{spot.narration_label} (local TTS)</span>
+                        <audio
+                          controls
+                          src={spot.narration_url}
+                          aria-label={`Narration: ${spot.title}`}
+                        />
+                        <p className="field-hint">
+                          {spot.narration_duration_seconds}s · {spot.narration_note}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </article>
               ))}

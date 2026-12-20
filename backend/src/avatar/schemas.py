@@ -1753,6 +1753,11 @@ class VenueSpotCreate(BaseModel):
     prompt: str = Field(default="", max_length=400)
 
 
+class VenueNarrationRequest(BaseModel):
+    language: str = Field(default="en", max_length=12)
+    voice_id: str = Field(default="default", max_length=80)
+
+
 class LiveShowProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     host: str = Field(default="", max_length=120)

@@ -113,3 +113,83 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         assert [item["order"] for item in after["spots"]] == [1]
         assert client.delete(f"/api/venue/projects/{project_id}").status_code == 204
         assert client.get(project["page_url"]).status_code == 404
+
+
+def test_venue_spot_synthetic_narration_is_embedded_and_labelled(tmp_path: Path) -> None:
+    import array
+    import io
+    import wave
+
+    from avatar.api import get_voice
+
+    class FakeVoice:
+        configured = True
+
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, str, str]] = []
+
+        def synthesize(self, text: str, language: str = "en", voice_id: str = "default") -> bytes:
+            self.calls.append((text, language, voice_id))
+            samples = array.array("h", (1800 for _ in range(1600)))
+            buffer = io.BytesIO()
+            with wave.open(buffer, "wb") as writer:
+                writer.setnchannels(1)
+                writer.setsampwidth(2)
+                writer.setframerate(16000)
+                writer.writeframes(samples.tobytes())
+            return buffer.getvalue()
+
+    voice = FakeVoice()
+    app = create_app(_settings(tmp_path))
+    app.dependency_overrides[get_voice] = lambda: voice
+    with TestClient(app) as client:
+        project = client.post(
+            "/api/venue/projects",
+            json={"title": "Narration Hall", "place": "Room A"},
+        ).json()
+        spot = client.post(
+            f"/api/venue/projects/{project['id']}/spots",
+            json={"title": "Entrance", "caption": "Paper lanterns hang above the doorway."},
+        ).json()
+        assert spot["narration_ready"] is False
+        assert (
+            client.get(f"/api/venue/projects/{project['id']}/spots/{spot['id']}/narration").status_code
+            == 404
+        )
+        narrated = client.post(
+            f"/api/venue/projects/{project['id']}/spots/{spot['id']}/narration",
+            json={"language": "en", "voice_id": "default"},
+        )
+        assert narrated.status_code == 200
+        body = narrated.json()
+        assert body["narration_ready"] is True
+        assert body["narration_label"] == "Synthetic narration"
+        assert body["narration_bytes"] > 1000
+        assert body["narration_duration_seconds"] == 0.1
+        assert body["narration_url"].endswith(f"/spots/{spot['id']}/narration")
+        assert "synthetic" in body["narration_note"].lower()
+        assert "not applied" not in body["narration_note"].lower()
+        assert voice.calls == [
+            ("Entrance. Paper lanterns hang above the doorway.", "en", "default")
+        ]
+
+        audio = client.get(body["narration_url"])
+        assert audio.status_code == 200
+        assert audio.headers["content-type"] == "audio/wav"
+        assert audio.content[:4] == b"RIFF"
+
+        page = client.get(project["page_url"])
+        assert page.status_code == 200
+        document = page.text
+        assert "data:audio/wav;base64," in document
+        assert "Synthetic narration (local TTS)" in document
+        assert '"audio":' in document
+
+        assert (
+            client.delete(
+                f"/api/venue/projects/{project['id']}/spots/{spot['id']}"
+            ).status_code
+            == 204
+        )
+        assert client.get(body["narration_url"]).status_code == 404
+    app.dependency_overrides.clear()

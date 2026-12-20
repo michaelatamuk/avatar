@@ -9,6 +9,12 @@ export interface VenueSpot {
   image_id: string;
   image_url: string;
   image_generator: string;
+  narration_ready: boolean;
+  narration_url: string;
+  narration_bytes: number;
+  narration_duration_seconds: number;
+  narration_note: string;
+  narration_label: string;
 }
 
 export interface VenueProject {
@@ -76,6 +82,17 @@ export function deleteVenueSpot(projectId: string, spotId: string): Promise<void
   return request<void>(
     `/api/venue/projects/${encodeURIComponent(projectId)}/spots/${encodeURIComponent(spotId)}`,
     { method: 'DELETE' },
+  );
+}
+
+export function renderVenueSpotNarration(projectId: string, spotId: string): Promise<VenueSpot> {
+  return request<VenueSpot>(
+    `/api/venue/projects/${encodeURIComponent(projectId)}/spots/${encodeURIComponent(spotId)}/narration`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: 'en', voice_id: 'default' }),
+    },
   );
 }
 

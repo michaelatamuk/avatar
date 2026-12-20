@@ -22,6 +22,12 @@ const spot = {
   image_id: '',
   image_url: '',
   image_generator: '',
+  narration_ready: false,
+  narration_url: '',
+  narration_bytes: 0,
+  narration_duration_seconds: 0,
+  narration_note: '',
+  narration_label: 'Synthetic narration',
 };
 
 const project = {
@@ -49,6 +55,15 @@ describe('Venue Studio', () => {
       image_url: '/api/imagine/images/img-v-1',
       image_generator: 'local-demo',
     };
+    const narrated = {
+      ...spot,
+      narration_ready: true,
+      narration_url: '/api/venue/projects/ven-1/spots/vsp-1/narration',
+      narration_bytes: 32000,
+      narration_duration_seconds: 2,
+      narration_note: "Synthetic narration generated locally with TTS from this spot's caption.",
+      narration_label: 'Synthetic narration',
+    };
     fetchMock = installFetchMock([
       { path: '/api/venue/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/venue/projects', status: 201, body: project },
@@ -65,6 +80,11 @@ describe('Venue Studio', () => {
         method: 'POST',
         path: '/api/venue/projects/ven-1/spots/vsp-1/image',
         body: generated,
+      },
+      {
+        method: 'POST',
+        path: '/api/venue/projects/ven-1/spots/vsp-1/narration',
+        body: narrated,
       },
     ]);
     const { user } = renderWithProviders(<VenueStudio />, { route: '/studios/venue' });
@@ -110,5 +130,11 @@ describe('Venue Studio', () => {
     const image = await within(card).findByRole('img', { name: 'Spot image: Entrance' });
     expect(image).toHaveAttribute('src', '/api/imagine/images/img-v-1');
     expect(within(card).getByText('Local demo')).toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: 'Generate narration' }));
+    const audio = await within(card).findByLabelText('Narration: Entrance');
+    expect(audio).toHaveAttribute('src', '/api/venue/projects/ven-1/spots/vsp-1/narration');
+    expect(within(card).getByText(/Synthetic narration \(local TTS\)/)).toBeInTheDocument();
+    expect(within(card).getByText(/generated locally with TTS/)).toBeInTheDocument();
   });
 });

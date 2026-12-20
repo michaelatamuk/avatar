@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import base64
 import html
+import io
 import json
 import os
 import uuid
+import wave
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -52,6 +54,10 @@ def _root(settings: Settings) -> Path:
 
 def _projects_path(settings: Settings) -> Path:
     return _root(settings) / "projects.json"
+
+
+def _narration_dir(settings: Settings) -> Path:
+    return _root(settings) / "narration"
 
 
 def _read_projects(settings: Settings) -> list[dict[str, Any]]:
@@ -147,10 +153,16 @@ def create_project(
 
 def delete_project(settings: Settings, project_id: str) -> bool:
     items = _read_projects(settings)
+    target = next((item for item in items if item.get("id") == project_id), None)
     remaining = [item for item in items if item.get("id") != project_id]
     if len(remaining) == len(items):
         return False
     _write_projects(settings, remaining)
+    if target is not None:
+        for spot in target.get("spots", []):
+            name = str(spot.get("narration_filename") or "")
+            if name:
+                (_narration_dir(settings) / name).unlink(missing_ok=True)
     return True
 
 
@@ -181,6 +193,14 @@ def add_spot(
         "image_id": "",
         "image_url": "",
         "image_generator": "",
+        "narration_ready": False,
+        "narration_filename": "",
+        "narration_url": "",
+        "narration_bytes": 0,
+        "narration_duration_seconds": 0.0,
+        "narration_rendered_at": "",
+        "narration_note": "",
+        "narration_label": "Synthetic narration",
     }
     spots.append(spot)
     project["spots"] = spots
@@ -194,6 +214,7 @@ def delete_spot(settings: Settings, project_id: str, spot_id: str) -> bool:
     if project is None:
         return False
     spots = project.get("spots") if isinstance(project.get("spots"), list) else []
+    target = next((item for item in spots if item.get("id") == spot_id), None)
     remaining = [item for item in spots if item.get("id") != spot_id]
     if len(remaining) == len(spots):
         return False
@@ -202,6 +223,10 @@ def delete_spot(settings: Settings, project_id: str, spot_id: str) -> bool:
     project["spots"] = remaining
     project["updated_at"] = _now_iso()
     _replace(settings, project)
+    if target is not None:
+        name = str(target.get("narration_filename") or "")
+        if name:
+            (_narration_dir(settings) / name).unlink(missing_ok=True)
     return True
 
 
@@ -232,6 +257,97 @@ def generate_spot_image(
     return spot
 
 
+def _wav_duration(data: bytes) -> float:
+    try:
+        with wave.open(io.BytesIO(data), "rb") as reader:
+            rate = reader.getframerate()
+            return round(reader.getnframes() / float(rate), 2) if rate else 0.0
+    except Exception:
+        return 0.0
+
+
+def render_spot_narration(
+    settings: Settings,
+    project_id: str,
+    spot_id: str,
+    *,
+    voice: Any,
+    language: str = "en",
+    voice_id: str = "default",
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    spots = project.get("spots") if isinstance(project.get("spots"), list) else []
+    spot = next((item for item in spots if item.get("id") == spot_id), None)
+    if spot is None:
+        return None
+    title = _clean(str(spot.get("title") or ""), 120)
+    caption = _clean_multiline(str(spot.get("caption") or ""), 600)
+    text = f"{title}. {caption}".strip() if caption else title
+    if not text:
+        raise ValueError("Add a title or caption before generating narration")
+    wav = voice.synthesize(text, language=language or "en", voice_id=voice_id or "default")
+    if not wav:
+        raise ValueError("Local TTS returned no audio")
+    directory = _narration_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    filename = f"{project_id}-{spot_id}-narration.wav"
+    target = directory / filename
+    temp = directory / f".{filename}.tmp"
+    try:
+        temp.write_bytes(wav)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    old_name = str(spot.get("narration_filename") or "")
+    spot.update(
+        {
+            "narration_ready": True,
+            "narration_filename": filename,
+            "narration_url": (
+                f"/api/venue/projects/{project_id}/spots/{spot_id}/narration"
+            ),
+            "narration_bytes": len(wav),
+            "narration_duration_seconds": _wav_duration(wav),
+            "narration_rendered_at": _now_iso(),
+            "narration_note": (
+                "Synthetic narration generated locally with TTS from this spot's caption. "
+                "Labelled synthetic wherever it appears."
+            ),
+            "narration_label": "Synthetic narration",
+        }
+    )
+    if old_name and old_name != filename:
+        (directory / old_name).unlink(missing_ok=True)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return spot
+
+
+def narration_path(settings: Settings, project_id: str, spot_id: str) -> Path:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    spot = next((item for item in project.get("spots", []) if item.get("id") == spot_id), None)
+    if spot is None or not spot.get("narration_ready"):
+        raise KeyError("Narration not found")
+    path = _narration_dir(settings) / str(spot.get("narration_filename") or "")
+    if not path.is_file():
+        raise KeyError("Narration not found")
+    return path
+
+
+def _narration_b64(settings: Settings, spot: dict[str, Any]) -> str | None:
+    name = str(spot.get("narration_filename") or "")
+    if not name or not spot.get("narration_ready"):
+        return None
+    try:
+        return base64.b64encode((_narration_dir(settings) / name).read_bytes()).decode("ascii")
+    except Exception:
+        return None
+
+
 def _image_b64(settings: Settings, spot: dict[str, Any]) -> str | None:
     image_id = str(spot.get("image_id") or "")
     if not image_id:
@@ -256,6 +372,8 @@ def export_html(settings: Settings, project_id: str) -> str | None:
                 "caption": spot.get("caption") or "",
                 "image": _image_b64(settings, spot),
                 "hasImage": bool(spot.get("image_id")),
+                "audio": _narration_b64(settings, spot),
+                "hasAudio": bool(spot.get("narration_ready")),
             }
         )
     if not story:
@@ -265,6 +383,8 @@ def export_html(settings: Settings, project_id: str) -> str | None:
                 "caption": "Add spots in Venue Studio.",
                 "image": None,
                 "hasImage": False,
+                "audio": None,
+                "hasAudio": False,
             }
         ]
     payload = json.dumps(story, ensure_ascii=False).replace("</", "<\\/")
@@ -287,6 +407,9 @@ h1 {{ margin: 0 0 4px; font-size: 28px; }}
 .body {{ padding: 14px 18px 18px; }}
 h2 {{ margin: 0 0 6px; font-size: 20px; }}
 .caption {{ font-size: 14px; line-height: 1.55; margin: 0; color: #d4e0ea; white-space: pre-wrap; }}
+.narration {{ margin-top: 10px; }}
+.narration .badge {{ margin: 0 0 6px 0; }}
+.narration audio {{ width: 100%; }}
 .bar {{ display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; }}
 button {{ background: #2f9e8f; color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; }}
 button:disabled {{ opacity: .4; cursor: default; }}
@@ -309,6 +432,7 @@ footer {{ margin-top: 18px; color: #93a6b7; font-size: 11px; }}
 <div class="body">
 <h2 id="title"></h2>
 <p class="caption" id="caption"></p>
+<div class="narration" id="narration"></div>
 <div class="bar">
 <button id="prev" type="button">Previous</button>
 <span class="count" id="count"></span>
@@ -332,6 +456,7 @@ const count = document.getElementById('count');
 const prev = document.getElementById('prev');
 const next = document.getElementById('next');
 const textList = document.getElementById('textList');
+const narration = document.getElementById('narration');
 spots.forEach((spot) => {{
   const li = document.createElement('li');
   li.textContent = (spot.title || 'Spot') + ': ' + (spot.caption || 'No caption.');
@@ -339,6 +464,17 @@ spots.forEach((spot) => {{
 }});
 function render() {{
   const spot = spots[index];
+  narration.innerHTML = '';
+  if (spot.audio) {{
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = 'Synthetic narration (local TTS)';
+    narration.appendChild(badge);
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.src = 'data:audio/wav;base64,' + spot.audio;
+    narration.appendChild(audio);
+  }}
   frame.innerHTML = '';
   if (spot.image) {{
     const img = document.createElement('img');
@@ -372,8 +508,8 @@ def info() -> dict[str, Any]:
         "local_only": True,
         "viewer_360_available": False,
         "note": (
-            "Venue Studio builds a local guide walkthrough with spot images via Imagine and an "
-            "accessible text version. True 360 capture and a VR viewer are not applied yet. No "
-            "cloud service is called."
+            "Venue Studio builds a local guide walkthrough with spot images via Imagine, "
+            "optional labelled synthetic TTS narration and an accessible text version. True 360 "
+            "capture and a VR viewer are not applied yet. No cloud service is called."
         ),
     }

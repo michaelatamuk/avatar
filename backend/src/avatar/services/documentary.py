@@ -8,13 +8,17 @@ HTML treatment with real-vs-synthetic badges and source citations. No cloud serv
 from __future__ import annotations
 
 import html
+import io
 import json
 import os
 import re
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -357,3 +361,117 @@ labelled editor-written or synthetic. No cloud service was called.</p>
 </body>
 </html>
 """
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    margin_x, top, bottom = 56, 64, height - 60
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (250, 249, 245))
+    draw = ImageDraw.Draw(page)
+    y = top
+
+    def finish_page() -> None:
+        nonlocal page, draw, y
+        draw.text(
+            (margin_x, height - 34),
+            "Documentary treatment - local export - real sources vs labelled narration",
+            font=_pdf_font(10),
+            fill=(107, 100, 87),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish_page()
+        page = Image.new("RGB", (width, height), (250, 249, 245))
+        draw = ImageDraw.Draw(page)
+        y = top
+
+    def ensure_space(needed: int) -> None:
+        if y + needed > bottom:
+            new_page()
+
+    def write_lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 88) -> None:
+        nonlocal y
+        for raw_line in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw_line, width=wrap) or [""]:
+                ensure_space(22)
+                draw.text((margin_x, y), line, font=font, fill=fill)
+                y += 23 if getattr(font, "size", 12) >= 14 else 19
+
+    write_lines(str(project.get("title") or "Documentary"), _pdf_font(26), (33, 31, 26), wrap=48)
+    y += 4
+    write_lines(f"Subject: {project.get('subject') or 'not set'}", _pdf_font(13), (79, 74, 63))
+    if project.get("intro"):
+        y += 6
+        write_lines(str(project.get("intro") or ""), _pdf_font(13), (69, 63, 52))
+    y += 14
+    draw.text((margin_x, y), "REAL SOURCES", font=_pdf_font(16), fill=(31, 92, 58))
+    y += 28
+    sources = project.get("sources") or []
+    if not sources:
+        write_lines("No real sources added yet.", _pdf_font(12), (92, 86, 74))
+        y += 8
+    for source in sources:
+        ensure_space(80)
+        draw.text(
+            (margin_x, y),
+            str(source.get("title") or "Source")[:70],
+            font=_pdf_font(14),
+            fill=(33, 31, 26),
+        )
+        y += 20
+        meta = f"{source.get('label') or 'Real source'} - {source.get('kind_title') or ''}"
+        if source.get("date_label"):
+            meta += f" - {source.get('date_label')}"
+        draw.text((margin_x, y), meta[:100], font=_pdf_font(11), fill=(31, 92, 58))
+        y += 18
+        if source.get("transcript"):
+            write_lines(str(source.get("transcript") or ""), _pdf_font(12), (69, 63, 52))
+        y += 8
+    y += 10
+    ensure_space(40)
+    draw.text((margin_x, y), "NARRATION CHAPTERS", font=_pdf_font(16), fill=(44, 67, 130))
+    y += 28
+    chapters = project.get("chapters") or []
+    by_id = {item.get("id"): item for item in sources}
+    if not chapters:
+        write_lines("No chapters yet.", _pdf_font(12), (92, 86, 74))
+    for chapter in chapters:
+        ensure_space(70)
+        draw.text(
+            (margin_x, y),
+            f"{chapter.get('order', '')}. {str(chapter.get('title') or '')}"[:70],
+            font=_pdf_font(14),
+            fill=(33, 31, 26),
+        )
+        y += 20
+        synthetic = bool(chapter.get("synthetic"))
+        label = "Synthetic narration" if synthetic else "Editor-written narration"
+        color = (138, 82, 0) if synthetic else (44, 67, 130)
+        draw.text((margin_x, y), label, font=_pdf_font(11), fill=color)
+        y += 18
+        if chapter.get("narration"):
+            write_lines(str(chapter.get("narration") or ""), _pdf_font(12), (69, 63, 52))
+        cited = by_id.get(chapter.get("source_id") or "")
+        if cited is not None:
+            write_lines(f"Source: {cited.get('title') or ''}", _pdf_font(11), (92, 86, 74))
+        y += 8
+    finish_page()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

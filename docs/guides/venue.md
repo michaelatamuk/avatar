@@ -10,14 +10,19 @@ accessible text version.
 - Add ordered spots with title, caption and image prompt; remove spots (order renumbers).
 - Generate spot images via the local Imagine service at 16:9 (local diffusers worker or
   deterministic Pillow demo renderer); images carry `AI-generated` labels.
+- **Optional synthetic narration:** `POST .../spots/{spot_id}/narration` synthesizes title +
+  caption with the local TTS helper into a WAV guide track (`GET .../spots/{spot_id}/narration`).
+  It is labelled **Synthetic narration** in the UI and embedded as base64 audio in the exported
+  walkthrough (with a `Synthetic narration (local TTS)` badge). Removing the spot or venue removes
+  its narration file.
 - **Open walkthrough page** (`GET /api/venue/projects/{id}/page`) and **Download walkthrough HTML**
-  (`GET .../export?format=html`): self-contained page with base64 spot images, Previous/Next
-  navigation, progress counter and an **Accessible text version** list of every spot. No external
-  requests.
+  (`GET .../export?format=html`): self-contained page with base64 spot images and narration audio,
+  Previous/Next navigation, progress counter and an **Accessible text version** list of every spot.
+  No external requests.
 - **Honest boundary:** true 360 capture and a VR viewer are not applied
   (`viewer_360_available: false`); the page footer and API say so. No cloud service is called.
 - API: `GET /api/venue/info`; `POST/GET /api/venue/projects`; `GET/DELETE
   /api/venue/projects/{id}`; `POST .../spots`; `DELETE .../spots/{spot_id}`; `POST
-  .../spots/{spot_id}/image`; `GET .../page`; `GET .../export?format=html`. Data lives in
-  `<AVATAR_HOME>/venue/`.
+  .../spots/{spot_id}/image`; `POST/GET .../spots/{spot_id}/narration`; `GET .../page`; `GET
+  .../export?format=html`. Data lives in `<AVATAR_HOME>/venue/`.
 - Tests: `backend/tests/test_venue.py`, `web/src/views/studios/Venue.test.tsx`.
