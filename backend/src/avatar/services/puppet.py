@@ -8,10 +8,13 @@ yet and is labelled honestly. No cloud service is called.
 
 from __future__ import annotations
 
+import base64
 import html
+import io
 import json
 import os
 import uuid
+import wave
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -50,6 +53,10 @@ def _root(settings: Settings) -> Path:
 
 def _projects_path(settings: Settings) -> Path:
     return _root(settings) / "projects.json"
+
+
+def _narration_dir(settings: Settings) -> Path:
+    return _root(settings) / "narration"
 
 
 def _read_projects(settings: Settings) -> list[dict[str, Any]]:
@@ -151,10 +158,16 @@ def create_project(
 
 def delete_project(settings: Settings, project_id: str) -> bool:
     items = _read_projects(settings)
+    target = next((item for item in items if item.get("id") == project_id), None)
     remaining = [item for item in items if item.get("id") != project_id]
     if len(remaining) == len(items):
         return False
     _write_projects(settings, remaining)
+    if target is not None:
+        for scene in target.get("scenes", []):
+            name = str(scene.get("narration_filename") or "")
+            if name:
+                (_narration_dir(settings) / name).unlink(missing_ok=True)
     return True
 
 
@@ -190,6 +203,14 @@ def add_scene(
         "speaker_id": speaker,
         "text": cleaned_text,
         "sound_effect": _clean(sound_effect, 120),
+        "narration_ready": False,
+        "narration_filename": "",
+        "narration_url": "",
+        "narration_bytes": 0,
+        "narration_duration_seconds": 0.0,
+        "narration_rendered_at": "",
+        "narration_note": "",
+        "narration_label": "Synthetic narration",
     }
     scenes.append(scene)
     project["scenes"] = scenes
@@ -203,6 +224,7 @@ def delete_scene(settings: Settings, project_id: str, scene_id: str) -> bool:
     if project is None:
         return False
     scenes = project.get("scenes") if isinstance(project.get("scenes"), list) else []
+    target = next((item for item in scenes if item.get("id") == scene_id), None)
     remaining = [item for item in scenes if item.get("id") != scene_id]
     if len(remaining) == len(scenes):
         return False
@@ -211,7 +233,102 @@ def delete_scene(settings: Settings, project_id: str, scene_id: str) -> bool:
     project["scenes"] = remaining
     project["updated_at"] = _now_iso()
     _replace(settings, project)
+    if target is not None:
+        name = str(target.get("narration_filename") or "")
+        if name:
+            (_narration_dir(settings) / name).unlink(missing_ok=True)
     return True
+
+
+def _wav_duration(data: bytes) -> float:
+    try:
+        with wave.open(io.BytesIO(data), "rb") as reader:
+            rate = reader.getframerate()
+            return round(reader.getnframes() / float(rate), 2) if rate else 0.0
+    except Exception:
+        return 0.0
+
+
+def render_scene_narration(
+    settings: Settings,
+    project_id: str,
+    scene_id: str,
+    *,
+    voice: Any,
+    language: str = "en",
+    voice_id: str = "default",
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    scenes = project.get("scenes") if isinstance(project.get("scenes"), list) else []
+    scene = next((item for item in scenes if item.get("id") == scene_id), None)
+    if scene is None:
+        return None
+    cast_by_id = {item["id"]: item for item in project.get("cast", [])}
+    speaker = cast_by_id.get(str(scene.get("speaker_id") or ""))
+    text = str(scene.get("text") or "").strip()
+    if speaker:
+        text = f"{speaker.get('name')}: {text}"
+    if not text:
+        raise ValueError("Scene text is empty")
+    wav = voice.synthesize(text, language=language or "en", voice_id=voice_id or "default")
+    if not wav:
+        raise ValueError("Local TTS returned no audio")
+    directory = _narration_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    filename = f"{project_id}-{scene_id}-narration.wav"
+    target = directory / filename
+    temp = directory / f".{filename}.tmp"
+    try:
+        temp.write_bytes(wav)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    old_name = str(scene.get("narration_filename") or "")
+    scene.update(
+        {
+            "narration_ready": True,
+            "narration_filename": filename,
+            "narration_url": f"/api/puppet/projects/{project_id}/scenes/{scene_id}/narration",
+            "narration_bytes": len(wav),
+            "narration_duration_seconds": _wav_duration(wav),
+            "narration_rendered_at": _now_iso(),
+            "narration_note": (
+                "Synthetic narration generated locally with TTS from this scene's text. "
+                "Labelled synthetic; no child voice cloning."
+            ),
+            "narration_label": "Synthetic narration",
+        }
+    )
+    if old_name and old_name != filename:
+        (directory / old_name).unlink(missing_ok=True)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return scene
+
+
+def narration_path(settings: Settings, project_id: str, scene_id: str) -> Path:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    scene = next((item for item in project.get("scenes", []) if item.get("id") == scene_id), None)
+    if scene is None or not scene.get("narration_ready"):
+        raise KeyError("Narration not found")
+    path = _narration_dir(settings) / str(scene.get("narration_filename") or "")
+    if not path.is_file():
+        raise KeyError("Narration not found")
+    return path
+
+
+def _audio_b64(settings: Settings, scene: dict[str, Any]) -> str | None:
+    name = str(scene.get("narration_filename") or "")
+    if not name or not scene.get("narration_ready"):
+        return None
+    try:
+        return base64.b64encode((_narration_dir(settings) / name).read_bytes()).decode("ascii")
+    except Exception:
+        return None
 
 
 def export_html(settings: Settings, project_id: str) -> str | None:
@@ -238,6 +355,8 @@ def export_html(settings: Settings, project_id: str) -> str | None:
                 "color": speaker.get("color") if speaker else "#475569",
                 "text": scene.get("text") or "",
                 "sfx": scene.get("sound_effect") or "",
+                "audio": _audio_b64(settings, scene),
+                "hasAudio": bool(scene.get("narration_ready")),
             }
         )
     if not story:
@@ -248,6 +367,8 @@ def export_html(settings: Settings, project_id: str) -> str | None:
                 "color": "#475569",
                 "text": "No scenes written yet.",
                 "sfx": "",
+                "audio": None,
+                "hasAudio": False,
             }
         ]
     payload = json.dumps(story, ensure_ascii=False).replace("</", "<\\/")
@@ -273,6 +394,9 @@ h1 {{ margin: 0 0 6px; font-size: 30px; }}
 .speaker .dot {{ width: 28px; height: 28px; font-size: 13px; }}
 .text {{ font-size: 20px; line-height: 1.55; white-space: pre-wrap; margin: 0 0 10px; }}
 .sfx {{ display: inline-block; background: #fef3c7; color: #92400e; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }}
+.narration {{ margin-top: 10px; }}
+.narration audio {{ width: 100%; }}
+.narration .badge {{ display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: #e7f4eb; color: #23603f; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; }}
 .bar {{ display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 10px; }}
 button {{ background: #d97706; color: #fff; border: 0; border-radius: 12px; padding: 10px 18px; font: inherit; font-weight: 800; cursor: pointer; }}
 button:disabled {{ opacity: .4; cursor: default; }}
@@ -288,6 +412,7 @@ footer {{ margin-top: 18px; color: #7a6247; font-size: 12px; line-height: 1.5; }
 <div class="speaker" id="speaker"></div>
 <p class="text" id="text"></p>
 <div id="sfx"></div>
+<div class="narration" id="narration"></div>
 <div class="bar">
 <button id="prev" type="button">Back</button>
 <span class="count" id="count"></span>
@@ -302,6 +427,7 @@ let index = 0;
 const speaker = document.getElementById('speaker');
 const text = document.getElementById('text');
 const sfx = document.getElementById('sfx');
+const narration = document.getElementById('narration');
 const count = document.getElementById('count');
 const prev = document.getElementById('prev');
 const next = document.getElementById('next');
@@ -321,6 +447,17 @@ function render() {{
     speaker.textContent = scene.title || '';
   }}
   text.textContent = scene.text || '';
+  narration.innerHTML = '';
+  if (scene.audio) {{
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = 'Synthetic narration (local TTS)';
+    narration.appendChild(badge);
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.src = 'data:audio/wav;base64,' + scene.audio;
+    narration.appendChild(audio);
+  }}
   sfx.innerHTML = '';
   if (scene.sfx) {{
     const span = document.createElement('span');

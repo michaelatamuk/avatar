@@ -156,6 +156,7 @@ from avatar.schemas import (
     ChoreoMoveCreate,
     ChoreoProjectCreate,
     LiveShowProjectCreate,
+    PuppetNarrationRequest,
     PuppetProjectCreate,
     PuppetSceneCreate,
     VenueNarrationRequest,
@@ -583,6 +584,8 @@ from avatar.services.puppet import (
     get_project as puppet_get_project,
     info as puppet_info,
     list_projects as puppet_list_projects,
+    narration_path as puppet_narration_path,
+    render_scene_narration as puppet_render_scene_narration,
 )
 from avatar.services.venue import (
     add_spot as venue_add_spot,
@@ -623,6 +626,7 @@ from avatar.services.lookbook import (
     delete_look as lookbook_delete_look,
     delete_project as lookbook_delete_project,
     export_html as lookbook_export_html,
+    export_pdf as lookbook_export_pdf,
     generate_look_image as lookbook_generate_look_image,
     get_project as lookbook_get_project,
     info as lookbook_info,
@@ -11831,6 +11835,54 @@ def puppet_scene_delete(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.post("/puppet/projects/{project_id}/scenes/{scene_id}/narration")
+def puppet_scene_narration(
+    project_id: str,
+    scene_id: str,
+    payload: PuppetNarrationRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    try:
+        scene = puppet_render_scene_narration(
+            settings,
+            project_id,
+            scene_id,
+            voice=voice,
+            language=payload.language,
+            voice_id=payload.voice_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
+    return scene
+
+
+@router.get("/puppet/projects/{project_id}/scenes/{scene_id}/narration")
+def puppet_scene_narration_file(
+    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = puppet_narration_path(settings, project_id, scene_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{scene_id}-narration.wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
 @router.get("/puppet/projects/{project_id}/page")
 def puppet_project_page(
     project_id: str, settings: Settings = Depends(get_settings)
@@ -12383,9 +12435,20 @@ def lookbook_project_export(
     format: str = Query(default="html", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "html":
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = lookbook_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-lookbook.pdf"'},
         )
     document = lookbook_export_html(settings, project_id)
     if document is None:

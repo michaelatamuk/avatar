@@ -308,6 +308,13 @@ export function LookbookStudio() {
               <a className="primary-button" href={selected.export_url} download={`${selected.id}-lookbook.html`}>
                 Download lookbook HTML
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=pdf')}
+                download={`${selected.id}-lookbook.pdf`}
+              >
+                Download PDF lookbook
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open lookbook page
               </a>

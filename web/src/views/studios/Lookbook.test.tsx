@@ -78,6 +78,10 @@ describe('Lookbook Studio', () => {
       'href',
       '/api/lookbook/projects/lb-1/export?format=html',
     );
+    expect(within(board).getByRole('link', { name: 'Download PDF lookbook' })).toHaveAttribute(
+      'href',
+      '/api/lookbook/projects/lb-1/export?format=pdf',
+    );
     expect(within(board).getByRole('link', { name: 'Open lookbook page' })).toHaveAttribute(
       'href',
       '/api/lookbook/projects/lb-1/page',

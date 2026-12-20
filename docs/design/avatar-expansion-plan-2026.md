@@ -80,7 +80,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   missing; UI/API expose ffmpeg state.
 - Post-shelf polish: Venue Studio spots gained optional labelled synthetic local TTS narration
   embedded in the HTML walkthrough; Documentary Studio gained a multi-page PDF treatment export
-  next to HTML (`?format=pdf`).
+  next to HTML (`?format=pdf`); Lookbook Studio gained a multi-page PDF lookbook export; Puppet
+  Theater scenes gained optional labelled synthetic local TTS narration (with a no-child-voice-
+  cloning note) embedded in the HTML play reader.
 - Studio shelf completion and docs consistency pass (done): all 26 studios now available; README
   table covers 44 entries (9 Apps, 26 Studios, 9 Other tools), architecture diagrams show studio
   category counts instead of an overflowing long list (`?v=21`), catalog test asserts unique

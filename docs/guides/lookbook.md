@@ -11,9 +11,10 @@ local look illustrations.
   (order renumbers).
 - Generate look artwork through the local Imagine service (local diffusers worker or
   deterministic Pillow demo renderer) at 4:5; images carry the `AI-generated` label.
-- **Open lookbook page** (`GET /api/lookbook/projects/{id}/page`) and **Download lookbook HTML**
-  (`GET .../export?format=html`): self-contained editorial HTML with base64 illustrations, garment
-  notes and AI-generated badges.
+- **Open lookbook page** (`GET /api/lookbook/projects/{id}/page`), **Download lookbook HTML**
+  (`GET .../export?format=html`) and **Download PDF lookbook** (`...?format=pdf`): self-contained
+  editorial HTML with base64 illustrations and AI-generated badges, or a multi-page Pillow PDF
+  (one look per page, 4:5 frame, title, pieces, caption and AI-generated/try-on footers).
 - **Honest boundary:** garment try-on (a photo of you wearing the outfit) is not applied
   (`try_on_available: false`); the page and API say so. No cloud service is called.
 - API: `GET /api/lookbook/info`; `POST/GET /api/lookbook/projects`; `GET/DELETE

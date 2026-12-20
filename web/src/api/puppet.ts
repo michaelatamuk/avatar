@@ -14,6 +14,12 @@ export interface PuppetScene {
   speaker_id: string;
   text: string;
   sound_effect: string;
+  narration_ready?: boolean;
+  narration_url?: string;
+  narration_bytes?: number;
+  narration_duration_seconds?: number;
+  narration_note?: string;
+  narration_label?: string;
 }
 
 export interface PuppetProject {
@@ -78,6 +84,20 @@ export function addPuppetScene(
       sound_effect: input.soundEffect ?? '',
     }),
   });
+}
+
+export function renderPuppetSceneNarration(
+  projectId: string,
+  sceneId: string,
+): Promise<PuppetScene> {
+  return request<PuppetScene>(
+    `/api/puppet/projects/${encodeURIComponent(projectId)}/scenes/${encodeURIComponent(sceneId)}/narration`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: 'en', voice_id: 'default' }),
+    },
+  );
 }
 
 export function deletePuppetScene(projectId: string, sceneId: string): Promise<void> {

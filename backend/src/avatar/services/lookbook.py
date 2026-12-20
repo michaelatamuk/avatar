@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import base64
 import html
+import io
 import json
 import os
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from avatar.config import Settings
 from avatar.services import imagine as imagine_service
@@ -323,3 +327,96 @@ def info() -> dict[str, Any]:
             "labelled AI-generated; garment try-on is not applied yet. No cloud service is called."
         ),
     }
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _look_image_bytes(settings: Settings, look: dict[str, Any]) -> bytes | None:
+    image_id = str(look.get("image_id") or "")
+    if not image_id:
+        return None
+    try:
+        return imagine_service.image_path(settings, image_id).read_bytes()
+    except Exception:
+        return None
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    looks = project.get("looks") or []
+    sources: list[dict[str, Any]] = looks or [{"title": "No looks yet", "prompt": ""}]
+    for index, look in enumerate(sources):
+        page = Image.new("RGB", (width, height), (247, 243, 236))
+        draw = ImageDraw.Draw(page)
+        draw.text(
+            (56, 44),
+            f"{project.get('title', 'Lookbook')} - Look {index + 1}",
+            font=_pdf_font(22),
+            fill=(31, 27, 22),
+        )
+        meta = " · ".join(
+            part
+            for part in (
+                str(project.get("season") or ""),
+                "AI-generated illustration" if look.get("image_id") else "No illustration yet",
+            )
+            if part
+        )
+        draw.text((56, 76), meta, font=_pdf_font(12), fill=(122, 92, 62))
+        frame = (56, 108, width - 56, 108 + 880)
+        artwork = _look_image_bytes(settings, look)
+        if artwork:
+            try:
+                with Image.open(io.BytesIO(artwork)) as opened:
+                    fitted = ImageOps.fit(
+                        opened.convert("RGB"),
+                        (frame[2] - frame[0], frame[3] - frame[1]),
+                        method=Image.Resampling.LANCZOS,
+                    )
+                    page.paste(fitted, (frame[0], frame[1]))
+            except Exception:
+                draw.rectangle(frame, fill=(239, 231, 218), outline=(214, 200, 180))
+                draw.text((frame[0] + 16, frame[1] + 16), "Look image could not be read", font=_pdf_font(14), fill=(107, 90, 72))
+        else:
+            draw.rectangle(frame, fill=(239, 231, 218), outline=(214, 200, 180))
+            draw.text(
+                (frame[0] + 16, frame[1] + 16),
+                "No look illustration yet",
+                font=_pdf_font(14),
+                fill=(107, 90, 72),
+            )
+        y = 1012
+        draw.text((56, y), str(look.get("title") or "")[:70], font=_pdf_font(20), fill=(31, 27, 22))
+        y += 30
+        pieces = str(look.get("pieces") or "")
+        if pieces:
+            for line in textwrap.wrap(pieces, width=88)[:2]:
+                draw.text((56, y), line, font=_pdf_font(12), fill=(107, 90, 72))
+                y += 18
+        caption = str(look.get("caption") or "")
+        if caption:
+            for line in textwrap.wrap(caption, width=88)[:2]:
+                draw.text((56, y), line, font=_pdf_font(13), fill=(69, 59, 48))
+                y += 19
+        draw.text(
+            (56, height - 34),
+            "Local lookbook PDF - garment try-on is not applied yet - illustrations marked AI-generated are local",
+            font=_pdf_font(10),
+            fill=(122, 106, 88),
+        )
+        pages.append(page)
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

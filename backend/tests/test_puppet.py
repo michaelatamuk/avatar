@@ -130,3 +130,70 @@ def test_puppet_play_cast_scenes_and_reader_export(tmp_path: Path) -> None:
         assert [item["order"] for item in after["scenes"]] == [1]
         assert client.delete(f"/api/puppet/projects/{project_id}").status_code == 204
         assert client.get(project["page_url"]).status_code == 404
+
+
+def test_puppet_scene_synthetic_narration_and_reader_embed(tmp_path: Path) -> None:
+    import array
+    import io
+    import wave
+
+    from avatar.api import get_voice
+
+    class FakeVoice:
+        configured = True
+
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, str, str]] = []
+
+        def synthesize(self, text: str, language: str = "en", voice_id: str = "default") -> bytes:
+            self.calls.append((text, language, voice_id))
+            samples = array.array("h", (1700 for _ in range(1600)))
+            buffer = io.BytesIO()
+            with wave.open(buffer, "wb") as writer:
+                writer.setnchannels(1)
+                writer.setsampwidth(2)
+                writer.setframerate(16000)
+                writer.writeframes(samples.tobytes())
+            return buffer.getvalue()
+
+    voice = FakeVoice()
+    app = create_app(_settings(tmp_path))
+    app.dependency_overrides[get_voice] = lambda: voice
+    with TestClient(app) as client:
+        project = client.post(
+            "/api/puppet/projects", json={"title": "Voice Play", "cast": ["fox", "owl"]}
+        ).json()
+        scene = client.post(
+            f"/api/puppet/projects/{project['id']}/scenes",
+            json={"title": "Opening", "speaker_id": "fox", "text": "Hello, friends!"},
+        ).json()
+        assert scene["narration_ready"] is False
+        assert (
+            client.get(f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}/narration").status_code
+            == 404
+        )
+        narrated = client.post(
+            f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}/narration",
+            json={"language": "en", "voice_id": "default"},
+        )
+        assert narrated.status_code == 200
+        body = narrated.json()
+        assert body["narration_ready"] is True
+        assert body["narration_label"] == "Synthetic narration"
+        assert body["narration_duration_seconds"] == 0.1
+        assert body["narration_url"].endswith(f"/scenes/{scene['id']}/narration")
+        assert "no child voice cloning" in body["narration_note"].lower()
+        assert voice.calls == [("Rusty the Fox: Hello, friends!", "en", "default")]
+
+        audio = client.get(body["narration_url"])
+        assert audio.status_code == 200
+        assert audio.headers["content-type"] == "audio/wav"
+        assert audio.content[:4] == b"RIFF"
+
+        page = client.get(project["page_url"]).text
+        assert "data:audio/wav;base64," in page
+        assert "Synthetic narration (local TTS)" in page
+        assert '"audio":' in page
+        assert client.delete(f"/api/puppet/projects/{project['id']}").status_code == 204
+        assert client.get(body["narration_url"]).status_code == 404
+    app.dependency_overrides.clear()

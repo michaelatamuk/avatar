@@ -7,6 +7,7 @@ import {
   deletePuppetScene,
   PUPPET_PRESETS,
   puppetProjects,
+  renderPuppetSceneNarration,
   type PuppetProject,
 } from '../../api/puppet';
 
@@ -28,6 +29,7 @@ export function PuppetStudio() {
   const [sText, setSText] = useState('');
   const [sSfx, setSSfx] = useState('');
   const [adding, setAdding] = useState(false);
+  const [narrating, setNarrating] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,6 +119,23 @@ export function PuppetStudio() {
       setError(errorMessage(caught));
     } finally {
       setAdding(false);
+    }
+  }
+
+  async function handleNarration(sceneId: string) {
+    if (!selected || narrating) return;
+    setNarrating(sceneId);
+    setError(null);
+    try {
+      const scene = await renderPuppetSceneNarration(selected.id, sceneId);
+      replaceProject({
+        ...selected,
+        scenes: selected.scenes.map((item) => (item.id === sceneId ? scene : item)),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setNarrating(null);
     }
   }
 
@@ -350,10 +369,35 @@ export function PuppetStudio() {
                     <p className="field-hint">Sound: {scene.sound_effect}</p>
                   )}
                   <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={narrating !== null}
+                      onClick={() => void handleNarration(scene.id)}
+                    >
+                      {narrating === scene.id
+                        ? 'Synthesizing…'
+                        : scene.narration_ready
+                          ? 'Regenerate narration'
+                          : 'Generate narration'}
+                    </button>
                     <button type="button" className="text-button" onClick={() => void handleDeleteScene(scene.id)}>
                       Remove scene
                     </button>
                   </div>
+                  {scene.narration_ready && scene.narration_url && (
+                    <div className="clean-result">
+                      <span className="field-label">
+                        {scene.narration_label ?? 'Synthetic narration'} (local TTS)
+                      </span>
+                      <audio
+                        controls
+                        src={scene.narration_url}
+                        aria-label={`Narration: ${scene.title}`}
+                      />
+                      <p className="field-hint">{scene.narration_note}</p>
+                    </div>
+                  )}
                 </article>
               ))}
             </div>

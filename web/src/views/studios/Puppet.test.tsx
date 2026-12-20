@@ -25,6 +25,18 @@ const scene = {
   speaker_id: 'fox',
   text: 'Oh no, my lantern went out!',
   sound_effect: 'soft wind',
+  narration_ready: false,
+  narration_url: '',
+  narration_note: '',
+  narration_label: 'Synthetic narration',
+};
+
+const narratedScene = {
+  ...scene,
+  narration_ready: true,
+  narration_url: '/api/puppet/projects/ppt-1/scenes/pps-1/narration',
+  narration_note: "Synthetic narration generated locally with TTS. Labelled synthetic; no child voice cloning.",
+  narration_label: 'Synthetic narration',
 };
 
 const project = {
@@ -46,6 +58,11 @@ describe('Puppet Studio', () => {
     fetchMock = installFetchMock([
       { path: '/api/puppet/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/puppet/projects', status: 201, body: project },
+      {
+        method: 'POST',
+        path: '/api/puppet/projects/ppt-1/scenes/pps-1/narration',
+        body: narratedScene,
+      },
     ]);
     const { user } = renderWithProviders(<PuppetStudio />, { route: '/studios/puppet' });
     await screen.findByRole('heading', { name: 'Write a gentle puppet play for kids' });
@@ -70,5 +87,11 @@ describe('Puppet Studio', () => {
     expect(within(board).getByText(/Asking for help is brave/)).toBeInTheDocument();
     expect(within(board).getByText(/Oh no, my lantern went out/)).toBeInTheDocument();
     expect(within(board).getByText('Sound: soft wind')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Generate narration' }));
+    const audio = await screen.findByLabelText('Narration: The dark path');
+    expect(audio).toHaveAttribute('src', '/api/puppet/projects/ppt-1/scenes/pps-1/narration');
+    expect(screen.getAllByText(/Synthetic narration \(local TTS\)/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/no child voice cloning/)).toBeInTheDocument();
   });
 });

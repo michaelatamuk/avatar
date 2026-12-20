@@ -1739,6 +1739,11 @@ class PuppetSceneCreate(BaseModel):
     sound_effect: str = Field(default="", max_length=120)
 
 
+class PuppetNarrationRequest(BaseModel):
+    language: str = Field(default="en", max_length=12)
+    voice_id: str = Field(default="default", max_length=80)
+
+
 class VenueProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     place: str = Field(default="", max_length=160)

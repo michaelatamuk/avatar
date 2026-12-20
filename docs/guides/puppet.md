@@ -9,11 +9,17 @@ Puppet Theater (`/studios/puppet`, Stage & Play) writes short, gentle puppet pla
   Star). Custom characters, child faces and child voices are not accepted.
 - Add scenes with title, speaker (a cast puppet or Narrator), short text and a **text-only
   sound-effect cue**; remove scenes (order renumbers).
+- **Optional synthetic scene narration:** `POST .../scenes/{scene_id}/narration` synthesizes the
+  scene line (with the puppet's name when a speaker is chosen) using the local TTS helper into a
+  WAV (`GET .../scenes/{scene_id}/narration`), labelled **Synthetic narration** in the UI and
+  embedded as base64 audio in the exported reader. No child voice cloning is used.
 - **Open play reader** (`GET /api/puppet/projects/{id}/page`) and **Download play HTML**
   (`GET .../export?format=html`): self-contained kid-friendly HTML with cast cards, Back/Next
-  scene navigation, speaker badges, sound cue chips and a guardian note. No external requests.
-- **Honest boundaries:** no child voice or face cloning; audio/video render and voice acting are
-  not applied yet (`voice_acting_available: false`). No AI image or cloud call is made.
+  scene navigation, speaker badges, sound cue chips, synthetic narration audio player and a
+  guardian note. No external requests.
+- **Honest boundaries:** no child voice or face cloning; audio/video render and full voice acting
+  are not applied yet (`voice_acting_available: false`; synthetic narration is labelled). No AI
+  image or cloud call is made.
 - API: `GET /api/puppet/info`; `POST/GET /api/puppet/projects`; `GET/DELETE
   /api/puppet/projects/{id}`; `POST .../scenes`; `DELETE .../scenes/{scene_id}`; `GET .../page`;
   `GET .../export?format=html`. Data lives in `<AVATAR_HOME>/puppet/`.
