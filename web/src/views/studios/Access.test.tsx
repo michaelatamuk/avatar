@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -58,6 +58,7 @@ describe('Access Studio', () => {
       },
     ]);
     const { user } = renderWithProviders(<AccessStudio />, { route: '/studios/access' });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Draft a clear easy-read page' });
     await user.type(screen.getByLabelText('Page title'), 'Opening hours');
     const source = screen.getByLabelText('Source text');
@@ -88,6 +89,11 @@ describe('Access Studio', () => {
     });
     expect(within(board).getByDisplayValue('The library is open Monday to Friday.')).toBeInTheDocument();
     expect(within(board).getByDisplayValue('It closes at six.')).toBeInTheDocument();
+    await user.click(within(board).getByRole('button', { name: 'Copy easy-read text' }));
+    expect(writeText).toHaveBeenCalledWith('The library is open Monday to Friday.\nIt closes at six.');
+    expect(
+      await within(board).findByRole('button', { name: 'Easy-read text copied' }),
+    ).toBeInTheDocument();
     expect(within(board).getByText(/review before publishing/)).toBeInTheDocument();
     expect(screen.getAllByText(/not an LLM/).length).toBeGreaterThan(0);
 

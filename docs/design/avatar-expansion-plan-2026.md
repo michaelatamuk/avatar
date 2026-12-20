@@ -90,6 +90,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Exhibit Studio gained a Filter objects shelf search; Audio Description gained Copy SRT;
+  Access Studio gained Copy easy-read text; Tabletop gained Copy recap (Markdown); Media Desk
+  gained a disclosure JSON export (`GET /api/provenance/records/{id}/export?format=json`).
 - Media Desk gained an Edit record details form (title/creator/source/licence/notes/status);
   Language, Family Archive and Venue studios gained client-side shelf filters (phrases, photos,
   spots); Visual Novel catalog copy now reflects branching choices; plan header refreshed.

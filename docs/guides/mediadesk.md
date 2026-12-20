@@ -23,6 +23,8 @@ builder for incoming media.
 - **Download ledger CSV** (`GET /api/provenance/ledger.csv`) exports every ledger record (oldest
   first) with id, title, creator, source, licence, disclosure status/title, original filename,
   media type, bytes, SHA-256 and timestamps - a plain local CSV, not a signature.
+- **Download disclosure JSON** (`GET .../export?format=json`) exports the full record JSON
+  (metadata, disclosure status/title, SHA-256, file URL and timestamps); aliases stay local.
 - **Download disclosure PDF** (`GET .../export?format=pdf`) exports a printable disclosure record
   with title, disclosure status badge, creator/source/licence, filename, media type, size,
   SHA-256, timestamps and notes, plus the "not a C2PA signature" footer.

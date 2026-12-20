@@ -194,6 +194,8 @@ export function AudioDescriptionStudio() {
   const [renaming, setRenaming] = useState(false);
   const [eTitle, setETitle] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
+  const [copyingSrt, setCopyingSrt] = useState(false);
+  const [copiedSrt, setCopiedSrt] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -368,6 +370,33 @@ export function AudioDescriptionStudio() {
     if (!selected) return;
     setRenaming(true);
     setETitle(selected.title);
+  }
+
+  useEffect(() => {
+    setCopiedSrt(false);
+  }, [selected?.id]);
+
+  async function handleCopySrt() {
+    if (!selected || copyingSrt) return;
+    setCopyingSrt(true);
+    setError(null);
+    try {
+      const response = await fetch(selected.srt_url);
+      if (!response.ok) {
+        throw new Error(`Could not read the SRT file (${response.status}).`);
+      }
+      const text = await response.text();
+      if (!text.trim()) {
+        setError('There are no description cues to copy yet.');
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopiedSrt(true);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCopyingSrt(false);
+    }
   }
 
   async function handleSaveTitle() {
@@ -672,6 +701,14 @@ export function AudioDescriptionStudio() {
                 >
                   Download SRT
                 </a>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={copyingSrt}
+                  onClick={() => void handleCopySrt()}
+                >
+                  {copiedSrt ? 'SRT copied' : 'Copy SRT'}
+                </button>
                 <a
                   className="secondary-button"
                   href={`/api/audio-description/projects/${encodeURIComponent(selected.id)}/export?format=pdf`}

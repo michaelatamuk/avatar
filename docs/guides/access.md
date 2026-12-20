@@ -12,6 +12,9 @@ Access Studio (`/studios/access`, Access & Trust) builds an editable easy-read p
 - **Edit page:** **Edit page** opens page title and source text and saves through
   `PUT /api/access/projects/{id}`; changing the source text keeps the current easy-read lines,
   which are still edited, added or removed individually above.
+- **Copy easy-read text** copies the current reviewed lines (one sentence per line) to the
+  clipboard for pasting into a document or chat; the button changes to "Easy-read text copied"
+  until the lines change.
 - **Download easy-read JSON** (`GET .../export?format=json`) exports the full project JSON
   (title, source text, ordered easy-read lines).
 - **Open easy-read page** (`GET /api/access/projects/{id}/page`), **Download easy-read HTML**

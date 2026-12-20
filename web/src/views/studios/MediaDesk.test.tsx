@@ -117,6 +117,10 @@ describe('Media Desk Studio', () => {
       'href',
       '/api/provenance/records/prv-1/export?format=pdf',
     );
+    expect(within(details).getByRole('link', { name: 'Download disclosure JSON' })).toHaveAttribute(
+      'href',
+      '/api/provenance/records/prv-1/export?format=json',
+    );
     expect(within(details).getByRole('link', { name: 'Open disclosure page' })).toHaveAttribute(
       'href',
       '/api/provenance/records/prv-1/page',

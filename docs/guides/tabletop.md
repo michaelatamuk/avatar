@@ -20,6 +20,8 @@ cloud calls are made.
 - **Edit campaign:** **Edit campaign** renames the campaign via
   `PUT /api/tabletop/campaigns/{id}` (`{ "name": ... }`, max 100 chars; blank → `422`); cast,
   inventory, notes and log stay unchanged.
+- **Copy recap (Markdown)** copies the same local Markdown recap (cast, inventory, notes, log)
+  to the clipboard and changes the label to "Recap copied".
 - **Download recap JSON** (`GET /api/tabletop/campaigns/{id}/export?format=json`) - full
   campaign JSON with cast, inventory, notes and log.
 - **Download recap PDF** (`GET /api/tabletop/campaigns/{id}/export?format=pdf`) - printable

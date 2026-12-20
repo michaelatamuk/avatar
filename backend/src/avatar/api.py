@@ -701,6 +701,7 @@ from avatar.services.media_desk import (
     create_record as provenance_create_record,
     delete_record as provenance_delete_record,
     export_html as provenance_export_html,
+    export_json as provenance_export_json,
     export_ledger_csv as provenance_export_ledger_csv,
     export_pdf as provenance_export_pdf,
     file_path as provenance_file_path,
@@ -13176,10 +13177,21 @@ def provenance_record_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or json",
+        )
+    if cleaned == "json":
+        document = provenance_export_json(settings, record_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{record_id}-disclosure.json"'
+            },
         )
     if cleaned == "pdf":
         pdf = provenance_export_pdf(settings, record_id)

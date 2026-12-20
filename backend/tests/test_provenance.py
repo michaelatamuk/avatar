@@ -131,6 +131,19 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
         exported = client.get(record["export_url"])
         assert exported.status_code == 200
         assert "attachment" in exported.headers["content-disposition"]
+        json_export = client.get(f"/api/provenance/records/{record_id}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == record_id
+        assert json_body["title"] == "Winter market photo (edited)"
+        assert json_body["creator"] == "Mara Chen"
+        assert json_body["sha256"] == record["sha256"]
+        assert (
+            client.get("/api/provenance/records/prv-missing/export?format=json").status_code
+            == 404
+        )
         pdf = client.get(f"/api/provenance/records/{record_id}/export?format=pdf")
         assert pdf.status_code == 200
         assert pdf.headers["content-type"] == "application/pdf"

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -127,6 +127,7 @@ describe('Tabletop Studio', () => {
     const { user } = renderWithProviders(<TabletopStudio />, {
       route: '/studios/tabletop',
     });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Run a local tabletop campaign' });
     await screen.findByText('Captain Orin');
 
@@ -141,6 +142,11 @@ describe('Tabletop Studio', () => {
     expect(
       within(sheet).getByRole('button', { name: 'Download recap (Markdown)' }),
     ).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Copy recap (Markdown)' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('# The Lantern Road — session recap'),
+    );
+    expect(await within(sheet).findByRole('button', { name: 'Recap copied' })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: 'Download recap PDF' })).toHaveAttribute(
       'href',
       '/api/tabletop/campaigns/campaign-1/export?format=pdf',

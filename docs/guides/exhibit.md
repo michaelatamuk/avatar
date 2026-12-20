@@ -9,6 +9,8 @@ exhibit page.
 - Create an exhibit with title, short intro and guide name.
 - Add objects (photo + title + curator facts + source). New objects start **pending**; only
   **approved** objects and facts appear on the published page.
+- **Filter objects:** the curator shelf has a local **Filter objects** search box matching title,
+  caption, facts or source (client-side, with a "No objects match this filter." empty state).
 - Edit each object's title, facts and source; approve/unapprove or remove it.
 - Generate **synthetic narration** from an object's facts with the local TTS helper (labelled
   `Synthetic narration`, audio player in the UI). Facts are required before narration.

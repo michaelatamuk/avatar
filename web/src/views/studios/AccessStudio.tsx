@@ -95,6 +95,7 @@ export function AccessStudio() {
   const [aTitle, setATitle] = useState('');
   const [aSource, setASource] = useState('');
   const [savingPage, setSavingPage] = useState(false);
+  const [copiedText, setCopiedText] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -119,6 +120,24 @@ export function AccessStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedText(false);
+  }, [selectedId, selected?.lines]);
+
+  async function handleCopyEasyRead() {
+    if (!selected) return;
+    const text = selected.lines.map((line) => line.text).join('\n');
+    if (!text.trim()) {
+      setError('There are no easy-read lines to copy yet.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedText(true);
+    } catch {
+      setError('Could not copy the easy-read text to the clipboard.');
+    }
+  }
 
   function replaceProject(updated: AccessProject) {
     setProjects((previous) =>
@@ -324,6 +343,14 @@ export function AccessStudio() {
                 onClick={startEditPage}
               >
                 Edit page
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={selected.lines.length === 0}
+                onClick={() => void handleCopyEasyRead()}
+              >
+                {copiedText ? 'Easy-read text copied' : 'Copy easy-read text'}
               </button>
               <a className="primary-button" href={selected.export_url} download={`${selected.id}-easy-read.html`}>
                 Download easy-read HTML

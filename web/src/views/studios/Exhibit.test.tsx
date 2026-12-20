@@ -172,5 +172,12 @@ describe('Exhibit Studio', () => {
       intro: 'An evening exhibit.',
       guide_name: 'Night guide',
     });
+
+    const objectFilter = within(shelf).getByLabelText('Filter objects');
+    await user.type(objectFilter, 'no such object');
+    expect(within(shelf).getByText('No objects match this filter.')).toBeInTheDocument();
+    await user.clear(objectFilter);
+    await user.type(objectFilter, 'rice paper');
+    expect(within(shelf).getByDisplayValue('Paper lantern')).toBeInTheDocument();
   });
 });

@@ -20,6 +20,36 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
 
+function recapMarkdown(campaign: TabletopCampaign): string {
+  const lines = [
+    `# ${campaign.name} — session recap`,
+    '',
+    '## Cast',
+    ...campaign.npcs.map((npc) => `- **${npc.name}** — ${npc.role}`),
+    '',
+    '## Inventory',
+    ...(campaign.inventory.length > 0
+      ? campaign.inventory.map((entry) => `- ${entry.item} × ${entry.quantity}${entry.note ? ` (${entry.note})` : ''}`)
+      : ['- (empty)']),
+    '',
+    '## Session notes',
+    ...(campaign.notes.length > 0
+      ? campaign.notes.flatMap((note) => [`### ${note.title || 'Session note'}`, note.text, ''])
+      : ['(no notes yet)']),
+    '',
+    '## Log',
+    ...campaign.log.map((entry) =>
+      entry.type === 'roll'
+        ? `- ${entry.at} — ${entry.label ? `${entry.label}: ` : ''}${entry.notation} → ${entry.total}`
+        : entry.type === 'inventory'
+          ? `- ${entry.at} — ${entry.action} ${entry.quantity} × ${entry.item}`
+          : `- ${entry.at} — note: ${entry.title || 'session note'}`,
+    ),
+    '',
+  ];
+  return lines.join('\n');
+}
+
 export function TabletopStudio() {
   const [presets, setPresets] = useState<TabletopNpcPreset[]>([]);
   const [campaigns, setCampaigns] = useState<TabletopCampaign[]>([]);
@@ -47,6 +77,7 @@ export function TabletopStudio() {
   const [editingCampaign, setEditingCampaign] = useState(false);
   const [eCampaignName, setECampaignName] = useState('');
   const [savingCampaign, setSavingCampaign] = useState(false);
+  const [copiedRecap, setCopiedRecap] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +103,9 @@ export function TabletopStudio() {
     () => campaigns.find((campaign) => campaign.id === selectedId) ?? null,
     [campaigns, selectedId],
   );
+  useEffect(() => {
+    setCopiedRecap(false);
+  }, [selectedId]);
 
   function replaceCampaign(updated: TabletopCampaign) {
     setCampaigns((previous) =>
@@ -118,36 +152,20 @@ export function TabletopStudio() {
 
   function handleDownloadRecap() {
     if (!selected) return;
-    const lines = [
-      `# ${selected.name} — session recap`,
-      '',
-      '## Cast',
-      ...selected.npcs.map((npc) => `- **${npc.name}** — ${npc.role}`),
-      '',
-      '## Inventory',
-      ...(selected.inventory.length > 0
-        ? selected.inventory.map((entry) => `- ${entry.item} × ${entry.quantity}${entry.note ? ` (${entry.note})` : ''}`)
-        : ['- (empty)']),
-      '',
-      '## Session notes',
-      ...(selected.notes.length > 0
-        ? selected.notes.flatMap((note) => [`### ${note.title || 'Session note'}`, note.text, ''])
-        : ['(no notes yet)']),
-      '',
-      '## Log',
-      ...selected.log.map((entry) =>
-        entry.type === 'roll'
-          ? `- ${entry.at} — ${entry.label ? `${entry.label}: ` : ''}${entry.notation} → ${entry.total}`
-          : entry.type === 'inventory'
-            ? `- ${entry.at} — ${entry.action} ${entry.quantity} × ${entry.item}`
-            : `- ${entry.at} — note: ${entry.title || 'session note'}`,
-      ),
-      '',
-    ];
     triggerBlobDownload(
-      new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }),
+      new Blob([recapMarkdown(selected)], { type: 'text/markdown;charset=utf-8' }),
       `${selected.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'campaign'}-recap.md`,
     );
+  }
+
+  async function handleCopyRecap() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(recapMarkdown(selected));
+      setCopiedRecap(true);
+    } catch {
+      setError('Could not copy the recap Markdown to the clipboard.');
+    }
   }
 
   async function handleDelete(campaignId: string) {
@@ -463,6 +481,13 @@ export function TabletopStudio() {
                   onClick={handleDownloadRecap}
                 >
                   Download recap (Markdown)
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void handleCopyRecap()}
+                >
+                  {copiedRecap ? 'Recap copied' : 'Copy recap (Markdown)'}
                 </button>
                 <a
                   className="secondary-button"

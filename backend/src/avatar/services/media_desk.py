@@ -470,3 +470,10 @@ def export_pdf(settings: Settings, record_id: str) -> bytes | None:
     buffer = io.BytesIO()
     pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
     return buffer.getvalue()
+
+
+def export_json(settings: Settings, record_id: str) -> str | None:
+    record = get_record(settings, record_id)
+    if record is None:
+        return None
+    return json.dumps(record, ensure_ascii=False, indent=2)

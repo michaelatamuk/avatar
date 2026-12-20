@@ -183,6 +183,7 @@ export function ExhibitStudio() {
   const [eIntro, setEIntro] = useState('');
   const [eGuide, setEGuide] = useState('');
   const [savingExhibit, setSavingExhibit] = useState(false);
+  const [objectFilter, setObjectFilter] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -208,6 +209,20 @@ export function ExhibitStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  const filteredObjects = useMemo(() => {
+    if (!selected) return [];
+    const query = objectFilter.trim().toLowerCase();
+    if (!query) return selected.objects;
+    return selected.objects.filter((object) =>
+      [object.title, object.caption, object.facts, object.source]
+        .join(' ')
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [selected, objectFilter]);
+  useEffect(() => {
+    setObjectFilter('');
+  }, [selectedId]);
 
   function replaceProject(updated: ExhibitProject) {
     setProjects((previous) =>
@@ -568,11 +583,24 @@ export function ExhibitStudio() {
               </div>
             </div>
           )}
+          {selected.objects.length > 0 && (
+            <label className="field" style={{ maxWidth: 320 }}>
+              <span className="field-label">Filter objects</span>
+              <input
+                type="search"
+                value={objectFilter}
+                placeholder="Title, caption, facts or source"
+                onChange={(event) => setObjectFilter(event.target.value)}
+              />
+            </label>
+          )}
           {selected.objects.length === 0 ? (
             <p className="field-hint">No objects yet. Add a photo to start the exhibit.</p>
+          ) : filteredObjects.length === 0 ? (
+            <p className="field-hint">No objects match this filter.</p>
           ) : (
             <div className="mv-scene-grid">
-              {selected.objects.map((obj) => (
+              {filteredObjects.map((obj) => (
                 <ObjectCard
                   key={obj.id}
                   projectId={selected.id}

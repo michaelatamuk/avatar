@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -49,7 +49,9 @@ describe('Audio Description Studio', () => {
     };
     let cueBody: Record<string, unknown> | null = null;
     const importBodies: Record<string, unknown>[] = [];
+    const srtText = '1\n00:00:01,000 --> 00:00:04,000\nMorning light over the garden.\n';
     fetchMock = installFetchMock([
+      { path: '/api/audio-description/projects/ad-1/srt', text: srtText },
       {
         path: '/api/audio-description/info',
         body: {
@@ -124,6 +126,7 @@ describe('Audio Description Studio', () => {
     const { user } = renderWithProviders(<AudioDescriptionStudio />, {
       route: '/studios/audio-description',
     });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Describe a film for listeners' });
 
     const videoFile = new File(['fake-mp4-bytes'], 'garden.mp4', { type: 'video/mp4' });
@@ -152,6 +155,9 @@ describe('Audio Description Studio', () => {
       'href',
       '/api/audio-description/projects/ad-1/export?format=json',
     );
+    await user.click(within(workspace).getByRole('button', { name: 'Copy SRT' }));
+    expect(writeText).toHaveBeenCalledWith(srtText);
+    expect(await within(workspace).findByRole('button', { name: 'SRT copied' })).toBeInTheDocument();
 
     const form = screen.getByRole('region', { name: 'Add description cue' });
     await user.type(

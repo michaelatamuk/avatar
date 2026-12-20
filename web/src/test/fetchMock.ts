@@ -5,6 +5,8 @@ export interface MockRoute {
   path: string | RegExp;
   status?: number;
   body?: unknown | ((request: RecordedRequest) => unknown);
+  text?: string | ((request: RecordedRequest) => string);
+  contentType?: string;
 }
 
 export interface RecordedRequest {
@@ -48,11 +50,19 @@ export function installFetchMock(routes: MockRoute[]): FetchMock {
       });
     }
 
+    const status = route.status ?? 200;
+    if (route.text !== undefined) {
+      const text =
+        typeof route.text === 'function' ? route.text(request) : route.text;
+      return new Response(text, {
+        status,
+        headers: { 'Content-Type': route.contentType ?? 'text/plain; charset=utf-8' },
+      });
+    }
     const payload =
       typeof route.body === 'function'
         ? (route.body as (request: RecordedRequest) => unknown)(request)
         : route.body;
-    const status = route.status ?? 200;
     const responseBody = payload === undefined ? null : JSON.stringify(payload);
     return new Response(responseBody, {
       status,
