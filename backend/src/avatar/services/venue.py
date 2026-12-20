@@ -1,0 +1,379 @@
+"""Immersive Venue / Space Studio: local-only guided walkthrough pages.
+
+Venues keep ordered spots under <AVATAR_HOME>/venue/. Spot images reuse Imagine (local worker or
+deterministic Pillow demo) and are labelled AI-generated. Export is a self-contained HTML
+walkthrough with Previous/Next navigation and an accessible text version. True 360 capture and a
+VR viewer are not applied yet and are labelled honestly. No cloud service is called.
+"""
+
+from __future__ import annotations
+
+import base64
+import html
+import json
+import os
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from avatar.config import Settings
+from avatar.services import imagine as imagine_service
+
+STYLES = [
+    {"id": "cinematic", "title": "Cinematic"},
+    {"id": "watercolor", "title": "Watercolor"},
+    {"id": "neon", "title": "Neon"},
+    {"id": "poster", "title": "Poster"},
+    {"id": "portrait", "title": "Portrait"},
+]
+STYLE_IDS = {item["id"] for item in STYLES}
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+
+
+def _clean(value: str, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _clean_multiline(value: str, limit: int) -> str:
+    return str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()[:limit]
+
+
+def _root(settings: Settings) -> Path:
+    return settings.home / "venue"
+
+
+def _projects_path(settings: Settings) -> Path:
+    return _root(settings) / "projects.json"
+
+
+def _read_projects(settings: Settings) -> list[dict[str, Any]]:
+    path = _projects_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("projects") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _projects_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(
+            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
+    items = _read_projects(settings)
+    for index, item in enumerate(items):
+        if item.get("id") == updated.get("id"):
+            items[index] = updated
+            break
+    _write_projects(settings, items)
+    return updated
+
+
+def list_projects(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(
+        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
+    )
+
+
+def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    return next((item for item in _read_projects(settings) if item.get("id") == project_id), None)
+
+
+def _validate_style(style: str) -> str:
+    cleaned = str(style or "cinematic").strip().lower()
+    if cleaned not in STYLE_IDS:
+        raise ValueError(f"style must be one of {', '.join(sorted(STYLE_IDS))}")
+    return cleaned
+
+
+def create_project(
+    settings: Settings,
+    *,
+    title: str,
+    place: str = "",
+    intro: str = "",
+    access_note: str = "",
+    style: str = "cinematic",
+) -> dict[str, Any]:
+    cleaned = _clean(title, 120)
+    if not cleaned:
+        raise ValueError("Title cannot be empty")
+    style_id = _validate_style(style)
+    now = _now_iso()
+    project_id = _new_id("ven")
+    project: dict[str, Any] = {
+        "id": project_id,
+        "title": cleaned,
+        "place": _clean(place, 160),
+        "intro": _clean_multiline(intro, 1200),
+        "access_note": _clean_multiline(access_note, 1200),
+        "style": style_id,
+        "spots": [],
+        "label": "Local venue walkthrough",
+        "note": (
+            "Local-only venue walkthrough: spots and captions are yours, spot images use the "
+            "local Imagine service and are labelled AI-generated. True 360 capture and a VR "
+            "viewer are not applied yet; an accessible text version is included. No cloud "
+            "service is called."
+        ),
+        "created_at": now,
+        "updated_at": now,
+        "page_url": f"/api/venue/projects/{project_id}/page",
+        "export_url": f"/api/venue/projects/{project_id}/export?format=html",
+    }
+    _write_projects(settings, [project, *_read_projects(settings)])
+    return project
+
+
+def delete_project(settings: Settings, project_id: str) -> bool:
+    items = _read_projects(settings)
+    remaining = [item for item in items if item.get("id") != project_id]
+    if len(remaining) == len(items):
+        return False
+    _write_projects(settings, remaining)
+    return True
+
+
+def add_spot(
+    settings: Settings,
+    project_id: str,
+    *,
+    title: str,
+    caption: str = "",
+    prompt: str = "",
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cleaned_title = _clean(title, 120)
+    if not cleaned_title:
+        raise ValueError("Spot title cannot be empty")
+    spots = project.get("spots") if isinstance(project.get("spots"), list) else []
+    if len(spots) >= 60:
+        raise ValueError("A venue can have at most 60 spots")
+    order = len(spots) + 1
+    spot = {
+        "id": _new_id("vsp"),
+        "order": order,
+        "title": cleaned_title,
+        "caption": _clean_multiline(caption, 600),
+        "prompt": _clean(prompt, 400) or f"{project.get('title', 'Venue')}, spot {order}",
+        "image_id": "",
+        "image_url": "",
+        "image_generator": "",
+    }
+    spots.append(spot)
+    project["spots"] = spots
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return spot
+
+
+def delete_spot(settings: Settings, project_id: str, spot_id: str) -> bool:
+    project = get_project(settings, project_id)
+    if project is None:
+        return False
+    spots = project.get("spots") if isinstance(project.get("spots"), list) else []
+    remaining = [item for item in spots if item.get("id") != spot_id]
+    if len(remaining) == len(spots):
+        return False
+    for index, item in enumerate(remaining):
+        item["order"] = index + 1
+    project["spots"] = remaining
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return True
+
+
+def generate_spot_image(
+    settings: Settings, project_id: str, spot_id: str
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    spots = project.get("spots") if isinstance(project.get("spots"), list) else []
+    spot = next((item for item in spots if item.get("id") == spot_id), None)
+    if spot is None:
+        return None
+    style = str(project.get("style") or "cinematic")
+    if style not in STYLE_IDS:
+        style = "cinematic"
+    image = imagine_service.generate_image(
+        settings,
+        prompt=_clean(str(spot.get("prompt") or ""), 400) or "Venue walkthrough view",
+        style=style,
+        aspect="16:9",
+    )
+    spot["image_id"] = image["id"]
+    spot["image_url"] = image["image_url"]
+    spot["image_generator"] = image["generator"]
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return spot
+
+
+def _image_b64(settings: Settings, spot: dict[str, Any]) -> str | None:
+    image_id = str(spot.get("image_id") or "")
+    if not image_id:
+        return None
+    try:
+        return base64.b64encode(imagine_service.image_path(settings, image_id).read_bytes()).decode(
+            "ascii"
+        )
+    except Exception:
+        return None
+
+
+def export_html(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    story: list[dict[str, Any]] = []
+    for spot in project.get("spots") or []:
+        story.append(
+            {
+                "title": spot.get("title") or "",
+                "caption": spot.get("caption") or "",
+                "image": _image_b64(settings, spot),
+                "hasImage": bool(spot.get("image_id")),
+            }
+        )
+    if not story:
+        story = [
+            {
+                "title": "No spots yet",
+                "caption": "Add spots in Venue Studio.",
+                "image": None,
+                "hasImage": False,
+            }
+        ]
+    payload = json.dumps(story, ensure_ascii=False).replace("</", "<\\/")
+    esc = html.escape
+    return f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{esc(str(project.get("title") or "Venue"))} - Walkthrough</title>
+<style>
+body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: #101820; color: #f2f6fa; }}
+main {{ max-width: 960px; margin: 0 auto; padding: 26px 18px 44px; }}
+.eyebrow {{ text-transform: uppercase; letter-spacing: .08em; font-size: 10px; font-weight: 700; color: #8fd1c7; margin: 0 0 4px; }}
+h1 {{ margin: 0 0 4px; font-size: 28px; }}
+.meta {{ color: #b8c7d4; font-size: 13px; margin: 0 0 10px; }}
+.intro {{ color: #d4e0ea; font-size: 14px; line-height: 1.55; margin: 0 0 16px; }}
+.stage {{ background: #182430; border: 1px solid #2b3d4d; border-radius: 16px; overflow: hidden; }}
+.frame {{ aspect-ratio: 16/9; background: #223240; display: grid; place-items: center; }}
+.frame img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
+.placeholder {{ color: #a8bccd; font-size: 13px; padding: 18px; text-align: center; }}
+.body {{ padding: 14px 18px 18px; }}
+h2 {{ margin: 0 0 6px; font-size: 20px; }}
+.caption {{ font-size: 14px; line-height: 1.55; margin: 0; color: #d4e0ea; white-space: pre-wrap; }}
+.bar {{ display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; }}
+button {{ background: #2f9e8f; color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; }}
+button:disabled {{ opacity: .4; cursor: default; }}
+.badge {{ display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: #fdf0d8; color: #8a5200; padding: 2px 8px; border-radius: 999px; margin-left: 8px; }}
+.count {{ color: #a8bccd; font-size: 12px; }}
+.text-version {{ margin-top: 22px; background: #182430; border: 1px solid #2b3d4d; border-radius: 14px; padding: 14px 18px; }}
+.text-version h3 {{ margin: 0 0 8px; font-size: 15px; color: #8fd1c7; }}
+.text-version li {{ margin: 6px 0; line-height: 1.45; font-size: 13px; color: #d4e0ea; }}
+footer {{ margin-top: 18px; color: #93a6b7; font-size: 11px; }}
+</style></head>
+<body>
+<main>
+<p class="eyebrow">Venue walkthrough - local export</p>
+<h1>{esc(str(project.get("title") or "Venue"))}</h1>
+<p class="meta">{esc(str(project.get("place") or "Place not set"))}</p>
+{f'<p class="intro">{esc(str(project.get("intro") or ""))}</p>' if project.get("intro") else ""}
+{f'<p class="intro"><strong>Access note:</strong> {esc(str(project.get("access_note") or ""))}</p>' if project.get("access_note") else ""}
+<section class="stage">
+<div class="frame" id="frame"></div>
+<div class="body">
+<h2 id="title"></h2>
+<p class="caption" id="caption"></p>
+<div class="bar">
+<button id="prev" type="button">Previous</button>
+<span class="count" id="count"></span>
+<button id="next" type="button">Next</button>
+</div>
+</div>
+</section>
+<section class="text-version">
+<h3>Accessible text version</h3>
+<ul id="textList"></ul>
+</section>
+<footer>Spot images marked AI-generated are made locally. True 360 capture and a VR viewer are not applied yet. Exported on {esc(_now_iso())}.</footer>
+</main>
+<script>
+const spots = {payload};
+let index = 0;
+const frame = document.getElementById('frame');
+const title = document.getElementById('title');
+const caption = document.getElementById('caption');
+const count = document.getElementById('count');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+const textList = document.getElementById('textList');
+spots.forEach((spot) => {{
+  const li = document.createElement('li');
+  li.textContent = (spot.title || 'Spot') + ': ' + (spot.caption || 'No caption.');
+  textList.appendChild(li);
+}});
+function render() {{
+  const spot = spots[index];
+  frame.innerHTML = '';
+  if (spot.image) {{
+    const img = document.createElement('img');
+    img.src = 'data:image/png;base64,' + spot.image;
+    img.alt = spot.title || 'Venue spot';
+    frame.appendChild(img);
+  }} else {{
+    const div = document.createElement('div');
+    div.className = 'placeholder';
+    div.textContent = (spot.title || 'Spot') + (spot.hasImage ? ' (image missing)' : ' - no image yet');
+    frame.appendChild(div);
+  }}
+  title.textContent = spot.title || '';
+  caption.textContent = spot.caption || '';
+  count.textContent = 'Spot ' + (index + 1) + ' of ' + spots.length;
+  prev.disabled = index === 0;
+  next.disabled = index === spots.length - 1;
+}}
+prev.addEventListener('click', () => {{ if (index > 0) {{ index -= 1; render(); }} }});
+next.addEventListener('click', () => {{ if (index < spots.length - 1) {{ index += 1; render(); }} }});
+render();
+</script>
+</body></html>
+"""
+
+
+def info() -> dict[str, Any]:
+    return {
+        "styles": [dict(item) for item in STYLES],
+        "label": "Local venue walkthrough",
+        "local_only": True,
+        "viewer_360_available": False,
+        "note": (
+            "Venue Studio builds a local guide walkthrough with spot images via Imagine and an "
+            "accessible text version. True 360 capture and a VR viewer are not applied yet. No "
+            "cloud service is called."
+        ),
+    }

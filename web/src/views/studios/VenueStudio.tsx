@@ -1,0 +1,374 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  addVenueSpot,
+  createVenueProject,
+  deleteVenueProject,
+  deleteVenueSpot,
+  generateVenueSpotImage,
+  venueProjects,
+  type VenueProject,
+} from '../../api/venue';
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+const STYLES = [
+  ['cinematic', 'Cinematic'],
+  ['watercolor', 'Watercolor'],
+  ['neon', 'Neon'],
+  ['poster', 'Poster'],
+  ['portrait', 'Portrait'],
+];
+
+export function VenueStudio() {
+  const [projects, setProjects] = useState<VenueProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [place, setPlace] = useState('');
+  const [intro, setIntro] = useState('');
+  const [accessNote, setAccessNote] = useState('');
+  const [style, setStyle] = useState('cinematic');
+  const [creating, setCreating] = useState(false);
+  const [sTitle, setSTitle] = useState('');
+  const [sCaption, setSCaption] = useState('');
+  const [sPrompt, setSPrompt] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    venueProjects()
+      .then((data) => {
+        if (cancelled) return;
+        setProjects(data.projects);
+        setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: VenueProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createVenueProject({
+        title: title.trim(),
+        place,
+        intro,
+        accessNote,
+        style,
+      });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setPlace('');
+      setIntro('');
+      setAccessNote('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteProject(projectId: string) {
+    setError(null);
+    try {
+      await deleteVenueProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddSpot(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || adding || !sTitle.trim()) return;
+    setAdding(true);
+    setError(null);
+    try {
+      const spot = await addVenueSpot(selected.id, {
+        title: sTitle.trim(),
+        caption: sCaption,
+        prompt: sPrompt,
+      });
+      replaceProject({ ...selected, spots: [...selected.spots, spot] });
+      setSTitle('');
+      setSCaption('');
+      setSPrompt('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleGenerate(spotId: string) {
+    if (!selected || busy) return;
+    setBusy(spotId);
+    setError(null);
+    try {
+      const spot = await generateVenueSpotImage(selected.id, spotId);
+      replaceProject({
+        ...selected,
+        spots: selected.spots.map((item) => (item.id === spotId ? spot : item)),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleDeleteSpot(spotId: string) {
+    if (!selected || busy) return;
+    setBusy(spotId);
+    setError(null);
+    try {
+      await deleteVenueSpot(selected.id, spotId);
+      replaceProject({
+        ...selected,
+        spots: selected.spots
+          .filter((item) => item.id !== spotId)
+          .map((item, index) => ({ ...item, order: index + 1 })),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Immersive Venue / Space Studio</p>
+          <h1>Build a guided venue walkthrough</h1>
+          <p className="studio-lede">
+            Add ordered spots with captions and local spot images, include an access note and
+            export a self-contained HTML walkthrough with Previous/Next navigation and an
+            accessible text version. True 360 capture and a VR viewer are not applied yet.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Venue Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New venue">
+          <p className="eyebrow">Step 1</p>
+          <h2>Create a venue</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Venue title</span>
+              <input
+                value={title}
+                maxLength={120}
+                placeholder="e.g. Lantern Hall"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Place</span>
+              <input
+                value={place}
+                maxLength={160}
+                placeholder="e.g. Ground floor gallery"
+                onChange={(event) => setPlace(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Short intro</span>
+              <textarea rows={2} value={intro} maxLength={1200} onChange={(event) => setIntro(event.target.value)} />
+            </label>
+            <label className="field">
+              <span className="field-label">Access note (text alternative)</span>
+              <textarea
+                rows={2}
+                value={accessNote}
+                maxLength={1200}
+                placeholder="e.g. Step-free entrance on the east side."
+                onChange={(event) => setAccessNote(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Image style</span>
+              <select value={style} onChange={(event) => setStyle(event.target.value)}>
+                {STYLES.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="creator-actions">
+              <button type="submit" className="primary-button" disabled={creating || !title.trim()}>
+                {creating ? 'Creating locally…' : 'Create venue'}
+              </button>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Venues</p>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No venues yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(project.id)}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>
+                      {project.place || 'No place'} · {project.spots.length} spot(s)
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button type="button" className="text-button" onClick={() => void handleDeleteProject(selected.id)}>
+              Delete this venue
+            </button>
+          )}
+        </section>
+
+        <section className="creator-card" aria-label="Add venue spot">
+          <p className="eyebrow">Step 2</p>
+          <h2>Add a spot</h2>
+          {selected ? (
+            <form className="creator-form" onSubmit={(event) => void handleAddSpot(event)}>
+              <label className="field">
+                <span className="field-label">Spot title</span>
+                <input value={sTitle} maxLength={120} onChange={(event) => setSTitle(event.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">Caption</span>
+                <textarea rows={2} value={sCaption} maxLength={600} onChange={(event) => setSCaption(event.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">Image prompt</span>
+                <textarea rows={2} value={sPrompt} maxLength={400} onChange={(event) => setSPrompt(event.target.value)} />
+              </label>
+              <div className="creator-actions">
+                <button type="submit" className="secondary-button" disabled={adding || !sTitle.trim()}>
+                  {adding ? 'Adding…' : 'Add spot'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="field-hint">Create or pick a venue first.</p>
+          )}
+          {selected && <p className="creator-note">{selected.note}</p>}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Venue spots">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 3 · Spots</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.place || 'No place'} · {selected.spots.length} spot(s) · {selected.label}
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              <a className="primary-button" href={selected.export_url} download={`${selected.id}-venue.html`}>
+                Download walkthrough HTML
+              </a>
+              <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
+                Open walkthrough page
+              </a>
+            </div>
+          </div>
+          {selected.spots.length === 0 ? (
+            <p className="field-hint">No spots yet. Add the first stop above.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {selected.spots.map((spot) => (
+                <article key={spot.id} className="mv-scene-card" data-spot={spot.id}>
+                  <div className="mv-scene-frame">
+                    {spot.image_url ? (
+                      <img src={spot.image_url} alt={`Spot image: ${spot.title}`} loading="lazy" />
+                    ) : (
+                      <span className="mv-scene-placeholder">No spot image yet</span>
+                    )}
+                    <span className="mv-scene-index">Spot {spot.order}</span>
+                  </div>
+                  <div className="mv-scene-body">
+                    <div className="mv-scene-head">
+                      <strong>{spot.title}</strong>
+                      {spot.image_url && (
+                        <span className="imagine-badge">
+                          {spot.image_generator === 'worker-model' ? 'Local image model' : 'Local demo'}
+                        </span>
+                      )}
+                    </div>
+                    {spot.caption && <p className="mv-scene-lyrics">{spot.caption}</p>}
+                    <p className="field-hint">{spot.prompt}</p>
+                    <div className="mv-scene-actions">
+                      <button
+                        type="button"
+                        className="primary-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleGenerate(spot.id)}
+                      >
+                        {busy === spot.id ? 'Making image…' : spot.image_url ? 'Regenerate image' : 'Generate image'}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleDeleteSpot(spot.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

@@ -361,11 +361,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'venue',
     title: 'Immersive Venue / Space Studio',
+    headline: 'Build a guided venue walkthrough',
     description:
-      'Capture a room, gallery or garden as a 3D walkthrough with a persona guide and an accessible text version.',
+      'Add ordered spots with captions, access notes and local spot images via Imagine, and export a self-contained walkthrough with Previous/Next navigation and an accessible text version; true 360 capture and VR viewer are not applied yet.',
     category: '3d-venues',
-    status: 'planned',
-    keywords: 'venue space immersive 3d capture walkthrough',
+    status: 'available',
+    to: '/studios/venue',
+    actionKey: 'studios.openVenue',
+    keywords: 'venue space immersive walkthrough accessible spots',
   },
 ];
 

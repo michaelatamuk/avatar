@@ -154,6 +154,8 @@ from avatar.schemas import (
     LiveShowCueCreate,
     LiveShowCueUpdate,
     LiveShowProjectCreate,
+    VenueProjectCreate,
+    VenueSpotCreate,
     LookbookLookCreate,
     LookbookProjectCreate,
     BriefingProjectCreate,
@@ -555,6 +557,17 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.venue import (
+    add_spot as venue_add_spot,
+    create_project as venue_create_project,
+    delete_project as venue_delete_project,
+    delete_spot as venue_delete_spot,
+    export_html as venue_export_html,
+    generate_spot_image as venue_generate_spot_image,
+    get_project as venue_get_project,
+    info as venue_info,
+    list_projects as venue_list_projects,
 )
 from avatar.services.live_show import (
     add_cue as live_show_add_cue,
@@ -11582,6 +11595,131 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/venue/info")
+def venue_studio_info() -> dict[str, Any]:
+    return venue_info()
+
+
+@router.post("/venue/projects", status_code=status.HTTP_201_CREATED)
+def venue_project_create(
+    payload: VenueProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return venue_create_project(
+            settings,
+            title=payload.title,
+            place=payload.place,
+            intro=payload.intro,
+            access_note=payload.access_note,
+            style=payload.style,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/venue/projects")
+def venue_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": venue_list_projects(settings)}
+
+
+@router.get("/venue/projects/{project_id}")
+def venue_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = venue_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/venue/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def venue_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not venue_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/venue/projects/{project_id}/spots", status_code=status.HTTP_201_CREATED)
+def venue_spot_add(
+    project_id: str,
+    payload: VenueSpotCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        spot = venue_add_spot(
+            settings,
+            project_id,
+            title=payload.title,
+            caption=payload.caption,
+            prompt=payload.prompt,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if spot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return spot
+
+
+@router.delete("/venue/projects/{project_id}/spots/{spot_id}", status_code=status.HTTP_204_NO_CONTENT)
+def venue_spot_delete(
+    project_id: str, spot_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not venue_delete_spot(settings, project_id, spot_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/venue/projects/{project_id}/spots/{spot_id}/image")
+def venue_spot_image(
+    project_id: str, spot_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        spot = venue_generate_spot_image(settings, project_id, spot_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if spot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
+    return spot
+
+
+@router.get("/venue/projects/{project_id}/page")
+def venue_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = venue_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/venue/projects/{project_id}/export")
+def venue_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+        )
+    document = venue_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-venue.html"'},
+    )
 
 
 @router.get("/live-show/info")

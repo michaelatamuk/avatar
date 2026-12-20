@@ -1712,6 +1712,20 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class VenueProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    place: str = Field(default="", max_length=160)
+    intro: str = Field(default="", max_length=1200)
+    access_note: str = Field(default="", max_length=1200)
+    style: str = Field(default="cinematic", max_length=24)
+
+
+class VenueSpotCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    caption: str = Field(default="", max_length=600)
+    prompt: str = Field(default="", max_length=400)
+
+
 class LiveShowProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     host: str = Field(default="", max_length=120)

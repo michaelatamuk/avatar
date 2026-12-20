@@ -1,0 +1,23 @@
+# Immersive Venue / Space Studio
+
+Venue Studio (`/studios/venue`, 3D & Venues) builds a guided walkthrough with spot images and an
+accessible text version.
+
+## What works today
+
+- Create a venue with title, place, short intro, **access note** (text alternative) and image
+  style (Cinematic, Watercolor, Neon, Poster, Portrait).
+- Add ordered spots with title, caption and image prompt; remove spots (order renumbers).
+- Generate spot images via the local Imagine service at 16:9 (local diffusers worker or
+  deterministic Pillow demo renderer); images carry `AI-generated` labels.
+- **Open walkthrough page** (`GET /api/venue/projects/{id}/page`) and **Download walkthrough HTML**
+  (`GET .../export?format=html`): self-contained page with base64 spot images, Previous/Next
+  navigation, progress counter and an **Accessible text version** list of every spot. No external
+  requests.
+- **Honest boundary:** true 360 capture and a VR viewer are not applied
+  (`viewer_360_available: false`); the page footer and API say so. No cloud service is called.
+- API: `GET /api/venue/info`; `POST/GET /api/venue/projects`; `GET/DELETE
+  /api/venue/projects/{id}`; `POST .../spots`; `DELETE .../spots/{spot_id}`; `POST
+  .../spots/{spot_id}/image`; `GET .../page`; `GET .../export?format=html`. Data lives in
+  `<AVATAR_HOME>/venue/`.
+- Tests: `backend/tests/test_venue.py`, `web/src/views/studios/Venue.test.tsx`.
