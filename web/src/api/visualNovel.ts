@@ -1,0 +1,90 @@
+import { request } from './http';
+
+export interface VisualNovelScene {
+  id: string;
+  order: number;
+  title: string;
+  speaker: string;
+  text: string;
+  prompt: string;
+  style: string;
+  image_id: string;
+  image_url: string;
+  image_generator: string;
+}
+
+export interface VisualNovelProject {
+  id: string;
+  title: string;
+  premise: string;
+  style: string;
+  scenes: VisualNovelScene[];
+  label: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+  page_url: string;
+  export_url: string;
+}
+
+export function visualNovelProjects(): Promise<{ projects: VisualNovelProject[] }> {
+  return request<{ projects: VisualNovelProject[] }>('/api/visual-novel/projects');
+}
+
+export function createVisualNovelProject(input: {
+  title: string;
+  premise?: string;
+  style?: string;
+}): Promise<VisualNovelProject> {
+  return request<VisualNovelProject>('/api/visual-novel/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      premise: input.premise ?? '',
+      style: input.style ?? 'watercolor',
+    }),
+  });
+}
+
+export function deleteVisualNovelProject(projectId: string): Promise<void> {
+  return request<void>(`/api/visual-novel/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function addVisualNovelScene(
+  projectId: string,
+  input: { title?: string; speaker?: string; text?: string; prompt?: string },
+): Promise<VisualNovelScene> {
+  return request<VisualNovelScene>(
+    `/api/visual-novel/projects/${encodeURIComponent(projectId)}/scenes`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title ?? '',
+        speaker: input.speaker ?? '',
+        text: input.text ?? '',
+        prompt: input.prompt ?? '',
+      }),
+    },
+  );
+}
+
+export function deleteVisualNovelScene(projectId: string, sceneId: string): Promise<void> {
+  return request<void>(
+    `/api/visual-novel/projects/${encodeURIComponent(projectId)}/scenes/${encodeURIComponent(sceneId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function generateVisualNovelSceneImage(
+  projectId: string,
+  sceneId: string,
+): Promise<VisualNovelScene> {
+  return request<VisualNovelScene>(
+    `/api/visual-novel/projects/${encodeURIComponent(projectId)}/scenes/${encodeURIComponent(sceneId)}/image`,
+    { method: 'POST' },
+  );
+}

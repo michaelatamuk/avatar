@@ -1712,6 +1712,34 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class VisualNovelProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    premise: str = Field(default="", max_length=1200)
+    style: str = Field(default="watercolor", max_length=24)
+
+
+class VisualNovelProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    premise: str | None = Field(default=None, max_length=1200)
+    style: str | None = Field(default=None, max_length=24)
+
+
+class VisualNovelSceneCreate(BaseModel):
+    title: str = Field(default="", max_length=120)
+    speaker: str = Field(default="", max_length=80)
+    text: str = Field(default="", max_length=4000)
+    prompt: str = Field(default="", max_length=400)
+    style: str = Field(default="", max_length=24)
+
+
+class VisualNovelSceneUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    speaker: str | None = Field(default=None, max_length=80)
+    text: str | None = Field(default=None, max_length=4000)
+    prompt: str | None = Field(default=None, max_length=400)
+    style: str | None = Field(default=None, max_length=24)
+
+
 class DocumentaryProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     subject: str = Field(default="", max_length=120)

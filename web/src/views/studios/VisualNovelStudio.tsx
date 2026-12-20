@@ -1,0 +1,388 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  addVisualNovelScene,
+  createVisualNovelProject,
+  deleteVisualNovelProject,
+  deleteVisualNovelScene,
+  generateVisualNovelSceneImage,
+  visualNovelProjects,
+  type VisualNovelProject,
+  type VisualNovelScene,
+} from '../../api/visualNovel';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+const STYLES = [
+  { id: 'watercolor', title: 'Watercolor' },
+  { id: 'cinematic', title: 'Cinematic' },
+  { id: 'neon', title: 'Neon' },
+  { id: 'poster', title: 'Poster' },
+  { id: 'portrait', title: 'Portrait' },
+];
+
+export function VisualNovelStudio() {
+  const [projects, setProjects] = useState<VisualNovelProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [premise, setPremise] = useState('');
+  const [style, setStyle] = useState('watercolor');
+  const [creating, setCreating] = useState(false);
+  const [sTitle, setSTitle] = useState('');
+  const [sSpeaker, setSSpeaker] = useState('');
+  const [sText, setSText] = useState('');
+  const [sPrompt, setSPrompt] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    visualNovelProjects()
+      .then((data) => {
+        if (cancelled) return;
+        setProjects(data.projects);
+        setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: VisualNovelProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createVisualNovelProject({
+        title: title.trim(),
+        premise,
+        style,
+      });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setPremise('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteProject(projectId: string) {
+    setError(null);
+    try {
+      await deleteVisualNovelProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddScene(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || adding || !sTitle.trim()) return;
+    setAdding(true);
+    setError(null);
+    try {
+      const scene = await addVisualNovelScene(selected.id, {
+        title: sTitle.trim(),
+        speaker: sSpeaker,
+        text: sText,
+        prompt: sPrompt,
+      });
+      replaceProject({ ...selected, scenes: [...selected.scenes, scene] });
+      setSTitle('');
+      setSSpeaker('');
+      setSText('');
+      setSPrompt('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleGenerate(sceneId: string) {
+    if (!selected || busy) return;
+    setBusy(sceneId);
+    setError(null);
+    try {
+      const scene = await generateVisualNovelSceneImage(selected.id, sceneId);
+      replaceProject({
+        ...selected,
+        scenes: selected.scenes.map((item) => (item.id === sceneId ? scene : item)),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleDeleteScene(sceneId: string) {
+    if (!selected || busy) return;
+    setBusy(sceneId);
+    setError(null);
+    try {
+      await deleteVisualNovelScene(selected.id, sceneId);
+      replaceProject({
+        ...selected,
+        scenes: selected.scenes
+          .filter((item) => item.id !== sceneId)
+          .map((item, index) => ({ ...item, order: index + 1 })),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Interactive Story / Visual Novel Studio</p>
+          <h1>Write an illustrated story</h1>
+          <p className="studio-lede">
+            Write ordered scenes with speaker text, generate local scene illustrations and export
+            a self-contained playable HTML reader with Next/Back. The reader is linear; branching
+            choices are not applied yet.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Visual Novel Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New visual novel">
+          <p className="eyebrow">Step 1</p>
+          <h2>Start a story</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Story title</span>
+              <input
+                value={title}
+                maxLength={120}
+                placeholder="e.g. The Lantern Road"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Premise</span>
+              <textarea
+                rows={3}
+                value={premise}
+                maxLength={1200}
+                onChange={(event) => setPremise(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Default illustration style</span>
+              <select value={style} onChange={(event) => setStyle(event.target.value)}>
+                {STYLES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="creator-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={creating || !title.trim()}
+              >
+                {creating ? 'Creating locally…' : 'Create story'}
+              </button>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Stories</p>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No stories yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(project.id)}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>{project.scenes.length} scene(s)</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void handleDeleteProject(selected.id)}
+            >
+              Delete this story
+            </button>
+          )}
+        </section>
+
+        <section className="creator-card" aria-label="Add story scene">
+          <p className="eyebrow">Step 2</p>
+          <h2>Add a scene</h2>
+          {selected ? (
+            <form className="creator-form" onSubmit={(event) => void handleAddScene(event)}>
+              <label className="field">
+                <span className="field-label">Scene title</span>
+                <input
+                  value={sTitle}
+                  maxLength={120}
+                  placeholder="e.g. The gate"
+                  onChange={(event) => setSTitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Speaker</span>
+                <input value={sSpeaker} maxLength={80} onChange={(event) => setSSpeaker(event.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">Scene text</span>
+                <textarea
+                  rows={3}
+                  value={sText}
+                  maxLength={4000}
+                  onChange={(event) => setSText(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Illustration prompt</span>
+                <input
+                  value={sPrompt}
+                  maxLength={400}
+                  placeholder="Describe the picture for this scene"
+                  onChange={(event) => setSPrompt(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="submit"
+                  className="secondary-button"
+                  disabled={adding || !sTitle.trim()}
+                >
+                  {adding ? 'Adding…' : 'Add scene'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="field-hint">Create or pick a story first.</p>
+          )}
+          {selected && <p className="creator-note">{selected.note}</p>}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Story scenes">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 3 · Scenes</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.scenes.length} scene(s) · {selected.label} · linear reader
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              <a className="primary-button" href={selected.export_url} download={`${selected.id}-story.html`}>
+                Download story HTML
+              </a>
+              <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
+                Open playable story
+              </a>
+            </div>
+          </div>
+          {selected.scenes.length === 0 ? (
+            <p className="field-hint">No scenes yet. Add the first scene above.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {selected.scenes.map((scene: VisualNovelScene) => (
+                <article key={scene.id} className="mv-scene-card" data-scene={scene.id}>
+                  <div className="mv-scene-frame">
+                    {scene.image_url ? (
+                      <img src={scene.image_url} alt={`Scene illustration: ${scene.title}`} loading="lazy" />
+                    ) : (
+                      <span className="mv-scene-placeholder">No illustration yet</span>
+                    )}
+                    <span className="mv-scene-index">Scene {scene.order}</span>
+                  </div>
+                  <div className="mv-scene-body">
+                    <div className="mv-scene-head">
+                      <strong>{scene.title}</strong>
+                      {scene.image_url && (
+                        <span className="imagine-badge">
+                          {scene.image_generator === 'worker-model' ? 'Local image model' : 'Local demo'}
+                        </span>
+                      )}
+                    </div>
+                    {scene.speaker && <p className="field-hint">{scene.speaker}</p>}
+                    {scene.text && <p className="mv-scene-lyrics">{scene.text}</p>}
+                    <p className="field-hint">{scene.prompt}</p>
+                    <div className="mv-scene-actions">
+                      <button
+                        type="button"
+                        className="primary-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleGenerate(scene.id)}
+                      >
+                        {busy === scene.id ? 'Making image…' : scene.image_url ? 'Regenerate image' : 'Generate image'}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleDeleteScene(scene.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

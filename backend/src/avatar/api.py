@@ -150,6 +150,10 @@ from avatar.schemas import (
     KaraokeProjectUpdate,
     ShortsClipCreate,
     ShortsClipUpdate,
+    VisualNovelProjectCreate,
+    VisualNovelProjectUpdate,
+    VisualNovelSceneCreate,
+    VisualNovelSceneUpdate,
     LessonCreate,
     MusicVideoProjectCreate,
     MusicVideoProjectUpdate,
@@ -539,6 +543,19 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.visual_novel import (
+    add_scene as visual_novel_add_scene,
+    create_project as visual_novel_create_project,
+    delete_project as visual_novel_delete_project,
+    delete_scene as visual_novel_delete_scene,
+    export_html as visual_novel_export_html,
+    generate_scene_image as visual_novel_generate_scene_image,
+    get_project as visual_novel_get_project,
+    list_projects as visual_novel_list_projects,
+    styles as visual_novel_styles,
+    update_project as visual_novel_update_project,
+    update_scene as visual_novel_update_scene,
 )
 from avatar.services.documentary import (
     add_chapter as documentary_add_chapter,
@@ -11482,6 +11499,180 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/visual-novel/info")
+def visual_novel_info() -> dict[str, Any]:
+    return {
+        "styles": visual_novel_styles(),
+        "label": "Illustrated story",
+        "local_only": True,
+        "branching_available": False,
+        "note": (
+            "Visual Novel Studio runs on this machine: scene text is yours, illustrations use "
+            "the local Imagine service and are labelled AI-generated, and the HTML reader is "
+            "linear (Next/Back). Branching choices are not applied yet."
+        ),
+    }
+
+
+@router.post("/visual-novel/projects", status_code=status.HTTP_201_CREATED)
+def visual_novel_project_create(
+    payload: VisualNovelProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return visual_novel_create_project(
+            settings, title=payload.title, premise=payload.premise, style=payload.style
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/visual-novel/projects")
+def visual_novel_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": visual_novel_list_projects(settings)}
+
+
+@router.get("/visual-novel/projects/{project_id}")
+def visual_novel_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = visual_novel_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/visual-novel/projects/{project_id}")
+def visual_novel_project_update(
+    project_id: str,
+    payload: VisualNovelProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = visual_novel_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/visual-novel/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def visual_novel_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not visual_novel_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/visual-novel/projects/{project_id}/scenes", status_code=status.HTTP_201_CREATED)
+def visual_novel_scene_add(
+    project_id: str,
+    payload: VisualNovelSceneCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        scene = visual_novel_add_scene(
+            settings,
+            project_id,
+            title=payload.title,
+            speaker=payload.speaker,
+            text=payload.text,
+            prompt=payload.prompt,
+            style=payload.style,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return scene
+
+
+@router.put("/visual-novel/projects/{project_id}/scenes/{scene_id}")
+def visual_novel_scene_update(
+    project_id: str,
+    scene_id: str,
+    payload: VisualNovelSceneUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        scene = visual_novel_update_scene(
+            settings, project_id, scene_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
+    return scene
+
+
+@router.delete(
+    "/visual-novel/projects/{project_id}/scenes/{scene_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def visual_novel_scene_delete(
+    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not visual_novel_delete_scene(settings, project_id, scene_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/visual-novel/projects/{project_id}/scenes/{scene_id}/image")
+def visual_novel_scene_image(
+    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        scene = visual_novel_generate_scene_image(settings, project_id, scene_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
+    return scene
+
+
+@router.get("/visual-novel/projects/{project_id}/page")
+def visual_novel_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = visual_novel_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/visual-novel/projects/{project_id}/export")
+def visual_novel_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+        )
+    document = visual_novel_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-story.html"'},
+    )
 
 
 @router.get("/documentary/info")

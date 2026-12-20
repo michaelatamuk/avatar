@@ -119,11 +119,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'visual-novel',
     title: 'Interactive Story / Visual Novel Studio',
+    headline: 'Write an illustrated story',
     description:
-      'Create a branching illustrated story with voiced characters, choices and a playable export.',
+      'Write ordered scenes with speaker text, generate local scene illustrations and export a self-contained playable HTML reader with Next/Back; branching choices are not applied yet.',
     category: 'stories-memory',
-    status: 'planned',
-    keywords: 'visual novel branching story game choices',
+    status: 'available',
+    to: '/studios/visual-novel',
+    actionKey: 'studios.openVisualNovel',
+    keywords: 'visual novel branching story game choices illustrated',
   },
   /* Work, Learning & Commerce — available */
   {

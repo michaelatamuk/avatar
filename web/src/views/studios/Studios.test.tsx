@@ -253,8 +253,8 @@ describe('Studios shelf', () => {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     }
     expect(container.querySelectorAll('[data-studio]')).toHaveLength(26);
-    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(15);
-    expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(11);
+    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(16);
+    expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(10);
     expect(screen.getAllByText('Planned studio').length).toBeGreaterThan(0);
 
     expect(screen.getByRole('link', { name: 'Open Memoir Studio' })).toHaveAttribute(
@@ -323,6 +323,10 @@ describe('Studios shelf', () => {
     expect(screen.getByRole('link', { name: 'Open Documentary Studio' })).toHaveAttribute(
       'href',
       '/studios/documentary',
+    );
+    expect(screen.getByRole('link', { name: 'Open Visual Novel Studio' })).toHaveAttribute(
+      'href',
+      '/studios/visual-novel',
     );
   });
 
