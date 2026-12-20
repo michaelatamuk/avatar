@@ -181,6 +181,7 @@ from avatar.schemas import (
     LanguagePhraseNarrationRequest,
     LanguagePhraseUpdate,
     ShortsClipCreate,
+    ShortsSrtImport,
     ShortsClipUpdate,
     VisualNovelProjectCreate,
     VisualNovelProjectUpdate,
@@ -751,6 +752,7 @@ from avatar.services.shorts import (
     export_srt as shorts_export_srt,
     ffmpeg_available as shorts_ffmpeg_available,
     get_project as shorts_get_project,
+    import_srt_suggestions as shorts_import_srt_suggestions,
     list_projects as shorts_list_projects,
     media_path as shorts_media_path,
     render_clip as shorts_render_clip,
@@ -13861,6 +13863,23 @@ def shorts_project_transcribe(
     except VoiceUnavailable as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/shorts/projects/{project_id}/suggestions/import-srt")
+def shorts_project_import_srt(
+    project_id: str,
+    payload: ShortsSrtImport,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = shorts_import_srt_suggestions(settings, project_id, payload.srt)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
         ) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")

@@ -513,3 +513,34 @@ def clear_suggestions(settings: Settings, project_id: str) -> dict[str, Any] | N
         project["updated_at"] = _now_iso()
         return _replace(settings, project)
     return project
+
+
+def import_srt_suggestions(
+    settings: Settings, project_id: str, srt_text: str
+) -> dict[str, Any] | None:
+    from avatar.services.audio_description import parse_srt
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    parsed = parse_srt(srt_text)
+    if len(parsed) > 100:
+        raise ValueError("SRT has too many cues for clip suggestions (maximum 100)")
+    suggestions: list[dict[str, Any]] = []
+    for index, cue in enumerate(parsed):
+        text = str(cue.get("text") or "").strip()
+        words = text.split()
+        title = " ".join(words[:6])[:120] or f"Clip {index + 1}"
+        suggestions.append(
+            {
+                "id": _new_id("shs"),
+                "order": index + 1,
+                "title": title,
+                "start_seconds": cue["start_seconds"],
+                "end_seconds": cue["end_seconds"],
+                "caption": text[:500],
+            }
+        )
+    project["suggestions"] = suggestions
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)

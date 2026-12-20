@@ -4,6 +4,7 @@ import {
   addShortsClip,
   clearShortsSuggestions,
   createShortsProject,
+  importShortsSrtSuggestions,
   deleteShortsClip,
   deleteShortsProject,
   renderShortsClip,
@@ -35,6 +36,8 @@ export function ShortsStudio() {
   const [busy, setBusy] = useState<string | null>(null);
   const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [transcribing, setTranscribing] = useState(false);
+  const [srtText, setSrtText] = useState('');
+  const [importingSrt, setImportingSrt] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -187,6 +190,24 @@ export function ShortsStudio() {
       setError(errorMessage(caught));
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function handleImportSrt() {
+    if (!selected || importingSrt) return;
+    if (!srtText.trim()) {
+      setError('Paste SRT captions to import');
+      return;
+    }
+    setImportingSrt(true);
+    setError(null);
+    try {
+      replaceProject(await importShortsSrtSuggestions(selected.id, srtText));
+      setSrtText('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setImportingSrt(false);
     }
   }
 
@@ -465,6 +486,31 @@ export function ShortsStudio() {
               aria-label={`Source audio: ${selected.title}`}
             />
           )}
+          <div className="creator-form">
+            <label className="field">
+              <span className="field-label">SRT captions</span>
+              <textarea
+                rows={3}
+                value={srtText}
+                placeholder={'1\n00:00:02,000 --> 00:00:06,000\nWe agreed to launch on Friday.'}
+                onChange={(event) => setSrtText(event.target.value)}
+              />
+            </label>
+            <p className="field-hint">
+              Paste SRT captions to replace pending suggestions with timestamped clip ideas;
+              review them and add clips explicitly.
+            </p>
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={importingSrt || !srtText.trim()}
+                onClick={() => void handleImportSrt()}
+              >
+                {importingSrt ? 'Importing...' : 'Import SRT suggestions'}
+              </button>
+            </div>
+          </div>
           {(selected.suggestions ?? []).length > 0 && (
             <div className="clean-result">
               <div className="mv-scene-head">

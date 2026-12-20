@@ -80,6 +80,20 @@ export function transcribeShortsProject(projectId: string): Promise<ShortsProjec
   );
 }
 
+export function importShortsSrtSuggestions(
+  projectId: string,
+  srt: string,
+): Promise<ShortsProject> {
+  return request<ShortsProject>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/suggestions/import-srt`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ srt }),
+    },
+  );
+}
+
 export function clearShortsSuggestions(projectId: string): Promise<ShortsProject> {
   return request<ShortsProject>(
     `/api/shorts/projects/${encodeURIComponent(projectId)}/suggestions`,

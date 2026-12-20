@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Shorts Studio gained SRT caption import (`POST
+  /api/shorts/projects/{id}/suggestions/import-srt`) that replaces pending suggestions with one
+  clip idea per SRT cue; clips are still added only on explicit user action.
 - Campaign Studio gained Edit campaign (title/product/audience/key message/tone via
   `PUT /api/campaign/projects/{id}`); Lookbook Studio gained Edit lookbook (title/season/intro/
   style via `PUT /api/lookbook/projects/{id}`); Live Show Studio gained Edit show (title/host/

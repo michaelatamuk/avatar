@@ -232,3 +232,54 @@ def test_shorts_transcribe_suggests_estimated_clips(tmp_path: Path) -> None:
             client.delete("/api/shorts/projects/short-missing/suggestions").status_code == 404
         )
     app.dependency_overrides.clear()
+
+
+def test_shorts_import_srt_as_clip_suggestions(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        created = client.post(
+            "/api/shorts/projects",
+            data={"title": "Captioned talk"},
+            files={"media": ("talk.mp4", b"fake-mp4-bytes", "video/mp4")},
+        )
+        assert created.status_code == 201
+        project_id = created.json()["id"]
+        srt = (
+            "1\n00:00:02,000 --> 00:00:06,500\nWe agreed to launch on Friday.\n\n"
+            "2\n00:00:08,000 --> 00:00:11,000\nMara will send the invite list.\n"
+        )
+        imported = client.post(
+            f"/api/shorts/projects/{project_id}/suggestions/import-srt",
+            json={"srt": srt},
+        )
+        assert imported.status_code == 200
+        body = imported.json()
+        assert body["clips"] == []
+        suggestions = body["suggestions"]
+        assert [item["order"] for item in suggestions] == [1, 2]
+        assert suggestions[0]["id"].startswith("shs-")
+        assert suggestions[0]["title"].startswith("We agreed to launch")
+        assert suggestions[0]["start_seconds"] == 2.0
+        assert suggestions[0]["end_seconds"] == 6.5
+        assert suggestions[1]["caption"] == "Mara will send the invite list."
+        assert suggestions[1]["title"] == "Mara will send the invite list."
+
+        replaced = client.post(
+            f"/api/shorts/projects/{project_id}/suggestions/import-srt",
+            json={"srt": "1\n00:00:20,000 --> 00:00:24,000\nOnly moment.\n"},
+        )
+        assert replaced.status_code == 200
+        assert [item["title"] for item in replaced.json()["suggestions"]] == ["Only moment."]
+        assert (
+            client.post(
+                f"/api/shorts/projects/{project_id}/suggestions/import-srt",
+                json={"srt": "not a subtitle file"},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/api/shorts/projects/sh-missing/suggestions/import-srt",
+                json={"srt": "1\n00:00:01,000 --> 00:00:02,000\nHi.\n"},
+            ).status_code
+            == 404
+        )

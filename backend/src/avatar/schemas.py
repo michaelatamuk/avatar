@@ -1984,6 +1984,10 @@ class ShortsClipCreate(BaseModel):
     suggestion_id: str | None = Field(default=None, max_length=80)
 
 
+class ShortsSrtImport(BaseModel):
+    srt: str = Field(min_length=1, max_length=200000)
+
+
 class ShortsClipUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     start_seconds: float | None = Field(default=None, ge=0, le=86400)

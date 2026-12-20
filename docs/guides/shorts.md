@@ -20,6 +20,10 @@ file and renders 9:16 MP4 clips when local ffmpeg is available.
   (`DELETE /api/shorts/projects/{id}/suggestions` clears pending suggestions but keeps clips and
   transcript); no
   clips are created silently. Without a local speech helper the endpoint returns `503`.
+- **Import SRT captions as suggestions:** `POST /api/shorts/projects/{id}/suggestions/import-srt`
+  (`{ "srt": "..." }`) parses SRT cues locally and replaces pending `suggestions` with one clip
+  idea per cue (first six words as title, cue range as start/end, cue text as caption; up to 100
+  cues, invalid SRT → `422`). No clips are created automatically - review them and use Add as clip.
 - **9:16 render:** `POST /api/shorts/projects/{id}/clips/{clip_id}/render` cuts the range with
   local ffmpeg, scales/crops to 1080×1920 H.264/AAC MP4 and offers a download link.
 - **Honest ffmpeg state:** `GET /api/shorts/info` reports `ffmpeg_available`. Without local ffmpeg

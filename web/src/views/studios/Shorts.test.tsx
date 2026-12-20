@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { ShortsStudio } from './ShortsStudio';
 
@@ -52,6 +52,7 @@ describe('Shorts Studio', () => {
       end_seconds: 8,
       caption: 'We agreed to launch on Friday.',
     };
+    let srtBody: Record<string, unknown> | null = null;
     const transcribed = {
       ...project,
       transcript: 'We agreed to launch on Friday. Mara will send the list.',
@@ -89,6 +90,26 @@ describe('Shorts Studio', () => {
         method: 'DELETE',
         path: '/api/shorts/projects/sh-1/suggestions',
         body: { ...transcribed, suggestions: [] },
+      },
+      {
+        method: 'POST',
+        path: '/api/shorts/projects/sh-1/suggestions/import-srt',
+        body: (request: RecordedRequest) => {
+          srtBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            suggestions: [
+              {
+                id: 'shs-imported',
+                order: 1,
+                title: 'Imported moment',
+                start_seconds: 12,
+                end_seconds: 16,
+                caption: 'Imported moment caption.',
+              },
+            ],
+          };
+        },
       },
     ]);
     const { user } = renderWithProviders(<ShortsStudio />, { route: '/studios/shorts' });
@@ -151,5 +172,16 @@ describe('Shorts Studio', () => {
     await waitFor(() =>
       expect(within(workspace).queryByText(/Suggested moments/)).not.toBeInTheDocument(),
     );
+
+    await user.type(
+      within(workspace).getByLabelText('SRT captions'),
+      '1\n00:00:12,000 --> 00:00:16,000\nImported moment.',
+    );
+    await user.click(within(workspace).getByRole('button', { name: 'Import SRT suggestions' }));
+    expect(await within(workspace).findByText('Imported moment')).toBeInTheDocument();
+    expect(within(workspace).getByText('Imported moment caption.')).toBeInTheDocument();
+    expect(srtBody).toEqual({
+      srt: '1\n00:00:12,000 --> 00:00:16,000\nImported moment.',
+    });
   });
 });
