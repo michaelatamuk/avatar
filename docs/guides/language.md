@@ -25,6 +25,10 @@ flashcard page from your own phrase pairs.
   The UI plays it with a `Synthetic speech (local TTS)` label and the note says to check
   pronunciation with a fluent speaker. Audio is embedded as base64 in the HTML phrasebook cards
   (clicking the player does not flip the card); removing the phrase removes its audio.
+- **Practice quiz (in-app):** the **Phrase quiz** panel walks through the deck's phrases one by
+  one: type the translation, **Check answer** compares it locally and case-insensitively with
+  the stored translation, shows "Correct!" or the right answer, tracks the score and offers
+  **Restart quiz** at the end. Nothing leaves the browser.
 - **Download phrasebook CSV** (`GET .../export?format=csv`): plain CSV with columns
   `source,target,note` for every phrase (useful for spreadsheets or flashcard import).
 - **Download phrasebook PDF** (`GET .../export?format=pdf`): printable phrasebook with deck

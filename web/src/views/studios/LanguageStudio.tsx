@@ -58,6 +58,13 @@ export function LanguageStudio() {
   const [dLanguage, setDLanguage] = useState('es');
   const [dLevel, setDLevel] = useState('beginner');
   const [savingDeck, setSavingDeck] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [quizAnswer, setQuizAnswer] = useState('');
+  const [quizChecked, setQuizChecked] = useState(false);
+  const [quizCorrect, setQuizCorrect] = useState<boolean | null>(null);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizDone, setQuizDone] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,6 +92,51 @@ export function LanguageStudio() {
 
   function replaceDeck(updated: LanguageDeck) {
     setDecks((previous) => previous.map((deck) => (deck.id === updated.id ? updated : deck)));
+  }
+
+  useEffect(() => {
+    setQuizOpen(false);
+    setQuizIndex(0);
+    setQuizAnswer('');
+    setQuizChecked(false);
+    setQuizCorrect(null);
+    setQuizScore(0);
+    setQuizDone(false);
+  }, [selectedId]);
+
+  function startQuiz() {
+    if (!selected || selected.phrases.length === 0) return;
+    setQuizOpen(true);
+    setQuizIndex(0);
+    setQuizAnswer('');
+    setQuizChecked(false);
+    setQuizCorrect(null);
+    setQuizScore(0);
+    setQuizDone(false);
+  }
+
+  function handleCheckQuiz() {
+    if (!selected || quizChecked) return;
+    const phrase = selected.phrases[quizIndex];
+    if (!phrase || !quizAnswer.trim()) return;
+    const expected = phrase.target.trim().toLowerCase().normalize('NFC');
+    const actual = quizAnswer.trim().toLowerCase().normalize('NFC');
+    const correct = actual === expected;
+    setQuizCorrect(correct);
+    setQuizChecked(true);
+    if (correct) setQuizScore((value) => value + 1);
+  }
+
+  function handleNextQuiz() {
+    if (!selected) return;
+    if (quizIndex + 1 >= selected.phrases.length) {
+      setQuizDone(true);
+      return;
+    }
+    setQuizIndex((value) => value + 1);
+    setQuizAnswer('');
+    setQuizChecked(false);
+    setQuizCorrect(null);
   }
 
   async function handleCreate(event: React.FormEvent) {
@@ -615,6 +667,91 @@ export function LanguageStudio() {
                   </article>
                 );
               })}
+            </div>
+          )}
+          {selected.phrases.length > 0 && (
+            <div className="clean-result ad-cue" role="region" aria-label="Phrase quiz">
+              {!quizOpen || quizDone ? (
+                <>
+                  <strong>Practice quiz</strong>
+                  {quizDone ? (
+                    <p className="field-hint">
+                      You scored {quizScore} of {selected.phrases.length}.
+                    </p>
+                  ) : (
+                    <p className="field-hint">
+                      Type the translation for each phrase. Answers are checked locally and
+                      case-insensitively.
+                    </p>
+                  )}
+                  <div className="creator-actions">
+                    <button type="button" className="primary-button" onClick={startQuiz}>
+                      {quizDone ? 'Restart quiz' : 'Start quiz'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                (() => {
+                  const quizPhrase = selected.phrases[quizIndex];
+                  if (!quizPhrase) return null;
+                  return (
+                    <>
+                      <p className="field-hint">
+                        Question {quizIndex + 1} of {selected.phrases.length} · Score {quizScore}
+                      </p>
+                      <strong>{quizPhrase.source}</strong>
+                      <label className="field">
+                        <span className="field-label">Your answer</span>
+                        <input
+                          value={quizAnswer}
+                          maxLength={300}
+                          placeholder="Type the translation"
+                          onChange={(event) => setQuizAnswer(event.target.value)}
+                        />
+                      </label>
+                      {quizChecked && (
+                        <p
+                          className={quizCorrect ? 'settings-saved' : 'form-error'}
+                          role="status"
+                        >
+                          {quizCorrect
+                            ? 'Correct!'
+                            : `Not quite. Answer: ${quizPhrase.target}`}
+                        </p>
+                      )}
+                      <div className="creator-actions">
+                        {!quizChecked ? (
+                          <button
+                            type="button"
+                            className="primary-button"
+                            disabled={!quizAnswer.trim()}
+                            onClick={handleCheckQuiz}
+                          >
+                            Check answer
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="primary-button"
+                            onClick={handleNextQuiz}
+                          >
+                            {quizIndex + 1 >= selected.phrases.length
+                              ? 'Finish quiz'
+                              : 'Next question'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => setQuizOpen(false)}
+                        >
+                          Close quiz
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()
+              )}
             </div>
           )}
         </section>

@@ -684,6 +684,7 @@ from avatar.services.access import (
     delete_line as access_delete_line,
     delete_project as access_delete_project,
     export_html as access_export_html,
+    export_json as access_export_json,
     export_pdf as access_export_pdf,
     get_project as access_get_project,
     info as access_info,
@@ -825,6 +826,7 @@ from avatar.services.archive import (
     delete_entry as archive_delete_entry,
     entry_image_path as archive_image_path,
     export_html as archive_export_html,
+    export_json as archive_export_json,
     export_pdf as archive_export_pdf,
     get_entry as archive_get_entry,
     list_entries as archive_list_entries,
@@ -12983,10 +12985,19 @@ def access_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or json",
+        )
+    if cleaned == "json":
+        document = access_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-easy-read.json"'},
         )
     if cleaned == "pdf":
         pdf = access_export_pdf(settings, project_id)
@@ -15140,6 +15151,22 @@ async def archive_entry_create(
 @router.get("/archive/entries")
 def archive_entries_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     return {"entries": archive_list_entries(settings)}
+
+
+@router.get("/archive/export")
+def archive_export(
+    format: str = Query(default="json", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "json":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be json"
+        )
+    return Response(
+        content=archive_export_json(settings),
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="family-archive.json"'},
+    )
 
 
 @router.get("/archive/entries/{entry_id}")

@@ -108,6 +108,15 @@ def test_archive_info_and_entry_lifecycle(tmp_path: Path) -> None:
             == 404
         )
 
+        json_export = client.get("/api/archive/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["label"] == "Family archive"
+        assert [item["id"] for item in json_body["entries"]] == [entry["id"]]
+        assert client.get("/api/archive/export?format=html").status_code == 422
+
         listed = client.get("/api/archive/entries")
         assert listed.status_code == 200
         assert [item["id"] for item in listed.json()["entries"]] == [entry["id"]]

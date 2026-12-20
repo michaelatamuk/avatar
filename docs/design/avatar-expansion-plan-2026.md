@@ -89,6 +89,10 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Language Studio gained an in-app Practice quiz (type the translation, local case-insensitive
+  check, score and restart); Family Archive gained an archive JSON export
+  (`GET /api/archive/export?format=json`); Access Studio gained a project JSON export
+  (`GET /api/access/projects/{id}/export?format=json`).
 - Lookbook Studio, Puppet Theater, Visual Novel Studio and Exhibit Studio gained JSON exports
   (`GET .../export?format=json`) with matching UI download links.
 - Audio Description Studio gained project renaming (`PUT /api/audio-description/projects/{id}`)

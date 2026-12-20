@@ -182,5 +182,21 @@ describe('Language Studio', () => {
       language: 'pt',
       level: 'advanced',
     });
+
+    const quiz = within(board).getByRole('region', { name: 'Phrase quiz' });
+    await user.click(within(quiz).getByRole('button', { name: 'Start quiz' }));
+    expect(within(quiz).getByText('Question 1 of 1 · Score 0')).toBeInTheDocument();
+    const answerInput = within(quiz).getByLabelText('Your answer');
+    await user.type(answerInput, 'Hola');
+    await user.click(within(quiz).getByRole('button', { name: 'Check answer' }));
+    expect(within(quiz).getByText('Not quite. Answer: Buenas tardes')).toBeInTheDocument();
+    await user.click(within(quiz).getByRole('button', { name: 'Finish quiz' }));
+    expect(within(quiz).getByText('You scored 0 of 1.')).toBeInTheDocument();
+    await user.click(within(quiz).getByRole('button', { name: 'Restart quiz' }));
+    await user.type(within(quiz).getByLabelText('Your answer'), 'Buenas tardes');
+    await user.click(within(quiz).getByRole('button', { name: 'Check answer' }));
+    expect(within(quiz).getByText('Correct!')).toBeInTheDocument();
+    await user.click(within(quiz).getByRole('button', { name: 'Finish quiz' }));
+    expect(within(quiz).getByText('You scored 1 of 1.')).toBeInTheDocument();
   });
 });

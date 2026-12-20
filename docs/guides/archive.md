@@ -18,7 +18,8 @@ restores them locally while preserving the untouched original, and exports a sli
 - Originals are never overwritten. Restored copies are always labelled **Local restore** or
   **AI-assisted restore** in the API, UI, HTML and PDF exports.
 - Export a **self-contained HTML slideshow** (photos embedded as base64 data URIs, badges and
-  memories included) or a **multi-page PDF** built with Pillow.
+  memories included), a **multi-page PDF** built with Pillow, or **Export archive JSON**
+  (`GET /api/archive/export?format=json`) with every entry's metadata and image URLs.
 - Real-voice memories stay in Memoir Studio; the archive stores real photos and written
   memories and says so in the UI. AI colourisation is not applied yet and is not claimed.
 

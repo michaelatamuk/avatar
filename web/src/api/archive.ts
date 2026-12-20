@@ -100,3 +100,7 @@ export function deleteArchiveEntry(entryId: string): Promise<void> {
 export function archiveSlideshowUrl(format: 'html' | 'pdf'): string {
   return `/api/archive/slideshow?format=${format}`;
 }
+
+export function archiveJsonUrl(): string {
+  return '/api/archive/export?format=json';
+}

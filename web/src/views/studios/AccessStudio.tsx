@@ -335,6 +335,13 @@ export function AccessStudio() {
               >
                 Download easy-read PDF
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=json')}
+                download={`${selected.id}-easy-read.json`}
+              >
+                Download easy-read JSON
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open easy-read page
               </a>

@@ -137,6 +137,10 @@ describe('Family Archive Studio', () => {
       'href',
       '/api/archive/slideshow?format=pdf',
     );
+    expect(screen.getByRole('link', { name: 'Export archive JSON' })).toHaveAttribute(
+      'href',
+      '/api/archive/export?format=json',
+    );
 
     await user.selectOptions(screen.getByLabelText(/Restore mode/), 'upscale2');
     await user.click(screen.getByRole('button', { name: 'Restore photo' }));

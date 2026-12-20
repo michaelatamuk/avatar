@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   archiveEntries,
   archiveInfo,
+  archiveJsonUrl,
   archiveSlideshowUrl,
   createArchiveEntry,
   deleteArchiveEntry,
@@ -449,6 +450,13 @@ export function ArchiveStudio() {
               download="family-archive.pdf"
             >
               Export slideshow PDF
+            </a>
+            <a
+              className="secondary-button"
+              href={archiveJsonUrl()}
+              download="family-archive.json"
+            >
+              Export archive JSON
             </a>
           </div>
           <p className="field-hint">

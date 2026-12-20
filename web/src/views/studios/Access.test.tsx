@@ -74,6 +74,10 @@ describe('Access Studio', () => {
       'href',
       '/api/access/projects/acc-1/export?format=pdf',
     );
+    expect(within(board).getByRole('link', { name: 'Download easy-read JSON' })).toHaveAttribute(
+      'href',
+      '/api/access/projects/acc-1/export?format=json',
+    );
     expect(within(board).getByRole('link', { name: 'Open easy-read page' })).toHaveAttribute(
       'href',
       '/api/access/projects/acc-1/page',

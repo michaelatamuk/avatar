@@ -470,3 +470,20 @@ def export_pdf(settings: Settings, entry_ids: list[str] | None = None) -> bytes:
     buffer = io.BytesIO()
     pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
     return buffer.getvalue()
+
+
+def export_json(settings: Settings) -> str:
+    entries = list_entries(settings)
+    return json.dumps(
+        {
+            "label": "Family archive",
+            "local_only": True,
+            "note": (
+                "Local archive export - originals are preserved untouched and restored copies "
+                "carry their restore labels. No cloud service is called."
+            ),
+            "entries": entries,
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
