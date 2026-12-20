@@ -314,11 +314,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'access',
     title: 'Access Studio',
+    headline: 'Draft a clear easy-read page',
     description:
-      'Make video, audio or documents accessible: captions, audio description, easy-read summary and optional signing avatar.',
+      'Paste a long text, get an editable draft of short easy-read lines from a local rule-based pass and export a high-contrast HTML page with large text; review before publishing.',
     category: 'access-trust',
-    status: 'planned',
-    keywords: 'accessibility captions audio description easy read sign',
+    status: 'available',
+    to: '/studios/access',
+    actionKey: 'studios.openAccess',
+    keywords: 'accessibility easy read plain language summary captions',
   },
   {
     id: 'provenance',

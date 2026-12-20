@@ -55,6 +55,7 @@ import { VisualNovelStudio } from './views/studios/VisualNovelStudio';
 import { LanguageStudio } from './views/studios/LanguageStudio';
 import { BriefingStudio } from './views/studios/BriefingStudio';
 import { MediaDeskStudio } from './views/studios/MediaDeskStudio';
+import { AccessStudio } from './views/studios/AccessStudio';
 import { PodcastStudio } from './views/studios/PodcastStudio';
 import { OtherToolsView } from './views/studios/OtherToolsView';
 import { MemoirChapter } from './views/studios/MemoirChapter';
@@ -190,6 +191,7 @@ export default function App() {
           <Route path="/studios/language" element={<LanguageStudio />} />
           <Route path="/studios/briefing" element={<BriefingStudio />} />
           <Route path="/studios/provenance" element={<MediaDeskStudio />} />
+          <Route path="/studios/access" element={<AccessStudio />} />
         <Route path="/studios/lesson" element={<LessonStudio />} />
         <Route path="/studios/podcast" element={<PodcastStudio />} />
         <Route path="/studios/docent" element={<DocentStudio />} />

@@ -148,6 +148,8 @@ from avatar.schemas import (
     DocumentarySourceCreate,
     ExhibitProjectUpdate,
     KaraokeProjectUpdate,
+    AccessLineCreate,
+    AccessProjectCreate,
     BriefingProjectCreate,
     LanguageDeckCreate,
     ProvenanceRecordUpdate,
@@ -547,6 +549,17 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.access import (
+    add_line as access_add_line,
+    create_project as access_create_project,
+    delete_line as access_delete_line,
+    delete_project as access_delete_project,
+    export_html as access_export_html,
+    get_project as access_get_project,
+    info as access_info,
+    list_projects as access_list_projects,
+    update_line as access_update_line,
 )
 from avatar.services.media_desk import (
     create_record as provenance_create_record,
@@ -11532,6 +11545,121 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/access/info")
+def access_studio_info() -> dict[str, Any]:
+    return access_info()
+
+
+@router.post("/access/projects", status_code=status.HTTP_201_CREATED)
+def access_project_create(
+    payload: AccessProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return access_create_project(settings, title=payload.title, source_text=payload.source_text)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/access/projects")
+def access_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": access_list_projects(settings)}
+
+
+@router.get("/access/projects/{project_id}")
+def access_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = access_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/access/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def access_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not access_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/access/projects/{project_id}/lines", status_code=status.HTTP_201_CREATED)
+def access_line_add(
+    project_id: str,
+    payload: AccessLineCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        line = access_add_line(settings, project_id, text=payload.text)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if line is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return line
+
+
+@router.put("/access/projects/{project_id}/lines/{line_id}")
+def access_line_update(
+    project_id: str,
+    line_id: str,
+    payload: AccessLineCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        line = access_update_line(settings, project_id, line_id, text=payload.text)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if line is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Line not found")
+    return line
+
+
+@router.delete("/access/projects/{project_id}/lines/{line_id}", status_code=status.HTTP_204_NO_CONTENT)
+def access_line_delete(
+    project_id: str, line_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not access_delete_line(settings, project_id, line_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Line not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/access/projects/{project_id}/page")
+def access_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = access_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/access/projects/{project_id}/export")
+def access_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+        )
+    document = access_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-easy-read.html"'},
+    )
 
 
 @router.get("/provenance/info")

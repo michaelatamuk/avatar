@@ -1712,6 +1712,15 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class AccessProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    source_text: str = Field(default="", max_length=30000)
+
+
+class AccessLineCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+
+
 class ProvenanceRecordUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=160)
     creator: str | None = Field(default=None, max_length=120)
