@@ -402,10 +402,31 @@ def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
             == 422
         )
 
+        turn = client.post(
+            f"/api/tabletop/campaigns/{cid}/turn",
+            json={"action": "Ask the innkeeper about the old mill", "npc_id": "innkeeper"},
+        )
+        assert turn.status_code == 201
+        entry = turn.json()
+        assert entry["type"] == "gm"
+        assert entry["npc_name"] == "Mara the Innkeeper"
+        assert entry["source"] == "demo"
+        assert "Ask the innkeeper about the old mill" in entry["text"]
+        assert (
+            client.post(f"/api/tabletop/campaigns/{cid}/turn", json={"action": "   "}).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/api/tabletop/campaigns/missing/turn", json={"action": "Look around"}
+            ).status_code
+            == 404
+        )
         stored = client.get(f"/api/tabletop/campaigns/{cid}").json()
-        assert len(stored["notes"]) == 1 and len(stored["log"]) >= 8
+        assert len(stored["notes"]) == 1 and len(stored["log"]) >= 9
         assert [item["type"] for item in stored["log"]] == ["roll"] * 4 + ["inventory"] * 4 + [
-            "note"
+            "note",
+            "gm",
         ]
         assert len(client.get("/api/tabletop/campaigns").json()["campaigns"]) == 1
         renamed_campaign = client.put(

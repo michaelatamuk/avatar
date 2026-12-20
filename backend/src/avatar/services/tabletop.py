@@ -17,6 +17,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
+from avatar.services.llm import ChatMessage, LLMProvider
 
 DICE_RE = re.compile(r"^(\d{1,2})?d(\d{1,4})(?:(kh|kl)(\d{1,2}))?([+-]\d{1,4})?$")
 
@@ -292,6 +293,80 @@ def update_inventory(
     target["log"] = target["log"][-200:]
     _save(settings, campaigns)
     return {"campaign_id": campaign_id, "inventory": inventory, "last": target["log"][-1]}
+
+
+def campaign_turn(
+    settings: Settings,
+    campaign_id: str,
+    *,
+    action: str,
+    npc_id: str = "",
+    llm: LLMProvider | None = None,
+) -> dict[str, Any] | None:
+    campaigns = _load(settings)
+    target = _find(campaigns, campaign_id)
+    if target is None:
+        return None
+    clean_action = " ".join(str(action or "").split())[:600]
+    if not clean_action:
+        raise ValueError("Player action cannot be empty")
+    npcs = target.get("npcs") if isinstance(target.get("npcs"), list) else []
+    npc = next((item for item in npcs if item.get("id") == npc_id), None)
+    if npc is None and npcs:
+        npc = npcs[0]
+    if npc is None:
+        npc = {"id": "", "name": "Game Master", "role": "Narrator"}
+    preset = NPC_PRESETS.get(str(npc.get("id") or ""), {})
+    reply = ""
+    source = "demo"
+    if llm is not None and not getattr(llm, "is_mock", True):
+        try:
+            reply = llm.complete(
+                [
+                    ChatMessage(
+                        role="system",
+                        content=(
+                            "You are a local tabletop game master. Reply as the named NPC in "
+                            "2-3 short sentences, advancing the scene and ending with a clear "
+                            "hook for the player's next action. No markdown."
+                        ),
+                    ),
+                    ChatMessage(
+                        role="user",
+                        content=(
+                            f"Campaign: {target.get('name', '')}\n"
+                            f"NPC: {npc.get('name', '')} ({npc.get('role', '')})\n"
+                            f"NPC hook: {preset.get('hook', '')}\n"
+                            f"Player action: {clean_action}"
+                        ),
+                    ),
+                ]
+            )
+            cleaned_reply = " ".join(str(reply or "").split())[:800]
+            if cleaned_reply:
+                reply = cleaned_reply
+                source = "llm"
+        except Exception:
+            reply = ""
+    if not reply:
+        hook = preset.get("hook") or "The scene shifts and waits for your next move."
+        reply = (
+            f"{npc.get('name', 'Game Master')} reacts to your move: \"{clean_action[:160]}\". "
+            f"{hook}"
+        )
+    entry: dict[str, Any] = {
+        "type": "gm",
+        "at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "npc_id": npc.get("id", ""),
+        "npc_name": npc.get("name", "Game Master"),
+        "action": clean_action,
+        "text": reply,
+        "source": source,
+    }
+    target.setdefault("log", []).append(entry)
+    target["log"] = target["log"][-200:]
+    _save(settings, campaigns)
+    return entry
 
 
 def add_note(

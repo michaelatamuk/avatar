@@ -9,6 +9,7 @@ import {
   tabletopCampaign,
   tabletopCampaigns,
   tabletopNpcs,
+  tabletopTurn,
   updateTabletopCampaign,
   updateTabletopInventory,
   type TabletopCampaign,
@@ -43,7 +44,9 @@ function recapMarkdown(campaign: TabletopCampaign): string {
         ? `- ${entry.at} — ${entry.label ? `${entry.label}: ` : ''}${entry.notation} → ${entry.total}`
         : entry.type === 'inventory'
           ? `- ${entry.at} — ${entry.action} ${entry.quantity} × ${entry.item}`
-          : `- ${entry.at} — note: ${entry.title || 'session note'}`,
+          : entry.type === 'gm'
+            ? `- ${entry.at} — GM (${entry.npc_name || 'NPC'}): ${entry.action || ''} -> ${entry.text || ''}`
+            : `- ${entry.at} — note: ${entry.title || 'session note'}`,
     ),
     '',
   ];
@@ -78,6 +81,10 @@ export function TabletopStudio() {
   const [eCampaignName, setECampaignName] = useState('');
   const [savingCampaign, setSavingCampaign] = useState(false);
   const [copiedRecap, setCopiedRecap] = useState(false);
+  const [gmAction, setGmAction] = useState('');
+  const [gmNpcId, setGmNpcId] = useState('');
+  const [gmBusy, setGmBusy] = useState(false);
+  const [lastGm, setLastGm] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -177,6 +184,27 @@ export function TabletopStudio() {
       if (selectedId === campaignId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  async function handleGmTurn(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || gmBusy || !gmAction.trim()) return;
+    setGmBusy(true);
+    setError(null);
+    setLastGm(null);
+    try {
+      const entry = await tabletopTurn(selected.id, {
+        action: gmAction.trim(),
+        npcId: gmNpcId || selected.npcs[0]?.id || '',
+      });
+      setLastGm(`${entry.npc_name || 'GM'}: ${entry.text || ''}`);
+      setGmAction('');
+      await refreshCampaign(selected.id);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setGmBusy(false);
     }
   }
 
@@ -385,6 +413,50 @@ export function TabletopStudio() {
           )}
         </section>
 
+        <section className="creator-card" aria-label="Game master turn">
+          <p className="eyebrow">Step 1b</p>
+          <h2>Tell the GM what you do</h2>
+          {selected ? (
+            <form className="creator-form" onSubmit={(event) => void handleGmTurn(event)}>
+              <label className="field">
+                <span className="field-label">NPC responding</span>
+                <select value={gmNpcId || selected.npcs[0]?.id || ''} onChange={(event) => setGmNpcId(event.target.value)}>
+                  {selected.npcs.map((npc) => (
+                    <option key={npc.id} value={npc.id}>
+                      {npc.name} ({npc.role})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Player action</span>
+                <textarea
+                  rows={2}
+                  value={gmAction}
+                  maxLength={600}
+                  placeholder="I ask the innkeeper about the lantern road."
+                  onChange={(event) => setGmAction(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button type="submit" className="primary-button" disabled={gmBusy || !gmAction.trim()}>
+                  {gmBusy ? 'GM is thinking…' : 'Send action'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="field-hint">Create or pick a campaign to talk to the GM.</p>
+          )}
+          {selected && !selected.npcs.length && (
+            <p className="field-hint">Add at least one NPC preset to hear from a host.</p>
+          )}
+          {lastGm && (
+            <p className="tt-roll-result" role="status">
+              {lastGm}
+            </p>
+          )}
+        </section>
+
         <section className="creator-card" aria-label="Dice roller">
           <p className="eyebrow">Step 2</p>
           <h2>Roll dice locally</h2>
@@ -444,7 +516,9 @@ export function TabletopStudio() {
                             ? `${entry.label ? `${entry.label}: ` : ''}${entry.notation} → ${entry.total}`
                             : entry.type === 'inventory'
                               ? `${entry.action} ${entry.quantity} × ${entry.item}`
-                              : `note: ${entry.title || 'session note'}`}
+                              : entry.type === 'gm'
+                                ? `GM (${entry.npc_name || 'NPC'}): ${entry.text || ''}`
+                                : `note: ${entry.title || 'session note'}`}
                         </li>
                       ))}
                   </ul>

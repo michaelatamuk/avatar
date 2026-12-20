@@ -90,6 +90,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Tabletop Studio gained a GM turn loop (`POST /api/tabletop/campaigns/{id}/turn`,
+  deterministic demo GM fallback or configured LLM reply, saved as a `gm` log entry with UI
+  NPC picker/action form).
 - Wave 1 ability leftovers: Enhance gained a worker-gated Colorize mode (honest offline `422`);
   Family Archive gained the Colorize mode with **AI-colourised** labels; Clean worker gained
   `/v1/clean` (optional demucs engine) and the backend now uses it when advertised, falling back

@@ -1354,6 +1354,11 @@ class TabletopNoteRequest(BaseModel):
     title: str = Field(default="", max_length=100)
 
 
+class TabletopTurnRequest(BaseModel):
+    action: str = Field(min_length=1, max_length=600)
+    npc_id: str = Field(default="", max_length=60)
+
+
 class StorybookSettingsUpdate(BaseModel):
     banned_words: list[str] | None = None
     banned_values: list[str] | None = None

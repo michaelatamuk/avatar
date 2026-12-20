@@ -322,6 +322,7 @@ from avatar.schemas import (
     TabletopInventoryRequest,
     TabletopNoteRequest,
     TabletopRollRequest,
+    TabletopTurnRequest,
     TaskCreate,
     TaskRead,
     TaskRename,
@@ -1176,7 +1177,7 @@ from avatar.services.streaming_lipsync import streaming_config as streaming_lips
 from avatar.services.streaming_tts import chunk_metrics, split_streaming_chunks
 from avatar.services.swarm_bridge import SwarmBridge, SwarmError
 from avatar.services.tabletop import add_note as add_tabletop_note
-from avatar.services.tabletop import campaign_roll
+from avatar.services.tabletop import campaign_roll, campaign_turn as tabletop_campaign_turn
 from avatar.services.tabletop import create_campaign as create_tabletop_campaign
 from avatar.services.tabletop import delete_campaign as delete_tabletop_campaign
 from avatar.services.tabletop import delete_note as delete_tabletop_note
@@ -5189,6 +5190,30 @@ def tabletop_campaign_inventory(
         quantity=payload.quantity,
     )
     return result
+
+
+@router.post("/tabletop/campaigns/{campaign_id}/turn", status_code=status.HTTP_201_CREATED)
+def tabletop_campaign_turn_create(
+    campaign_id: str,
+    payload: TabletopTurnRequest,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    try:
+        entry = tabletop_campaign_turn(
+            settings,
+            campaign_id,
+            action=payload.action,
+            npc_id=payload.npc_id,
+            llm=llm,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return entry
 
 
 @router.post("/tabletop/campaigns/{campaign_id}/notes", status_code=status.HTTP_201_CREATED)

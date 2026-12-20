@@ -10,6 +10,11 @@ cloud calls are made.
 - Create a campaign with a name and up to six NPC presets (innkeeper, guard captain, village
   elder, travelling merchant, rival adventurer). Each NPC card shows role, traits, a story hook
   and a voice hint.
+- **Game master turn (`POST /api/tabletop/campaigns/{id}/turn`)**: choose an NPC, type a
+  player action, and get a short in-character NPC reply saved as a `gm` log entry. With a real
+  configured LLM the reply is generated locally/through your configured model; otherwise a
+  deterministic demo GM reply (NPC name + action + preset hook) is returned and labelled
+  `source: demo`. Empty actions return `422`, missing campaigns `404`.
 - Roll local dice with notation like `d20`, `2d6+3` or `4d6kh3` (keep highest) with an optional
   label such as "Stealth check"; rolls append to the campaign log.
 - Track shared party inventory: add or remove items with quantity and an optional note.

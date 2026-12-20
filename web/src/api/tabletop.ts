@@ -40,6 +40,10 @@ export interface TabletopLogEntry {
   action?: string;
   quantity?: number;
   title?: string;
+  text?: string;
+  source?: string;
+  npc_name?: string;
+  npc_id?: string;
 }
 
 export interface TabletopCampaign {
@@ -131,6 +135,20 @@ export function updateTabletopInventory(
         quantity: input.quantity,
         note: input.note ?? '',
       }),
+    },
+  );
+}
+
+export function tabletopTurn(
+  campaignId: string,
+  input: { action: string; npcId?: string },
+): Promise<TabletopLogEntry> {
+  return request<TabletopLogEntry>(
+    `/api/tabletop/campaigns/${encodeURIComponent(campaignId)}/turn`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: input.action, npc_id: input.npcId ?? '' }),
     },
   );
 }

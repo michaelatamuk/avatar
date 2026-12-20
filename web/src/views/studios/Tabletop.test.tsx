@@ -49,6 +49,7 @@ describe('Tabletop Studio', () => {
     let invBody: Record<string, unknown> | null = null;
     let noteBody: Record<string, unknown> | null = null;
     let campaignEditBody: Record<string, unknown> | null = null;
+    let gmBody: Record<string, unknown> | null = null;
 
     fetchMock = installFetchMock([
       { path: '/api/tabletop/npcs', body: { npcs, rules: 'local-first' } },
@@ -110,6 +111,25 @@ describe('Tabletop Studio', () => {
         },
       },
       {
+        method: 'POST',
+        path: '/api/tabletop/campaigns/campaign-1/turn',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          gmBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          const entry = {
+            type: 'gm',
+            at: NOW,
+            npc_id: 'innkeeper',
+            npc_name: 'Mara the Innkeeper',
+            action: 'Ask about the lantern road',
+            text: 'Mara lowers her voice and tells you about the lantern road.',
+            source: 'demo',
+          };
+          (state.log as Record<string, unknown>[]).push(entry);
+          return entry;
+        },
+      },
+      {
         method: 'DELETE',
         path: '/api/tabletop/campaigns/campaign-1/notes/note-1',
         status: 204,
@@ -156,6 +176,14 @@ describe('Tabletop Studio', () => {
       '/api/tabletop/campaigns/campaign-1/export?format=json',
     );
     expect(createBody).toEqual({ name: 'The Lantern Road', npcs: ['innkeeper', 'guard-captain'] });
+
+    const gm = screen.getByRole('region', { name: 'Game master turn' });
+    await user.type(within(gm).getByLabelText('Player action'), 'Ask about the lantern road');
+    await user.click(within(gm).getByRole('button', { name: 'Send action' }));
+    expect(await within(gm).findByRole('status')).toHaveTextContent(
+      'Mara the Innkeeper: Mara lowers her voice',
+    );
+    expect(gmBody).toEqual({ action: 'Ask about the lantern road', npc_id: 'innkeeper' });
 
     const dice = screen.getByRole('region', { name: 'Dice roller' });
     const notation = within(dice).getByLabelText(/Dice notation/);
