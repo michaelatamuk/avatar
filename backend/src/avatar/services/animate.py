@@ -412,6 +412,7 @@ def generate_video(
     aspect: str = "1:1",
     persona_id: str = "",
     reference_image: bytes | None = None,
+    sound_id: str = "",
 ) -> dict[str, Any]:
     motion_id = motion.strip().lower()
     if motion_id not in MOTION_BY_ID:
@@ -503,6 +504,33 @@ def generate_video(
         finally:
             temp_mp4.unlink(missing_ok=True)
 
+    sound_mixed = False
+    sound_note = ""
+    cleaned_sound = str(sound_id or "").strip()
+    if cleaned_sound:
+        try:
+            from avatar.services import sound as sound_service
+            bed = sound_service.audio_path(settings, cleaned_sound)
+            ffmpeg = _ffmpeg_binary(settings)
+            if fmt == "mp4" and ffmpeg and bed.is_file():
+                mixed = directory / f".{video_id}-bed.mp4"
+                try:
+                    cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(target), "-i", str(bed),
+                           "-c:v", "copy", "-c:a", "aac", "-shortest", str(mixed)]
+                    import subprocess
+                    res = subprocess.run(cmd, capture_output=True, timeout=120, check=False)
+                    if res.returncode == 0 and mixed.is_file() and mixed.stat().st_size > 0:
+                        os.replace(mixed, target)
+                        sound_mixed = True
+                        sound_note = "Sound ambience mixed locally as the audio bed."
+                    else:
+                        sound_note = "Sound ambience selected, but local ffmpeg could not mix it."
+                finally:
+                    mixed.unlink(missing_ok=True)
+            else:
+                sound_note = "Sound ambience selected, but audio cannot be muxed into this format without local ffmpeg."
+        except KeyError:
+            sound_note = "Selected Sound clip was not found."
     record: dict[str, Any] = {
         "id": video_id,
         "motion": motion_id,
@@ -522,6 +550,9 @@ def generate_video(
         "reference_used": True,
         "created_at": _now_iso(),
         "video_url": f"/api/animate/videos/{video_id}",
+        "sound_id": cleaned_sound,
+        "sound_mixed": sound_mixed,
+        "sound_note": sound_note,
     }
     items = _read_gallery(settings)
     items.insert(0, record)

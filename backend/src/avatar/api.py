@@ -16332,6 +16332,7 @@ async def animate_video_create(
     motion: str = Form(default="alive"),
     aspect: str = Form(default="1:1"),
     persona_id: str = Form(default=""),
+    sound_id: str = Form(default=""),
     reference: UploadFile | None = File(default=None),
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
@@ -16373,6 +16374,7 @@ async def animate_video_create(
             aspect=aspect,
             persona_id=persona_id,
             reference_image=reference_bytes,
+            sound_id=sound_id,
         )
     except ValueError as exc:
         raise HTTPException(
