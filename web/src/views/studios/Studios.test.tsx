@@ -253,8 +253,8 @@ describe('Studios shelf', () => {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     }
     expect(container.querySelectorAll('[data-studio]')).toHaveLength(26);
-    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(17);
-    expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(9);
+    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(18);
+    expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(8);
     expect(screen.getAllByText('Planned studio').length).toBeGreaterThan(0);
 
     expect(screen.getByRole('link', { name: 'Open Memoir Studio' })).toHaveAttribute(
@@ -331,6 +331,10 @@ describe('Studios shelf', () => {
     expect(screen.getByRole('link', { name: 'Open Language Studio' })).toHaveAttribute(
       'href',
       '/studios/language',
+    );
+    expect(screen.getByRole('link', { name: 'Open Briefing Studio' })).toHaveAttribute(
+      'href',
+      '/studios/briefing',
     );
   });
 

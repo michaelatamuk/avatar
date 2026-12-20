@@ -148,6 +148,7 @@ from avatar.schemas import (
     DocumentarySourceCreate,
     ExhibitProjectUpdate,
     KaraokeProjectUpdate,
+    BriefingProjectCreate,
     LanguageDeckCreate,
     LanguagePhraseCreate,
     ShortsClipCreate,
@@ -545,6 +546,15 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.briefing import (
+    create_project as briefing_create_project,
+    delete_project as briefing_delete_project,
+    export_html as briefing_export_html,
+    get_project as briefing_get_project,
+    info as briefing_info,
+    list_projects as briefing_list_projects,
+    run_analysis as briefing_run_analysis,
 )
 from avatar.services.language import (
     add_phrase as language_add_phrase,
@@ -11511,6 +11521,106 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/briefing/info")
+def briefing_studio_info() -> dict[str, Any]:
+    return briefing_info()
+
+
+@router.post("/briefing/projects", status_code=status.HTTP_201_CREATED)
+def briefing_project_create(
+    payload: BriefingProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return briefing_create_project(
+            settings,
+            title=payload.title,
+            transcript=payload.transcript,
+            source_label=payload.source_label,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/briefing/projects")
+def briefing_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": briefing_list_projects(settings)}
+
+
+@router.get("/briefing/projects/{project_id}")
+def briefing_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = briefing_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/briefing/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def briefing_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not briefing_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/briefing/projects/{project_id}/analyze")
+def briefing_project_analyze(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = briefing_run_analysis(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.get("/briefing/projects/{project_id}/page")
+def briefing_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = briefing_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/briefing/projects/{project_id}/export")
+def briefing_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    project = briefing_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    cleaned = format.strip().lower()
+    if cleaned == "json":
+        return Response(
+            content=json.dumps(project, ensure_ascii=False, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-briefing.json"'},
+        )
+    if cleaned != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html or json"
+        )
+    document = briefing_export_html(settings, project_id)
+    assert document is not None
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-briefing.html"'},
+    )
 
 
 @router.get("/language/info")

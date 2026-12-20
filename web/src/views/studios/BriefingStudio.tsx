@@ -1,0 +1,284 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  analyzeBriefingProject,
+  briefingProjects,
+  createBriefingProject,
+  deleteBriefingProject,
+  type BriefingProject,
+} from '../../api/briefing';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+function AnalysisList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="clean-result ad-cue">
+      <strong>
+        {title} ({items.length})
+      </strong>
+      {items.length === 0 ? (
+        <p className="field-hint">None detected.</p>
+      ) : (
+        <ul className="tt-log">
+          {items.map((item, index) => (
+            <li key={`${title}-${index}`}>{item}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function BriefingStudio() {
+  const [projects, setProjects] = useState<BriefingProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [sourceLabel, setSourceLabel] = useState('');
+  const [transcript, setTranscript] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    briefingProjects()
+      .then((data) => {
+        if (cancelled) return;
+        setProjects(data.projects);
+        setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: BriefingProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createBriefingProject({
+        title: title.trim(),
+        transcript,
+        sourceLabel,
+      });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setSourceLabel('');
+      setTranscript('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleAnalyze() {
+    if (!selected || analyzing) return;
+    setAnalyzing(true);
+    setError(null);
+    try {
+      replaceProject(await analyzeBriefingProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  async function handleDelete(projectId: string) {
+    setError(null);
+    try {
+      await deleteBriefingProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Briefing / Meeting Intelligence Studio</p>
+          <h1>Turn a transcript into a local briefing</h1>
+          <p className="studio-lede">
+            Paste meeting notes or a transcript, run a deterministic local pass to pull out
+            summary lines, decisions, action items and open questions, then export an HTML or JSON
+            briefing. This is a rule-based extractor, not an LLM summary.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Briefing Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New briefing">
+          <p className="eyebrow">Step 1</p>
+          <h2>Paste a transcript</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Meeting or briefing title</span>
+              <input
+                value={title}
+                maxLength={120}
+                placeholder="e.g. Launch sync"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Source label (optional)</span>
+              <input
+                value={sourceLabel}
+                maxLength={120}
+                placeholder="e.g. Weekly meeting"
+                onChange={(event) => setSourceLabel(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Transcript or notes</span>
+              <textarea
+                rows={8}
+                value={transcript}
+                maxLength={40000}
+                placeholder={'One line or sentence per point.\nWe agreed to launch on Friday.\nMara will update the page.'}
+                onChange={(event) => setTranscript(event.target.value)}
+              />
+            </label>
+            <div className="creator-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={creating || !title.trim()}
+              >
+                {creating ? 'Saving locally…' : 'Create briefing'}
+              </button>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Briefings</p>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No briefings yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(project.id)}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>
+                      {project.source_label || 'Local transcript'} ·{' '}
+                      {project.analysis ? `${project.analysis.line_count} lines analyzed` : 'Draft'}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void handleDelete(selected.id)}
+            >
+              Delete this briefing
+            </button>
+          )}
+        </section>
+
+        <section className="creator-card" aria-label="Briefing details">
+          <p className="eyebrow">Step 2</p>
+          <h2>Analyze locally</h2>
+          {selected ? (
+            <>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={analyzing || !selected.transcript.trim()}
+                  onClick={() => void handleAnalyze()}
+                >
+                  {analyzing ? 'Analyzing locally…' : 'Analyze transcript'}
+                </button>
+                <a className="secondary-button" href={selected.export_url} download>
+                  Download HTML briefing
+                </a>
+                <a className="secondary-button" href={selected.json_url} download>
+                  Download JSON
+                </a>
+                <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
+                  Open briefing page
+                </a>
+              </div>
+              <p className="creator-note">{selected.note}</p>
+            </>
+          ) : (
+            <p className="field-hint">Create or pick a briefing first.</p>
+          )}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Briefing analysis">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 3 · Briefing pack</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.analysis
+                  ? `${selected.analysis.label} · ${selected.analysis.line_count} line(s) · ${selected.analysis.method}`
+                  : 'Not analyzed yet. Click Analyze transcript.'}
+              </p>
+            </div>
+          </div>
+          {selected.analysis ? (
+            <div className="mv-scene-grid">
+              <AnalysisList title="Summary lines" items={selected.analysis.summary} />
+              <AnalysisList title="Decisions" items={selected.analysis.decisions} />
+              <AnalysisList title="Action items" items={selected.analysis.actions} />
+              <AnalysisList title="Open questions" items={selected.analysis.questions} />
+            </div>
+          ) : (
+            <p className="field-hint">
+              Run the local rule-based pass to see summary lines, decisions, actions and questions.
+            </p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

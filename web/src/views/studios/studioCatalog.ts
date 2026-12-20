@@ -181,11 +181,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'briefing',
     title: 'Briefing / Meeting Intelligence Studio',
+    headline: 'Turn a transcript into a local briefing',
     description:
-      'Upload a meeting or interview for speaker-labelled transcripts, chapters, decisions, action items and a persona summary video.',
+      'Paste meeting notes or a transcript, run a deterministic local pass for summary lines, decisions, action items and questions, and export an HTML or JSON briefing pack; not an LLM summary.',
     category: 'work-learning',
-    status: 'planned',
-    keywords: 'meeting briefing transcript speakers action items notes',
+    status: 'available',
+    to: '/studios/briefing',
+    actionKey: 'studios.openBriefing',
+    keywords: 'meeting briefing transcript decisions action items questions notes',
   },
   {
     id: 'language',

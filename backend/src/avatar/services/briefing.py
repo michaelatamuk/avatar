@@ -1,0 +1,268 @@
+"""Briefing / Meeting Intelligence Studio: local-only transcript briefing extractor.
+
+Projects keep a pasted transcript or notes under <AVATAR_HOME>/briefing/. "Analyze locally" is a
+deterministic rule-based extractor (summary lines, decisions, action items, open questions) with
+honest labels; it is not an LLM summary and makes no cloud calls. Exports are self-contained HTML
+or JSON briefing packs.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from avatar.config import Settings
+
+DECISION_RE = re.compile(
+    r"\b(decision|decided|agree(?:d)?|approve(?:d)?|resolved|conclusion|sign[- ]?off)\b", re.I
+)
+ACTION_RE = re.compile(
+    r"\b(action|to[- ]?do|todo|will\b|need to|needs to|follow[- ]?up|next step|"
+    r"assign(?:ed)?|owner|deadline|by (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b",
+    re.I,
+)
+QUESTION_START_RE = re.compile(r"^(who|what|when|where|why|how|is|are|do|does|did|can|could|should)\b", re.I)
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+
+
+def _clean(value: str, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _clean_multiline(value: str, limit: int) -> str:
+    return str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()[:limit]
+
+
+def _root(settings: Settings) -> Path:
+    return settings.home / "briefing"
+
+
+def _projects_path(settings: Settings) -> Path:
+    return _root(settings) / "projects.json"
+
+
+def _read_projects(settings: Settings) -> list[dict[str, Any]]:
+    path = _projects_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("projects") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _projects_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(
+            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
+    items = _read_projects(settings)
+    for index, item in enumerate(items):
+        if item.get("id") == updated.get("id"):
+            items[index] = updated
+            break
+    _write_projects(settings, items)
+    return updated
+
+
+def list_projects(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(
+        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
+    )
+
+
+def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    return next((item for item in _read_projects(settings) if item.get("id") == project_id), None)
+
+
+def _lines(transcript: str) -> list[str]:
+    raw = _clean_multiline(transcript, 40000)
+    parts: list[str] = []
+    for line in raw.split("\n"):
+        stripped = line.strip(" -\t")
+        if not stripped:
+            continue
+        sentences = re.split(r"(?<=[.!?])\s+", stripped)
+        for sentence in sentences:
+            cleaned = sentence.strip()
+            if cleaned:
+                parts.append(cleaned[:500])
+    return parts
+
+
+def analyze_text(transcript: str) -> dict[str, Any]:
+    lines = _lines(transcript)
+    if not lines:
+        return {
+            "summary": [],
+            "decisions": [],
+            "actions": [],
+            "questions": [],
+            "line_count": 0,
+            "method": "rule-based-local",
+            "label": "Basic local extractor",
+        }
+
+    def unique(matches: list[str], limit: int = 20) -> list[str]:
+        seen: set[str] = set()
+        out: list[str] = []
+        for item in matches:
+            key = item.lower()
+            if key not in seen:
+                seen.add(key)
+                out.append(item[:400])
+            if len(out) >= limit:
+                break
+        return out
+
+    decisions = unique([line for line in lines if DECISION_RE.search(line)])
+    actions = unique([line for line in lines if ACTION_RE.search(line)])
+    questions = unique(
+        [line for line in lines if line.endswith("?") or QUESTION_START_RE.match(line)]
+    )
+    summary = unique([line for line in lines if len(line) >= 20], limit=3) or lines[:3]
+    return {
+        "summary": summary,
+        "decisions": decisions,
+        "actions": actions,
+        "questions": questions,
+        "line_count": len(lines),
+        "method": "rule-based-local",
+        "label": "Basic local extractor",
+    }
+
+
+def create_project(
+    settings: Settings,
+    *,
+    title: str,
+    transcript: str = "",
+    source_label: str = "",
+) -> dict[str, Any]:
+    cleaned = _clean(title, 120)
+    if not cleaned:
+        raise ValueError("Title cannot be empty")
+    now = _now_iso()
+    project_id = _new_id("brf")
+    project: dict[str, Any] = {
+        "id": project_id,
+        "title": cleaned,
+        "source_label": _clean(source_label, 120),
+        "transcript": _clean_multiline(transcript, 40000),
+        "analysis": None,
+        "label": "Local briefing",
+        "note": (
+            "Local-only briefing: extractor is a deterministic rule-based pass over your pasted "
+            "transcript (summary lines, decisions, action items, questions). It is not an LLM "
+            "summary and makes no cloud calls."
+        ),
+        "created_at": now,
+        "updated_at": now,
+        "page_url": f"/api/briefing/projects/{project_id}/page",
+        "export_url": f"/api/briefing/projects/{project_id}/export?format=html",
+        "json_url": f"/api/briefing/projects/{project_id}/export?format=json",
+    }
+    _write_projects(settings, [project, *_read_projects(settings)])
+    return project
+
+
+def delete_project(settings: Settings, project_id: str) -> bool:
+    items = _read_projects(settings)
+    remaining = [item for item in items if item.get("id") != project_id]
+    if len(remaining) == len(items):
+        return False
+    _write_projects(settings, remaining)
+    return True
+
+
+def run_analysis(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    transcript = str(project.get("transcript") or "")
+    if not transcript.strip():
+        raise ValueError("Paste a transcript or meeting notes before analyzing")
+    project["analysis"] = analyze_text(transcript)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def _list_html(title: str, items: list[str], empty: str) -> str:
+    if not items:
+        return f'<p class="empty">{html.escape(empty)}</p>'
+    lis = "".join(f"<li>{html.escape(item)}</li>" for item in items)
+    return f"<h3>{html.escape(title)}</h3><ul>{lis}</ul>"
+
+
+def export_html(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    analysis = project.get("analysis") or analyze_text(str(project.get("transcript") or ""))
+    title = html.escape(str(project.get("title") or "Briefing"))
+    source = html.escape(str(project.get("source_label") or ""))
+    body = (
+        _list_html("Summary lines", analysis.get("summary") or [], "No lines.")
+        + _list_html("Decisions", analysis.get("decisions") or [], "No decisions detected.")
+        + _list_html("Action items", analysis.get("actions") or [], "No action items detected.")
+        + _list_html("Open questions", analysis.get("questions") or [], "No questions detected.")
+    )
+    return f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title} - Briefing</title>
+<style>
+body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; background: #f4f6fb; color: #1a2233; }}
+h1 {{ margin: 0 0 4px; font-size: 26px; }}
+h3 {{ margin: 18px 0 6px; font-size: 16px; }}
+.meta {{ color: #5b6678; font-size: 13px; margin: 0 0 12px; }}
+ul {{ margin: 0; padding-left: 20px; }}
+li {{ margin: 4px 0; line-height: 1.45; }}
+.empty {{ color: #6b7688; font-size: 13px; }}
+footer {{ margin-top: 20px; color: #6b7688; font-size: 11px; }}
+</style></head>
+<body>
+<p class="meta">Local briefing - {html.escape(str(analysis.get("label") or "Basic local extractor"))} - not an LLM summary</p>
+<h1>{title}</h1>
+<p class="meta">{("Source: " + source + " - ") if source else ""}{analysis.get("line_count", 0)} transcript line(s)</p>
+{body}
+<footer>Exported locally on {html.escape(_now_iso())}; no cloud calls.</footer>
+</body></html>
+"""
+
+
+def info() -> dict[str, Any]:
+    return {
+        "label": "Local briefing",
+        "extractor_label": "Basic local extractor",
+        "local_only": True,
+        "llm_used": False,
+        "note": (
+            "Briefing Studio extracts summary lines, decisions, actions and questions with a "
+            "deterministic local rule-based pass, not an LLM. No cloud service is called."
+        ),
+    }

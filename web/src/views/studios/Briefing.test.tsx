@@ -1,0 +1,88 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+import { BriefingStudio } from './BriefingStudio';
+
+let fetchMock: FetchMock | null = null;
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const project = {
+  id: 'brf-1',
+  title: 'Launch sync',
+  source_label: 'Weekly meeting',
+  transcript: 'We agreed to launch the beta on Friday.\nWho will own support during launch?',
+  analysis: null as Record<string, unknown> | null,
+  label: 'Local briefing',
+  note: 'Local-only briefing: extractor is a deterministic rule-based pass.',
+  created_at: NOW,
+  updated_at: NOW,
+  page_url: '/api/briefing/projects/brf-1/page',
+  export_url: '/api/briefing/projects/brf-1/export?format=html',
+  json_url: '/api/briefing/projects/brf-1/export?format=json',
+};
+
+describe('Briefing Studio', () => {
+  it('creates a briefing, analyzes a transcript locally and shows exports', async () => {
+    const analyzed = {
+      ...project,
+      analysis: {
+        summary: ['We agreed to launch the beta on Friday.'],
+        decisions: ['We agreed to launch the beta on Friday.'],
+        actions: [],
+        questions: ['Who will own support during launch?'],
+        line_count: 2,
+        method: 'rule-based-local',
+        label: 'Basic local extractor',
+      },
+    };
+    fetchMock = installFetchMock([
+      { path: '/api/briefing/projects', body: { projects: [] } },
+      {
+        method: 'POST',
+        path: '/api/briefing/projects',
+        status: 201,
+        body: project,
+      },
+      {
+        method: 'POST',
+        path: '/api/briefing/projects/brf-1/analyze',
+        body: analyzed,
+      },
+    ]);
+    const { user } = renderWithProviders(<BriefingStudio />, {
+      route: '/studios/briefing',
+    });
+    await screen.findByRole('heading', { name: 'Turn a transcript into a local briefing' });
+    await user.type(screen.getByLabelText('Meeting or briefing title'), 'Launch sync');
+    await user.type(screen.getByLabelText('Source label (optional)'), 'Weekly meeting');
+    const transcript = screen.getByLabelText(/Transcript or notes/);
+    await user.click(transcript);
+    await user.paste(
+      'We agreed to launch the beta on Friday.\nWho will own support during launch?',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create briefing' }));
+
+    const details = screen.getByRole('region', { name: 'Briefing details' });
+    expect(within(details).getByRole('link', { name: 'Download HTML briefing' })).toHaveAttribute(
+      'href',
+      '/api/briefing/projects/brf-1/export?format=html',
+    );
+    expect(within(details).getByRole('link', { name: 'Download JSON' })).toHaveAttribute(
+      'href',
+      '/api/briefing/projects/brf-1/export?format=json',
+    );
+    const board = await screen.findByRole('region', { name: 'Briefing analysis' });
+    await user.click(screen.getByRole('button', { name: 'Analyze transcript' }));
+    expect(await within(board).findByText(/Basic local extractor · 2 line\(s\)/)).toBeInTheDocument();
+    expect(within(board).getByText('Who will own support during launch?')).toBeInTheDocument();
+    expect(within(board).getByText('Decisions (1)')).toBeInTheDocument();
+    expect(within(board).getByText('Open questions (1)')).toBeInTheDocument();
+  });
+});

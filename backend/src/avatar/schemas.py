@@ -1712,6 +1712,12 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class BriefingProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    transcript: str = Field(default="", max_length=40000)
+    source_label: str = Field(default="", max_length=120)
+
+
 class LanguageDeckCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     language: str = Field(default="es", max_length=8)
