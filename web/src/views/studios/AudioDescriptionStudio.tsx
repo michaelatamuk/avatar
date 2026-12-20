@@ -12,6 +12,7 @@ import {
   muxAudioDescriptionNarration,
   renderAudioDescriptionNarration,
   updateAudioDescriptionCue,
+  updateAudioDescriptionProject,
   type AudioDescriptionCue,
   type AudioDescriptionInfo,
   type AudioDescriptionProject,
@@ -190,6 +191,9 @@ export function AudioDescriptionStudio() {
   const [srtAppend, setSrtAppend] = useState(true);
   const [importingSrt, setImportingSrt] = useState(false);
   const [rendering, setRendering] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [eTitle, setETitle] = useState('');
+  const [savingTitle, setSavingTitle] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -357,6 +361,29 @@ export function AudioDescriptionStudio() {
       setError(errorMessage(caught));
     } finally {
       setImportingSrt(false);
+    }
+  }
+
+  function startRename() {
+    if (!selected) return;
+    setRenaming(true);
+    setETitle(selected.title);
+  }
+
+  async function handleSaveTitle() {
+    if (!selected || savingTitle) return;
+    if (!eTitle.trim()) return;
+    setSavingTitle(true);
+    setError(null);
+    try {
+      replaceProject(
+        await updateAudioDescriptionProject(selected.id, { title: eTitle.trim() }),
+      );
+      setRenaming(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingTitle(false);
     }
   }
 
@@ -652,8 +679,46 @@ export function AudioDescriptionStudio() {
                 >
                   Download cue sheet PDF
                 </a>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={renaming}
+                  onClick={startRename}
+                >
+                  Rename project
+                </button>
               </div>
             </div>
+            {renaming && (
+              <div className="creator-form">
+                <label className="field">
+                  <span className="field-label">Project title</span>
+                  <input
+                    value={eTitle}
+                    maxLength={120}
+                    onChange={(event) => setETitle(event.target.value)}
+                  />
+                </label>
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="primary-button"
+                    disabled={savingTitle || !eTitle.trim()}
+                    onClick={() => void handleSaveTitle()}
+                  >
+                    {savingTitle ? 'Saving...' : 'Save title'}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={savingTitle}
+                    onClick={() => setRenaming(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
             <label className="field" style={{ maxWidth: 320 }}>
               <span className="field-label">Narration voice (local TTS)</span>
               <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>

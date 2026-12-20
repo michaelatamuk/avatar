@@ -40,6 +40,7 @@ export function KaraokeStudio() {
   const [editTitle, setEditTitle] = useState('');
   const [savingLyrics, setSavingLyrics] = useState(false);
   const [syncingLineId, setSyncingLineId] = useState<string | null>(null);
+  const [shifting, setShifting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
@@ -171,6 +172,30 @@ export function KaraokeStudio() {
       setError(errorMessage(caught));
     } finally {
       setSyncingLineId(null);
+    }
+  }
+
+  async function handleShiftLyrics(delta: number) {
+    if (!selected || shifting) return;
+    const nextLines = selected.lines
+      .map((item) => ({
+        ...item,
+        start_seconds: Math.max(0, Math.round((item.start_seconds + delta) * 100) / 100),
+      }))
+      .sort((a, b) => a.start_seconds - b.start_seconds);
+    const lrc = nextLines
+      .map((item) => `[${formatLrcTimestamp(item.start_seconds)}]${item.text}`)
+      .join('\n');
+    setShifting(true);
+    setError(null);
+    try {
+      const updated = await updateKaraokeProject(selected.id, { lyrics: lrc });
+      replaceProject(updated);
+      setEditLyrics(updated.lyrics_raw ?? '');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setShifting(false);
     }
   }
 
@@ -415,6 +440,24 @@ export function KaraokeStudio() {
           ) : (
             <>
               <p className="field-hint">Click any lyric line to jump the audio there.</p>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={shifting || syncingLineId !== null}
+                  onClick={() => void handleShiftLyrics(-0.5)}
+                >
+                  Shift all -0.5s
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={shifting || syncingLineId !== null}
+                  onClick={() => void handleShiftLyrics(0.5)}
+                >
+                  Shift all +0.5s
+                </button>
+              </div>
               <ol className="karaoke-lines">
                 {selected.lines.map((line, index) => (
                   <li
@@ -433,7 +476,7 @@ export function KaraokeStudio() {
                     <button
                       type="button"
                       className="text-button karaoke-sync-button"
-                      disabled={syncingLineId !== null}
+                      disabled={syncingLineId !== null || shifting}
                       aria-label={`Sync line at ${line.start_seconds.toFixed(1)}s to current playback time`}
                       onClick={() => void handleSyncLine(line)}
                     >

@@ -140,6 +140,7 @@ from avatar.schemas import (
     AudioDescriptionCueCreate,
     AudioDescriptionCueUpdate,
     AudioDescriptionNarrationRequest,
+    AudioDescriptionProjectUpdate,
     AudioDescriptionSrtImport,
     ExhibitNarrationRequest,
     ExhibitObjectUpdate,
@@ -588,6 +589,7 @@ from avatar.services.audio_description import (
     narration_path as audio_description_narration_path,
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
+    update_project as audio_description_update_project,
     video_path as audio_description_video_path,
 )
 from avatar.services.choreo import (
@@ -14703,6 +14705,25 @@ def audio_description_project_read(
     project_id: str, settings: Settings = Depends(get_settings)
 ) -> dict[str, Any]:
     project = audio_description_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/audio-description/projects/{project_id}")
+def audio_description_project_update(
+    project_id: str,
+    payload: AudioDescriptionProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = audio_description_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project

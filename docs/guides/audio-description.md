@@ -24,6 +24,9 @@ narration track.
   (`HH:MM:SS,mmm --> HH:MM:SS,mmm`, multi-line text joined) and
   appends them to existing cues sorted by start time, or replaces all cues when `append` is
   `false`. Invalid/backwards timestamps, empty files and over-100-cue results return `422`.
+- **Rename project:** **Rename project** updates the project title via
+  `PUT /api/audio-description/projects/{id}` (blank title → `422`); cues, narration and muxed
+  renders stay untouched.
 - **Stale renders are cleared:** adding, editing, removing or SRT-importing cues resets
   `narration_ready`/`muxed_ready` and deletes the old local narration WAV and muxed MP4, so the
   page never offers a track that no longer matches the cues. Re-rendering narration also clears

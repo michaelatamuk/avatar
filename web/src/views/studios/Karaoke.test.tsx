@@ -179,5 +179,16 @@ describe('Karaoke Studio', () => {
     expect(
       await within(player).findByRole('heading', { name: 'Lantern Song Two' }),
     ).toBeInTheDocument();
+
+    await user.click(within(player).getByRole('button', { name: 'Shift all +0.5s' }));
+    await waitFor(() =>
+      expect(updateBody).toEqual({ lyrics: '[00:33.90]Updated line' }),
+    );
+    expect(await within(player).findByText('33.9s')).toBeInTheDocument();
+    await user.click(within(player).getByRole('button', { name: 'Shift all -0.5s' }));
+    await waitFor(() =>
+      expect(updateBody).toEqual({ lyrics: '[00:33.40]Updated line' }),
+    );
+    expect(await within(player).findByText('33.4s')).toBeInTheDocument();
   });
 });

@@ -31,6 +31,7 @@ export function MediaDeskStudio() {
   const [notes, setNotes] = useState('');
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [verification, setVerification] = useState<ProvenanceVerification | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -59,6 +60,24 @@ export function MediaDeskStudio() {
     () => records.find((record) => record.id === selectedId) ?? null,
     [records, selectedId],
   );
+  const filteredRecords = useMemo(() => {
+    const query = filter.trim().toLowerCase();
+    if (!query) return records;
+    return records.filter((record) =>
+      [
+        record.title,
+        record.creator,
+        record.source,
+        record.licence,
+        record.disclosure_title,
+        record.sha256,
+        record.original_filename,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [records, filter]);
   const [editStatus, setEditStatus] = useState('unknown');
   useEffect(() => {
     if (selected) setEditStatus(selected.disclosure_status);
@@ -232,11 +251,22 @@ export function MediaDeskStudio() {
               Download ledger CSV
             </a>
           </div>
+          <label className="field">
+            <span className="field-label">Filter ledger</span>
+            <input
+              type="search"
+              value={filter}
+              placeholder="Title, creator, source, licence or SHA-256"
+              onChange={(event) => setFilter(event.target.value)}
+            />
+          </label>
           {records.length === 0 && !loading ? (
             <p className="field-hint">No records yet.</p>
+          ) : filteredRecords.length === 0 ? (
+            <p className="field-hint">No records match this filter.</p>
           ) : (
             <ul className="mv-project-list">
-              {records.map((record) => (
+              {filteredRecords.map((record) => (
                 <li key={record.id}>
                   <button
                     type="button"

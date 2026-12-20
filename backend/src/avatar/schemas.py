@@ -2092,6 +2092,10 @@ class AudioDescriptionSrtImport(BaseModel):
     append: bool = True
 
 
+class AudioDescriptionProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+
+
 class ArchiveRestoreRequest(BaseModel):
     mode: str = Field(default="restore", max_length=24)
 

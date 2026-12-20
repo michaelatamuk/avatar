@@ -83,6 +83,20 @@ export function createAudioDescriptionProject(input: {
   });
 }
 
+export function updateAudioDescriptionProject(
+  projectId: string,
+  input: { title: string },
+): Promise<AudioDescriptionProject> {
+  return request<AudioDescriptionProject>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: input.title }),
+    },
+  );
+}
+
 export function deleteAudioDescriptionProject(projectId: string): Promise<void> {
   return request<void>(`/api/audio-description/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

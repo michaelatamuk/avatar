@@ -79,6 +79,15 @@ describe('Audio Description Studio', () => {
       },
       { path: '/api/audio-description/projects/ad-1', body: () => state },
       {
+        method: 'PUT',
+        path: '/api/audio-description/projects/ad-1',
+        body: (request: RecordedRequest) => {
+          const parsed = JSON.parse(String(request.body)) as Record<string, unknown>;
+          state.title = String(parsed.title ?? '');
+          return { ...state };
+        },
+      },
+      {
         method: 'POST',
         path: '/api/audio-description/projects/ad-1/import-srt',
         body: (request: RecordedRequest) => {
@@ -225,5 +234,19 @@ describe('Audio Description Studio', () => {
       within(workspace).getByRole('button', { name: 'Mux narration into MP4' }),
     ).toBeDisabled();
     expect(within(workspace).getByText(/Local ffmpeg was not found/)).toBeInTheDocument();
+
+    await user.click(within(workspace).getByRole('button', { name: 'Rename project' }));
+    const titleInput = within(workspace).getByLabelText('Project title');
+    expect(titleInput).toHaveValue('Garden film');
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Garden film evening');
+    await user.click(within(workspace).getByRole('button', { name: 'Save title' }));
+    expect(
+      await within(workspace).findByRole('heading', { name: 'Garden film evening' }),
+    ).toBeInTheDocument();
+    const renameCall = [...fetchMock.calls]
+      .reverse()
+      .find((call) => call.method === 'PUT' && call.url === '/api/audio-description/projects/ad-1');
+    expect(JSON.parse(String(renameCall?.body))).toEqual({ title: 'Garden film evening' });
   });
 });

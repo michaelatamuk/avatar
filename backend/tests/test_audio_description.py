@@ -139,6 +139,26 @@ def test_audio_description_project_cues_srt_and_narration(tmp_path: Path) -> Non
             == 422
         )
 
+        renamed = client.put(
+            f"/api/audio-description/projects/{project_id}",
+            json={"title": "Garden film evening cut"},
+        )
+        assert renamed.status_code == 200
+        assert renamed.json()["title"] == "Garden film evening cut"
+        assert len(renamed.json()["cues"]) >= 1
+        assert (
+            client.put(
+                f"/api/audio-description/projects/{project_id}", json={"title": "   "}
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                "/api/audio-description/projects/ad-missing", json={"title": "X"}
+            ).status_code
+            == 404
+        )
+
         srt = client.get(project["srt_url"])
         assert srt.status_code == 200
         assert "attachment" in srt.headers["content-disposition"]

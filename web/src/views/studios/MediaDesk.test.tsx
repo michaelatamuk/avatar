@@ -108,5 +108,14 @@ describe('Media Desk Studio', () => {
     expect(
       await within(details).findByText(/SHA-256 of the stored ledger copy matches the recorded hash/),
     ).toBeInTheDocument();
+
+    const registerRegion = screen.getByRole('region', { name: 'Register media' });
+    const filterInput = within(registerRegion).getByLabelText('Filter ledger');
+    await user.type(filterInput, 'no such record');
+    expect(
+      within(registerRegion).getByText('No records match this filter.'),
+    ).toBeInTheDocument();
+    await user.clear(filterInput);
+    expect(within(registerRegion).getByText('Winter market photo')).toBeInTheDocument();
   });
 });
