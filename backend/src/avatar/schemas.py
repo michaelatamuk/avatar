@@ -1712,6 +1712,15 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class CampaignProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    product: str = Field(min_length=1, max_length=120)
+    audience: str = Field(default="", max_length=160)
+    key_message: str = Field(default="", max_length=300)
+    tone: str = Field(default="warm", max_length=20)
+    channels: list[str] = Field(default_factory=lambda: ["social"], max_length=4)
+
+
 class LookbookProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     season: str = Field(default="", max_length=80)

@@ -65,4 +65,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Provenance / Media Desk Studio](mediadesk.md) - local media ledger with SHA-256, source/licence and HTML disclosure pages (not C2PA).
 - [Access Studio](access.md) - rule-based easy-read draft lines, review editor and large-text HTML page.
 - [Fashion / Lookbook Studio](lookbook.md) - editorial look plans, Imagine illustrations and self-contained HTML lookbook export.
+- [Campaign / Ad Studio](campaign.md) - brief-driven template copy drafts per channel, HTML/JSON campaign pack, not an LLM.
 - [Sculpt](sculpt.md) - local 2.5D turntable GIF fallback and optional TripoSR worker `POST /v1/sculpt` for GLB models.

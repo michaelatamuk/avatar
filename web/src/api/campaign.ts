@@ -1,0 +1,70 @@
+import { request } from './http';
+
+export interface CampaignVariant {
+  id: string;
+  channel: string;
+  channel_title: string;
+  headline: string;
+  body: string;
+  cta: string;
+  label: string;
+  note: string;
+}
+
+export interface CampaignProject {
+  id: string;
+  title: string;
+  product: string;
+  audience: string;
+  key_message: string;
+  tone: string;
+  tone_title: string;
+  channels: string[];
+  variants: CampaignVariant[];
+  label: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+  page_url: string;
+  export_url: string;
+  json_url: string;
+}
+
+export function campaignProjects(): Promise<{ projects: CampaignProject[] }> {
+  return request<{ projects: CampaignProject[] }>('/api/campaign/projects');
+}
+
+export function createCampaignProject(input: {
+  title: string;
+  product: string;
+  audience?: string;
+  keyMessage?: string;
+  tone?: string;
+  channels: string[];
+}): Promise<CampaignProject> {
+  return request<CampaignProject>('/api/campaign/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      product: input.product,
+      audience: input.audience ?? '',
+      key_message: input.keyMessage ?? '',
+      tone: input.tone ?? 'warm',
+      channels: input.channels,
+    }),
+  });
+}
+
+export function deleteCampaignProject(projectId: string): Promise<void> {
+  return request<void>(`/api/campaign/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function generateCampaignCopy(projectId: string): Promise<CampaignProject> {
+  return request<CampaignProject>(
+    `/api/campaign/projects/${encodeURIComponent(projectId)}/generate`,
+    { method: 'POST' },
+  );
+}

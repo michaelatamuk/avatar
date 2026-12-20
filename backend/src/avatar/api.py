@@ -150,6 +150,7 @@ from avatar.schemas import (
     KaraokeProjectUpdate,
     AccessLineCreate,
     AccessProjectCreate,
+    CampaignProjectCreate,
     LookbookLookCreate,
     LookbookProjectCreate,
     BriefingProjectCreate,
@@ -551,6 +552,15 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.campaign import (
+    create_project as campaign_create_project,
+    delete_project as campaign_delete_project,
+    export_html as campaign_export_html,
+    generate_copy as campaign_generate_copy,
+    get_project as campaign_get_project,
+    info as campaign_info,
+    list_projects as campaign_list_projects,
 )
 from avatar.services.lookbook import (
     add_look as lookbook_add_look,
@@ -11558,6 +11568,104 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/campaign/info")
+def campaign_studio_info() -> dict[str, Any]:
+    return campaign_info()
+
+
+@router.post("/campaign/projects", status_code=status.HTTP_201_CREATED)
+def campaign_project_create(
+    payload: CampaignProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return campaign_create_project(
+            settings,
+            title=payload.title,
+            product=payload.product,
+            audience=payload.audience,
+            key_message=payload.key_message,
+            tone=payload.tone,
+            channels=payload.channels,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/campaign/projects")
+def campaign_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": campaign_list_projects(settings)}
+
+
+@router.get("/campaign/projects/{project_id}")
+def campaign_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = campaign_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/campaign/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def campaign_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not campaign_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/campaign/projects/{project_id}/generate")
+def campaign_project_generate(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = campaign_generate_copy(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.get("/campaign/projects/{project_id}/page")
+def campaign_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = campaign_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/campaign/projects/{project_id}/export")
+def campaign_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    project = campaign_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    cleaned = format.strip().lower()
+    if cleaned == "json":
+        return Response(
+            content=json.dumps(project, ensure_ascii=False, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-campaign.json"'},
+        )
+    if cleaned != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html or json"
+        )
+    document = campaign_export_html(settings, project_id)
+    assert document is not None
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-campaign.html"'},
+    )
 
 
 @router.get("/lookbook/info")

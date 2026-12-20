@@ -217,11 +217,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'campaign',
     title: 'Campaign / Ad Studio',
+    headline: 'Draft campaign copy from a short brief',
     description:
-      'One product brief turns into presenter ads in several lengths, formats and languages.',
+      'Describe product, audience, key message, tone and channels, generate local template-based copy drafts and export an HTML or JSON campaign pack; not an LLM.',
     category: 'work-learning',
-    status: 'planned',
-    keywords: 'campaign ads marketing product presenter formats',
+    status: 'available',
+    to: '/studios/campaign',
+    actionKey: 'studios.openCampaign',
+    keywords: 'campaign ads marketing product copy templates channels',
   },
   /* Stage & Play - available */
   {

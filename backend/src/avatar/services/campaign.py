@@ -1,0 +1,278 @@
+"""Campaign / Ad Studio: local-only template-based campaign copy drafts.
+
+Projects keep a brief and generated copy drafts under <AVATAR_HOME>/campaign/. Copy variants are
+built from deterministic local templates (explicitly not an LLM) and labelled as drafts to
+review. Export is a self-contained HTML or JSON campaign pack. No cloud service is called.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from avatar.config import Settings
+
+TONES = [
+    {"id": "warm", "title": "Warm", "phrase": "made with care"},
+    {"id": "bold", "title": "Bold", "phrase": "ready to shake things up"},
+    {"id": "playful", "title": "Playful", "phrase": "a little everyday joy"},
+    {"id": "premium", "title": "Premium", "phrase": "quietly exceptional"},
+    {"id": "plain", "title": "Plain", "phrase": "simple and useful"},
+]
+TONE_MAP = {item["id"]: item for item in TONES}
+CHANNELS = [
+    {"id": "social", "title": "Social post"},
+    {"id": "email", "title": "Email"},
+    {"id": "landing", "title": "Landing page"},
+    {"id": "video", "title": "Short video script"},
+]
+CHANNEL_MAP = {item["id"]: item for item in CHANNELS}
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+
+
+def _clean(value: str, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _clean_multiline(value: str, limit: int) -> str:
+    return str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()[:limit]
+
+
+def _root(settings: Settings) -> Path:
+    return settings.home / "campaign"
+
+
+def _projects_path(settings: Settings) -> Path:
+    return _root(settings) / "projects.json"
+
+
+def _read_projects(settings: Settings) -> list[dict[str, Any]]:
+    path = _projects_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("projects") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _projects_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(
+            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
+    items = _read_projects(settings)
+    for index, item in enumerate(items):
+        if item.get("id") == updated.get("id"):
+            items[index] = updated
+            break
+    _write_projects(settings, items)
+    return updated
+
+
+def list_projects(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(
+        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
+    )
+
+
+def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    return next((item for item in _read_projects(settings) if item.get("id") == project_id), None)
+
+
+def create_project(
+    settings: Settings,
+    *,
+    title: str,
+    product: str,
+    audience: str = "",
+    key_message: str = "",
+    tone: str = "warm",
+    channels: list[str] | None = None,
+) -> dict[str, Any]:
+    cleaned_title = _clean(title, 120)
+    cleaned_product = _clean(product, 120)
+    if not cleaned_title:
+        raise ValueError("Campaign title cannot be empty")
+    if not cleaned_product:
+        raise ValueError("Product or brand name cannot be empty")
+    tone_id = str(tone or "warm").strip().lower()
+    if tone_id not in TONE_MAP:
+        raise ValueError(f"tone must be one of {', '.join(TONE_MAP)}")
+    chosen = channels or ["social"]
+    cleaned_channels = [str(item).strip().lower() for item in chosen]
+    if not cleaned_channels or any(item not in CHANNEL_MAP for item in cleaned_channels):
+        raise ValueError(f"channels must use {', '.join(CHANNEL_MAP)}")
+    now = _now_iso()
+    project_id = _new_id("cmp")
+    project: dict[str, Any] = {
+        "id": project_id,
+        "title": cleaned_title,
+        "product": cleaned_product,
+        "audience": _clean(audience, 160),
+        "key_message": _clean(key_message, 300),
+        "tone": tone_id,
+        "tone_title": TONE_MAP[tone_id]["title"],
+        "channels": list(dict.fromkeys(cleaned_channels)),
+        "variants": [],
+        "label": "Template copy draft",
+        "note": (
+            "Local-only campaign drafts: copy variants come from deterministic built-in templates "
+            "(not an LLM) and are drafts to review before publishing. No cloud service is called."
+        ),
+        "created_at": now,
+        "updated_at": now,
+        "page_url": f"/api/campaign/projects/{project_id}/page",
+        "export_url": f"/api/campaign/projects/{project_id}/export?format=html",
+        "json_url": f"/api/campaign/projects/{project_id}/export?format=json",
+    }
+    _write_projects(settings, [project, *_read_projects(settings)])
+    return project
+
+
+def delete_project(settings: Settings, project_id: str) -> bool:
+    items = _read_projects(settings)
+    remaining = [item for item in items if item.get("id") != project_id]
+    if len(remaining) == len(items):
+        return False
+    _write_projects(settings, remaining)
+    return True
+
+
+def _variant_for(project: dict[str, Any], channel: str) -> dict[str, Any]:
+    product = str(project.get("product") or "Our product")
+    audience = str(project.get("audience") or "people who care about the details")
+    message = str(project.get("key_message") or "a calmer, clearer way to get things done")
+    tone = TONE_MAP.get(str(project.get("tone") or "warm"), TONE_MAP["warm"])
+    phrase = tone["phrase"]
+    if channel == "email":
+        headline = f"A note about {product}"
+        body = (
+            f"Hi — {message}. It is {phrase}, and it was made for {audience}. "
+            f"Have a look and tell us what you think."
+        )
+        cta = "Read the story"
+    elif channel == "landing":
+        headline = f"{product} for {audience}"
+        body = f"{message}. {phrase.capitalize()}. Start with one small step today."
+        cta = "Get started"
+    elif channel == "video":
+        headline = f"Short video script: {product}"
+        body = (
+            f"Shot 1: show {product} in use. Voiceover: \"{message}.\" "
+            f"Shot 2: show {audience}. On-screen text: \"{phrase.capitalize()}.\""
+        )
+        cta = "Watch now"
+    else:
+        headline = f"{product}: {phrase}"
+        body = f"For {audience}: {message}. {phrase.capitalize()}."
+        cta = "Learn more"
+    return {
+        "id": _new_id("cmv"),
+        "channel": channel,
+        "channel_title": CHANNEL_MAP[channel]["title"],
+        "headline": headline[:200],
+        "body": body[:1000],
+        "cta": cta,
+        "label": "Template copy draft",
+        "note": "Built locally from built-in templates (not an LLM); review before publishing.",
+    }
+
+
+def generate_copy(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    channels = project.get("channels") if isinstance(project.get("channels"), list) else ["social"]
+    project["variants"] = [_variant_for(project, str(channel)) for channel in channels]
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def export_html(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    esc = html.escape
+    cards: list[str] = []
+    for variant in project.get("variants") or []:
+        cards.append(
+            '<article class="card">'
+            f'<div class="row"><span class="badge">{esc(str(variant.get("channel_title") or ""))}</span>'
+            '<span class="badge draft">Template draft</span></div>'
+            f'<h2>{esc(str(variant.get("headline") or ""))}</h2>'
+            f'<p class="body">{esc(str(variant.get("body") or ""))}</p>'
+            f'<p class="cta">{esc(str(variant.get("cta") or ""))}</p>'
+            "</article>"
+        )
+    body = (
+        "".join(cards)
+        if cards
+        else '<p class="hint">No copy variants yet. Generate drafts in Campaign Studio.</p>'
+    )
+    return f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{esc(str(project.get("title") or "Campaign"))} - Campaign pack</title>
+<style>
+body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; background: #f6f5fb; color: #1e1b2e; }}
+h1 {{ margin: 0 0 4px; font-size: 26px; }}
+h2 {{ margin: 8px 0 6px; font-size: 18px; }}
+.meta {{ color: #5d5872; font-size: 13px; margin: 0 0 16px; }}
+.grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }}
+.card {{ background: #fff; border: 1px solid #e2def0; border-radius: 14px; padding: 14px 16px; }}
+.row {{ display: flex; gap: 6px; flex-wrap: wrap; }}
+.badge {{ font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: #efeafc; color: #4f3bb8; padding: 2px 8px; border-radius: 999px; }}
+.badge.draft {{ background: #fdf0d8; color: #8a5200; }}
+.body {{ font-size: 13px; line-height: 1.55; margin: 6px 0; white-space: pre-wrap; }}
+.cta {{ font-size: 12px; font-weight: 700; color: #4f3bb8; margin: 8px 0 0; }}
+.hint {{ color: #5d5872; font-size: 13px; }}
+</style></head>
+<body>
+<p class="meta">Campaign pack - local export - template-based drafts, not an LLM</p>
+<h1>{esc(str(project.get("title") or "Campaign"))}</h1>
+<p class="meta">Product: {esc(str(project.get("product") or ""))} · Tone: {esc(str(project.get("tone_title") or ""))} · Audience: {esc(str(project.get("audience") or "not set"))}</p>
+<p class="meta">Key message: {esc(str(project.get("key_message") or "not set"))}</p>
+<section class="grid">{body}</section>
+<p class="meta">Review every line before publishing. Exported locally on {esc(_now_iso())}.</p>
+</body></html>
+"""
+
+
+def info() -> dict[str, Any]:
+    return {
+        "tones": [dict(item) for item in TONES],
+        "channels": [dict(item) for item in CHANNELS],
+        "label": "Template copy draft",
+        "local_only": True,
+        "llm_used": False,
+        "note": (
+            "Campaign Studio builds copy variants from deterministic built-in templates (not an "
+            "LLM) for review, and exports a self-contained HTML/JSON campaign pack. No cloud "
+            "service is called."
+        ),
+    }
