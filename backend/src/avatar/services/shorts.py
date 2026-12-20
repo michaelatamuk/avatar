@@ -1,0 +1,428 @@
+"""Shorts / Clip Studio: local-only vertical clip planning and ffmpeg rendering.
+
+Projects keep an uploaded media copy and clip markers under <AVATAR_HOME>/shorts/. Clip plans
+(JSON) and caption SRT export work offline; rendering a 9:16 MP4 uses a local ffmpeg binary and
+is refused honestly when ffmpeg is unavailable. No cloud service is called.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from avatar.config import Settings
+
+MEDIA_TYPES = {
+    "video/mp4": "mp4",
+    "video/webm": "webm",
+    "video/quicktime": "mov",
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+    "audio/mpeg": "mp3",
+    "audio/mp3": "mp3",
+    "audio/mp4": "m4a",
+    "audio/ogg": "ogg",
+}
+TYPE_BY_SUFFIX = {
+    "mp4": "video/mp4",
+    "webm": "video/webm",
+    "mov": "video/quicktime",
+    "wav": "audio/wav",
+    "mp3": "audio/mpeg",
+    "m4a": "audio/mp4",
+    "ogg": "audio/ogg",
+}
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+
+
+def _clean(value: str, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _clean_multiline(value: str, limit: int) -> str:
+    return str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()[:limit]
+
+
+def _root(settings: Settings) -> Path:
+    return settings.home / "shorts"
+
+
+def _files_dir(settings: Settings) -> Path:
+    return _root(settings) / "files"
+
+
+def _gallery_path(settings: Settings) -> Path:
+    return _root(settings) / "projects.json"
+
+
+def _read_projects(settings: Settings) -> list[dict[str, Any]]:
+    path = _gallery_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("projects") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _gallery_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(
+            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
+    items = _read_projects(settings)
+    for index, item in enumerate(items):
+        if item.get("id") == updated.get("id"):
+            items[index] = updated
+            break
+    _write_projects(settings, items)
+    return updated
+
+
+def list_projects(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(
+        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
+    )
+
+
+def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    return next((item for item in _read_projects(settings) if item.get("id") == project_id), None)
+
+
+def media_path(settings: Settings, project_id: str) -> tuple[Path, str]:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    path = _files_dir(settings) / str(project.get("media_filename") or "")
+    if not path.is_file():
+        raise KeyError("Project not found")
+    return path, str(project.get("media_media_type") or "video/mp4")
+
+
+def render_path(settings: Settings, project_id: str, clip_id: str) -> Path:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    clip = next((item for item in project.get("clips", []) if item.get("id") == clip_id), None)
+    if clip is None or not clip.get("rendered"):
+        raise KeyError("Rendered clip not found")
+    path = _files_dir(settings) / str(clip.get("render_filename") or "")
+    if not path.is_file():
+        raise KeyError("Rendered clip not found")
+    return path
+
+
+def _ffmpeg_binary(settings: Settings) -> str:
+    configured = settings.ffmpeg_path.strip()
+    if configured and Path(configured).is_file():
+        return configured
+    if configured:
+        found = shutil.which(configured)
+        if found:
+            return found
+    return shutil.which("ffmpeg") or ""
+
+
+def ffmpeg_available(settings: Settings) -> bool:
+    return bool(_ffmpeg_binary(settings))
+
+
+def create_project(
+    settings: Settings,
+    *,
+    media_bytes: bytes,
+    filename: str,
+    media_type: str,
+    title: str = "",
+    duration_seconds: float = 0.0,
+) -> dict[str, Any]:
+    if not media_bytes:
+        raise ValueError("Media is empty")
+    cleaned_type = (media_type or "").split(";")[0].strip().lower()
+    suffix = MEDIA_TYPES.get(cleaned_type, "")
+    if not suffix:
+        suffix = Path(filename or "video.mp4").suffix.lower().lstrip(".")[:6] or "mp4"
+        cleaned_type = TYPE_BY_SUFFIX.get(suffix, "video/mp4")
+    project_id = _new_id("sh")
+    directory = _files_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    media_name = f"{project_id}-source.{suffix}"
+    target = directory / media_name
+    temp = directory / f".{media_name}.tmp"
+    try:
+        temp.write_bytes(media_bytes)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    now = _now_iso()
+    project: dict[str, Any] = {
+        "id": project_id,
+        "title": _clean(title, 120) or Path(filename or "Media").stem[:120] or "Clip source",
+        "source_filename": filename[:200],
+        "media_filename": media_name,
+        "media_media_type": cleaned_type,
+        "media_bytes": len(media_bytes),
+        "duration_seconds": max(0.0, float(duration_seconds or 0.0)),
+        "clips": [],
+        "ffmpeg_available": ffmpeg_available(settings),
+        "label": "Shorts - local",
+        "note": (
+            "Local-only clip planning: markers, JSON plan and caption SRT export work offline. "
+            "Rendering a 9:16 MP4 needs local ffmpeg; without it the render is refused honestly "
+            "and the plan still exports. No cloud service is called."
+        ),
+        "created_at": now,
+        "updated_at": now,
+        "media_url": f"/api/shorts/projects/{project_id}/media",
+        "plan_url": f"/api/shorts/projects/{project_id}/export?format=json",
+        "srt_url": f"/api/shorts/projects/{project_id}/export?format=srt",
+    }
+    _write_projects(settings, [project, *_read_projects(settings)])
+    return project
+
+
+def delete_project(settings: Settings, project_id: str) -> bool:
+    items = _read_projects(settings)
+    record = next((item for item in items if item.get("id") == project_id), None)
+    remaining = [item for item in items if item.get("id") != project_id]
+    if len(remaining) == len(items):
+        return False
+    _write_projects(settings, remaining)
+    if record is not None:
+        names = [str(record.get("media_filename") or "")]
+        names += [str(clip.get("render_filename") or "") for clip in record.get("clips", [])]
+        for name in names:
+            if name:
+                (_files_dir(settings) / name).unlink(missing_ok=True)
+    return True
+
+
+def _sort_clips(clips: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    ordered = sorted(clips, key=lambda item: float(item.get("start_seconds") or 0.0))
+    for index, clip in enumerate(ordered):
+        clip["order"] = index + 1
+    return ordered
+
+
+def add_clip(
+    settings: Settings,
+    project_id: str,
+    *,
+    title: str,
+    start_seconds: float,
+    end_seconds: float,
+    caption: str = "",
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cleaned_title = _clean(title, 120)
+    if not cleaned_title:
+        raise ValueError("Clip title cannot be empty")
+    start = float(start_seconds)
+    end = float(end_seconds)
+    if start < 0 or end <= start or end > 86400:
+        raise ValueError("Clip times must satisfy 0 <= start < end <= 86400 seconds")
+    clips = project.get("clips") if isinstance(project.get("clips"), list) else []
+    if len(clips) >= 100:
+        raise ValueError("A project can have at most 100 clips")
+    clip = {
+        "id": _new_id("shc"),
+        "order": len(clips) + 1,
+        "title": cleaned_title,
+        "start_seconds": round(start, 2),
+        "end_seconds": round(end, 2),
+        "caption": _clean_multiline(caption, 500),
+        "rendered": False,
+        "render_filename": "",
+        "render_url": "",
+        "render_bytes": 0,
+        "rendered_at": "",
+    }
+    clips.append(clip)
+    project["clips"] = _sort_clips(clips)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return clip
+
+
+def update_clip(
+    settings: Settings,
+    project_id: str,
+    clip_id: str,
+    *,
+    title: str | None = None,
+    start_seconds: float | None = None,
+    end_seconds: float | None = None,
+    caption: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    clips = project.get("clips") if isinstance(project.get("clips"), list) else []
+    clip = next((item for item in clips if item.get("id") == clip_id), None)
+    if clip is None:
+        return None
+    start = float(clip.get("start_seconds") or 0) if start_seconds is None else float(start_seconds)
+    end = float(clip.get("end_seconds") or 0) if end_seconds is None else float(end_seconds)
+    if start < 0 or end <= start or end > 86400:
+        raise ValueError("Clip times must satisfy 0 <= start < end <= 86400 seconds")
+    if title is not None:
+        cleaned = _clean(title, 120)
+        if not cleaned:
+            raise ValueError("Clip title cannot be empty")
+        clip["title"] = cleaned
+    if caption is not None:
+        clip["caption"] = _clean_multiline(caption, 500)
+    clip["start_seconds"] = round(start, 2)
+    clip["end_seconds"] = round(end, 2)
+    project["clips"] = _sort_clips(clips)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return clip
+
+
+def delete_clip(settings: Settings, project_id: str, clip_id: str) -> bool:
+    project = get_project(settings, project_id)
+    if project is None:
+        return False
+    clips = project.get("clips") if isinstance(project.get("clips"), list) else []
+    target = next((item for item in clips if item.get("id") == clip_id), None)
+    remaining = [item for item in clips if item.get("id") != clip_id]
+    if len(remaining) == len(clips):
+        return False
+    project["clips"] = _sort_clips(remaining)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    if target is not None and target.get("render_filename"):
+        (_files_dir(settings) / str(target["render_filename"])).unlink(missing_ok=True)
+    return True
+
+
+def _srt_time(value: float) -> str:
+    millis = int(round(max(0.0, value) * 1000))
+    hours, rem = divmod(millis, 3600000)
+    minutes, rem = divmod(rem, 60000)
+    seconds, ms = divmod(rem, 1000)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d},{ms:03d}"
+
+
+def export_plan(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    return {
+        "format": "avatar-shorts-plan-v1",
+        "exported_at": _now_iso(),
+        "note": project.get("note"),
+        "project": project,
+    }
+
+
+def export_srt(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    blocks: list[str] = []
+    for clip in project.get("clips", []):
+        caption = str(clip.get("caption") or "").strip()
+        if not caption:
+            continue
+        blocks.append(
+            f"{len(blocks) + 1}\n"
+            f"{_srt_time(float(clip.get('start_seconds') or 0))} --> "
+            f"{_srt_time(float(clip.get('end_seconds') or 0))}\n{caption}\n"
+        )
+    return "\n".join(blocks)
+
+
+def render_clip(settings: Settings, project_id: str, clip_id: str) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    clips = project.get("clips") if isinstance(project.get("clips"), list) else []
+    clip = next((item for item in clips if item.get("id") == clip_id), None)
+    if clip is None:
+        return None
+    ffmpeg = _ffmpeg_binary(settings)
+    if not ffmpeg:
+        raise ValueError(
+            "Local ffmpeg is needed to render a 9:16 clip. Clip plans and caption SRT export "
+            "still work offline."
+        )
+    source, _media_type = media_path(settings, project_id)
+    directory = _files_dir(settings)
+    filename = f"{project_id}-{clip_id}-shorts.mp4"
+    target = directory / filename
+    temp = directory / f".{filename}.tmp.mp4"
+    start = float(clip.get("start_seconds") or 0)
+    end = float(clip.get("end_seconds") or 0)
+    command = [
+        ffmpeg,
+        "-y",
+        "-loglevel",
+        "error",
+        "-ss",
+        str(start),
+        "-to",
+        str(end),
+        "-i",
+        str(source),
+        "-vf",
+        "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-movflags",
+        "+faststart",
+        str(temp),
+    ]
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=240, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        temp.unlink(missing_ok=True)
+        raise ValueError("Could not run local ffmpeg for this clip") from exc
+    if result.returncode != 0 or not temp.is_file() or temp.stat().st_size == 0:
+        temp.unlink(missing_ok=True)
+        raise ValueError("Local ffmpeg could not render this clip")
+    os.replace(temp, target)
+    clip.update(
+        {
+            "rendered": True,
+            "render_filename": filename,
+            "render_url": f"/api/shorts/projects/{project_id}/clips/{clip_id}/render",
+            "render_bytes": target.stat().st_size,
+            "rendered_at": _now_iso(),
+        }
+    )
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return clip

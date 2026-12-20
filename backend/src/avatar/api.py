@@ -144,6 +144,8 @@ from avatar.schemas import (
     ExhibitProjectCreate,
     ExhibitProjectUpdate,
     KaraokeProjectUpdate,
+    ShortsClipCreate,
+    ShortsClipUpdate,
     LessonCreate,
     MusicVideoProjectCreate,
     MusicVideoProjectUpdate,
@@ -530,6 +532,22 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.shorts import (
+    MEDIA_TYPES as SHORTS_MEDIA_TYPES,
+    add_clip as shorts_add_clip,
+    create_project as shorts_create_project,
+    delete_clip as shorts_delete_clip,
+    delete_project as shorts_delete_project,
+    export_plan as shorts_export_plan,
+    export_srt as shorts_export_srt,
+    ffmpeg_available as shorts_ffmpeg_available,
+    get_project as shorts_get_project,
+    list_projects as shorts_list_projects,
+    media_path as shorts_media_path,
+    render_clip as shorts_render_clip,
+    render_path as shorts_render_path,
+    update_clip as shorts_update_clip,
 )
 from avatar.services.exhibit import (
     add_object as exhibit_add_object,
@@ -11445,6 +11463,211 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/shorts/info")
+def shorts_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    available = shorts_ffmpeg_available(settings)
+    return {
+        "ffmpeg_available": available,
+        "media_types": sorted(SHORTS_MEDIA_TYPES),
+        "label": "Shorts - local",
+        "local_only": True,
+        "note": (
+            "Shorts Studio stores a local media copy and lets you mark clips, export a JSON plan "
+            "and caption SRT offline. Rendering a 9:16 MP4 needs local ffmpeg."
+            + ("" if available else " Local ffmpeg was not found, so rendering is disabled.")
+        ),
+    }
+
+
+@router.post("/shorts/projects", status_code=status.HTTP_201_CREATED)
+async def shorts_project_create(
+    media: UploadFile = File(...),
+    title: str = Form(default="", max_length=120),
+    duration_seconds: float = Form(default=0.0, ge=0, le=86400),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (media.filename or "video.mp4")[:200]
+    content_type = (media.content_type or "").split(";")[0].strip().lower()
+    if content_type and content_type not in SHORTS_MEDIA_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Upload MP4, WebM, MOV, WAV, MP3, M4A or OGG media",
+        )
+    data = await media.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Media upload is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Media is empty")
+    try:
+        return await run_in_threadpool(
+            shorts_create_project,
+            settings,
+            media_bytes=data,
+            filename=filename,
+            media_type=content_type,
+            title=title,
+            duration_seconds=duration_seconds,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/shorts/projects")
+def shorts_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": shorts_list_projects(settings)}
+
+
+@router.get("/shorts/projects/{project_id}")
+def shorts_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = shorts_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/shorts/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def shorts_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not shorts_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/shorts/projects/{project_id}/media")
+def shorts_project_media(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path, media_type = shorts_media_path(settings, project_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media not found") from exc
+    return FileResponse(
+        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.post("/shorts/projects/{project_id}/clips", status_code=status.HTTP_201_CREATED)
+def shorts_clip_add(
+    project_id: str,
+    payload: ShortsClipCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        clip = shorts_add_clip(
+            settings,
+            project_id,
+            title=payload.title,
+            start_seconds=payload.start_seconds,
+            end_seconds=payload.end_seconds,
+            caption=payload.caption,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if clip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return clip
+
+
+@router.put("/shorts/projects/{project_id}/clips/{clip_id}")
+def shorts_clip_update(
+    project_id: str,
+    clip_id: str,
+    payload: ShortsClipUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        clip = shorts_update_clip(
+            settings, project_id, clip_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if clip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found")
+    return clip
+
+
+@router.delete("/shorts/projects/{project_id}/clips/{clip_id}", status_code=status.HTTP_204_NO_CONTENT)
+def shorts_clip_delete(
+    project_id: str, clip_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not shorts_delete_clip(settings, project_id, clip_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/shorts/projects/{project_id}/clips/{clip_id}/render")
+def shorts_clip_render(
+    project_id: str, clip_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        clip = shorts_render_clip(settings, project_id, clip_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if clip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found")
+    return clip
+
+
+@router.get("/shorts/projects/{project_id}/clips/{clip_id}/render")
+def shorts_clip_render_file(
+    project_id: str, clip_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = shorts_render_path(settings, project_id, clip_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render not found") from exc
+    return FileResponse(
+        path,
+        media_type="video/mp4",
+        filename=f"{project_id}-{clip_id}-shorts.mp4",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/shorts/projects/{project_id}/export")
+def shorts_project_export(
+    project_id: str,
+    format: str = Query(default="json", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    cleaned = format.strip().lower()
+    if cleaned == "json":
+        plan = shorts_export_plan(settings, project_id)
+        if plan is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=json.dumps(plan, ensure_ascii=False, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-plan.json"'},
+        )
+    if cleaned == "srt":
+        srt = shorts_export_srt(settings, project_id)
+        if srt is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=srt,
+            media_type="text/plain; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-captions.srt"'},
+        )
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be json or srt"
+    )
 
 
 @router.get("/exhibit/info")

@@ -1,0 +1,95 @@
+import { request } from './http';
+
+export interface ShortsClip {
+  id: string;
+  order: number;
+  title: string;
+  start_seconds: number;
+  end_seconds: number;
+  caption: string;
+  rendered: boolean;
+  render_url: string;
+  render_bytes: number;
+  rendered_at: string;
+}
+
+export interface ShortsProject {
+  id: string;
+  title: string;
+  media_url: string;
+  media_media_type: string;
+  duration_seconds: number;
+  clips: ShortsClip[];
+  ffmpeg_available: boolean;
+  label: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+  plan_url: string;
+  srt_url: string;
+}
+
+export interface ShortsInfo {
+  ffmpeg_available: boolean;
+  media_types: string[];
+  label: string;
+  local_only: boolean;
+  note: string;
+}
+
+export function shortsInfo(): Promise<ShortsInfo> {
+  return request<ShortsInfo>('/api/shorts/info');
+}
+
+export function shortsProjects(): Promise<{ projects: ShortsProject[] }> {
+  return request<{ projects: ShortsProject[] }>('/api/shorts/projects');
+}
+
+export function createShortsProject(input: {
+  media: File;
+  title?: string;
+}): Promise<ShortsProject> {
+  const form = new FormData();
+  form.append('media', input.media, input.media.name);
+  form.append('title', input.title ?? '');
+  return request<ShortsProject>('/api/shorts/projects', { method: 'POST', body: form });
+}
+
+export function deleteShortsProject(projectId: string): Promise<void> {
+  return request<void>(`/api/shorts/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function addShortsClip(
+  projectId: string,
+  input: { title: string; startSeconds: number; endSeconds: number; caption?: string },
+): Promise<ShortsClip> {
+  return request<ShortsClip>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/clips`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        start_seconds: input.startSeconds,
+        end_seconds: input.endSeconds,
+        caption: input.caption ?? '',
+      }),
+    },
+  );
+}
+
+export function deleteShortsClip(projectId: string, clipId: string): Promise<void> {
+  return request<void>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/clips/${encodeURIComponent(clipId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function renderShortsClip(projectId: string, clipId: string): Promise<ShortsClip> {
+  return request<ShortsClip>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/clips/${encodeURIComponent(clipId)}/render`,
+    { method: 'POST' },
+  );
+}

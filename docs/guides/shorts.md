@@ -1,0 +1,32 @@
+# Shorts / Clip Studio
+
+Shorts Studio (`/studios/shorts`, Stage & Play) plans vertical clips from a long video or audio
+file and renders 9:16 MP4 clips when local ffmpeg is available.
+
+## What works today
+
+- Upload an MP4, WebM, MOV, WAV, MP3, M4A or OGG file (up to 25 MB) with an optional title.
+- Mark clips with title, start/end seconds and a caption (ordered by start time; up to 100 clips).
+- **Offline exports:** a JSON clip plan (`format: avatar-shorts-plan-v1`) and an SRT caption file
+  using the clip windows on the source timeline.
+- **9:16 render:** `POST /api/shorts/projects/{id}/clips/{clip_id}/render` cuts the range with
+  local ffmpeg, scales/crops to 1080×1920 H.264/AAC MP4 and offers a download link.
+- **Honest ffmpeg state:** `GET /api/shorts/info` reports `ffmpeg_available`. Without local ffmpeg
+  the render button is disabled in the UI and the API returns a clear `422` explaining that clip
+  plans and SRT captions still work; it never pretends to have rendered a clip.
+- No cloud service is called.
+
+## API
+
+`GET /api/shorts/info`; `POST/GET /api/shorts/projects` (multipart `media`, `title`,
+`duration_seconds`); `GET/DELETE /api/shorts/projects/{id}`; `GET .../media`;
+`POST .../clips`; `PUT/DELETE .../clips/{clip_id}`; `POST .../clips/{clip_id}/render` and
+`GET .../clips/{clip_id}/render`; `GET .../export?format=json|srt`.
+
+Data lives in `<AVATAR_HOME>/shorts/`.
+
+## How it is wired
+
+- Backend service: `backend/src/avatar/services/shorts.py`; routes in `backend/src/avatar/api.py`.
+- Web client and page: `web/src/api/shorts.ts`, `web/src/views/studios/ShortsStudio.tsx`.
+- Tests: `backend/tests/test_shorts.py` and `web/src/views/studios/Shorts.test.tsx`.

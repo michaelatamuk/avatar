@@ -1,0 +1,164 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from avatar.app import create_app
+from avatar.config import Settings
+
+
+def _settings(tmp_path: Path, **overrides: object) -> Settings:
+    values: dict[str, object] = {
+        "home": tmp_path / "home",
+        "llm_provider": "mock",
+        "_env_file": None,
+    }
+    values.update(overrides)
+    return Settings(**values)  # type: ignore[arg-type]
+
+
+def test_shorts_plan_captions_and_render_fallback(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("avatar.services.shorts._ffmpeg_binary", lambda settings: "")
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        info = client.get("/api/shorts/info")
+        assert info.status_code == 200
+        body = info.json()
+        assert body["local_only"] is True
+        assert body["ffmpeg_available"] is False
+        assert "not found" in body["note"].lower()
+
+        created = client.post(
+            "/api/shorts/projects",
+            data={"title": "Long talk", "duration_seconds": "120"},
+            files={"media": ("talk.mp4", b"fake-mp4-bytes", "video/mp4")},
+        )
+        assert created.status_code == 201
+        project = created.json()
+        project_id = project["id"]
+        assert project["id"].startswith("sh-")
+        assert project["title"] == "Long talk"
+        assert project["ffmpeg_available"] is False
+        assert "offline" in project["note"]
+        media = client.get(project["media_url"])
+        assert media.status_code == 200
+        assert media.headers["content-type"] == "video/mp4"
+        assert media.content == b"fake-mp4-bytes"
+
+        clip = client.post(
+            f"/api/shorts/projects/{project_id}/clips",
+            json={
+                "title": "Opening hook",
+                "start_seconds": 10,
+                "end_seconds": 25,
+                "caption": "Here is the one idea that changed everything.",
+            },
+        )
+        assert clip.status_code == 201
+        clip_body = clip.json()
+        assert clip_body["order"] == 1
+        assert clip_body["rendered"] is False
+        second = client.post(
+            f"/api/shorts/projects/{project_id}/clips",
+            json={"title": "Early moment", "start_seconds": 2, "end_seconds": 6},
+        )
+        assert second.status_code == 201
+        after = client.get(f"/api/shorts/projects/{project_id}").json()
+        assert [item["title"] for item in after["clips"]] == ["Early moment", "Opening hook"]
+        assert [item["order"] for item in after["clips"]] == [1, 2]
+
+        updated = client.put(
+            f"/api/shorts/projects/{project_id}/clips/{clip_body['id']}",
+            json={"end_seconds": 30, "caption": "Updated caption."},
+        )
+        assert updated.status_code == 200
+        assert updated.json()["end_seconds"] == 30
+        assert (
+            client.post(
+                f"/api/shorts/projects/{project_id}/clips",
+                json={"title": "Bad", "start_seconds": 5, "end_seconds": 4},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/shorts/projects/{project_id}/clips/{clip_body['id']}",
+                json={"title": " "},
+            ).status_code
+            == 422
+        )
+
+        plan = client.get(project["plan_url"])
+        assert plan.status_code == 200
+        assert plan.headers["content-type"].startswith("application/json")
+        assert plan.json()["format"] == "avatar-shorts-plan-v1"
+        assert len(plan.json()["project"]["clips"]) == 2
+        srt = client.get(project["srt_url"])
+        assert srt.status_code == 200
+        assert "00:00:10,000 --> 00:00:30,000" in srt.text
+        assert "Updated caption." in srt.text
+        assert client.get(f"/api/shorts/projects/{project_id}/export?format=pdf").status_code == 422
+
+        render = client.post(f"/api/shorts/projects/{project_id}/clips/{clip_body['id']}/render")
+        assert render.status_code == 422
+        assert "ffmpeg" in render.json()["detail"].lower()
+        assert (
+            client.get(f"/api/shorts/projects/{project_id}/clips/{clip_body['id']}/render").status_code
+            == 404
+        )
+
+        bad_type = client.post(
+            "/api/shorts/projects",
+            files={"media": ("notes.txt", b"hello", "text/plain")},
+        )
+        assert bad_type.status_code == 415
+        empty = client.post(
+            "/api/shorts/projects",
+            files={"media": ("empty.mp4", b"", "video/mp4")},
+        )
+        assert empty.status_code == 400
+
+        assert client.delete(f"/api/shorts/projects/{project_id}/clips/{clip_body['id']}").status_code == 204
+        assert len(client.get(f"/api/shorts/projects/{project_id}").json()["clips"]) == 1
+        assert client.delete(f"/api/shorts/projects/{project_id}").status_code == 204
+        assert client.get(project["media_url"]).status_code == 404
+        assert client.get(f"/api/shorts/projects/{project_id}").status_code == 404
+
+
+def test_shorts_render_with_local_ffmpeg(tmp_path: Path, monkeypatch) -> None:
+    def fake_run(command, capture_output, timeout, check):
+        target = Path(command[-1])
+        target.write_bytes(b"fake-shorts-mp4")
+
+        class Result:
+            returncode = 0
+            stderr = b""
+
+        return Result()
+
+    monkeypatch.setattr("avatar.services.shorts._ffmpeg_binary", lambda settings: "ffmpeg")
+    monkeypatch.setattr("avatar.services.shorts.subprocess.run", fake_run)
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        assert client.get("/api/shorts/info").json()["ffmpeg_available"] is True
+        project = client.post(
+            "/api/shorts/projects",
+            data={"title": "Talk"},
+            files={"media": ("talk.mp4", b"fake", "video/mp4")},
+        ).json()
+        clip = client.post(
+            f"/api/shorts/projects/{project['id']}/clips",
+            json={"title": "Hook", "start_seconds": 1, "end_seconds": 5, "caption": "Hello"},
+        ).json()
+        rendered = client.post(
+            f"/api/shorts/projects/{project['id']}/clips/{clip['id']}/render"
+        )
+        assert rendered.status_code == 200
+        body = rendered.json()
+        assert body["rendered"] is True
+        assert body["render_bytes"] == len(b"fake-shorts-mp4")
+        assert body["render_url"].endswith("/render")
+        download = client.get(body["render_url"])
+        assert download.status_code == 200
+        assert download.headers["content-type"] == "video/mp4"
+        assert download.content == b"fake-shorts-mp4"
+        assert body["render_url"] in client.get(project["plan_url"]).text

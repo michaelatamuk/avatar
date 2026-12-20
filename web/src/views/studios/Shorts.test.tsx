@@ -1,0 +1,90 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+import { ShortsStudio } from './ShortsStudio';
+
+let fetchMock: FetchMock | null = null;
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const clip = {
+  id: 'shc-1',
+  order: 1,
+  title: 'Opening hook',
+  start_seconds: 10,
+  end_seconds: 25,
+  caption: 'Here is the one idea that changed everything.',
+  rendered: false,
+  render_url: '',
+  render_bytes: 0,
+  rendered_at: '',
+};
+
+const project = {
+  id: 'sh-1',
+  title: 'Long talk',
+  media_url: '/api/shorts/projects/sh-1/media',
+  media_media_type: 'video/mp4',
+  duration_seconds: 0,
+  clips: [clip],
+  ffmpeg_available: false,
+  label: 'Shorts - local',
+  note: 'Local-only clip planning: markers, JSON plan and caption SRT export work offline.',
+  created_at: NOW,
+  updated_at: NOW,
+  plan_url: '/api/shorts/projects/sh-1/export?format=json',
+  srt_url: '/api/shorts/projects/sh-1/export?format=srt',
+};
+
+describe('Shorts Studio', () => {
+  it('plans clips offline and disables rendering honestly without ffmpeg', async () => {
+    fetchMock = installFetchMock([
+      {
+        path: '/api/shorts/info',
+        body: {
+          ffmpeg_available: false,
+          media_types: ['video/mp4'],
+          label: 'Shorts - local',
+          local_only: true,
+          note: 'Rendering needs local ffmpeg. Local ffmpeg was not found, so rendering is disabled.',
+        },
+      },
+      { path: '/api/shorts/projects', body: { projects: [] } },
+      { method: 'POST', path: '/api/shorts/projects', status: 201, body: project },
+    ]);
+    const { user } = renderWithProviders(<ShortsStudio />, { route: '/studios/shorts' });
+    await screen.findByRole('heading', { name: 'Cut vertical moments from a long clip' });
+    await screen.findByText(/Local ffmpeg not found/);
+
+    await user.upload(
+      screen.getByLabelText(/Video or audio/),
+      new File(['fake-mp4'], 'talk.mp4', { type: 'video/mp4' }),
+    );
+    await user.type(screen.getByLabelText('Project title'), 'Long talk');
+    await user.click(screen.getByRole('button', { name: 'Create project' }));
+
+    const workspace = await screen.findByRole('region', { name: 'Shorts workspace' });
+    expect(within(workspace).getByLabelText('Source video: Long talk')).toHaveAttribute(
+      'src',
+      '/api/shorts/projects/sh-1/media',
+    );
+    expect(within(workspace).getByText(/Opening hook/)).toBeInTheDocument();
+    expect(within(workspace).getByText('10s – 25s')).toBeInTheDocument();
+    expect(within(workspace).getByRole('link', { name: 'Download clip plan JSON' })).toHaveAttribute(
+      'href',
+      '/api/shorts/projects/sh-1/export?format=json',
+    );
+    expect(within(workspace).getByRole('link', { name: 'Download captions SRT' })).toHaveAttribute(
+      'href',
+      '/api/shorts/projects/sh-1/export?format=srt',
+    );
+    expect(within(workspace).getByRole('button', { name: 'Render 9:16 clip' })).toBeDisabled();
+    expect(within(workspace).getByText(/ffmpeg not found/)).toBeInTheDocument();
+  });
+});

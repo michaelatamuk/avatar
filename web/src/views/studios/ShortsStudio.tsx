@@ -1,0 +1,395 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  addShortsClip,
+  createShortsProject,
+  deleteShortsClip,
+  deleteShortsProject,
+  renderShortsClip,
+  shortsInfo,
+  shortsProjects,
+  type ShortsInfo,
+  type ShortsProject,
+} from '../../api/shorts';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+export function ShortsStudio() {
+  const [info, setInfo] = useState<ShortsInfo | null>(null);
+  const [projects, setProjects] = useState<ShortsProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [media, setMedia] = useState<File | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [clipTitle, setClipTitle] = useState('');
+  const [clipStart, setClipStart] = useState('0');
+  const [clipEnd, setClipEnd] = useState('10');
+  const [clipCaption, setClipCaption] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([shortsInfo().catch(() => null), shortsProjects()])
+      .then(([infoData, projectData]) => {
+        if (cancelled) return;
+        setInfo(infoData);
+        setProjects(projectData.projects);
+        setSelectedId((current) => current ?? projectData.projects[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: ShortsProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!media || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createShortsProject({ media, title: title.trim() });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setMedia(null);
+      if (fileRef.current) fileRef.current.value = '';
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteProject(projectId: string) {
+    setError(null);
+    try {
+      await deleteShortsProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddClip(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || busy || !clipTitle.trim()) return;
+    setBusy('add');
+    setError(null);
+    try {
+      const clip = await addShortsClip(selected.id, {
+        title: clipTitle.trim(),
+        startSeconds: Number(clipStart) || 0,
+        endSeconds: Number(clipEnd) || 0,
+        caption: clipCaption,
+      });
+      replaceProject({ ...selected, clips: [...selected.clips, clip] });
+      setClipTitle('');
+      setClipCaption('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleRender(clipId: string) {
+    if (!selected || busy) return;
+    setBusy(clipId);
+    setError(null);
+    try {
+      const rendered = await renderShortsClip(selected.id, clipId);
+      replaceProject({
+        ...selected,
+        clips: selected.clips.map((clip) => (clip.id === clipId ? rendered : clip)),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleDeleteClip(clipId: string) {
+    if (!selected || busy) return;
+    setBusy(clipId);
+    setError(null);
+    try {
+      await deleteShortsClip(selected.id, clipId);
+      replaceProject({
+        ...selected,
+        clips: selected.clips
+          .filter((clip) => clip.id !== clipId)
+          .map((clip, index) => ({ ...clip, order: index + 1 })),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const ffmpegReady = info?.ffmpeg_available ?? selected?.ffmpeg_available ?? false;
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Shorts / Clip Studio</p>
+          <h1>Cut vertical moments from a long clip</h1>
+          <p className="studio-lede">
+            Upload a long video or audio file, mark the moments worth sharing, write captions and
+            export a JSON clip plan and SRT. Rendering a 9:16 MP4 uses local ffmpeg; without it
+            rendering is disabled and the plan still exports.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Shorts Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New shorts project">
+          <p className="eyebrow">Step 1</p>
+          <h2>Upload a long clip</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Video or audio</span>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,audio/*"
+                onChange={(event) => setMedia(event.target.files?.[0] ?? null)}
+              />
+              <span className="field-hint">MP4, WebM, MOV, WAV, MP3, M4A or OGG up to 25 MB.</span>
+            </label>
+            <label className="field">
+              <span className="field-label">Project title</span>
+              <input
+                value={title}
+                maxLength={120}
+                placeholder="e.g. Long talk"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <div className="creator-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={creating || !media}
+              >
+                {creating ? 'Uploading locally…' : 'Create project'}
+              </button>
+              <span className="field-hint">
+                {ffmpegReady
+                  ? 'Local ffmpeg found: 9:16 rendering is available.'
+                  : 'Local ffmpeg not found: clip plans and SRT captions still export.'}
+              </span>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Projects</p>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No projects yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(project.id)}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>{project.clips.length} clip(s)</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void handleDeleteProject(selected.id)}
+            >
+              Delete this project
+            </button>
+          )}
+        </section>
+
+        <section className="creator-card" aria-label="Add clip marker">
+          <p className="eyebrow">Step 2</p>
+          <h2>Mark a short moment</h2>
+          {selected ? (
+            <form className="creator-form" onSubmit={(event) => void handleAddClip(event)}>
+              <div className="mv-scene-row">
+                <label className="field">
+                  <span className="field-label">Start (s)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.5}
+                    value={clipStart}
+                    onChange={(event) => setClipStart(event.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">End (s)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.5}
+                    value={clipEnd}
+                    onChange={(event) => setClipEnd(event.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="field">
+                <span className="field-label">Clip title</span>
+                <input
+                  value={clipTitle}
+                  maxLength={120}
+                  placeholder="e.g. Opening hook"
+                  onChange={(event) => setClipTitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Caption</span>
+                <textarea
+                  rows={2}
+                  value={clipCaption}
+                  maxLength={500}
+                  onChange={(event) => setClipCaption(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="submit"
+                  className="secondary-button"
+                  disabled={busy !== null || !clipTitle.trim()}
+                >
+                  {busy === 'add' ? 'Adding…' : 'Add clip'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="field-hint">Create or pick a project to add clips.</p>
+          )}
+          {selected && <p className="creator-note">{selected.note}</p>}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Shorts workspace">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 3 · Clips</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.clips.length} clip(s) · {selected.label} ·{' '}
+                {selected.ffmpeg_available ? 'ffmpeg ready' : 'ffmpeg not found'}
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              <a className="primary-button" href={selected.plan_url} download>
+                Download clip plan JSON
+              </a>
+              <a className="secondary-button" href={selected.srt_url} download>
+                Download captions SRT
+              </a>
+            </div>
+          </div>
+          {selected.media_media_type.startsWith('video/') ? (
+            <video
+              className="look-video"
+              controls
+              src={selected.media_url}
+              aria-label={`Source video: ${selected.title}`}
+            />
+          ) : (
+            <audio
+              className="mv-song-audio"
+              controls
+              src={selected.media_url}
+              aria-label={`Source audio: ${selected.title}`}
+            />
+          )}
+          {selected.clips.length === 0 ? (
+            <p className="field-hint">No clips yet. Mark the first moment above.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {selected.clips.map((clip) => (
+                <article key={clip.id} className="clean-result ad-cue">
+                  <strong>
+                    {clip.order}. {clip.title}
+                  </strong>
+                  <p className="field-hint">
+                    {clip.start_seconds}s – {clip.end_seconds}s
+                  </p>
+                  {clip.caption && <p className="mv-scene-lyrics">{clip.caption}</p>}
+                  <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={busy !== null || !ffmpegReady}
+                      onClick={() => void handleRender(clip.id)}
+                    >
+                      {busy === clip.id
+                        ? 'Rendering…'
+                        : clip.rendered
+                          ? 'Render again'
+                          : 'Render 9:16 clip'}
+                    </button>
+                    {clip.rendered && (
+                      <a className="text-button" href={clip.render_url} download>
+                        Download MP4
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={busy !== null}
+                      onClick={() => void handleDeleteClip(clip.id)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

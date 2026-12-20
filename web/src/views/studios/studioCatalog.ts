@@ -225,11 +225,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'shorts',
     title: 'Shorts / Clip Studio',
+    headline: 'Cut vertical moments from a long clip',
     description:
-      'Turn a long video or podcast into chapters and vertical short clips with captions and optional dubbing.',
+      'Upload a long video or audio file, mark clip moments with captions, export a JSON plan and SRT offline, and render 9:16 MP4 clips when local ffmpeg is available.',
     category: 'stage-play',
-    status: 'planned',
-    keywords: 'shorts clips vertical captions repurpose podcast',
+    status: 'available',
+    to: '/studios/shorts',
+    actionKey: 'studios.openShorts',
+    keywords: 'shorts clips vertical captions repurpose podcast ffmpeg',
   },
   {
     id: 'live-show',

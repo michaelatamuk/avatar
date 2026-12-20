@@ -1712,6 +1712,20 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class ShortsClipCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    start_seconds: float = Field(ge=0, le=86400)
+    end_seconds: float = Field(gt=0, le=86400)
+    caption: str = Field(default="", max_length=500)
+
+
+class ShortsClipUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    start_seconds: float | None = Field(default=None, ge=0, le=86400)
+    end_seconds: float | None = Field(default=None, gt=0, le=86400)
+    caption: str | None = Field(default=None, max_length=500)
+
+
 class ExhibitProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     intro: str = Field(default="", max_length=1200)

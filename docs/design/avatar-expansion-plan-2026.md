@@ -44,7 +44,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   (max 4) and Recently used; compact sidebar `Home · Apps · Studios · Other tools` + Quick apps;
   reduced Home app shelf; 5-item mobile bottom nav with Search; command palette indexes apps and
   studios; Studios shelf grouped into five categories with search/filter and available/planned
-  status (13 available, 13 planned).
+  status (14 available, 12 planned).
 - Sound app (done, Wave 1 slice): backend/worker/UI/tests/guides + built-in synth; `/sound` added
   to `/apps` (9 apps).
 - Enhance and Cutout tools (done, Wave 1/2 helper slices): `/enhance` and `/cutout` other-tool pages,
@@ -76,6 +76,10 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
 - Audio Description Studio (`/studios/audio-description`, done, S7 core slices): uploaded clip,
   timed cue editing, SRT export and local TTS narration WAV built with cue-start timing.
   Muxing narration into the video remains for a later slice and is labelled honestly.
+- Shorts / Clip Studio (`/studios/shorts`, done, S6 core slices): media upload, clip markers with
+  captions, JSON plan and SRT exports offline, optional 9:16 MP4 render via local ffmpeg with an
+  honest disabled state when ffmpeg is missing. Automatic transcript-based moment suggestions
+  remain future work.
 - 3D Exhibit / Diorama Studio (`/studios/exhibit`, done, S5 core slices): object photos with
   curator approval, labelled local TTS narration, self-contained HTML exhibit page/export.
   Live 3D model viewer remains future work and is labelled as not applied; GLB files come from
@@ -113,7 +117,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   cards plus quick links and a Studios band instead of a card wall; the mobile bottom nav has five
   items (Home, Apps, Studios, Other tools, Search); `Ctrl+K` indexes apps, studios and categories.
   The Studios shelf is grouped into five categories with search/filter URL state, available vs
-  planned status (13 available, 13 planned) and an honest "Planned studio" badge.
+  planned status (14 available, 12 planned) and an honest "Planned studio" badge.
 
 ## Product rules for every new ability
 
