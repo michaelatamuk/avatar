@@ -135,6 +135,7 @@ from avatar.schemas import (
     DocentPackUpdate,
     DubJobCreate,
     DubJobUpdate,
+    ArchiveEntryUpdate,
     ArchiveRestoreRequest,
     AudioDescriptionCueCreate,
     AudioDescriptionCueUpdate,
@@ -144,6 +145,7 @@ from avatar.schemas import (
     ExhibitObjectUpdate,
     ExhibitProjectCreate,
     DocumentaryChapterCreate,
+    DocumentaryChapterUpdate,
     DocumentaryProjectCreate,
     DocumentaryProjectUpdate,
     DocumentarySourceCreate,
@@ -744,6 +746,7 @@ from avatar.services.documentary import (
     add_source as documentary_add_source,
     create_project as documentary_create_project,
     delete_chapter as documentary_delete_chapter,
+    update_chapter as documentary_update_chapter,
     delete_project as documentary_delete_project,
     delete_source as documentary_delete_source,
     export_html as documentary_export_html,
@@ -816,6 +819,7 @@ from avatar.services.archive import (
     export_pdf as archive_export_pdf,
     get_entry as archive_get_entry,
     list_entries as archive_list_entries,
+    update_entry as archive_update_entry,
     list_modes as archive_list_modes,
     restore_entry as archive_restore_entry,
 )
@@ -13820,6 +13824,26 @@ def documentary_chapter_add(
     return chapter
 
 
+@router.put("/documentary/projects/{project_id}/chapters/{chapter_id}")
+def documentary_chapter_update(
+    project_id: str,
+    chapter_id: str,
+    payload: DocumentaryChapterUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        chapter = documentary_update_chapter(
+            settings, project_id, chapter_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if chapter is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found")
+    return chapter
+
+
 @router.delete(
     "/documentary/projects/{project_id}/chapters/{chapter_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -15061,6 +15085,20 @@ def archive_entry_restored(
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restored photo not found") from exc
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.put("/archive/entries/{entry_id}")
+def archive_entry_update(
+    entry_id: str,
+    payload: ArchiveEntryUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    entry = archive_update_entry(
+        settings, entry_id, **payload.model_dump(exclude_none=True)
+    )
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entry not found")
+    return entry
 
 
 @router.delete("/archive/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -6,6 +6,9 @@ restores them locally while preserving the untouched original, and exports a sli
 ## What works today
 
 - Add a photo (JPEG, PNG or WebP) with caption, date label, people and a memory/story text.
+- **Edit photo details:** **Edit photo details** updates caption (also used as the title; empty
+  caption falls back to "Family photo"), date label, people and memory/story via
+  `PUT /api/archive/entries/{id}`; original and restored images are untouched.
 - Each entry stores an untouched original PNG under `<AVATAR_HOME>/archive/images/` and keeps
   its original dimensions.
 - **Restore photo** runs the local Enhance service in the chosen mode (Sharpen & restore,
@@ -23,7 +26,7 @@ restores them locally while preserving the untouched original, and exports a sli
 
 - `GET /api/archive/info` - restore modes, labels and local-only note.
 - `POST /api/archive/entries` (multipart `image`, `caption`, `date_label`, `people`, `memory`),
-  `GET /api/archive/entries`, `GET/DELETE /api/archive/entries/{id}`.
+  `GET/PUT/DELETE /api/archive/entries/{id}`.
 - `GET /api/archive/entries/{id}/original` and `/restored` - PNG files.
 - `POST /api/archive/entries/{id}/restore` (JSON `{ "mode": "restore" | "upscale2" | "upscale4" }`).
 - `GET /api/archive/slideshow?format=html|pdf` - download the slideshow.

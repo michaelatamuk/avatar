@@ -255,6 +255,44 @@ def add_chapter(
     return chapter
 
 
+def update_chapter(
+    settings: Settings,
+    project_id: str,
+    chapter_id: str,
+    *,
+    title: str | None = None,
+    narration: str | None = None,
+    synthetic: bool | None = None,
+    source_id: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    chapters = project.get("chapters") if isinstance(project.get("chapters"), list) else []
+    chapter = next((item for item in chapters if item.get("id") == chapter_id), None)
+    if chapter is None:
+        return None
+    if title is not None:
+        cleaned_title = _clean(title, 120)
+        if not cleaned_title:
+            raise ValueError("Chapter title cannot be empty")
+        chapter["title"] = cleaned_title
+    if source_id is not None:
+        cleaned_source = _clean(source_id, 80)
+        sources = project.get("sources") if isinstance(project.get("sources"), list) else []
+        if cleaned_source and not any(item.get("id") == cleaned_source for item in sources):
+            raise ValueError("Source not found in this project")
+        chapter["source_id"] = cleaned_source
+    if narration is not None:
+        chapter["narration"] = _clean_multiline(narration, 4000)
+    if synthetic is not None:
+        chapter["synthetic"] = bool(synthetic)
+        chapter["label"] = "Synthetic narration" if chapter["synthetic"] else "Editor-written narration"
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return chapter
+
+
 def delete_chapter(settings: Settings, project_id: str, chapter_id: str) -> bool:
     project = get_project(settings, project_id)
     if project is None:

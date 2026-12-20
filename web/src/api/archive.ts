@@ -75,6 +75,22 @@ export function restoreArchiveEntry(entryId: string, mode: string): Promise<Arch
   );
 }
 
+export function updateArchiveEntry(
+  entryId: string,
+  input: { caption?: string; dateLabel?: string; people?: string; memory?: string },
+): Promise<ArchiveEntry> {
+  return request<ArchiveEntry>(`/api/archive/entries/${encodeURIComponent(entryId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      caption: input.caption,
+      date_label: input.dateLabel,
+      people: input.people,
+      memory: input.memory,
+    }),
+  });
+}
+
 export function deleteArchiveEntry(entryId: string): Promise<void> {
   return request<void>(`/api/archive/entries/${encodeURIComponent(entryId)}`, {
     method: 'DELETE',

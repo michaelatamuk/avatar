@@ -127,6 +127,26 @@ export function addDocumentaryChapter(
   );
 }
 
+export function updateDocumentaryChapter(
+  projectId: string,
+  chapterId: string,
+  input: { title?: string; narration?: string; synthetic?: boolean; sourceId?: string },
+): Promise<DocumentaryChapter> {
+  return request<DocumentaryChapter>(
+    `/api/documentary/projects/${encodeURIComponent(projectId)}/chapters/${encodeURIComponent(chapterId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        narration: input.narration,
+        synthetic: input.synthetic,
+        source_id: input.sourceId,
+      }),
+    },
+  );
+}
+
 export function deleteDocumentaryChapter(projectId: string, chapterId: string): Promise<void> {
   return request<void>(
     `/api/documentary/projects/${encodeURIComponent(projectId)}/chapters/${encodeURIComponent(chapterId)}`,

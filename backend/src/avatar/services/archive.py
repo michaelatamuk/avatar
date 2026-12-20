@@ -249,6 +249,33 @@ def restore_entry(
     return entry
 
 
+def update_entry(
+    settings: Settings,
+    entry_id: str,
+    *,
+    caption: str | None = None,
+    date_label: str | None = None,
+    people: str | None = None,
+    memory: str | None = None,
+) -> dict[str, Any] | None:
+    items = _read_entries(settings)
+    entry = next((item for item in items if item.get("id") == entry_id), None)
+    if entry is None:
+        return None
+    if caption is not None:
+        cleaned_caption = _clean(caption, 120)
+        entry["caption"] = cleaned_caption
+        entry["title"] = cleaned_caption or "Family photo"
+    if date_label is not None:
+        entry["date_label"] = _clean(date_label, 60)
+    if people is not None:
+        entry["people"] = _clean(people, 160)
+    if memory is not None:
+        entry["memory"] = _clean_multiline(memory, 1000)
+    _write_entries(settings, items)
+    return entry
+
+
 def delete_entry(settings: Settings, entry_id: str) -> bool:
     items = _read_entries(settings)
     remaining = [item for item in items if item.get("id") != entry_id]

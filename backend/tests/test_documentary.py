@@ -135,6 +135,43 @@ def test_documentary_project_sources_chapters_and_labels(tmp_path: Path) -> None
             == 422
         )
 
+        updated_chapter = client.put(
+            f"/api/documentary/projects/{project_id}/chapters/{chapter_body['id']}",
+            json={
+                "title": "Opening scene",
+                "narration": "New narration text.",
+                "synthetic": False,
+            },
+        )
+        assert updated_chapter.status_code == 200
+        chapter_json = updated_chapter.json()
+        assert chapter_json["title"] == "Opening scene"
+        assert chapter_json["narration"] == "New narration text."
+        assert chapter_json["synthetic"] is False
+        assert chapter_json["label"] == "Editor-written narration"
+        assert chapter_json["source_id"] == source["id"]
+        assert (
+            client.put(
+                f"/api/documentary/projects/{project_id}/chapters/{chapter_body['id']}",
+                json={"source_id": "dcs-missing"},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/documentary/projects/{project_id}/chapters/{chapter_body['id']}",
+                json={"title": " "},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/documentary/projects/{project_id}/chapters/dcc-missing",
+                json={"title": "X"},
+            ).status_code
+            == 404
+        )
+
         assert (
             client.delete(
                 f"/api/documentary/projects/{project_id}/sources/{source['id']}"

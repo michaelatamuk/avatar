@@ -2001,6 +2001,13 @@ class DocumentaryChapterCreate(BaseModel):
     source_id: str = Field(default="", max_length=80)
 
 
+class DocumentaryChapterUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    narration: str | None = Field(default=None, max_length=4000)
+    synthetic: bool | None = None
+    source_id: str | None = Field(default=None, max_length=80)
+
+
 class ShortsClipCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     start_seconds: float = Field(ge=0, le=86400)
@@ -2075,6 +2082,13 @@ class AudioDescriptionSrtImport(BaseModel):
 
 class ArchiveRestoreRequest(BaseModel):
     mode: str = Field(default="restore", max_length=24)
+
+
+class ArchiveEntryUpdate(BaseModel):
+    caption: str | None = Field(default=None, max_length=120)
+    date_label: str | None = Field(default=None, max_length=60)
+    people: str | None = Field(default=None, max_length=160)
+    memory: str | None = Field(default=None, max_length=1000)
 
 
 class StoryboardProjectCreate(BaseModel):

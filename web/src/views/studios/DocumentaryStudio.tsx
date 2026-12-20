@@ -8,7 +8,9 @@ import {
   deleteDocumentaryProject,
   deleteDocumentarySource,
   documentaryProjects,
+  updateDocumentaryChapter,
   updateDocumentaryProject,
+  type DocumentaryChapter,
   type DocumentaryProject,
 } from '../../api/documentary';
 
@@ -43,6 +45,12 @@ export function DocumentaryStudio() {
   const [eFilmSubject, setEFilmSubject] = useState('');
   const [eFilmIntro, setEFilmIntro] = useState('');
   const [savingFilm, setSavingFilm] = useState(false);
+  const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
+  const [ecTitle, setEcTitle] = useState('');
+  const [ecNarration, setEcNarration] = useState('');
+  const [ecSynthetic, setEcSynthetic] = useState(true);
+  const [ecSourceId, setEcSourceId] = useState('');
+  const [savingChapter, setSavingChapter] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -199,6 +207,40 @@ export function DocumentaryStudio() {
       setError(errorMessage(caught));
     } finally {
       setChBusy(false);
+    }
+  }
+
+  function startEditChapter(chapter: DocumentaryChapter) {
+    setEditingChapterId(chapter.id);
+    setEcTitle(chapter.title);
+    setEcNarration(chapter.narration);
+    setEcSynthetic(chapter.synthetic);
+    setEcSourceId(chapter.source_id);
+  }
+
+  async function handleSaveChapter(chapterId: string) {
+    if (!selected || savingChapter) return;
+    if (!ecTitle.trim()) return;
+    setSavingChapter(true);
+    setError(null);
+    try {
+      const updated = await updateDocumentaryChapter(selected.id, chapterId, {
+        title: ecTitle.trim(),
+        narration: ecNarration,
+        synthetic: ecSynthetic,
+        sourceId: ecSourceId,
+      });
+      replaceProject({
+        ...selected,
+        chapters: selected.chapters.map((item) =>
+          item.id === chapterId ? updated : item,
+        ),
+      });
+      setEditingChapterId(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingChapter(false);
     }
   }
 
@@ -566,16 +608,85 @@ export function DocumentaryStudio() {
               {selected.chapters.map((chapter) => {
                 const cited = selected.sources.find((s) => s.id === chapter.source_id);
                 return (
-                  <article key={chapter.id} className="clean-result ad-cue">
+                  <article key={chapter.id} className="clean-result ad-cue" data-chapter={chapter.id}>
                     <div className="mv-scene-head">
                       <strong>
                         {chapter.order}. {chapter.title}
                       </strong>
                       <span className="imagine-badge">{chapter.label}</span>
                     </div>
+                    {editingChapterId === chapter.id ? (
+                      <div className="creator-form">
+                        <label className="field">
+                          <span className="field-label">Chapter title</span>
+                          <input
+                            value={ecTitle}
+                            maxLength={120}
+                            onChange={(event) => setEcTitle(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Narration draft</span>
+                          <textarea
+                            rows={3}
+                            value={ecNarration}
+                            maxLength={4000}
+                            onChange={(event) => setEcNarration(event.target.value)}
+                          />
+                        </label>
+                        <label className="field-hint">
+                          <input
+                            type="checkbox"
+                            checked={ecSynthetic}
+                            onChange={(event) => setEcSynthetic(event.target.checked)}
+                          />{' '}
+                          Synthetic narration (unchecked = editor-written narration)
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Cite source (optional)</span>
+                          <select
+                            value={ecSourceId}
+                            onChange={(event) => setEcSourceId(event.target.value)}
+                          >
+                            <option value="">No citation</option>
+                            {selected.sources.map((source) => (
+                              <option key={source.id} value={source.id}>
+                                {source.title}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <div className="creator-actions">
+                          <button
+                            type="button"
+                            className="primary-button"
+                            disabled={savingChapter || !ecTitle.trim()}
+                            onClick={() => void handleSaveChapter(chapter.id)}
+                          >
+                            {savingChapter ? 'Saving...' : 'Save chapter'}
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button"
+                            disabled={savingChapter}
+                            onClick={() => setEditingChapterId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
                     {chapter.narration && <p className="mv-scene-lyrics">{chapter.narration}</p>}
                     {cited && <p className="field-hint">Source: {cited.title}</p>}
                     <div className="creator-actions">
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => startEditChapter(chapter)}
+                      >
+                        Edit chapter
+                      </button>
                       <button
                         type="button"
                         className="text-button"
@@ -584,6 +695,8 @@ export function DocumentaryStudio() {
                         Remove chapter
                       </button>
                     </div>
+                      </>
+                    )}
                   </article>
                 );
               })}

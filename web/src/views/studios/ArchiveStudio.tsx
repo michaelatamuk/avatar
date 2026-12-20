@@ -7,6 +7,7 @@ import {
   createArchiveEntry,
   deleteArchiveEntry,
   restoreArchiveEntry,
+  updateArchiveEntry,
   type ArchiveEntry,
   type ArchiveInfo,
 } from '../../api/archive';
@@ -33,6 +34,12 @@ export function ArchiveStudio() {
   const [mode, setMode] = useState('restore');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editingEntry, setEditingEntry] = useState(false);
+  const [eCaption, setECaption] = useState('');
+  const [eDate, setEDate] = useState('');
+  const [ePeople, setEPeople] = useState('');
+  const [eMemory, setEMemory] = useState('');
+  const [savingEntry, setSavingEntry] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -128,6 +135,36 @@ export function ArchiveStudio() {
       setError(errorMessage(caught));
     } finally {
       setBusyId(null);
+    }
+  }
+
+  function startEditEntry(entry: ArchiveEntry) {
+    setEditingEntry(true);
+    setECaption(entry.caption);
+    setEDate(entry.date_label);
+    setEPeople(entry.people);
+    setEMemory(entry.memory);
+  }
+
+  async function handleSaveEntry(entryId: string) {
+    if (savingEntry) return;
+    setSavingEntry(true);
+    setError(null);
+    try {
+      const updated = await updateArchiveEntry(entryId, {
+        caption: eCaption,
+        dateLabel: eDate,
+        people: ePeople,
+        memory: eMemory,
+      });
+      setEntries((previous) =>
+        previous.map((entry) => (entry.id === updated.id ? updated : entry)),
+      );
+      setEditingEntry(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingEntry(false);
     }
   }
 
@@ -305,6 +342,61 @@ export function ArchiveStudio() {
                 </span>
               </div>
               {selected.memory && <p className="mv-scene-lyrics">{selected.memory}</p>}
+              {editingEntry ? (
+                <div className="creator-form">
+                  <label className="field">
+                    <span className="field-label">Caption</span>
+                    <input
+                      value={eCaption}
+                      maxLength={120}
+                      onChange={(event) => setECaption(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Date</span>
+                    <input
+                      value={eDate}
+                      maxLength={60}
+                      onChange={(event) => setEDate(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">People</span>
+                    <input
+                      value={ePeople}
+                      maxLength={160}
+                      onChange={(event) => setEPeople(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Memory or story</span>
+                    <textarea
+                      rows={3}
+                      value={eMemory}
+                      maxLength={1000}
+                      onChange={(event) => setEMemory(event.target.value)}
+                    />
+                  </label>
+                  <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={savingEntry}
+                      onClick={() => void handleSaveEntry(selected.id)}
+                    >
+                      {savingEntry ? 'Saving...' : 'Save details'}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={savingEntry}
+                      onClick={() => setEditingEntry(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div className="creator-actions">
                 <button
                   type="button"
@@ -320,6 +412,14 @@ export function ArchiveStudio() {
                 </button>
                 <button
                   type="button"
+                  className="secondary-button"
+                  disabled={busyId === selected.id}
+                  onClick={() => startEditEntry(selected)}
+                >
+                  Edit photo details
+                </button>
+                <button
+                  type="button"
                   className="text-button"
                   disabled={busyId === selected.id}
                   onClick={() => void handleDelete(selected.id)}
@@ -327,6 +427,7 @@ export function ArchiveStudio() {
                   Remove photo
                 </button>
               </div>
+              )}
               {selected.restored_note && (
                 <p className="creator-note">{selected.restored_note}</p>
               )}

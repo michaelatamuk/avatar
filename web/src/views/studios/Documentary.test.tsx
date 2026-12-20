@@ -56,7 +56,23 @@ describe('Documentary Studio', () => {
     let sourceBody: Record<string, unknown> | null = null;
     let chapterBody: Record<string, unknown> | null = null;
     let filmBody: Record<string, unknown> | null = null;
+    let chapterEditBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
+      {
+        method: 'PUT',
+        path: '/api/documentary/projects/doc-1/chapters/dcc-1',
+        body: (request: RecordedRequest) => {
+          chapterEditBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...chapter,
+            title: 'Opening scene',
+            narration: 'New narration text.',
+            synthetic: false,
+            label: 'Editor-written narration',
+            source_id: '',
+          };
+        },
+      },
       { path: '/api/documentary/projects', body: { projects: [] } },
       {
         method: 'PUT',
@@ -175,6 +191,31 @@ describe('Documentary Studio', () => {
       narration: 'Every winter the village folded paper lanterns.',
       synthetic: true,
       source_id: 'dcs-1',
+    });
+
+    const chapterCard = workspace.querySelector('[data-chapter="dcc-1"]') as HTMLElement;
+    await user.click(within(chapterCard).getByRole('button', { name: 'Edit chapter' }));
+    expect(within(chapterCard).getByLabelText('Chapter title')).toHaveValue('Opening');
+    expect(within(chapterCard).getByLabelText('Narration draft')).toHaveValue(
+      'Every winter the village folded paper lanterns.',
+    );
+    expect(within(chapterCard).getByLabelText('Cite source (optional)')).toHaveValue('dcs-1');
+    await user.clear(within(chapterCard).getByLabelText('Chapter title'));
+    await user.type(within(chapterCard).getByLabelText('Chapter title'), 'Opening scene');
+    await user.clear(within(chapterCard).getByLabelText('Narration draft'));
+    await user.type(within(chapterCard).getByLabelText('Narration draft'), 'New narration text.');
+    await user.click(within(chapterCard).getByLabelText(/Synthetic narration/));
+    await user.selectOptions(within(chapterCard).getByLabelText('Cite source (optional)'), '');
+    await user.click(within(chapterCard).getByRole('button', { name: 'Save chapter' }));
+    expect(await within(chapterCard).findByText(/Opening scene/)).toBeInTheDocument();
+    expect(within(chapterCard).getByText('New narration text.')).toBeInTheDocument();
+    expect(within(chapterCard).getByText('Editor-written narration')).toBeInTheDocument();
+    expect(within(chapterCard).queryByText(/Source: Interview with Mara/)).not.toBeInTheDocument();
+    expect(chapterEditBody).toEqual({
+      title: 'Opening scene',
+      narration: 'New narration text.',
+      synthetic: false,
+      source_id: '',
     });
   });
 });

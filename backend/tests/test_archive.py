@@ -83,6 +83,31 @@ def test_archive_info_and_entry_lifecycle(tmp_path: Path) -> None:
         )
         assert empty.status_code == 400
 
+        edited = client.put(
+            f"/api/archive/entries/{entry['id']}",
+            json={
+                "caption": "Summer garden",
+                "date_label": "Summer 1969",
+                "people": "Grandmother",
+                "memory": "We picked berries behind the new fence.",
+            },
+        )
+        assert edited.status_code == 200
+        edited_body = edited.json()
+        assert edited_body["caption"] == "Summer garden"
+        assert edited_body["title"] == "Summer garden"
+        assert edited_body["date_label"] == "Summer 1969"
+        assert edited_body["people"] == "Grandmother"
+        assert edited_body["memory"] == "We picked berries behind the new fence."
+        assert edited_body["original_url"] == entry["original_url"]
+        assert (
+            client.put(
+                "/api/archive/entries/arc-missing",
+                json={"caption": "Missing"},
+            ).status_code
+            == 404
+        )
+
         listed = client.get("/api/archive/entries")
         assert listed.status_code == 200
         assert [item["id"] for item in listed.json()["entries"]] == [entry["id"]]
