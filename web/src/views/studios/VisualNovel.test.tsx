@@ -43,6 +43,16 @@ const project = {
 describe('Visual Novel Studio', () => {
   it('writes a scene, generates local art and links the playable story', async () => {
     let sceneBody: Record<string, unknown> | null = null;
+    let choicesBody: Record<string, unknown> | null = null;
+    const secondScene = {
+      ...scene,
+      id: 'vns-2',
+      order: 2,
+      title: 'The bell',
+      speaker: '',
+      text: 'A bell rang across the square.',
+      prompt: 'A bell tower at dusk',
+    };
     const generated = {
       ...scene,
       image_id: 'img-vn-1',
@@ -57,7 +67,9 @@ describe('Visual Novel Studio', () => {
         path: '/api/visual-novel/projects/vn-1/scenes',
         status: 201,
         body: (request: RecordedRequest) => {
-          sceneBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          const parsed = JSON.parse(String(request.body)) as Record<string, unknown>;
+          if (parsed.title === 'The bell') return secondScene;
+          sceneBody = parsed;
           return scene;
         },
       },
@@ -65,6 +77,21 @@ describe('Visual Novel Studio', () => {
         method: 'POST',
         path: '/api/visual-novel/projects/vn-1/scenes/vns-1/image',
         body: generated,
+      },
+      {
+        method: 'PUT',
+        path: '/api/visual-novel/projects/vn-1/scenes/vns-1',
+        body: (request: RecordedRequest) => {
+          choicesBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          const choices = (choicesBody.choices as { label: string; target_scene_id: string }[]) ?? [];
+          return {
+            ...generated,
+            choices: choices.map((choice, index) => ({
+              id: `vnc-${index + 1}`,
+              ...choice,
+            })),
+          };
+        },
       },
     ]);
     const { user } = renderWithProviders(<VisualNovelStudio />, {
@@ -107,5 +134,20 @@ describe('Visual Novel Studio', () => {
     const image = await within(card).findByRole('img', { name: 'Scene illustration: The gate' });
     expect(image).toHaveAttribute('src', '/api/imagine/images/img-vn-1');
     expect(within(card).getByText('Local image model')).toBeInTheDocument();
+
+    await user.type(within(form).getByLabelText('Scene title'), 'The bell');
+    await user.type(within(form).getByLabelText('Scene text'), 'A bell rang across the square.');
+    await user.click(within(form).getByRole('button', { name: 'Add scene' }));
+    expect((await within(board).findAllByText('The bell')).length).toBeGreaterThan(0);
+
+    const choices = within(card).getByLabelText('Choices for The gate');
+    await user.click(within(choices).getByRole('button', { name: 'Add choice' }));
+    await user.type(within(choices).getByLabelText('Choice label'), 'Ring the bell');
+    expect(within(choices).getByLabelText('Go to scene')).toHaveValue('vns-2');
+    await user.click(within(choices).getByRole('button', { name: 'Save choices' }));
+    expect(await within(choices).findByText('Choices saved.')).toBeInTheDocument();
+    expect(choicesBody).toEqual({
+      choices: [{ label: 'Ring the bell', target_scene_id: 'vns-2' }],
+    });
   });
 });

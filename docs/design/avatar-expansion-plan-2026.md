@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Visual Novel Studio gained simple branching choices per scene (up to 6 valid scene-to-scene
+  jumps, cleaned up when a target scene is deleted) that switch the HTML reader from linear
+  Next/Back to choice buttons; PDF lists choices read-only and uses updated honest footers.
 - Karaoke Studio gained in-player lyric editing (`PUT /api/karaoke/projects/{id}`) that re-parses
   LRC timestamps or plain text and refreshes synced lines.
 - Audio Description Studio gained SRT import (`POST
@@ -150,7 +153,8 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   feedback remain future work.
 - Interactive Story / Visual Novel Studio (`/studios/visual-novel`, done, story core slice):
   ordered scenes, speaker/text, Imagine illustrations, self-contained playable HTML reader with
-  Next/Back; branching choices and voice remain explicitly future work.
+  Next/Back plus simple scene-to-scene branching choices (up to 6 per scene, cleaned up when a
+  target scene is removed); branch flags/inventory and voice remain explicitly future work.
 - Documentary / Biopic Studio (`/studios/documentary`, done, S2-adjacent story slice): real
   sources labelled Real source/Research note, narration chapters labelled editor-written or
   synthetic, source citations, self-contained HTML treatment; audio/video render pending.

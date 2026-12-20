@@ -137,8 +137,9 @@ def create_project(
         "note": (
             "Local-only visual novel: scenes are written by you, scene illustrations use the "
             "local image worker or built-in Pillow demo renderer and are labelled AI-generated. "
-            "The exported HTML reader is linear (Next/Back); branching choices are not applied "
-            "yet. No cloud service is called."
+            "Add choices to a scene for simple branching jumps in the HTML reader; scenes "
+            "without choices continue to the next scene in order. Branch flags, inventory and "
+            "voice acting are not applied yet. No cloud service is called."
         ),
         "created_at": now,
         "updated_at": now,
@@ -182,6 +183,36 @@ def delete_project(settings: Settings, project_id: str) -> bool:
     return True
 
 
+def _clean_choices(
+    value: Any, scene_ids: set[str], scene_id: str
+) -> list[dict[str, Any]]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError("Choices must be a list")
+    if len(value) > 6:
+        raise ValueError("A scene can have at most 6 choices")
+    cleaned: list[dict[str, Any]] = []
+    seen_labels: set[str] = set()
+    for item in value:
+        if not isinstance(item, dict):
+            raise ValueError("Each choice needs a label and target scene")
+        label = _clean(str(item.get("label") or ""), 80)
+        if not label:
+            raise ValueError("Choice label cannot be empty")
+        target = str(item.get("target_scene_id") or "").strip()
+        if not target or target == scene_id or target not in scene_ids:
+            raise ValueError("Each choice must point to another scene in this story")
+        if label.lower() in seen_labels:
+            raise ValueError("Choice labels must be unique within a scene")
+        seen_labels.add(label.lower())
+        choice_id = str(item.get("id") or "").strip()
+        if not choice_id.startswith("vnc-"):
+            choice_id = _new_id("vnc")
+        cleaned.append({"id": choice_id, "label": label, "target_scene_id": target})
+    return cleaned
+
+
 def add_scene(
     settings: Settings,
     project_id: str,
@@ -211,6 +242,7 @@ def add_scene(
         "image_id": "",
         "image_url": "",
         "image_generator": "",
+        "choices": [],
     }
     scenes.append(scene)
     project["scenes"] = scenes
@@ -229,6 +261,7 @@ def update_scene(
     text: str | None = None,
     prompt: str | None = None,
     style: str | None = None,
+    choices: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
@@ -237,6 +270,9 @@ def update_scene(
     scene = next((item for item in scenes if item.get("id") == scene_id), None)
     if scene is None:
         return None
+    if choices is not None:
+        scene_ids = {str(item.get("id") or "") for item in scenes}
+        scene["choices"] = _clean_choices(choices, scene_ids, scene_id)
     if title is not None:
         scene["title"] = _clean(title, 120) or scene.get("title", "Scene")
     if speaker is not None:
@@ -265,6 +301,11 @@ def delete_scene(settings: Settings, project_id: str, scene_id: str) -> bool:
         return False
     for index, item in enumerate(remaining):
         item["order"] = index + 1
+        item["choices"] = [
+            choice
+            for choice in (item.get("choices") or [])
+            if str(choice.get("target_scene_id") or "") != scene_id
+        ]
     project["scenes"] = remaining
     project["updated_at"] = _now_iso()
     _replace(settings, project)
@@ -314,8 +355,18 @@ def export_html(settings: Settings, project_id: str) -> str | None:
     if project is None:
         return None
     scenes = project.get("scenes") if isinstance(project.get("scenes"), list) else []
+    index_by_id = {str(scene.get("id") or ""): position for position, scene in enumerate(scenes)}
     story: list[dict[str, Any]] = []
-    for scene in scenes:
+    for position, scene in enumerate(scenes):
+        choices: list[dict[str, Any]] = []
+        for choice in scene.get("choices") or []:
+            if not isinstance(choice, dict):
+                continue
+            target_index = index_by_id.get(str(choice.get("target_scene_id") or ""))
+            if target_index is not None and target_index != position:
+                choices.append(
+                    {"label": str(choice.get("label") or ""), "target": target_index}
+                )
         story.append(
             {
                 "title": scene.get("title") or "",
@@ -323,10 +374,20 @@ def export_html(settings: Settings, project_id: str) -> str | None:
                 "text": scene.get("text") or "",
                 "image": _scene_image_b64(settings, scene),
                 "hasImage": bool(scene.get("image_id")),
+                "choices": choices,
             }
         )
     if not story:
-        story = [{"title": "Scene 1", "speaker": "", "text": "No scenes written yet.", "image": None, "hasImage": False}]
+        story = [
+            {
+                "title": "Scene 1",
+                "speaker": "",
+                "text": "No scenes written yet.",
+                "image": None,
+                "hasImage": False,
+                "choices": [],
+            }
+        ]
     payload = json.dumps(story, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(str(project.get("title") or "Visual Novel"))
     premise = html.escape(str(project.get("premise") or ""))
@@ -352,6 +413,9 @@ h1 {{ margin: 0 0 6px; font-size: 26px; }}
 .bar {{ display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 10px; }}
 button {{ background: #7c5cff; color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font: inherit; font-weight: 700; cursor: pointer; }}
 button:disabled {{ opacity: .4; cursor: default; }}
+button[hidden] {{ display: none; }}
+.choices {{ display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }}
+.choices button {{ text-align: left; background: #2f2850; border: 1px solid #5a4b9a; }}
 .count {{ color: #b9b1d6; font-size: 12px; }}
 .badge {{ display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: #fdf0d8; color: #8a5200; padding: 2px 8px; border-radius: 999px; }}
 footer {{ color: #9d96b8; font-size: 11px; margin-top: 18px; }}
@@ -367,6 +431,7 @@ footer {{ color: #9d96b8; font-size: 11px; margin-top: 18px; }}
 <div class="body">
 <div class="speaker" id="speaker"></div>
 <p class="text" id="text"></p>
+<div class="choices" id="choices"></div>
 <div class="bar">
 <button id="back" type="button">Back</button>
 <span class="count" id="count"></span>
@@ -374,7 +439,7 @@ footer {{ color: #9d96b8; font-size: 11px; margin-top: 18px; }}
 </div>
 </div>
 </section>
-<footer>Scene illustrations marked AI-generated are made locally. Linear reader: branching choices are not applied yet.</footer>
+<footer>Scene illustrations marked AI-generated are made locally. Scenes with choices jump to the chosen scene; other scenes continue in order. Branch flags, inventory and voice acting are not applied yet.</footer>
 </main>
 <script>
 const story = {payload};
@@ -385,9 +450,11 @@ const text = document.getElementById('text');
 const count = document.getElementById('count');
 const back = document.getElementById('back');
 const next = document.getElementById('next');
+const choices = document.getElementById('choices');
 function render() {{
   const scene = story[index];
   frame.innerHTML = '';
+  choices.innerHTML = '';
   if (scene.image) {{
     const img = document.createElement('img');
     img.src = 'data:image/png;base64,' + scene.image;
@@ -401,9 +468,25 @@ function render() {{
   }}
   speaker.textContent = scene.speaker || scene.title || '';
   text.textContent = scene.text || '';
-  count.textContent = 'Scene ' + (index + 1) + ' of ' + story.length;
+  const hasChoices = Array.isArray(scene.choices) && scene.choices.length > 0;
+  if (hasChoices) {{
+    scene.choices.forEach((choice) => {{
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = choice.label;
+      btn.addEventListener('click', () => {{
+        if (typeof choice.target === 'number' && story[choice.target]) {{
+          index = choice.target;
+          render();
+        }}
+      }});
+      choices.appendChild(btn);
+    }});
+  }}
+  count.textContent = 'Scene ' + (index + 1) + ' of ' + story.length + (hasChoices ? ' - choose a path' : '');
   back.disabled = index === 0;
   next.disabled = index === story.length - 1;
+  next.hidden = hasChoices;
 }}
 back.addEventListener('click', () => {{ if (index > 0) {{ index -= 1; render(); }} }});
 next.addEventListener('click', () => {{ if (index < story.length - 1) {{ index += 1; render(); }} }});
@@ -441,6 +524,11 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
     width, height = 900, 1200
     pages: list[Image.Image] = []
     scenes = project.get("scenes") or [{"title": "No scenes yet", "text": "", "prompt": ""}]
+    title_by_id = {
+        str(item.get("id") or ""): str(item.get("title") or "")
+        for item in scenes
+        if isinstance(item, dict) and item.get("id")
+    }
     for index, scene in enumerate(scenes):
         page = Image.new("RGB", (width, height), (20, 18, 31))
         draw = ImageDraw.Draw(page)
@@ -476,12 +564,24 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
         draw.text((56, y), str(scene.get("title") or "")[:70], font=_pdf_font(20), fill=(245, 242, 255))
         y += 34
         for raw in str(scene.get("text") or "").split("\n"):
-            for line in textwrap.wrap(raw, width=74)[:18] or [""]:
+            for line in textwrap.wrap(raw, width=74)[:14] or [""]:
                 draw.text((56, y), line, font=_pdf_font(15), fill=(222, 216, 240))
                 y += 24
+        choices = [item for item in (scene.get("choices") or []) if isinstance(item, dict)]
+        if choices and y < height - 150:
+            y += 8
+            draw.text((56, y), "CHOICES", font=_pdf_font(11), fill=(185, 168, 255))
+            y += 20
+            for choice in choices[:6]:
+                if y > height - 80:
+                    break
+                target_title = title_by_id.get(str(choice.get("target_scene_id") or ""), "?")
+                line = f"-> {choice.get('label') or ''}  (scene: {target_title})"
+                draw.text((56, y), line[:96], font=_pdf_font(12), fill=(222, 216, 240))
+                y += 20
         draw.text(
             (56, height - 36),
-            "Local story PDF - scene illustrations marked AI-generated are made locally - linear story; branching choices are not applied yet",
+            "Local story PDF - scenes printed in order - add choices in the studio for branching in the HTML reader - AI illustrations are made locally",
             font=_pdf_font(10),
             fill=(157, 150, 184),
         )

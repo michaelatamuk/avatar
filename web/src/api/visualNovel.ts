@@ -1,5 +1,11 @@
 import { request } from './http';
 
+export interface VisualNovelChoice {
+  id: string;
+  label: string;
+  target_scene_id: string;
+}
+
 export interface VisualNovelScene {
   id: string;
   order: number;
@@ -11,6 +17,7 @@ export interface VisualNovelScene {
   image_id: string;
   image_url: string;
   image_generator: string;
+  choices?: VisualNovelChoice[];
 }
 
 export interface VisualNovelProject {
@@ -68,6 +75,27 @@ export function addVisualNovelScene(
         text: input.text ?? '',
         prompt: input.prompt ?? '',
       }),
+    },
+  );
+}
+
+export function updateVisualNovelScene(
+  projectId: string,
+  sceneId: string,
+  input: {
+    title?: string;
+    speaker?: string;
+    text?: string;
+    prompt?: string;
+    choices?: { label: string; target_scene_id: string }[];
+  },
+): Promise<VisualNovelScene> {
+  return request<VisualNovelScene>(
+    `/api/visual-novel/projects/${encodeURIComponent(projectId)}/scenes/${encodeURIComponent(sceneId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
     },
   );
 }

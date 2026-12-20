@@ -13138,11 +13138,12 @@ def visual_novel_info() -> dict[str, Any]:
         "styles": visual_novel_styles(),
         "label": "Illustrated story",
         "local_only": True,
-        "branching_available": False,
+        "branching_available": True,
         "note": (
             "Visual Novel Studio runs on this machine: scene text is yours, illustrations use "
-            "the local Imagine service and are labelled AI-generated, and the HTML reader is "
-            "linear (Next/Back). Branching choices are not applied yet."
+            "the local Imagine service and are labelled AI-generated. Add up to six choices "
+            "per scene for simple jumps in the HTML reader; scenes without choices continue "
+            "in order. Branch flags, inventory and voice acting are not applied yet."
         ),
     }
 

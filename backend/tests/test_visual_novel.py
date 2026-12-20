@@ -24,8 +24,9 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
         assert info.status_code == 200
         body = info.json()
         assert body["local_only"] is True
-        assert body["branching_available"] is False
+        assert body["branching_available"] is True
         assert "not applied" in body["note"]
+        assert "choices" in body["note"].lower()
         assert [item["id"] for item in body["styles"]] == [
             "watercolor",
             "cinematic",
@@ -43,7 +44,7 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
         project_id = project["id"]
         assert project["id"].startswith("vn-")
         assert project["label"] == "Illustrated story"
-        assert "branching choices are not applied" in project["note"].lower()
+        assert "add choices" in project["note"].lower()
         assert project["scenes"] == []
 
         scene = client.post(
@@ -66,6 +67,9 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
         )
         assert second.status_code == 201
         assert second.json()["order"] == 2
+        second_id = second.json()["id"]
+        assert scene_body["choices"] == []
+        assert second.json()["choices"] == []
 
         updated = client.put(
             f"/api/visual-novel/projects/{project_id}/scenes/{scene_body['id']}",
@@ -81,6 +85,37 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
             ).status_code
             == 422
         )
+
+        branched = client.put(
+            f"/api/visual-novel/projects/{project_id}/scenes/{scene_body['id']}",
+            json={
+                "choices": [
+                    {"label": "Ring the bell", "target_scene_id": second_id},
+                ]
+            },
+        )
+        assert branched.status_code == 200
+        choices = branched.json()["choices"]
+        assert len(choices) == 1
+        assert choices[0]["id"].startswith("vnc-")
+        assert choices[0]["label"] == "Ring the bell"
+        assert choices[0]["target_scene_id"] == second_id
+        for bad_choices in (
+            [{"label": "Loop", "target_scene_id": scene_body["id"]}],
+            [{"label": "Missing", "target_scene_id": "vns-missing"}],
+            [{"label": " ", "target_scene_id": second_id}],
+            [
+                {"label": "Same", "target_scene_id": second_id},
+                {"label": "Same", "target_scene_id": second_id},
+            ],
+        ):
+            assert (
+                client.put(
+                    f"/api/visual-novel/projects/{project_id}/scenes/{scene_body['id']}",
+                    json={"choices": bad_choices},
+                ).status_code
+                == 422
+            )
 
         generated = client.post(
             f"/api/visual-novel/projects/{project_id}/scenes/{scene_body['id']}/image"
@@ -101,6 +136,10 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
         assert "data:image/png;base64," in document
         assert "const story =" in document
         assert "Next" in document
+        assert '"choices": [{"label": "Ring the bell", "target": 1}]' in document
+        assert "scene.choices" in document
+        assert "choose a path" in document
+        assert "Branch flags, inventory and voice acting are not applied yet." in document
         exported = client.get(project["export_url"])
         assert exported.status_code == 200
         assert "attachment" in exported.headers["content-disposition"]
@@ -115,9 +154,17 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
             == 422
         )
 
+        back_to_gate = client.put(
+            f"/api/visual-novel/projects/{project_id}/scenes/{second_id}",
+            json={"choices": [{"label": "Back to gate", "target_scene_id": scene_body["id"]}]},
+        )
+        assert back_to_gate.status_code == 200
+        assert len(back_to_gate.json()["choices"]) == 1
         assert client.delete(f"/api/visual-novel/projects/{project_id}/scenes/{scene_body['id']}").status_code == 204
         after = client.get(f"/api/visual-novel/projects/{project_id}").json()
         assert [item["order"] for item in after["scenes"]] == [1]
+        assert after["scenes"][0]["id"] == second_id
+        assert after["scenes"][0]["choices"] == []
         missing_scene = client.post(
             f"/api/visual-novel/projects/{project_id}/scenes/vns-missing/image"
         )

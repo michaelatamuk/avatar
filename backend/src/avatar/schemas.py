@@ -1870,12 +1870,18 @@ class VisualNovelSceneCreate(BaseModel):
     style: str = Field(default="", max_length=24)
 
 
+class VisualNovelChoice(BaseModel):
+    label: str = Field(min_length=1, max_length=80)
+    target_scene_id: str = Field(min_length=1, max_length=80)
+
+
 class VisualNovelSceneUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     speaker: str | None = Field(default=None, max_length=80)
     text: str | None = Field(default=None, max_length=4000)
     prompt: str | None = Field(default=None, max_length=400)
     style: str | None = Field(default=None, max_length=24)
+    choices: list[VisualNovelChoice] | None = Field(default=None, max_length=6)
 
 
 class DocumentaryProjectCreate(BaseModel):

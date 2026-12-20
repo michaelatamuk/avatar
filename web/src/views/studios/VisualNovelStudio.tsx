@@ -6,6 +6,7 @@ import {
   deleteVisualNovelProject,
   deleteVisualNovelScene,
   generateVisualNovelSceneImage,
+  updateVisualNovelScene,
   visualNovelProjects,
   type VisualNovelProject,
   type VisualNovelScene,
@@ -22,6 +23,145 @@ const STYLES = [
   { id: 'poster', title: 'Poster' },
   { id: 'portrait', title: 'Portrait' },
 ];
+
+function SceneChoices({
+  projectId,
+  scene,
+  scenes,
+  onUpdated,
+  onError,
+}: {
+  projectId: string;
+  scene: VisualNovelScene;
+  scenes: VisualNovelScene[];
+  onUpdated: (scene: VisualNovelScene) => void;
+  onError: (message: string) => void;
+}) {
+  const [rows, setRows] = useState<{ label: string; target_scene_id: string }[]>(() =>
+    (scene.choices ?? []).map((choice) => ({
+      label: choice.label,
+      target_scene_id: choice.target_scene_id,
+    })),
+  );
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const targets = scenes.filter((item) => item.id !== scene.id);
+
+  useEffect(() => {
+    setRows(
+      (scene.choices ?? []).map((choice) => ({
+        label: choice.label,
+        target_scene_id: choice.target_scene_id,
+      })),
+    );
+  }, [scene.id, scene.choices]);
+
+  function addRow() {
+    if (rows.length >= 6 || targets.length === 0) return;
+    setRows([...rows, { label: '', target_scene_id: targets[0].id }]);
+    setSaved(false);
+  }
+
+  function updateRow(index: number, patch: Partial<{ label: string; target_scene_id: string }>) {
+    setRows(rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
+    setSaved(false);
+  }
+
+  function removeRow(index: number) {
+    setRows(rows.filter((_, rowIndex) => rowIndex !== index));
+    setSaved(false);
+  }
+
+  async function handleSave() {
+    if (saving) return;
+    if (rows.some((row) => !row.label.trim() || !row.target_scene_id)) {
+      onError('Each choice needs a label and a target scene.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = await updateVisualNovelScene(projectId, scene.id, {
+        choices: rows.map((row) => ({
+          label: row.label.trim(),
+          target_scene_id: row.target_scene_id,
+        })),
+      });
+      onUpdated(updated);
+      setSaved(true);
+    } catch (caught) {
+      onError(errorMessage(caught));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="creator-form" aria-label={`Choices for ${scene.title}`}>
+      <p className="field-label">Branching choices (optional)</p>
+      <p className="field-hint">
+        Scenes with choices show choice buttons in the HTML reader instead of Next. Up to 6.
+      </p>
+      {targets.length === 0 ? (
+        <p className="field-hint">Add another scene first to create choices.</p>
+      ) : (
+        <>
+          {rows.map((row, index) => (
+            <div key={index} className="mv-scene-row">
+              <label className="field">
+                <span className="field-label">Choice label</span>
+                <input
+                  value={row.label}
+                  maxLength={80}
+                  placeholder="Open the gate"
+                  onChange={(event) => updateRow(index, { label: event.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Go to scene</span>
+                <select
+                  value={row.target_scene_id}
+                  onChange={(event) => updateRow(index, { target_scene_id: event.target.value })}
+                >
+                  {targets.map((target) => (
+                    <option key={target.id} value={target.id}>
+                      {target.order}. {target.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => removeRow(index)}
+              >
+                Remove choice
+              </button>
+            </div>
+          ))}
+          <div className="creator-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={saving || rows.length >= 6}
+              onClick={addRow}
+            >
+              Add choice
+            </button>
+            <button
+              type="button"
+              className="primary-button"
+              disabled={saving}
+              onClick={() => void handleSave()}
+            >
+              {saving ? 'Saving...' : 'Save choices'}
+            </button>
+            {saved && <span className="field-hint">Choices saved.</span>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function VisualNovelStudio() {
   const [projects, setProjects] = useState<VisualNovelProject[]>([]);
@@ -154,7 +294,13 @@ export function VisualNovelStudio() {
         ...selected,
         scenes: selected.scenes
           .filter((item) => item.id !== sceneId)
-          .map((item, index) => ({ ...item, order: index + 1 })),
+          .map((item, index) => ({
+            ...item,
+            order: index + 1,
+            choices: (item.choices ?? []).filter(
+              (choice) => choice.target_scene_id !== sceneId,
+            ),
+          })),
       });
     } catch (caught) {
       setError(errorMessage(caught));
@@ -171,8 +317,9 @@ export function VisualNovelStudio() {
           <h1>Write an illustrated story</h1>
           <p className="studio-lede">
             Write ordered scenes with speaker text, generate local scene illustrations and export
-            a self-contained playable HTML reader with Next/Back. The reader is linear; branching
-            choices are not applied yet.
+            a self-contained playable HTML reader with Next/Back or branching choices. Scenes
+            without choices continue in order; branch flags, inventory and voice acting are not
+            applied yet.
           </p>
         </div>
         <Link className="text-button" to="/studios">
@@ -320,7 +467,7 @@ export function VisualNovelStudio() {
               <p className="eyebrow">Step 3 · Scenes</p>
               <h2>{selected.title}</h2>
               <p className="field-hint">
-                {selected.scenes.length} scene(s) · {selected.label} · linear reader
+                {selected.scenes.length} scene(s) · {selected.label} · linear or choice reader
               </p>
             </div>
             <div className="mv-board-actions">
@@ -383,6 +530,20 @@ export function VisualNovelStudio() {
                         Remove
                       </button>
                     </div>
+                    <SceneChoices
+                      projectId={selected.id}
+                      scene={scene}
+                      scenes={selected.scenes}
+                      onUpdated={(updated) =>
+                        replaceProject({
+                          ...selected,
+                          scenes: selected.scenes.map((item) =>
+                            item.id === updated.id ? updated : item,
+                          ),
+                        })
+                      }
+                      onError={setError}
+                    />
                   </div>
                 </article>
               ))}
