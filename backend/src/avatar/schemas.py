@@ -1712,6 +1712,19 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class PuppetProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    moral: str = Field(default="", max_length=600)
+    cast: list[str] = Field(default_factory=lambda: ["fox", "owl"], max_length=5)
+
+
+class PuppetSceneCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    speaker_id: str = Field(default="", max_length=24)
+    text: str = Field(min_length=1, max_length=2000)
+    sound_effect: str = Field(default="", max_length=120)
+
+
 class VenueProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     place: str = Field(default="", max_length=160)

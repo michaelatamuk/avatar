@@ -1,0 +1,88 @@
+import { request } from './http';
+
+export interface PuppetCastMember {
+  id: string;
+  name: string;
+  color: string;
+  trait: string;
+}
+
+export interface PuppetScene {
+  id: string;
+  order: number;
+  title: string;
+  speaker_id: string;
+  text: string;
+  sound_effect: string;
+}
+
+export interface PuppetProject {
+  id: string;
+  title: string;
+  moral: string;
+  cast: PuppetCastMember[];
+  scenes: PuppetScene[];
+  label: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+  page_url: string;
+  export_url: string;
+}
+
+export const PUPPET_PRESETS: PuppetCastMember[] = [
+  { id: 'fox', name: 'Rusty the Fox', color: '#d97706', trait: 'curious and quick' },
+  { id: 'owl', name: 'Olive the Owl', color: '#6d28d9', trait: 'calm and wise' },
+  { id: 'turtle', name: 'Toby the Turtle', color: '#15803d', trait: 'patient and kind' },
+  { id: 'rabbit', name: 'Pip the Rabbit', color: '#db2777', trait: 'eager and friendly' },
+  { id: 'star', name: 'Little Star', color: '#0369a1', trait: 'bright and helpful' },
+];
+
+export function puppetProjects(): Promise<{ projects: PuppetProject[] }> {
+  return request<{ projects: PuppetProject[] }>('/api/puppet/projects');
+}
+
+export function createPuppetProject(input: {
+  title: string;
+  moral?: string;
+  cast: string[];
+}): Promise<PuppetProject> {
+  return request<PuppetProject>('/api/puppet/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      moral: input.moral ?? '',
+      cast: input.cast,
+    }),
+  });
+}
+
+export function deletePuppetProject(projectId: string): Promise<void> {
+  return request<void>(`/api/puppet/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function addPuppetScene(
+  projectId: string,
+  input: { title: string; speakerId?: string; text: string; soundEffect?: string },
+): Promise<PuppetScene> {
+  return request<PuppetScene>(`/api/puppet/projects/${encodeURIComponent(projectId)}/scenes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      speaker_id: input.speakerId ?? '',
+      text: input.text,
+      sound_effect: input.soundEffect ?? '',
+    }),
+  });
+}
+
+export function deletePuppetScene(projectId: string, sceneId: string): Promise<void> {
+  return request<void>(
+    `/api/puppet/projects/${encodeURIComponent(projectId)}/scenes/${encodeURIComponent(sceneId)}`,
+    { method: 'DELETE' },
+  );
+}

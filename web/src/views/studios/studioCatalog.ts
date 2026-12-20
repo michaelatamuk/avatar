@@ -300,11 +300,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'puppet',
     title: 'Puppet Theater / Kids Play Studio',
+    headline: 'Write a gentle puppet play for kids',
     description:
-      'A safe puppet theater for children with an approved cast, songs, sound effects and guardian controls.',
+      'Pick from a built-in puppet cast, write short scenes with a simple moral and sound-effect cues, and export a self-contained HTML play reader with a guardian note; no child voice or face cloning.',
     category: 'stage-play',
-    status: 'planned',
-    keywords: 'puppet kids children theater play songs safe',
+    status: 'available',
+    to: '/studios/puppet',
+    actionKey: 'studios.openPuppet',
+    keywords: 'puppet kids children theater play safe guardian',
   },
   /* Access & Trust - available */
   {

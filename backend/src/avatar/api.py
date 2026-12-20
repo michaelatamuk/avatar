@@ -154,6 +154,8 @@ from avatar.schemas import (
     LiveShowCueCreate,
     LiveShowCueUpdate,
     LiveShowProjectCreate,
+    PuppetProjectCreate,
+    PuppetSceneCreate,
     VenueProjectCreate,
     VenueSpotCreate,
     LookbookLookCreate,
@@ -557,6 +559,16 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.puppet import (
+    add_scene as puppet_add_scene,
+    create_project as puppet_create_project,
+    delete_project as puppet_delete_project,
+    delete_scene as puppet_delete_scene,
+    export_html as puppet_export_html,
+    get_project as puppet_get_project,
+    info as puppet_info,
+    list_projects as puppet_list_projects,
 )
 from avatar.services.venue import (
     add_spot as venue_add_spot,
@@ -11595,6 +11607,115 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/puppet/info")
+def puppet_studio_info() -> dict[str, Any]:
+    return puppet_info()
+
+
+@router.post("/puppet/projects", status_code=status.HTTP_201_CREATED)
+def puppet_project_create(
+    payload: PuppetProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return puppet_create_project(
+            settings, title=payload.title, moral=payload.moral, cast=payload.cast
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/puppet/projects")
+def puppet_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": puppet_list_projects(settings)}
+
+
+@router.get("/puppet/projects/{project_id}")
+def puppet_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = puppet_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/puppet/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def puppet_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not puppet_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/puppet/projects/{project_id}/scenes", status_code=status.HTTP_201_CREATED)
+def puppet_scene_add(
+    project_id: str,
+    payload: PuppetSceneCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        scene = puppet_add_scene(
+            settings,
+            project_id,
+            title=payload.title,
+            speaker_id=payload.speaker_id,
+            text=payload.text,
+            sound_effect=payload.sound_effect,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return scene
+
+
+@router.delete(
+    "/puppet/projects/{project_id}/scenes/{scene_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def puppet_scene_delete(
+    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not puppet_delete_scene(settings, project_id, scene_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/puppet/projects/{project_id}/page")
+def puppet_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = puppet_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/puppet/projects/{project_id}/export")
+def puppet_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+        )
+    document = puppet_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-puppet-play.html"'},
+    )
 
 
 @router.get("/venue/info")

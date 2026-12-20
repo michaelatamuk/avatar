@@ -1,0 +1,74 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+import { PuppetStudio } from './PuppetStudio';
+
+let fetchMock: FetchMock | null = null;
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const cast = [
+  { id: 'fox', name: 'Rusty the Fox', color: '#d97706', trait: 'curious and quick' },
+  { id: 'owl', name: 'Olive the Owl', color: '#6d28d9', trait: 'calm and wise' },
+];
+
+const scene = {
+  id: 'pps-1',
+  order: 1,
+  title: 'The dark path',
+  speaker_id: 'fox',
+  text: 'Oh no, my lantern went out!',
+  sound_effect: 'soft wind',
+};
+
+const project = {
+  id: 'ppt-1',
+  title: 'The Lost Lantern',
+  moral: 'Asking for help is brave.',
+  cast,
+  scenes: [scene],
+  label: 'Illustrated puppet play',
+  note: 'Local-only kids puppet play: built-in puppet presets only, no child voice or face cloning.',
+  created_at: NOW,
+  updated_at: NOW,
+  page_url: '/api/puppet/projects/ppt-1/page',
+  export_url: '/api/puppet/projects/ppt-1/export?format=html',
+};
+
+describe('Puppet Studio', () => {
+  it('creates a puppet play with a built-in cast and links the play reader', async () => {
+    fetchMock = installFetchMock([
+      { path: '/api/puppet/projects', body: { projects: [] } },
+      { method: 'POST', path: '/api/puppet/projects', status: 201, body: project },
+    ]);
+    const { user } = renderWithProviders(<PuppetStudio />, { route: '/studios/puppet' });
+    await screen.findByRole('heading', { name: 'Write a gentle puppet play for kids' });
+    await user.type(screen.getByLabelText('Play title'), 'The Lost Lantern');
+    await user.type(
+      screen.getByLabelText(/What we practice/),
+      'Asking for help is brave.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create puppet play' }));
+
+    const board = await screen.findByRole('region', { name: 'Puppet play scenes' });
+    expect(within(board).getByRole('link', { name: 'Download play HTML' })).toHaveAttribute(
+      'href',
+      '/api/puppet/projects/ppt-1/export?format=html',
+    );
+    expect(within(board).getByRole('link', { name: 'Open play reader' })).toHaveAttribute(
+      'href',
+      '/api/puppet/projects/ppt-1/page',
+    );
+    expect(within(board).getByText('Olive the Owl')).toBeInTheDocument();
+    expect(within(board).getAllByText('Rusty the Fox').length).toBeGreaterThan(0);
+    expect(within(board).getByText(/Asking for help is brave/)).toBeInTheDocument();
+    expect(within(board).getByText(/Oh no, my lantern went out/)).toBeInTheDocument();
+    expect(within(board).getByText('Sound: soft wind')).toBeInTheDocument();
+  });
+});

@@ -44,7 +44,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   (max 4) and Recently used; compact sidebar `Home · Apps · Studios · Other tools` + Quick apps;
   reduced Home app shelf; 5-item mobile bottom nav with Search; command palette indexes apps and
   studios; Studios shelf grouped into five categories with search/filter and available/planned
-  status (24 available, 2 planned).
+  status (25 available, 1 planned).
 - Sound app (done, Wave 1 slice): backend/worker/UI/tests/guides + built-in synth; `/sound` added
   to `/apps` (9 apps).
 - Enhance and Cutout tools (done, Wave 1/2 helper slices): `/enhance` and `/cutout` other-tool pages,
@@ -78,6 +78,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   Muxing narration into the video (done, S7 mux slice): local ffmpeg mixes original audio with
   narration (or replaces audio), writes a described MP4 and is disabled honestly when ffmpeg is
   missing; UI/API expose ffmpeg state.
+- Puppet Theater / Kids Play Studio (`/studios/puppet`, done, core slice): built-in puppet cast
+  only, gentle scenes with text sound cues, HTML play reader and guardian note; voice acting and
+  audio/video render remain future work and are labelled as not applied.
 - Immersive Venue / Space Studio (`/studios/venue`, done, core slice): guided spot walkthrough
   with Imagine images, Previous/Next reader, access note and accessible text version; true 360
   capture/VR viewer remain future work and are labelled as not applied.
@@ -150,7 +153,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   cards plus quick links and a Studios band instead of a card wall; the mobile bottom nav has five
   items (Home, Apps, Studios, Other tools, Search); `Ctrl+K` indexes apps, studios and categories.
   The Studios shelf is grouped into five categories with search/filter URL state, available vs
-  planned status (24 available, 2 planned) and an honest "Planned studio" badge.
+  planned status (25 available, 1 planned) and an honest "Planned studio" badge.
 
 ## Product rules for every new ability
 

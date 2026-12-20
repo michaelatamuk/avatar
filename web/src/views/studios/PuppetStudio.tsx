@@ -1,0 +1,365 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  addPuppetScene,
+  createPuppetProject,
+  deletePuppetProject,
+  deletePuppetScene,
+  PUPPET_PRESETS,
+  puppetProjects,
+  type PuppetProject,
+} from '../../api/puppet';
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+export function PuppetStudio() {
+  const [projects, setProjects] = useState<PuppetProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [moral, setMoral] = useState('');
+  const [cast, setCast] = useState<string[]>(['fox', 'owl']);
+  const [creating, setCreating] = useState(false);
+  const [sTitle, setSTitle] = useState('');
+  const [sSpeaker, setSSpeaker] = useState('');
+  const [sText, setSText] = useState('');
+  const [sSfx, setSSfx] = useState('');
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    puppetProjects()
+      .then((data) => {
+        if (cancelled) return;
+        setProjects(data.projects);
+        setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: PuppetProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  function toggleCast(id: string) {
+    setCast((previous) =>
+      previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id],
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || creating || cast.length === 0) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createPuppetProject({ title: title.trim(), moral, cast });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setMoral('');
+      setCast(['fox', 'owl']);
+      setSSpeaker(project.cast[0]?.id ?? '');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteProject(projectId: string) {
+    setError(null);
+    try {
+      await deletePuppetProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddScene(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || adding || !sTitle.trim() || !sText.trim()) return;
+    setAdding(true);
+    setError(null);
+    try {
+      const scene = await addPuppetScene(selected.id, {
+        title: sTitle.trim(),
+        speakerId: sSpeaker,
+        text: sText,
+        soundEffect: sSfx,
+      });
+      replaceProject({ ...selected, scenes: [...selected.scenes, scene] });
+      setSTitle('');
+      setSText('');
+      setSSfx('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleDeleteScene(sceneId: string) {
+    if (!selected) return;
+    setError(null);
+    try {
+      await deletePuppetScene(selected.id, sceneId);
+      replaceProject({
+        ...selected,
+        scenes: selected.scenes
+          .filter((scene) => scene.id !== sceneId)
+          .map((scene, index) => ({ ...scene, order: index + 1 })),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  const speakerName = (speakerId: string) =>
+    selected?.cast.find((member) => member.id === speakerId)?.name ?? '';
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Puppet Theater / Kids Play Studio</p>
+          <h1>Write a gentle puppet play for kids</h1>
+          <p className="studio-lede">
+            Pick from the built-in puppet cast, write short scenes with a simple sound-effect cue
+            and export a self-contained play reader for grown-ups and children to read together.
+            No child voice or face cloning; voice acting is not applied yet.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Puppet Theater…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New puppet play">
+          <p className="eyebrow">Step 1</p>
+          <h2>Start a play</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Play title</span>
+              <input
+                value={title}
+                maxLength={120}
+                placeholder="e.g. The Lost Lantern"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">What we practice (gentle moral)</span>
+              <textarea
+                rows={2}
+                value={moral}
+                maxLength={600}
+                placeholder="e.g. Asking for help is brave."
+                onChange={(event) => setMoral(event.target.value)}
+              />
+            </label>
+            <fieldset className="field">
+              <legend className="field-label">Puppet cast (built-in presets only)</legend>
+              <div className="tt-npc-picker">
+                {PUPPET_PRESETS.map((puppet) => (
+                  <label key={puppet.id} className="tt-npc-check">
+                    <input
+                      type="checkbox"
+                      checked={cast.includes(puppet.id)}
+                      onChange={() => toggleCast(puppet.id)}
+                    />
+                    <span>
+                      <strong>{puppet.name}</strong>
+                      <small>{puppet.trait}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="creator-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={creating || !title.trim() || cast.length === 0}
+              >
+                {creating ? 'Creating locally…' : 'Create puppet play'}
+              </button>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Plays</p>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No puppet plays yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => {
+                      setSelectedId(project.id);
+                      setSSpeaker(project.cast[0]?.id ?? '');
+                    }}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>
+                      {project.cast.length} puppet(s) · {project.scenes.length} scene(s)
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button type="button" className="text-button" onClick={() => void handleDeleteProject(selected.id)}>
+              Delete this play
+            </button>
+          )}
+        </section>
+
+        <section className="creator-card" aria-label="Add play scene">
+          <p className="eyebrow">Step 2</p>
+          <h2>Add a scene</h2>
+          {selected ? (
+            <form className="creator-form" onSubmit={(event) => void handleAddScene(event)}>
+              <label className="field">
+                <span className="field-label">Scene title</span>
+                <input value={sTitle} maxLength={120} onChange={(event) => setSTitle(event.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">Who speaks?</span>
+                <select value={sSpeaker} onChange={(event) => setSSpeaker(event.target.value)}>
+                  <option value="">Narrator</option>
+                  {selected.cast.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Scene text</span>
+                <textarea
+                  rows={3}
+                  value={sText}
+                  maxLength={2000}
+                  placeholder="Short lines that are easy to read aloud."
+                  onChange={(event) => setSText(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Sound-effect cue (text only)</span>
+                <input
+                  value={sSfx}
+                  maxLength={120}
+                  placeholder="e.g. soft wind, a little bell"
+                  onChange={(event) => setSSfx(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="submit"
+                  className="secondary-button"
+                  disabled={adding || !sTitle.trim() || !sText.trim()}
+                >
+                  {adding ? 'Adding…' : 'Add scene'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="field-hint">Create or pick a puppet play first.</p>
+          )}
+          {selected && <p className="creator-note">{selected.note}</p>}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Puppet play scenes">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 3 · Play script</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.moral ? `Practice: ${selected.moral} · ` : ''}
+                {selected.scenes.length} scene(s) · {selected.label}
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              <a className="primary-button" href={selected.export_url} download={`${selected.id}-puppet-play.html`}>
+                Download play HTML
+              </a>
+              <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
+                Open play reader
+              </a>
+            </div>
+          </div>
+          <div className="tt-cast-grid">
+            {selected.cast.map((member) => (
+              <article key={member.id} className="tt-cast-card">
+                <span className="eyebrow">Puppet</span>
+                <h3>{member.name}</h3>
+                <p className="field-hint">{member.trait}</p>
+              </article>
+            ))}
+          </div>
+          {selected.scenes.length === 0 ? (
+            <p className="field-hint">No scenes yet. Add the first scene above.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {selected.scenes.map((scene) => (
+                <article key={scene.id} className="clean-result ad-cue">
+                  <div className="mv-scene-head">
+                    <strong>
+                      {scene.order}. {scene.title}
+                    </strong>
+                    <span className="imagine-badge">
+                      {speakerName(scene.speaker_id) || 'Narrator'}
+                    </span>
+                  </div>
+                  <p className="mv-scene-lyrics">{scene.text}</p>
+                  {scene.sound_effect && (
+                    <p className="field-hint">Sound: {scene.sound_effect}</p>
+                  )}
+                  <div className="creator-actions">
+                    <button type="button" className="text-button" onClick={() => void handleDeleteScene(scene.id)}>
+                      Remove scene
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
