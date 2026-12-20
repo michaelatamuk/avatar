@@ -467,6 +467,13 @@ export function DocumentaryStudio() {
               >
                 Download PDF treatment
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=json')}
+                download={`${selected.id}-documentary.json`}
+              >
+                Download JSON treatment
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open treatment page
               </a>

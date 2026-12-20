@@ -24,6 +24,8 @@ accessible text version.
   It is labelled **Synthetic narration** in the UI and embedded as base64 audio in the exported
   walkthrough (with a `Synthetic narration (local TTS)` badge). Removing the spot or venue removes
   its narration file.
+- **Download guide JSON** (`GET .../export?format=json`): full venue project JSON with spots,
+  captions, prompts and narration fields.
 - **Download guide PDF** (`GET .../export?format=pdf`): printable stop-by-stop tour script with
   captions, a note when synthetic narration is available, and the 360/VR-not-applied footer.
 - **Keyboard navigation:** in the exported walkthrough the Left/Right arrow keys move to the

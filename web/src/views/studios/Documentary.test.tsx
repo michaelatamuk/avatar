@@ -110,6 +110,10 @@ describe('Documentary Studio', () => {
       'href',
       '/api/documentary/projects/doc-1/export?format=pdf',
     );
+    expect(within(workspace).getByRole('link', { name: 'Download JSON treatment' })).toHaveAttribute(
+      'href',
+      '/api/documentary/projects/doc-1/export?format=json',
+    );
     expect(within(workspace).getByRole('link', { name: 'Open treatment page' })).toHaveAttribute(
       'href',
       '/api/documentary/projects/doc-1/page',

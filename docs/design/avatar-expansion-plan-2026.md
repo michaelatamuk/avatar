@@ -89,6 +89,8 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Storyboard Studio, Documentary Studio and Venue Studio gained JSON exports
+  (`GET .../export?format=json`) with matching UI download links.
 - Exhibit Studio objects gained optional Caption fields (add form and object card) and stale
   narration invalidation when approved facts change; Language deck language changes remove all
   phrase pronunciation audio; Briefing Studio gained a Markdown briefing export (`?format=md`).

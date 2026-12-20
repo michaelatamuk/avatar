@@ -171,6 +171,14 @@ def test_storyboard_panels_images_and_exports(tmp_path: Path) -> None:
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
 
+        json_export = client.get(f"/api/storyboard/projects/{project_id}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == project_id
+        assert len(json_body["panels"]) >= 1
+
         bad_format = client.get(f"/api/storyboard/projects/{project_id}/export?format=docx")
         assert bad_format.status_code == 422
         missing = client.get("/api/storyboard/projects/sb-missing/export")

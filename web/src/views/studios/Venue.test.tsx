@@ -137,6 +137,10 @@ describe('Venue Studio', () => {
       'href',
       '/api/venue/projects/ven-1/export?format=pdf',
     );
+    expect(within(board).getByRole('link', { name: 'Download guide JSON' })).toHaveAttribute(
+      'href',
+      '/api/venue/projects/ven-1/export?format=json',
+    );
     expect(within(board).getByRole('link', { name: 'Open walkthrough page' })).toHaveAttribute(
       'href',
       '/api/venue/projects/ven-1/page',

@@ -529,6 +529,13 @@ export function StoryboardStudio() {
               >
                 Export PDF
               </a>
+              <a
+                className="secondary-button"
+                href={storyboardExportUrl(selected.id, 'json')}
+                download={`${selected.id}-storyboard.json`}
+              >
+                Export JSON
+              </a>
             </div>
           </div>
           {editingBoard && (

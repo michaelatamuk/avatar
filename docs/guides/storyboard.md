@@ -17,6 +17,8 @@ local artwork and self-contained HTML/PDF exports.
 - Generate panel artwork through the local Imagine service: a local diffusers worker when
   available, otherwise the built-in deterministic Pillow demo renderer. Each image carries the
   `AI-generated` label.
+- **Export JSON** (`GET .../export?format=json`): full project JSON (title, script, style,
+  persona, panels) for reuse in other local tools.
 - Export a **self-contained HTML storyboard** (panel images embedded as base64 data URIs, no
   external requests) or a **multi-page PDF** built with Pillow. Both downloads include the
   `AI-generated - Storyboard / Animatic Studio` label and a footer timestamp.

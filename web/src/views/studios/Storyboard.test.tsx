@@ -146,6 +146,10 @@ describe('Storyboard Studio', () => {
       'href',
       '/api/storyboard/projects/sb-1/export?format=pdf',
     );
+    expect(within(board).getByRole('link', { name: 'Export JSON' })).toHaveAttribute(
+      'href',
+      '/api/storyboard/projects/sb-1/export?format=json',
+    );
 
     const first = board.querySelector('[data-panel="sbp-1"]') as HTMLElement;
     const prompt = within(first).getByLabelText('Panel prompt');

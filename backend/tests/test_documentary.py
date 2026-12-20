@@ -122,6 +122,14 @@ def test_documentary_project_sources_chapters_and_labels(tmp_path: Path) -> None
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/documentary/projects/{project_id}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == project_id
+        assert len(json_body["sources"]) >= 1
+        assert len(json_body["chapters"]) >= 1
         assert (
             client.get(f"/api/documentary/projects/{project_id}/export?format=docx").status_code
             == 422

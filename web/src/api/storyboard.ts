@@ -141,6 +141,6 @@ export function generateStoryboardPanelImage(
   );
 }
 
-export function storyboardExportUrl(projectId: string, format: 'html' | 'pdf'): string {
+export function storyboardExportUrl(projectId: string, format: 'html' | 'pdf' | 'json'): string {
   return `/api/storyboard/projects/${encodeURIComponent(projectId)}/export?format=${format}`;
 }

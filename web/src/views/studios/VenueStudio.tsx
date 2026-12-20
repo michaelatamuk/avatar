@@ -426,6 +426,13 @@ export function VenueStudio() {
               >
                 Download guide PDF
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=json')}
+                download={`${selected.id}-venue.json`}
+              >
+                Download guide JSON
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open walkthrough page
               </a>

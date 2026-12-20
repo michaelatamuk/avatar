@@ -621,6 +621,7 @@ from avatar.services.venue import (
     delete_project as venue_delete_project,
     delete_spot as venue_delete_spot,
     export_html as venue_export_html,
+    export_json as venue_export_json,
     export_pdf as venue_export_pdf,
     generate_spot_image as venue_generate_spot_image,
     get_project as venue_get_project,
@@ -746,6 +747,7 @@ from avatar.services.documentary import (
     delete_project as documentary_delete_project,
     delete_source as documentary_delete_source,
     export_html as documentary_export_html,
+    export_json as documentary_export_json,
     export_pdf as documentary_export_pdf,
     get_project as documentary_get_project,
     list_projects as documentary_list_projects,
@@ -823,6 +825,7 @@ from avatar.services.storyboard import (
     delete_panel as storyboard_delete_panel,
     delete_project as storyboard_delete_project,
     export_html as storyboard_export_html,
+    export_json as storyboard_export_json,
     export_pdf as storyboard_export_pdf,
     generate_panel_image as storyboard_generate_panel_image,
     get_project as storyboard_get_project,
@@ -12304,10 +12307,19 @@ def venue_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or json",
+        )
+    if cleaned == "json":
+        document = venue_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-venue.json"'},
         )
     if cleaned == "pdf":
         pdf = venue_export_pdf(settings, project_id)
@@ -13837,10 +13849,21 @@ def documentary_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or json",
+        )
+    if cleaned == "json":
+        document = documentary_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{project_id}-documentary.json"'
+            },
         )
     if cleaned == "pdf":
         pdf = documentary_export_pdf(settings, project_id)
@@ -15224,10 +15247,21 @@ def storyboard_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or json",
+        )
+    if cleaned == "json":
+        document = storyboard_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{project_id}-storyboard.json"'
+            },
         )
     if cleaned == "html":
         document = storyboard_export_html(settings, project_id)
