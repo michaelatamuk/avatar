@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { BriefingStudio } from './BriefingStudio';
 
@@ -48,8 +48,22 @@ describe('Briefing Studio', () => {
         label: 'Basic local extractor',
       },
     };
+    let briefBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       { path: '/api/briefing/projects', body: { projects: [] } },
+      {
+        method: 'PUT',
+        path: '/api/briefing/projects/brf-1',
+        body: (request: RecordedRequest) => {
+          briefBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...transcribed,
+            title: 'Friday sync review',
+            source_label: 'Standup notes',
+            analysis: null,
+          };
+        },
+      },
       {
         method: 'POST',
         path: '/api/briefing/projects',
@@ -108,5 +122,28 @@ describe('Briefing Studio', () => {
     expect(within(board).getByText('Who will own support during launch?')).toBeInTheDocument();
     expect(within(board).getByText('Decisions (1)')).toBeInTheDocument();
     expect(within(board).getByText('Open questions (1)')).toBeInTheDocument();
+
+    await user.click(within(details).getByRole('button', { name: 'Edit briefing' }));
+    expect(within(details).getByLabelText('Meeting or briefing title')).toHaveValue('Launch sync');
+    expect(within(details).getByLabelText('Source label (optional)')).toHaveValue('standup');
+    expect(within(details).getByLabelText('Transcript or notes')).toHaveValue(
+      'We agreed to launch on Friday. Mara will send the invite list.',
+    );
+    await user.clear(within(details).getByLabelText('Meeting or briefing title'));
+    await user.type(
+      within(details).getByLabelText('Meeting or briefing title'),
+      'Friday sync review',
+    );
+    await user.clear(within(details).getByLabelText('Source label (optional)'));
+    await user.type(within(details).getByLabelText('Source label (optional)'), 'Standup notes');
+    await user.click(within(details).getByRole('button', { name: 'Save briefing' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'Friday sync review' }),
+    ).toBeInTheDocument();
+    expect(briefBody).toEqual({
+      title: 'Friday sync review',
+      source_label: 'Standup notes',
+      transcript: 'We agreed to launch on Friday. Mara will send the invite list.',
+    });
   });
 });

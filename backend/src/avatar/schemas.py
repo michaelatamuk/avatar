@@ -1719,6 +1719,13 @@ class ChoreoProjectCreate(BaseModel):
     style: str = Field(default="", max_length=80)
 
 
+class ChoreoProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    song_title: str | None = Field(default=None, max_length=120)
+    bpm: int | None = Field(default=None, ge=40, le=240)
+    style: str | None = Field(default=None, max_length=80)
+
+
 class ChoreoMoveCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     counts: int = Field(default=8, ge=1, le=128)
@@ -1762,6 +1769,14 @@ class VenueProjectCreate(BaseModel):
     intro: str = Field(default="", max_length=1200)
     access_note: str = Field(default="", max_length=1200)
     style: str = Field(default="cinematic", max_length=24)
+
+
+class VenueProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    place: str | None = Field(default=None, max_length=160)
+    intro: str | None = Field(default=None, max_length=1200)
+    access_note: str | None = Field(default=None, max_length=1200)
+    style: str | None = Field(default=None, max_length=24)
 
 
 class VenueSpotCreate(BaseModel):
@@ -1844,6 +1859,12 @@ class BriefingProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     transcript: str = Field(default="", max_length=40000)
     source_label: str = Field(default="", max_length=120)
+
+
+class BriefingProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    transcript: str | None = Field(default=None, max_length=40000)
+    source_label: str | None = Field(default=None, max_length=120)
 
 
 class LanguageDeckCreate(BaseModel):

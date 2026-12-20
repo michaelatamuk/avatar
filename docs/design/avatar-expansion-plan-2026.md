@@ -89,6 +89,11 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Choreo Studio gained Edit routine (title/song/BPM/style via `PUT /api/choreo/projects/{id}`);
+  Venue Studio gained Edit venue (title/place/intro/access note/style via
+  `PUT /api/venue/projects/{id}`); Briefing Studio gained Edit briefing (title/source
+  label/transcript via `PUT /api/briefing/projects/{id}`, transcript changes clear analysis);
+  Audio Description's Import SRT panel gained a local `.srt` file picker.
 - Puppet Theater gained Edit play (title/moral via `PUT /api/puppet/projects/{id}`); Language
   Studio gained Edit deck (title/language/level via `PUT /api/language/decks/{id}`); Karaoke's
   edit panel gained project title editing alongside lyrics.

@@ -10,6 +10,9 @@ accessible text version.
 - Add ordered spots with title, caption and image prompt; remove spots (order renumbers).
 - Generate spot images via the local Imagine service at 16:9 (local diffusers worker or
   deterministic Pillow demo renderer); images carry `AI-generated` labels.
+- **Edit venue:** **Edit venue** opens fields for venue title, place, short intro, access note
+  and image style and saves via `PUT /api/venue/projects/{id}`; updated title/place/intro/access
+  note appear in the HTML and PDF exports.
 - **Narration voice:** a **Narration voice (local TTS)** picker lists the voices reported by the
   local voice worker (`GET /api/voices`) and sends the chosen `voice_id` with each spot narration
   request.

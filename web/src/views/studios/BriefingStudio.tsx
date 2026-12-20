@@ -6,6 +6,7 @@ import {
   createBriefingProject,
   deleteBriefingProject,
   transcribeBriefingProject,
+  updateBriefingProject,
   type BriefingProject,
 } from '../../api/briefing';
 
@@ -43,6 +44,11 @@ export function BriefingStudio() {
   const [creating, setCreating] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
+  const [editingBriefing, setEditingBriefing] = useState(false);
+  const [eBriefTitle, setEBriefTitle] = useState('');
+  const [eBriefSource, setEBriefSource] = useState('');
+  const [eBriefTranscript, setEBriefTranscript] = useState('');
+  const [savingBriefing, setSavingBriefing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,6 +127,34 @@ export function BriefingStudio() {
       setError(errorMessage(caught));
     } finally {
       setTranscribing(false);
+    }
+  }
+
+  function startEditBriefing() {
+    if (!selected) return;
+    setEditingBriefing(true);
+    setEBriefTitle(selected.title);
+    setEBriefSource(selected.source_label);
+    setEBriefTranscript(selected.transcript);
+  }
+
+  async function handleSaveBriefing() {
+    if (!selected || savingBriefing) return;
+    if (!eBriefTitle.trim()) return;
+    setSavingBriefing(true);
+    setError(null);
+    try {
+      const updated = await updateBriefingProject(selected.id, {
+        title: eBriefTitle.trim(),
+        sourceLabel: eBriefSource,
+        transcript: eBriefTranscript,
+      });
+      replaceProject(updated);
+      setEditingBriefing(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingBriefing(false);
     }
   }
 
@@ -266,7 +300,65 @@ export function BriefingStudio() {
                 <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
                   Open briefing page
                 </a>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={editingBriefing}
+                  onClick={startEditBriefing}
+                >
+                  Edit briefing
+                </button>
               </div>
+              {editingBriefing && (
+                <div className="creator-form">
+                  <label className="field">
+                    <span className="field-label">Meeting or briefing title</span>
+                    <input
+                      value={eBriefTitle}
+                      maxLength={120}
+                      onChange={(event) => setEBriefTitle(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Source label (optional)</span>
+                    <input
+                      value={eBriefSource}
+                      maxLength={120}
+                      onChange={(event) => setEBriefSource(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Transcript or notes</span>
+                    <textarea
+                      rows={5}
+                      value={eBriefTranscript}
+                      maxLength={40000}
+                      onChange={(event) => setEBriefTranscript(event.target.value)}
+                    />
+                  </label>
+                  <p className="field-hint">
+                    Changing the transcript clears the previous analysis; run Analyze transcript again.
+                  </p>
+                  <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={savingBriefing || !eBriefTitle.trim()}
+                      onClick={() => void handleSaveBriefing()}
+                    >
+                      {savingBriefing ? 'Saving...' : 'Save briefing'}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={savingBriefing}
+                      onClick={() => setEditingBriefing(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
               <label className="field">
                 <span className="field-label">
                   Upload audio or video to transcribe locally (optional)

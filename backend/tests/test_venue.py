@@ -106,6 +106,34 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
             client.get(f"/api/venue/projects/{project_id}/export?format=docx").status_code == 422
         )
 
+        edited = client.put(
+            f"/api/venue/projects/{project_id}",
+            json={
+                "title": "Lantern Hall Evening",
+                "place": "East wing",
+                "intro": "An evening route.",
+                "access_note": "Lift available at the north door.",
+                "style": "neon",
+            },
+        )
+        assert edited.status_code == 200
+        edited_body = edited.json()
+        assert edited_body["title"] == "Lantern Hall Evening"
+        assert edited_body["place"] == "East wing"
+        assert edited_body["intro"] == "An evening route."
+        assert edited_body["access_note"] == "Lift available at the north door."
+        assert edited_body["style"] == "neon"
+        assert len(edited_body["spots"]) == 2
+        edited_page = client.get(project["page_url"]).text
+        assert "Lantern Hall Evening" in edited_page
+        assert "Lift available at the north door." in edited_page
+        assert client.put(f"/api/venue/projects/{project_id}", json={"title": " "}).status_code == 422
+        assert (
+            client.put(f"/api/venue/projects/{project_id}", json={"style": "voxel"}).status_code
+            == 422
+        )
+        assert client.put("/api/venue/projects/ven-missing", json={"title": "X"}).status_code == 404
+
         listed = client.get("/api/venue/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/venue/projects/ven-missing").status_code == 404

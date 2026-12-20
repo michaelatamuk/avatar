@@ -10,6 +10,9 @@ notes into a local briefing pack.
   sends the uploaded WAV/MP3/M4A/OGG/FLAC/WebM/MP4/MOV file to the local speech helper, stores the
   transcript and fills the source label from the filename when empty; any previous analysis is
   cleared because the transcript changed. Without a local speech helper it returns `503`.
+- **Edit briefing:** **Edit briefing** opens title, source label and transcript fields and saves
+  via `PUT /api/briefing/projects/{id}`; metadata-only edits keep the current analysis, while a
+  changed transcript clears it so Analyze transcript can be run again.
 - **Analyze transcript** runs a deterministic local rule-based pass (not an LLM) and labels the
   result **Basic local extractor** (`method: rule-based-local`):
   - summary lines: first meaningful transcript sentences;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { ChoreoStudio } from './ChoreoStudio';
 
@@ -40,9 +40,23 @@ const project = {
 
 describe('Choreo Studio', () => {
   it('creates a routine with counts timing and links the routine sheet', async () => {
+    let projectBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       { path: '/api/choreo/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/choreo/projects', status: 201, body: project },
+      {
+        method: 'PUT',
+        path: '/api/choreo/projects/cho-1',
+        body: (request: RecordedRequest) => {
+          projectBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            title: 'Lantern Shuffle Two',
+            bpm: 132,
+            style: 'stage',
+          };
+        },
+      },
     ]);
     const { user } = renderWithProviders(<ChoreoStudio />, { route: '/studios/choreo' });
     await screen.findByRole('heading', { name: 'Write a dance routine sheet' });
@@ -71,5 +85,27 @@ describe('Choreo Studio', () => {
     expect(within(board).getByText(/Step touch/)).toBeInTheDocument();
     expect(within(board).getByText('0–8')).toBeInTheDocument();
     expect(within(board).getByText(/0.0s – 4.0s · Two lines/)).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Edit routine' }));
+    expect(within(board).getByLabelText('Routine title')).toHaveValue('Lantern Shuffle');
+    expect(within(board).getByLabelText('Song title')).toHaveValue('Paper Lanterns');
+    expect(within(board).getByLabelText('BPM')).toHaveValue(120);
+    await user.clear(within(board).getByLabelText('Routine title'));
+    await user.type(within(board).getByLabelText('Routine title'), 'Lantern Shuffle Two');
+    const editBpm = within(board).getByLabelText('BPM');
+    await user.clear(editBpm);
+    await user.type(editBpm, '132');
+    await user.clear(within(board).getByLabelText('Style'));
+    await user.type(within(board).getByLabelText('Style'), 'stage');
+    await user.click(within(board).getByRole('button', { name: 'Save routine' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'Lantern Shuffle Two' }),
+    ).toBeInTheDocument();
+    expect(projectBody).toEqual({
+      title: 'Lantern Shuffle Two',
+      song_title: 'Paper Lanterns',
+      bpm: 132,
+      style: 'stage',
+    });
   });
 });

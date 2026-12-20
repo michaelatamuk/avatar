@@ -134,6 +134,39 @@ def create_project(
     return project
 
 
+def update_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    title: str | None = None,
+    song_title: str | None = None,
+    bpm: int | None = None,
+    style: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if title is not None:
+        cleaned = _clean(title, 120)
+        if not cleaned:
+            raise ValueError("Routine title cannot be empty")
+        project["title"] = cleaned
+    if song_title is not None:
+        project["song_title"] = _clean(song_title, 120)
+    if bpm is not None:
+        try:
+            tempo = int(bpm)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("BPM must be a number between 40 and 240") from exc
+        if tempo < 40 or tempo > 240:
+            raise ValueError("BPM must be between 40 and 240")
+        project["bpm"] = tempo
+    if style is not None:
+        project["style"] = _clean(style, 80)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def delete_project(settings: Settings, project_id: str) -> bool:
     items = _read_projects(settings)
     remaining = [item for item in items if item.get("id") != project_id]

@@ -19,7 +19,9 @@ narration track.
 - **Download cue sheet PDF** (`GET .../export?format=pdf`) - printable cue sheet with clocks,
   durations, cue text and the synthetic-narration / user-written-cues footer.
 - **Import SRT** (`POST /api/audio-description/projects/{id}/import-srt`, JSON `srt` + `append`):
-  parses timestamped SRT blocks (`HH:MM:SS,mmm --> HH:MM:SS,mmm`, multi-line text joined) and
+  the panel also has **Choose SRT file (optional)** to load a local `.srt`/text file into the
+  textarea (read in the browser with FileReader). Import parses timestamped SRT blocks
+  (`HH:MM:SS,mmm --> HH:MM:SS,mmm`, multi-line text joined) and
   appends them to existing cues sorted by start time, or replaces all cues when `append` is
   `false`. Invalid/backwards timestamps, empty files and over-100-cue results return `422`.
 - **Generate narration** - each cue text is synthesized with the local TTS helper (`VoiceClient`,

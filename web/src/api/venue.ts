@@ -57,6 +57,23 @@ export function createVenueProject(input: {
   });
 }
 
+export function updateVenueProject(
+  projectId: string,
+  input: { title?: string; place?: string; intro?: string; accessNote?: string; style?: string },
+): Promise<VenueProject> {
+  return request<VenueProject>(`/api/venue/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      place: input.place,
+      intro: input.intro,
+      access_note: input.accessNote,
+      style: input.style,
+    }),
+  });
+}
+
 export function deleteVenueProject(projectId: string): Promise<void> {
   return request<void>(`/api/venue/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

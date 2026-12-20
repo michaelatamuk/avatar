@@ -156,6 +156,7 @@ from avatar.schemas import (
     LiveShowCueUpdate,
     ChoreoMoveCreate,
     ChoreoProjectCreate,
+    ChoreoProjectUpdate,
     LiveShowProjectCreate,
     PuppetNarrationRequest,
     PuppetProjectCreate,
@@ -164,10 +165,12 @@ from avatar.schemas import (
     PuppetSceneUpdate,
     VenueNarrationRequest,
     VenueProjectCreate,
+    VenueProjectUpdate,
     VenueSpotCreate,
     LookbookLookCreate,
     LookbookProjectCreate,
     BriefingProjectCreate,
+    BriefingProjectUpdate,
     LanguageDeckCreate,
     ProvenanceRecordUpdate,
     LanguageDeckUpdate,
@@ -586,6 +589,7 @@ from avatar.services.choreo import (
     info as choreo_info,
     list_projects as choreo_list_projects,
     timeline as choreo_timeline,
+    update_project as choreo_update_project,
 )
 from avatar.services.puppet import (
     add_scene as puppet_add_scene,
@@ -615,6 +619,7 @@ from avatar.services.venue import (
     list_projects as venue_list_projects,
     narration_path as venue_narration_path,
     render_spot_narration as venue_render_spot_narration,
+    update_project as venue_update_project,
 )
 from avatar.services.live_show import (
     add_cue as live_show_add_cue,
@@ -685,6 +690,7 @@ from avatar.services.briefing import (
     list_projects as briefing_list_projects,
     run_analysis as briefing_run_analysis,
     transcribe_into_project as briefing_transcribe_into_project,
+    update_project as briefing_update_project,
 )
 from avatar.services.language import (
     add_phrase as language_add_phrase,
@@ -11740,6 +11746,25 @@ def choreo_project_read(
     }
 
 
+@router.put("/choreo/projects/{project_id}")
+def choreo_project_update(
+    project_id: str,
+    payload: ChoreoProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = choreo_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.delete("/choreo/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def choreo_project_delete(
     project_id: str, settings: Settings = Depends(get_settings)
@@ -12076,6 +12101,25 @@ def venue_project_read(
     project_id: str, settings: Settings = Depends(get_settings)
 ) -> dict[str, Any]:
     project = venue_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/venue/projects/{project_id}")
+def venue_project_update(
+    project_id: str,
+    payload: VenueProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = venue_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -12941,6 +12985,25 @@ def briefing_project_read(
     project_id: str, settings: Settings = Depends(get_settings)
 ) -> dict[str, Any]:
     project = briefing_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/briefing/projects/{project_id}")
+def briefing_project_update(
+    project_id: str,
+    payload: BriefingProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = briefing_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project

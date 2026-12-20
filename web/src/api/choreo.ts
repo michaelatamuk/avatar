@@ -47,6 +47,22 @@ export function createChoreoProject(input: {
   });
 }
 
+export function updateChoreoProject(
+  projectId: string,
+  input: { title?: string; songTitle?: string; bpm?: number; style?: string },
+): Promise<ChoreoProject> {
+  return request<ChoreoProject>(`/api/choreo/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      song_title: input.songTitle,
+      bpm: input.bpm,
+      style: input.style,
+    }),
+  });
+}
+
 export function deleteChoreoProject(projectId: string): Promise<void> {
   return request<void>(`/api/choreo/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

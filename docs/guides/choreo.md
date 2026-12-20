@@ -10,6 +10,9 @@ timing.
   removed, up to 200 per routine.
 - Live routine sheet shows cumulative counts and estimated timing from BPM (`counts * 60 / bpm`),
   plus total counts and total seconds. For example 16 counts at 120 BPM = ~8.0s.
+- **Edit routine:** **Edit routine** opens fields for routine title, song title, BPM (40-240)
+  and style and saves through `PUT /api/choreo/projects/{id}`; timing and PDF/HTML/JSON exports
+  recompute from the new BPM.
 - **Open routine page**, **Download HTML routine**, **Download JSON** and **Download PDF routine**
   (`...?format=pdf`, multi-page routine sheet with counts/time per move, formation/instruction and
   the motion-transfer notice) produce a self-contained routine sheet. No external requests.

@@ -7,6 +7,7 @@ import {
   deleteVenueSpot,
   generateVenueSpotImage,
   renderVenueSpotNarration,
+  updateVenueProject,
   venueProjects,
   type VenueProject,
 } from '../../api/venue';
@@ -36,6 +37,13 @@ export function VenueStudio() {
   const [accessNote, setAccessNote] = useState('');
   const [style, setStyle] = useState('cinematic');
   const [creating, setCreating] = useState(false);
+  const [editingProject, setEditingProject] = useState(false);
+  const [eTitle, setETitle] = useState('');
+  const [ePlace, setEPlace] = useState('');
+  const [eIntro, setEIntro] = useState('');
+  const [eAccess, setEAccess] = useState('');
+  const [eStyle, setEStyle] = useState('cinematic');
+  const [savingProject, setSavingProject] = useState(false);
   const [sTitle, setSTitle] = useState('');
   const [sCaption, setSCaption] = useState('');
   const [sPrompt, setSPrompt] = useState('');
@@ -107,6 +115,38 @@ export function VenueStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  function startEditProject() {
+    if (!selected) return;
+    setEditingProject(true);
+    setETitle(selected.title);
+    setEPlace(selected.place);
+    setEIntro(selected.intro);
+    setEAccess(selected.access_note);
+    setEStyle(selected.style);
+  }
+
+  async function handleSaveProject() {
+    if (!selected || savingProject) return;
+    if (!eTitle.trim()) return;
+    setSavingProject(true);
+    setError(null);
+    try {
+      const updated = await updateVenueProject(selected.id, {
+        title: eTitle.trim(),
+        place: ePlace,
+        intro: eIntro,
+        accessNote: eAccess,
+        style: eStyle,
+      });
+      replaceProject(updated);
+      setEditingProject(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingProject(false);
     }
   }
 
@@ -331,6 +371,14 @@ export function VenueStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={editingProject}
+                onClick={startEditProject}
+              >
+                Edit venue
+              </button>
               <a className="primary-button" href={selected.export_url} download={`${selected.id}-venue.html`}>
                 Download walkthrough HTML
               </a>
@@ -346,6 +394,72 @@ export function VenueStudio() {
               </a>
             </div>
           </div>
+          {editingProject && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Venue title</span>
+                <input
+                  value={eTitle}
+                  maxLength={120}
+                  onChange={(event) => setETitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Place</span>
+                <input
+                  value={ePlace}
+                  maxLength={160}
+                  onChange={(event) => setEPlace(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Short intro</span>
+                <textarea
+                  rows={2}
+                  value={eIntro}
+                  maxLength={1200}
+                  onChange={(event) => setEIntro(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Access note (text alternative)</span>
+                <textarea
+                  rows={2}
+                  value={eAccess}
+                  maxLength={1200}
+                  onChange={(event) => setEAccess(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Image style</span>
+                <select value={eStyle} onChange={(event) => setEStyle(event.target.value)}>
+                  {STYLES.map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingProject || !eTitle.trim()}
+                  onClick={() => void handleSaveProject()}
+                >
+                  {savingProject ? 'Saving...' : 'Save venue'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingProject}
+                  onClick={() => setEditingProject(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           <label className="field" style={{ maxWidth: 320 }}>
             <span className="field-label">Narration voice (local TTS)</span>
             <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>

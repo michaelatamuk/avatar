@@ -144,6 +144,30 @@ def test_briefing_transcribe_upload_fills_transcript_and_clears_stale_analysis(t
         assert any("launch on Friday" in item for item in analysis["decisions"])
         assert any("Mara will send" in item for item in analysis["actions"])
 
+        meta_edit = client.put(
+            f"/api/briefing/projects/{project['id']}",
+            json={"title": "Friday sync", "source_label": "Weekly standup"},
+        )
+        assert meta_edit.status_code == 200
+        meta_body = meta_edit.json()
+        assert meta_body["title"] == "Friday sync"
+        assert meta_body["source_label"] == "Weekly standup"
+        assert meta_body["analysis"] is not None
+
+        transcript_edit = client.put(
+            f"/api/briefing/projects/{project['id']}",
+            json={"transcript": "We agreed to move the launch to Monday.\nAna will update the docs."},
+        )
+        assert transcript_edit.status_code == 200
+        transcript_body = transcript_edit.json()
+        assert "move the launch to Monday" in transcript_body["transcript"]
+        assert transcript_body["analysis"] is None
+        assert (
+            client.put(f"/api/briefing/projects/{project['id']}", json={"title": " "}).status_code
+            == 422
+        )
+        assert client.put("/api/briefing/projects/brf-missing", json={"title": "X"}).status_code == 404
+
         bad_type = client.post(
             f"/api/briefing/projects/{project['id']}/transcribe",
             files={"file": ("notes.txt", b"hello", "text/plain")},

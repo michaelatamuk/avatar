@@ -154,6 +154,36 @@ def create_project(
     return project
 
 
+def update_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    title: str | None = None,
+    place: str | None = None,
+    intro: str | None = None,
+    access_note: str | None = None,
+    style: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if title is not None:
+        cleaned = _clean(title, 120)
+        if not cleaned:
+            raise ValueError("Title cannot be empty")
+        project["title"] = cleaned
+    if place is not None:
+        project["place"] = _clean(place, 160)
+    if intro is not None:
+        project["intro"] = _clean_multiline(intro, 1200)
+    if access_note is not None:
+        project["access_note"] = _clean_multiline(access_note, 1200)
+    if style is not None:
+        project["style"] = _validate_style(style)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def delete_project(settings: Settings, project_id: str) -> bool:
     items = _read_projects(settings)
     target = next((item for item in items if item.get("id") == project_id), None)

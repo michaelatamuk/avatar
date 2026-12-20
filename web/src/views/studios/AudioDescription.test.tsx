@@ -202,6 +202,18 @@ describe('Audio Description Studio', () => {
     expect(importBodies[1]).toMatchObject({ append: false });
     expect(screen.getByDisplayValue('A robin lands on the wall.')).toBeInTheDocument();
 
+    await user.upload(
+      within(form).getByLabelText(/Choose SRT file/),
+      new File(['1\n00:00:14,000 --> 00:00:16,000\nCrowd cheers.'], 'cues.srt', {
+        type: 'text/plain',
+      }),
+    );
+    await waitFor(() =>
+      expect(within(form).getByLabelText('SRT subtitles')).toHaveValue(
+        '1\n00:00:14,000 --> 00:00:16,000\nCrowd cheers.',
+      ),
+    );
+
     await user.click(screen.getByRole('button', { name: 'Generate narration' }));
     const narration = await within(workspace).findByLabelText('Narration track: Garden film');
     expect(narration).toHaveAttribute('src', '/api/audio-description/projects/ad-1/narration');

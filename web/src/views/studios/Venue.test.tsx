@@ -49,6 +49,7 @@ const project = {
 describe('Venue Studio', () => {
   it('adds a spot, generates local art and links the accessible walkthrough', async () => {
     let spotBody: Record<string, unknown> | null = null;
+    let projectBody: Record<string, unknown> | null = null;
     const generated = {
       ...spot,
       image_id: 'img-v-1',
@@ -67,6 +68,20 @@ describe('Venue Studio', () => {
     fetchMock = installFetchMock([
       { path: '/api/venue/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/venue/projects', status: 201, body: project },
+      {
+        method: 'PUT',
+        path: '/api/venue/projects/ven-1',
+        body: (request: RecordedRequest) => {
+          projectBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            title: 'Lantern Hall Evening',
+            place: 'East wing',
+            intro: 'An evening route.',
+            style: 'neon',
+          };
+        },
+      },
       {
         method: 'POST',
         path: '/api/venue/projects/ven-1/spots',
@@ -140,5 +155,31 @@ describe('Venue Studio', () => {
     expect(audio).toHaveAttribute('src', '/api/venue/projects/ven-1/spots/vsp-1/narration');
     expect(within(card).getByText(/Synthetic narration \(local TTS\)/)).toBeInTheDocument();
     expect(within(card).getByText(/generated locally with TTS/)).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Edit venue' }));
+    expect(within(board).getByLabelText('Venue title')).toHaveValue('Lantern Hall');
+    expect(within(board).getByLabelText('Place')).toHaveValue('Ground floor gallery');
+    expect(within(board).getByLabelText('Short intro')).toHaveValue('A short guided walkthrough.');
+    expect(within(board).getByLabelText(/Access note/)).toHaveValue(
+      'Step-free entrance on the east side.',
+    );
+    await user.clear(within(board).getByLabelText('Venue title'));
+    await user.type(within(board).getByLabelText('Venue title'), 'Lantern Hall Evening');
+    await user.clear(within(board).getByLabelText('Place'));
+    await user.type(within(board).getByLabelText('Place'), 'East wing');
+    await user.clear(within(board).getByLabelText('Short intro'));
+    await user.type(within(board).getByLabelText('Short intro'), 'An evening route.');
+    await user.selectOptions(within(board).getByLabelText('Image style'), 'neon');
+    await user.click(within(board).getByRole('button', { name: 'Save venue' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'Lantern Hall Evening' }),
+    ).toBeInTheDocument();
+    expect(projectBody).toEqual({
+      title: 'Lantern Hall Evening',
+      place: 'East wing',
+      intro: 'An evening route.',
+      access_note: 'Step-free entrance on the east side.',
+      style: 'neon',
+    });
   });
 });

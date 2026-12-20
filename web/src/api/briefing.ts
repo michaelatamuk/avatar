@@ -63,6 +63,21 @@ export function transcribeBriefingProject(
   );
 }
 
+export function updateBriefingProject(
+  projectId: string,
+  input: { title?: string; sourceLabel?: string; transcript?: string },
+): Promise<BriefingProject> {
+  return request<BriefingProject>(`/api/briefing/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      source_label: input.sourceLabel,
+      transcript: input.transcript,
+    }),
+  });
+}
+
 export function analyzeBriefingProject(projectId: string): Promise<BriefingProject> {
   return request<BriefingProject>(
     `/api/briefing/projects/${encodeURIComponent(projectId)}/analyze`,

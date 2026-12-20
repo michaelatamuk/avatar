@@ -125,6 +125,27 @@ def test_choreo_routine_moves_timing_and_exports(tmp_path: Path) -> None:
             == 422
         )
 
+        edited = client.put(
+            f"/api/choreo/projects/{project_id}",
+            json={"title": "Lantern routine v2", "song_title": "Paper Lanterns", "bpm": 124, "style": "stage"},
+        )
+        assert edited.status_code == 200
+        edited_body = edited.json()
+        assert edited_body["title"] == "Lantern routine v2"
+        assert edited_body["song_title"] == "Paper Lanterns"
+        assert edited_body["bpm"] == 124
+        assert edited_body["style"] == "stage"
+        assert len(edited_body["moves"]) == 2
+        assert (
+            client.put(f"/api/choreo/projects/{project_id}", json={"title": "  "}).status_code
+            == 422
+        )
+        assert (
+            client.put(f"/api/choreo/projects/{project_id}", json={"bpm": 400}).status_code
+            == 422
+        )
+        assert client.put("/api/choreo/projects/cho-missing", json={"bpm": 100}).status_code == 404
+
         listed = client.get("/api/choreo/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/choreo/projects/cho-missing").status_code == 404

@@ -6,6 +6,7 @@ import {
   createChoreoProject,
   deleteChoreoMove,
   deleteChoreoProject,
+  updateChoreoProject,
   type ChoreoProject,
 } from '../../api/choreo';
 
@@ -28,6 +29,12 @@ export function ChoreoStudio() {
   const [mInstruction, setMInstruction] = useState('');
   const [mFormation, setMFormation] = useState('');
   const [adding, setAdding] = useState(false);
+  const [editingProject, setEditingProject] = useState(false);
+  const [eRoutineTitle, setERoutineTitle] = useState('');
+  const [eRoutineSong, setERoutineSong] = useState('');
+  const [eRoutineBpm, setERoutineBpm] = useState('100');
+  const [eRoutineStyle, setERoutineStyle] = useState('');
+  const [savingProject, setSavingProject] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,6 +100,36 @@ export function ChoreoStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  function startEditProject() {
+    if (!selected) return;
+    setEditingProject(true);
+    setERoutineTitle(selected.title);
+    setERoutineSong(selected.song_title);
+    setERoutineBpm(String(selected.bpm));
+    setERoutineStyle(selected.style);
+  }
+
+  async function handleSaveProject() {
+    if (!selected || savingProject) return;
+    if (!eRoutineTitle.trim()) return;
+    setSavingProject(true);
+    setError(null);
+    try {
+      const updated = await updateChoreoProject(selected.id, {
+        title: eRoutineTitle.trim(),
+        songTitle: eRoutineSong,
+        bpm: Number(eRoutineBpm) || 100,
+        style: eRoutineStyle,
+      });
+      replaceProject(updated);
+      setEditingProject(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingProject(false);
     }
   }
 
@@ -322,6 +359,14 @@ export function ChoreoStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={editingProject}
+                onClick={startEditProject}
+              >
+                Edit routine
+              </button>
               <a className="primary-button" href={selected.export_url} download>
                 Download HTML routine
               </a>
@@ -340,6 +385,64 @@ export function ChoreoStudio() {
               </a>
             </div>
           </div>
+          {editingProject && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Routine title</span>
+                <input
+                  value={eRoutineTitle}
+                  maxLength={120}
+                  onChange={(event) => setERoutineTitle(event.target.value)}
+                />
+              </label>
+              <div className="mv-scene-row">
+                <label className="field">
+                  <span className="field-label">Song title</span>
+                  <input
+                    value={eRoutineSong}
+                    maxLength={120}
+                    onChange={(event) => setERoutineSong(event.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">BPM</span>
+                  <input
+                    type="number"
+                    min={40}
+                    max={240}
+                    value={eRoutineBpm}
+                    onChange={(event) => setERoutineBpm(event.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="field">
+                <span className="field-label">Style</span>
+                <input
+                  value={eRoutineStyle}
+                  maxLength={80}
+                  onChange={(event) => setERoutineStyle(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingProject || !eRoutineTitle.trim()}
+                  onClick={() => void handleSaveProject()}
+                >
+                  {savingProject ? 'Saving...' : 'Save routine'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingProject}
+                  onClick={() => setEditingProject(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           {timeline.length === 0 ? (
             <p className="field-hint">No moves yet. Add the first move above.</p>
           ) : (

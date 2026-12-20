@@ -333,6 +333,14 @@ export function AudioDescriptionStudio() {
     }
   }
 
+  function handleSrtFile(file: File | null) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setSrtText(String(reader.result ?? ''));
+    reader.onerror = () => setError('Could not read that SRT file.');
+    reader.readAsText(file);
+  }
+
   async function handleImportSrt() {
     if (!selected || importingSrt) return;
     if (!srtText.trim()) {
@@ -568,6 +576,14 @@ export function AudioDescriptionStudio() {
           {selected && (
             <div className="creator-form">
               <h3>Import SRT</h3>
+              <label className="field">
+                <span className="field-label">Choose SRT file (optional)</span>
+                <input
+                  type="file"
+                  accept=".srt,text/plain"
+                  onChange={(event) => handleSrtFile(event.target.files?.[0] ?? null)}
+                />
+              </label>
               <label className="field">
                 <span className="field-label">SRT subtitles</span>
                 <textarea
