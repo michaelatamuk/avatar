@@ -23,7 +23,7 @@ agent = [
 dev = [
   "pytest>=8.3,<9",
   "ruff>=0.6,<1",
-  "mypy>=1.11,<2",
+  "mypy>=1.11,<1.20",
 ]
 
 [project.scripts]
