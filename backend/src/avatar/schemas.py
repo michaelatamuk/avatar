@@ -1712,6 +1712,20 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class LookbookProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    season: str = Field(default="", max_length=80)
+    intro: str = Field(default="", max_length=1200)
+    style: str = Field(default="cinematic", max_length=24)
+
+
+class LookbookLookCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    caption: str = Field(default="", max_length=400)
+    pieces: str = Field(default="", max_length=300)
+    prompt: str = Field(default="", max_length=400)
+
+
 class AccessProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     source_text: str = Field(default="", max_length=30000)

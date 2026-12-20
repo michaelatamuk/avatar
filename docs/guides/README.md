@@ -64,4 +64,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Briefing / Meeting Intelligence Studio](briefing.md) - rule-based local transcript briefings with decisions, actions and questions.
 - [Provenance / Media Desk Studio](mediadesk.md) - local media ledger with SHA-256, source/licence and HTML disclosure pages (not C2PA).
 - [Access Studio](access.md) - rule-based easy-read draft lines, review editor and large-text HTML page.
+- [Fashion / Lookbook Studio](lookbook.md) - editorial look plans, Imagine illustrations and self-contained HTML lookbook export.
 - [Sculpt](sculpt.md) - local 2.5D turntable GIF fallback and optional TripoSR worker `POST /v1/sculpt` for GLB models.

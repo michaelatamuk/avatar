@@ -205,11 +205,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'lookbook',
     title: 'Fashion / Lookbook Studio',
+    headline: 'Build an editorial lookbook',
     description:
-      'Build a persona wardrobe, try garments on the persona, generate looks and export a lookbook or runway clip.',
+      'Plan looks with garment notes, generate local look illustrations labelled AI-generated and export a self-contained HTML lookbook; garment try-on is not applied yet.',
     category: 'work-learning',
-    status: 'planned',
-    keywords: 'fashion lookbook style try-on dress lookbook',
+    status: 'available',
+    to: '/studios/lookbook',
+    actionKey: 'studios.openLookbook',
+    keywords: 'fashion lookbook style try-on dress editorial',
   },
   {
     id: 'campaign',

@@ -37,7 +37,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Pick an Avatar Studio or a separate tool — each keeps its own shelf.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      "Twenty studios that reuse Avatar's persona, voice or chat engine: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel, Language, Briefing, Provenance and Access.",
+      "Twenty-one studios that reuse Avatar's persona, voice or chat engine: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel, Language, Briefing, Provenance, Access and Lookbook.",
     'studios.otherTools': 'Other tools',
     'studios.otherToolsSub': 'Not Avatar features: separate tools in the same local studio.',
     'studios.otherToolsHint':
@@ -62,6 +62,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openBriefing': 'Open Briefing Studio',
     'studios.openProvenance': 'Open Media Desk Studio',
     'studios.openAccess': 'Open Access Studio',
+    'studios.openLookbook': 'Open Lookbook Studio',
     'studios.openDocent': 'Open Curator Docent',
     'studios.openCare': 'Open session runner',
     'studios.labsTitle': 'More backstage tools live in Labs.',
@@ -117,7 +118,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Выберите Avatar Studio или отдельный инструмент — у каждого своя полка.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      'Двадцать студий на персонаже, голосе или чате Avatar: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel, Language, Briefing, Provenance и Access.',
+      'Двадцать одна студия на персонаже, голосе или чате Avatar: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel, Language, Briefing, Provenance, Access и Lookbook.',
     'studios.otherTools': 'Другие инструменты',
     'studios.otherToolsSub': 'Не функции Avatar: отдельные инструменты в той же локальной студии.',
     'studios.otherToolsHint':
@@ -142,6 +143,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openBriefing': 'Открыть студию брифингов',
     'studios.openProvenance': 'Открыть медиа-реестр',
     'studios.openAccess': 'Открыть студию доступности',
+    'studios.openLookbook': 'Открыть студию лукбуков',
     'studios.openDocent': 'Открыть Гида',
     'studios.openCare': 'Открыть проведение занятия',
     'studios.labsTitle': 'Остальные инструменты — в Лаборатории.',
@@ -197,7 +199,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': '选择 Avatar Studio 或独立工具——每个都有自己的书架。',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      '二十个复用 Avatar 角色、声音或聊天引擎的工作室：Practice、Storybook、Memoir、Dub、Lesson、Podcast、Music Video、Tabletop、Storyboard、Family Archive、Audio Description、Karaoke、Exhibit、Shorts、Documentary、Visual Novel、Language、Briefing、Provenance 和 Access。',
+      '二十一个复用 Avatar 角色、声音或聊天引擎的工作室：Practice、Storybook、Memoir、Dub、Lesson、Podcast、Music Video、Tabletop、Storyboard、Family Archive、Audio Description、Karaoke、Exhibit、Shorts、Documentary、Visual Novel、Language、Briefing、Provenance、Access 和 Lookbook。',
     'studios.otherTools': '其他工具',
     'studios.otherToolsSub': '不是 Avatar 功能：同一本地工作室中的独立工具。',
     'studios.otherToolsHint': 'Ask、Library 和 Settings & Labs 位于侧边栏，属于同一本地工作室。',
@@ -221,6 +223,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openBriefing': '打开会议简报工作室',
     'studios.openProvenance': '打开媒体溯源工作室',
     'studios.openAccess': '打开无障碍工作室',
+    'studios.openLookbook': '打开时装画册工作室',
     'studios.openDocent': '打开策展导览',
     'studios.openCare': '打开场次助手',
     'studios.labsTitle': '更多后台工具在实验室。',

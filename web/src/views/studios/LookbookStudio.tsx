@@ -1,0 +1,368 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  addLookbookLook,
+  createLookbookProject,
+  deleteLookbookLook,
+  deleteLookbookProject,
+  generateLookbookImage,
+  lookbookProjects,
+  type LookbookProject,
+} from '../../api/lookbook';
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+const STYLES = [
+  { id: 'cinematic', title: 'Cinematic' },
+  { id: 'poster', title: 'Poster' },
+  { id: 'watercolor', title: 'Watercolor' },
+  { id: 'neon', title: 'Neon' },
+  { id: 'portrait', title: 'Portrait' },
+];
+
+export function LookbookStudio() {
+  const [projects, setProjects] = useState<LookbookProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [season, setSeason] = useState('');
+  const [style, setStyle] = useState('cinematic');
+  const [creating, setCreating] = useState(false);
+  const [lTitle, setLTitle] = useState('');
+  const [lPieces, setLPieces] = useState('');
+  const [lPrompt, setLPrompt] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    lookbookProjects()
+      .then((data) => {
+        if (cancelled) return;
+        setProjects(data.projects);
+        setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => projects.find((project) => project.id === selectedId) ?? null,
+    [projects, selectedId],
+  );
+
+  function replaceProject(updated: LookbookProject) {
+    setProjects((previous) =>
+      previous.map((project) => (project.id === updated.id ? updated : project)),
+    );
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const project = await createLookbookProject({ title: title.trim(), season, style });
+      setProjects((previous) => [project, ...previous]);
+      setSelectedId(project.id);
+      setTitle('');
+      setSeason('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteProject(projectId: string) {
+    setError(null);
+    try {
+      await deleteLookbookProject(projectId);
+      const remaining = projects.filter((project) => project.id !== projectId);
+      setProjects(remaining);
+      if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddLook(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || adding || !lTitle.trim()) return;
+    setAdding(true);
+    setError(null);
+    try {
+      const look = await addLookbookLook(selected.id, {
+        title: lTitle.trim(),
+        pieces: lPieces,
+        prompt: lPrompt,
+      });
+      replaceProject({ ...selected, looks: [...selected.looks, look] });
+      setLTitle('');
+      setLPieces('');
+      setLPrompt('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleGenerate(lookId: string) {
+    if (!selected || busy) return;
+    setBusy(lookId);
+    setError(null);
+    try {
+      const look = await generateLookbookImage(selected.id, lookId);
+      replaceProject({
+        ...selected,
+        looks: selected.looks.map((item) => (item.id === lookId ? look : item)),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleDeleteLook(lookId: string) {
+    if (!selected || busy) return;
+    setBusy(lookId);
+    setError(null);
+    try {
+      await deleteLookbookLook(selected.id, lookId);
+      replaceProject({
+        ...selected,
+        looks: selected.looks
+          .filter((item) => item.id !== lookId)
+          .map((item, index) => ({ ...item, order: index + 1 })),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Fashion / Lookbook Studio</p>
+          <h1>Build an editorial lookbook</h1>
+          <p className="studio-lede">
+            Plan looks with garment notes and illustration prompts, generate local look artwork
+            labelled AI-generated and export a self-contained HTML lookbook. Garment try-on is not
+            applied yet.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Lookbook Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New lookbook">
+          <p className="eyebrow">Step 1</p>
+          <h2>Start a collection</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Collection title</span>
+              <input
+                value={title}
+                maxLength={120}
+                placeholder="e.g. Autumn Notes"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <div className="mv-scene-row">
+              <label className="field">
+                <span className="field-label">Season</span>
+                <input
+                  value={season}
+                  maxLength={80}
+                  placeholder="e.g. FW 2026"
+                  onChange={(event) => setSeason(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Illustration style</span>
+                <select value={style} onChange={(event) => setStyle(event.target.value)}>
+                  {STYLES.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="creator-actions">
+              <button type="submit" className="primary-button" disabled={creating || !title.trim()}>
+                {creating ? 'Creating locally…' : 'Create lookbook'}
+              </button>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Lookbooks</p>
+          {projects.length === 0 && !loading ? (
+            <p className="field-hint">No lookbooks yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${project.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => setSelectedId(project.id)}
+                  >
+                    <strong>{project.title}</strong>
+                    <span>
+                      {project.season || 'No season'} · {project.looks.length} look(s)
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button type="button" className="text-button" onClick={() => void handleDeleteProject(selected.id)}>
+              Delete this lookbook
+            </button>
+          )}
+        </section>
+
+        <section className="creator-card" aria-label="Add look">
+          <p className="eyebrow">Step 2</p>
+          <h2>Add a look</h2>
+          {selected ? (
+            <form className="creator-form" onSubmit={(event) => void handleAddLook(event)}>
+              <label className="field">
+                <span className="field-label">Look title</span>
+                <input
+                  value={lTitle}
+                  maxLength={120}
+                  placeholder="e.g. Coat and scarf"
+                  onChange={(event) => setLTitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Garments (pieces)</span>
+                <input
+                  value={lPieces}
+                  maxLength={300}
+                  placeholder="wool coat, cashmere scarf, leather boots"
+                  onChange={(event) => setLPieces(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Illustration prompt</span>
+                <textarea
+                  rows={3}
+                  value={lPrompt}
+                  maxLength={400}
+                  placeholder="Describe the look illustration"
+                  onChange={(event) => setLPrompt(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button type="submit" className="secondary-button" disabled={adding || !lTitle.trim()}>
+                  {adding ? 'Adding…' : 'Add look'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="field-hint">Create or pick a lookbook first.</p>
+          )}
+          {selected && <p className="creator-note">{selected.note}</p>}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Lookbook looks">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 3 · Looks</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.season || 'No season'} · {selected.looks.length} look(s) · {selected.label}
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              <a className="primary-button" href={selected.export_url} download={`${selected.id}-lookbook.html`}>
+                Download lookbook HTML
+              </a>
+              <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
+                Open lookbook page
+              </a>
+            </div>
+          </div>
+          {selected.looks.length === 0 ? (
+            <p className="field-hint">No looks yet. Add the first look above.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {selected.looks.map((look) => (
+                <article key={look.id} className="mv-scene-card" data-look={look.id}>
+                  <div className="mv-scene-frame">
+                    {look.image_url ? (
+                      <img src={look.image_url} alt={`Look illustration: ${look.title}`} loading="lazy" />
+                    ) : (
+                      <span className="mv-scene-placeholder">No look illustration yet</span>
+                    )}
+                    <span className="mv-scene-index">Look {look.order}</span>
+                  </div>
+                  <div className="mv-scene-body">
+                    <div className="mv-scene-head">
+                      <strong>{look.title}</strong>
+                      {look.image_url && (
+                        <span className="imagine-badge">
+                          {look.image_generator === 'worker-model' ? 'Local image model' : 'Local demo'}
+                        </span>
+                      )}
+                    </div>
+                    {look.pieces && <p className="field-hint">{look.pieces}</p>}
+                    <p className="field-hint">{look.prompt}</p>
+                    <div className="mv-scene-actions">
+                      <button
+                        type="button"
+                        className="primary-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleGenerate(look.id)}
+                      >
+                        {busy === look.id ? 'Making image…' : look.image_url ? 'Regenerate image' : 'Generate image'}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleDeleteLook(look.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

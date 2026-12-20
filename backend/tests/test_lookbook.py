@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from avatar.app import create_app
+from avatar.config import Settings
+
+
+def _settings(tmp_path: Path, **overrides: object) -> Settings:
+    values: dict[str, object] = {
+        "home": tmp_path / "home",
+        "llm_provider": "mock",
+        "_env_file": None,
+    }
+    values.update(overrides)
+    return Settings(**values)  # type: ignore[arg-type]
+
+
+def test_lookbook_project_looks_images_and_export(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        info = client.get("/api/lookbook/info")
+        assert info.status_code == 200
+        body = info.json()
+        assert body["local_only"] is True
+        assert body["try_on_available"] is False
+        assert "try-on" in body["note"].lower()
+
+        created = client.post(
+            "/api/lookbook/projects",
+            json={
+                "title": "Autumn Notes",
+                "season": "FW 2026",
+                "intro": "A quiet editorial lookbook.",
+                "style": "cinematic",
+            },
+        )
+        assert created.status_code == 201
+        project = created.json()
+        project_id = project["id"]
+        assert project_id.startswith("lb-")
+        assert project["label"] == "Local lookbook"
+        assert "try-on" in project["note"].lower()
+        assert project["looks"] == []
+
+        look = client.post(
+            f"/api/lookbook/projects/{project_id}/looks",
+            json={
+                "title": "Coat and scarf",
+                "caption": "Layered wool for a cold morning.",
+                "pieces": "wool coat, cashmere scarf, leather boots",
+                "prompt": "Editorial photo of a model in a long wool coat and scarf on a foggy street",
+            },
+        )
+        assert look.status_code == 201
+        look_body = look.json()
+        assert look_body["id"].startswith("lbl-")
+        assert look_body["order"] == 1
+        assert look_body["pieces"].startswith("wool coat")
+        second = client.post(
+            f"/api/lookbook/projects/{project_id}/looks",
+            json={"title": "Evening knit"},
+        )
+        assert second.status_code == 201
+        assert second.json()["order"] == 2
+        assert (
+            client.post(
+                f"/api/lookbook/projects/{project_id}/looks", json={"title": " "}
+            ).status_code
+            == 422
+        )
+
+        generated = client.post(
+            f"/api/lookbook/projects/{project_id}/looks/{look_body['id']}/image"
+        )
+        assert generated.status_code == 200
+        look_body = generated.json()
+        assert look_body["image_id"].startswith("img-")
+        assert look_body["image_generator"] == "local-demo"
+        assert look_body["image_url"] == f"/api/imagine/images/{look_body['image_id']}"
+        assert client.get(look_body["image_url"]).status_code == 200
+
+        page = client.get(project["page_url"])
+        assert page.status_code == 200
+        assert page.headers["content-type"].startswith("text/html")
+        document = page.text
+        assert "Autumn Notes" in document
+        assert "FW 2026" in document
+        assert "Coat and scarf" in document
+        assert "AI-generated illustration" in document
+        assert "data:image/png;base64," in document
+        assert "Garment try-on is not applied yet" in document
+        exported = client.get(project["export_url"])
+        assert exported.status_code == 200
+        assert "attachment" in exported.headers["content-disposition"]
+        assert client.get(f"/api/lookbook/projects/{project_id}/export?format=pdf").status_code == 422
+
+        listed = client.get("/api/lookbook/projects")
+        assert [item["id"] for item in listed.json()["projects"]] == [project_id]
+        assert client.get("/api/lookbook/projects/lb-missing").status_code == 404
+        assert client.post("/api/lookbook/projects", json={"title": " "}).status_code == 422
+        assert (
+            client.post("/api/lookbook/projects", json={"title": "X", "style": "voxel"}).status_code
+            == 422
+        )
+        assert (
+            client.delete(
+                f"/api/lookbook/projects/{project_id}/looks/{look_body['id']}"
+            ).status_code
+            == 204
+        )
+        after = client.get(f"/api/lookbook/projects/{project_id}").json()
+        assert [item["order"] for item in after["looks"]] == [1]
+        assert client.delete(f"/api/lookbook/projects/{project_id}").status_code == 204
+        assert client.get(project["page_url"]).status_code == 404

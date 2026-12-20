@@ -150,6 +150,8 @@ from avatar.schemas import (
     KaraokeProjectUpdate,
     AccessLineCreate,
     AccessProjectCreate,
+    LookbookLookCreate,
+    LookbookProjectCreate,
     BriefingProjectCreate,
     LanguageDeckCreate,
     ProvenanceRecordUpdate,
@@ -549,6 +551,17 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.lookbook import (
+    add_look as lookbook_add_look,
+    create_project as lookbook_create_project,
+    delete_look as lookbook_delete_look,
+    delete_project as lookbook_delete_project,
+    export_html as lookbook_export_html,
+    generate_look_image as lookbook_generate_look_image,
+    get_project as lookbook_get_project,
+    info as lookbook_info,
+    list_projects as lookbook_list_projects,
 )
 from avatar.services.access import (
     add_line as access_add_line,
@@ -11545,6 +11558,134 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/lookbook/info")
+def lookbook_studio_info() -> dict[str, Any]:
+    return lookbook_info()
+
+
+@router.post("/lookbook/projects", status_code=status.HTTP_201_CREATED)
+def lookbook_project_create(
+    payload: LookbookProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return lookbook_create_project(
+            settings,
+            title=payload.title,
+            season=payload.season,
+            intro=payload.intro,
+            style=payload.style,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/lookbook/projects")
+def lookbook_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": lookbook_list_projects(settings)}
+
+
+@router.get("/lookbook/projects/{project_id}")
+def lookbook_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = lookbook_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/lookbook/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def lookbook_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not lookbook_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/lookbook/projects/{project_id}/looks", status_code=status.HTTP_201_CREATED)
+def lookbook_look_add(
+    project_id: str,
+    payload: LookbookLookCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        look = lookbook_add_look(
+            settings,
+            project_id,
+            title=payload.title,
+            caption=payload.caption,
+            pieces=payload.pieces,
+            prompt=payload.prompt,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if look is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return look
+
+
+@router.delete(
+    "/lookbook/projects/{project_id}/looks/{look_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def lookbook_look_delete(
+    project_id: str, look_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not lookbook_delete_look(settings, project_id, look_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/lookbook/projects/{project_id}/looks/{look_id}/image")
+def lookbook_look_image(
+    project_id: str, look_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        look = lookbook_generate_look_image(settings, project_id, look_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if look is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
+    return look
+
+
+@router.get("/lookbook/projects/{project_id}/page")
+def lookbook_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = lookbook_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/lookbook/projects/{project_id}/export")
+def lookbook_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+        )
+    document = lookbook_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-lookbook.html"'},
+    )
 
 
 @router.get("/access/info")

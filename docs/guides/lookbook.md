@@ -1,0 +1,23 @@
+# Fashion / Lookbook Studio
+
+Lookbook Studio (`/studios/lookbook`, Work/Learning/Commerce) builds an editorial lookbook with
+local look illustrations.
+
+## What works today
+
+- Create a collection with title, season, optional intro and illustration style (Cinematic,
+  Poster, Watercolor, Neon, Portrait).
+- Add looks with title, garment notes (`pieces`), caption and illustration prompt; remove looks
+  (order renumbers).
+- Generate look artwork through the local Imagine service (local diffusers worker or
+  deterministic Pillow demo renderer) at 4:5; images carry the `AI-generated` label.
+- **Open lookbook page** (`GET /api/lookbook/projects/{id}/page`) and **Download lookbook HTML**
+  (`GET .../export?format=html`): self-contained editorial HTML with base64 illustrations, garment
+  notes and AI-generated badges.
+- **Honest boundary:** garment try-on (a photo of you wearing the outfit) is not applied
+  (`try_on_available: false`); the page and API say so. No cloud service is called.
+- API: `GET /api/lookbook/info`; `POST/GET /api/lookbook/projects`; `GET/DELETE
+  /api/lookbook/projects/{id}`; `POST .../looks`; `DELETE .../looks/{look_id}`; `POST
+  .../looks/{look_id}/image`; `GET .../page`; `GET .../export?format=html`. Data lives in
+  `<AVATAR_HOME>/lookbook/`.
+- Tests: `backend/tests/test_lookbook.py`, `web/src/views/studios/Lookbook.test.tsx`.

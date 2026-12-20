@@ -1,0 +1,109 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+import { LookbookStudio } from './LookbookStudio';
+
+let fetchMock: FetchMock | null = null;
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const look = {
+  id: 'lbl-1',
+  order: 1,
+  title: 'Coat and scarf',
+  caption: '',
+  pieces: 'wool coat, cashmere scarf',
+  prompt: 'Editorial photo of a wool coat on a foggy street',
+  image_id: '',
+  image_url: '',
+  image_generator: '',
+};
+
+const project = {
+  id: 'lb-1',
+  title: 'Autumn Notes',
+  season: 'FW 2026',
+  intro: '',
+  style: 'cinematic',
+  looks: [look],
+  label: 'Local lookbook',
+  note: 'Local-only lookbook: garment try-on is not applied yet.',
+  created_at: NOW,
+  updated_at: NOW,
+  page_url: '/api/lookbook/projects/lb-1/page',
+  export_url: '/api/lookbook/projects/lb-1/export?format=html',
+};
+
+describe('Lookbook Studio', () => {
+  it('adds a look, generates local art and links the lookbook export', async () => {
+    let lookBody: Record<string, unknown> | null = null;
+    const generated = {
+      ...look,
+      image_id: 'img-lb-1',
+      image_url: '/api/imagine/images/img-lb-1',
+      image_generator: 'local-demo',
+    };
+    fetchMock = installFetchMock([
+      { path: '/api/lookbook/projects', body: { projects: [] } },
+      { method: 'POST', path: '/api/lookbook/projects', status: 201, body: project },
+      {
+        method: 'POST',
+        path: '/api/lookbook/projects/lb-1/looks',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          lookBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return look;
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/lookbook/projects/lb-1/looks/lbl-1/image',
+        body: generated,
+      },
+    ]);
+    const { user } = renderWithProviders(<LookbookStudio />, { route: '/studios/lookbook' });
+    await screen.findByRole('heading', { name: 'Build an editorial lookbook' });
+    await user.type(screen.getByLabelText('Collection title'), 'Autumn Notes');
+    await user.type(screen.getByLabelText('Season'), 'FW 2026');
+    await user.click(screen.getByRole('button', { name: 'Create lookbook' }));
+
+    const board = await screen.findByRole('region', { name: 'Lookbook looks' });
+    expect(within(board).getByRole('link', { name: 'Download lookbook HTML' })).toHaveAttribute(
+      'href',
+      '/api/lookbook/projects/lb-1/export?format=html',
+    );
+    expect(within(board).getByRole('link', { name: 'Open lookbook page' })).toHaveAttribute(
+      'href',
+      '/api/lookbook/projects/lb-1/page',
+    );
+
+    const form = screen.getByRole('region', { name: 'Add look' });
+    await user.type(within(form).getByLabelText('Look title'), 'Coat and scarf');
+    await user.type(within(form).getByLabelText('Garments (pieces)'), 'wool coat, cashmere scarf');
+    await user.type(
+      within(form).getByLabelText('Illustration prompt'),
+      'Editorial photo of a wool coat on a foggy street',
+    );
+    await user.click(within(form).getByRole('button', { name: 'Add look' }));
+    expect((await within(board).findAllByText('Coat and scarf')).length).toBeGreaterThan(0);
+    expect(lookBody).toMatchObject({
+      title: 'Coat and scarf',
+      pieces: 'wool coat, cashmere scarf',
+      prompt: 'Editorial photo of a wool coat on a foggy street',
+    });
+
+    const card = board.querySelector('[data-look="lbl-1"]') as HTMLElement;
+    await user.click(within(card).getByRole('button', { name: 'Generate image' }));
+    const image = await within(card).findByRole('img', {
+      name: 'Look illustration: Coat and scarf',
+    });
+    expect(image).toHaveAttribute('src', '/api/imagine/images/img-lb-1');
+    expect(within(card).getByText('Local demo')).toBeInTheDocument();
+  });
+});
