@@ -20,10 +20,18 @@
 Open Avatar and you land on one simple thing: **upload a photo → type one line → get a lip-sync
 talking clip** in about a minute. No setup, no script editor, no sidebar.
 
+<p align="center">
+  <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Upload a photo, type one line, pick a voice — press Create my clip" width="49%" />
+  <img src="docs/assets/readme/talking-clip-demo.gif" alt="The talking clip: your photo speaks with lip-sync" width="49%" />
+</p>
+
+<p align="center"><i>Photo + one line in — a lip-sync talking clip out.
+<a href="docs/assets/video-reply-demo.mp4">Download the MP4</a>.</i></p>
+
 That is what Avatar is about: characters with a face, a voice, a memory and a personality —
 talking clips, spoken chat, video replies, local pictures, moving portraits, visual answers, sung songs and local sound clips.
 
-Avatar is built from **three pillars**, and every project is a mix of them:
+The rest of Avatar is built from **three pillars**, and every longer project is a mix of them:
 
 - **Personas & Casting Room — who it is.** One character with a photo, a voice and a memory, reused across every app and studio.
 - **Avatar Apps — what it can do.** Eight single abilities (modalities) you can open directly: Photo Clip, Talk & Play, Present, Imagine, Animate, Look, Sing, Sound.
@@ -36,14 +44,6 @@ In one formula: **Persona + Apps = Studio** — all local on this computer, on t
 </p>
 
 <p align="center"><i>Three pillars, one character: Personas give it a face, voice and memory; Avatar Apps are the single abilities it can use; Avatar Studios combine them into finished projects.</i></p>
-
-<p align="center">
-  <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Upload a photo, type one line, pick a voice — press Create my clip" width="49%" />
-  <img src="docs/assets/readme/talking-clip-demo.gif" alt="The talking clip: your photo speaks with lip-sync" width="49%" />
-</p>
-
-<p align="center"><i>Photo + one line in — a lip-sync talking clip out.
-<a href="docs/assets/video-reply-demo.mp4">Download the MP4</a>.</i></p>
 
 <a id="personas"></a>
 ## Personas & Casting Room
