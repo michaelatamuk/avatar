@@ -7,13 +7,17 @@ follow-up questions are generated; every failure falls back to the deterministic
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 from avatar.services.llm import ChatMessage, LLMProvider
@@ -751,3 +755,241 @@ def delete_podcast_episode(settings: Settings, episode_id: str) -> bool:
         return False
     _save_collection(path, "episodes", remaining)
     return True
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _pdf_lines(
+    pages: list[Image.Image],
+    state: dict[str, Any],
+    margin: int,
+    width: int,
+    height: int,
+    footer_text: str,
+    background: tuple[int, int, int],
+) -> Any:
+    """Return a paginating text writer that finishes pages with a footer."""
+    page = Image.new("RGB", (width, height), background)
+    draw = ImageDraw.Draw(page)
+    state.update(page=page, draw=draw, y=60, margin=margin, width=width, height=height)
+    state["finish"] = None
+
+    def finish() -> None:
+        draw = state["draw"]
+        draw.text(
+            (margin, height - 36),
+            footer_text,
+            font=_pdf_font(9),
+            fill=(105, 100, 125),
+        )
+        pages.append(state["page"])
+
+    def new_page() -> None:
+        finish()
+        state["page"] = Image.new("RGB", (width, height), background)
+        state["draw"] = ImageDraw.Draw(state["page"])
+        state["y"] = 60
+
+    def write(
+        text: str,
+        size: int = 13,
+        color: tuple[int, int, int] = (30, 27, 46),
+        wrap: int = 78,
+        step: int | None = None,
+        gap: int = 0,
+        x: int | None = None,
+    ) -> None:
+        nonlocal draw
+        step = step or max(18, int(size * 1.45))
+        draw = state["draw"]
+        y = state["y"]
+        margin_x = margin if x is None else x
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 70:
+                    new_page()
+                    draw = state["draw"]
+                    y = state["y"]
+                draw.text((margin_x, y), line, font=_pdf_font(size), fill=color)
+                y += step
+        state["y"] = y + gap
+
+    def heading(text: str, color: tuple[int, int, int], size: int = 11) -> None:
+        if state["y"] + 28 > height - 70:
+            new_page()
+        state["draw"].text((margin, state["y"]), text, font=_pdf_font(size), fill=color)
+        state["y"] += 22
+
+    state["write"] = write
+    state["heading"] = heading
+    state["finish"] = finish
+    return write
+
+
+def export_lesson_pdf(settings: Settings, lesson_id: str) -> bytes | None:
+    try:
+        lesson = get_lesson(settings, lesson_id)
+    except KeyError:
+        return None
+    pages: list[Image.Image] = []
+    state: dict[str, Any] = {}
+    width, height, margin = 900, 1200, 60
+    source = str(lesson.get("source") or "demo")
+    footer = (
+        "Demo template lesson - connect a local LLM for a richer explanation - review before teaching."
+        if source == "demo"
+        else "Generated with the configured LLM - check facts before teaching."
+    )
+    write = _pdf_lines(pages, state, margin, width, height, footer, (250, 249, 255))
+    finish = state["finish"]
+    heading = state["heading"]
+    write("LESSON HANDOUT", 12, (79, 59, 184), wrap=60, gap=4)
+    write(str(lesson.get("title") or "Lesson"), 28, (30, 27, 46), wrap=38, step=36, gap=2)
+    write(
+        f"{lesson.get('level') or ''} - source: {source} - {lesson.get('created_at') or ''}",
+        11,
+        (105, 100, 130),
+        wrap=84,
+        gap=14,
+    )
+    write(str(lesson.get("summary") or ""), 13, (61, 55, 84), wrap=82, gap=16)
+    for section in lesson.get("sections") or []:
+        if not isinstance(section, dict):
+            continue
+        heading(str(section.get("heading") or ""), (79, 59, 184), size=16)
+        write(str(section.get("body") or ""), 13, (30, 27, 46), wrap=82, gap=14)
+    heading("KEY POINTS", (79, 59, 184))
+    for point in lesson.get("key_points") or []:
+        write(f"- {point}", 13, (30, 27, 46), wrap=80, gap=4)
+    state["y"] += 10
+    heading("QUICK QUIZ", (79, 59, 184))
+    for index, quiz in enumerate(lesson.get("quiz") or []):
+        if not isinstance(quiz, dict):
+            continue
+        write(f"{index + 1}. {quiz.get('question') or ''}", 14, (30, 27, 46), wrap=78, gap=2)
+        options = quiz.get("options") or []
+        for opt_index, option in enumerate(options):
+            write(f"   {'ABCD'[opt_index] if opt_index < 4 else opt_index + 1}. {option}", 12, (61, 55, 84), wrap=78)
+        try:
+            answer_index = int(quiz.get("answer_index") or 0)
+            answer_letter = "ABCD"[answer_index] if 0 <= answer_index < 4 else str(answer_index + 1)
+        except (TypeError, ValueError):
+            answer_letter = "?"
+        write(f"Answer: {answer_letter} - {quiz.get('explanation') or ''}", 11, (105, 100, 130), wrap=82, gap=10)
+    state["y"] += 6
+    heading("PRACTICE TASK", (79, 59, 184))
+    write(str(lesson.get("practice_task") or ""), 14, (30, 27, 46), wrap=78, gap=10)
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()
+
+
+def export_podcast_pdf(settings: Settings, episode_id: str) -> bytes | None:
+    try:
+        episode = get_podcast_episode(settings, episode_id)
+    except KeyError:
+        return None
+    pages: list[Image.Image] = []
+    state: dict[str, Any] = {}
+    width, height, margin = 900, 1200, 60
+    footer = (
+        "Local podcast notebook - follow-up questions and summary are generated; review before publishing."
+    )
+    write = _pdf_lines(pages, state, margin, width, height, footer, (250, 249, 246))
+    finish = state["finish"]
+    heading = state["heading"]
+    write("PODCAST NOTEBOOK", 12, (180, 83, 9), wrap=60, gap=4)
+    write(str(episode.get("title") or "Episode"), 28, (43, 33, 24), wrap=38, step=36, gap=2)
+    write(
+        f"Host: {episode.get('host_name') or 'Host'}  |  Guest: {episode.get('guest_name') or 'Guest'}  |  "
+        f"Status: {episode.get('status') or ''}  |  {len(episode.get('turns') or [])} turn(s)",
+        11,
+        (118, 105, 86),
+        wrap=84,
+        gap=14,
+    )
+    if episode.get("summary"):
+        heading("SUMMARY", (180, 83, 9))
+        write(str(episode.get("summary") or ""), 13, (43, 33, 24), wrap=82, gap=14)
+    notes = episode.get("show_notes") or []
+    if notes:
+        heading("SHOW NOTES", (180, 83, 9))
+        for note in notes:
+            write(f"- {note}", 12, (61, 52, 42), wrap=82, gap=4)
+        state["y"] += 10
+    clips = episode.get("clips") or []
+    if clips:
+        heading("CLIP IDEAS", (180, 83, 9))
+        for clip in clips:
+            if not isinstance(clip, dict):
+                continue
+            write(f"\"{clip.get('quote') or ''}\"", 13, (43, 33, 24), wrap=78, gap=2)
+            write(f"Why: {clip.get('why') or ''}", 11, (118, 105, 86), wrap=82, gap=8)
+        state["y"] += 6
+    heading("TRANSCRIPT", (180, 83, 9))
+    turns = episode.get("turns") or []
+    if not turns:
+        write("No turns yet.", 13, (118, 105, 86))
+    host = str(episode.get("host_name") or "Host")
+    guest = str(episode.get("guest_name") or "Guest")
+    for turn in turns:
+        if not isinstance(turn, dict):
+            continue
+        speaker = host if turn.get("role") == "host" else guest
+        write(f"{speaker}:", 12, (180, 83, 9), wrap=60, gap=0)
+        write(str(turn.get("text") or ""), 13, (43, 33, 24), wrap=82, gap=10)
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()
+
+
+def export_dub_pdf(settings: Settings, job_id: str) -> bytes | None:
+    job = next((item for item in list_dub_jobs(settings) if item.get("id") == job_id), None)
+    if job is None:
+        return None
+    pages: list[Image.Image] = []
+    state: dict[str, Any] = {}
+    width, height, margin = 900, 1200, 60
+    footer = (
+        "Local dub script - translation mode is labelled - review the translation and test the audio before publishing."
+    )
+    write = _pdf_lines(pages, state, margin, width, height, footer, (246, 250, 255))
+    finish = state["finish"]
+    heading = state["heading"]
+    write("DUB SCRIPT", 12, (37, 99, 235), wrap=60, gap=4)
+    write(str(job.get("title") or "Dub"), 28, (17, 24, 39), wrap=38, step=36, gap=2)
+    write(
+        f"{job.get('source_language_title') or job.get('source_language')} -> "
+        f"{job.get('target_language_title') or job.get('target_language')}  |  "
+        f"translation: {job.get('translation_mode') or 'demo'}  |  voice: {job.get('voice_id') or 'default'}",
+        11,
+        (90, 100, 124),
+        wrap=84,
+        gap=14,
+    )
+    if job.get("note"):
+        write(str(job.get("note") or ""), 11, (90, 100, 124), wrap=84, gap=12)
+    heading(
+        f"ORIGINAL ({str(job.get('source_language_title') or job.get('source_language') or '').upper()})",
+        (37, 99, 235),
+    )
+    write(str(job.get("original_script") or ""), 13, (30, 41, 59), wrap=82, gap=16)
+    heading(
+        f"DUB ({str(job.get('target_language_title') or job.get('target_language') or '').upper()})",
+        (37, 99, 235),
+    )
+    write(str(job.get("dub_script") or ""), 14, (17, 24, 39), wrap=80, gap=16)
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

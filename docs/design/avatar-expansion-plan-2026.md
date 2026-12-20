@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Lesson Studio gained a printable lesson handout PDF (sections, key points, quiz with answers,
+  practice task and source label), Podcast / Interview Studio a notebook PDF (summary, show notes,
+  clip ideas and transcript) and Dub Studio a bilingual dub script PDF.
 - Venue Studio gained a printable walkthrough guide PDF (`?format=pdf`) and Karaoke Studio
   gained a lyric sheet PDF (`?format=pdf`).
 - Tabletop Studio gained a PDF session recap (`GET /api/tabletop/campaigns/{id}/export?format=pdf`);

@@ -406,6 +406,13 @@ export function PodcastStudio() {
                 <button type="button" className="primary-button" onClick={downloadTranscript}>
                   Download transcript (.md)
                 </button>
+                <a
+                  className="ui-button ui-button-secondary"
+                  href={`/api/podcast/episodes/${encodeURIComponent(selected.id)}/export?format=pdf`}
+                  download={`${selected.id}-notebook.pdf`}
+                >
+                  Download notebook PDF
+                </a>
               </div>
             </>
           )}

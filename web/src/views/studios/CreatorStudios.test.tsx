@@ -110,6 +110,10 @@ describe('Dub Studio', () => {
     await user.click(screen.getByRole('button', { name: 'Save dub' }));
     expect(await screen.findByText('Dub saved.')).toBeInTheDocument();
     expect(String(updateBody)).toContain('Hola a todos.');
+    expect(screen.getByRole('link', { name: 'Download script PDF' })).toHaveAttribute(
+      'href',
+      '/api/dub/jobs/dub-1/export?format=pdf',
+    );
   });
 });
 
@@ -162,6 +166,10 @@ describe('Lesson Studio', () => {
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
     expect(await screen.findByRole('heading', { name: 'Photosynthesis: a quick lesson' })).toBeInTheDocument();
     expect(String(createBody)).toContain('Photosynthesis');
+    expect(screen.getByRole('link', { name: 'Download handout PDF' })).toHaveAttribute(
+      'href',
+      '/api/lessons/lesson-1/export?format=pdf',
+    );
     expect(screen.getByText('Plants use sunlight.')).toBeInTheDocument();
 
     await user.click(screen.getByLabelText('Photosynthesis'));
@@ -236,6 +244,10 @@ describe('Podcast / Interview Studio', () => {
     expect(screen.getByText('Nova and Alex talk about local AI studios.')).toBeInTheDocument();
     expect(screen.getByText('Clip ideas')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download transcript (.md)' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Download notebook PDF' })).toHaveAttribute(
+      'href',
+      '/api/podcast/episodes/episode-1/export?format=pdf',
+    );
   });
 });
 

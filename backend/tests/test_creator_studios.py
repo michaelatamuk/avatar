@@ -58,6 +58,15 @@ def test_dub_studio_translate_edit_list_delete(tmp_path: Path) -> None:
         assert listed.status_code == 200
         assert listed.json()["jobs"][0]["id"] == job["id"]
 
+        pdf = client.get(f"/api/dub/jobs/{job['id']}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 2000
+        assert client.get(f"/api/dub/jobs/{job['id']}/export?format=docx").status_code == 422
+        assert client.get("/api/dub/jobs/dub-missing/export?format=pdf").status_code == 404
+
         deleted = client.delete(f"/api/dub/jobs/{job['id']}")
         assert deleted.status_code == 204
         assert client.get("/api/dub/jobs").json()["jobs"] == []
@@ -95,6 +104,15 @@ def test_lesson_studio_creates_structured_lesson_with_quiz(tmp_path: Path) -> No
         detail = client.get(f"/api/lessons/{lesson['id']}")
         assert detail.status_code == 200
         assert detail.json()["topic"] == "Photosynthesis"
+
+        pdf = client.get(f"/api/lessons/{lesson['id']}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 2000
+        assert client.get(f"/api/lessons/{lesson['id']}/export?format=docx").status_code == 422
+        assert client.get("/api/lessons/lesson-missing/export?format=pdf").status_code == 404
 
         assert client.delete(f"/api/lessons/{lesson['id']}").status_code == 204
         assert client.get(f"/api/lessons/{lesson['id']}").status_code == 404
@@ -148,6 +166,21 @@ def test_podcast_studio_interview_turns_finish_and_delete(tmp_path: Path) -> Non
         listed = client.get("/api/podcast/episodes")
         assert listed.status_code == 200
         assert listed.json()["episodes"][0]["id"] == episode["id"]
+
+        pdf = client.get(f"/api/podcast/episodes/{episode['id']}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 2000
+        assert (
+            client.get(f"/api/podcast/episodes/{episode['id']}/export?format=docx").status_code
+            == 422
+        )
+        assert (
+            client.get("/api/podcast/episodes/episode-missing/export?format=pdf").status_code
+            == 404
+        )
 
         assert client.delete(f"/api/podcast/episodes/{episode['id']}").status_code == 204
         assert client.get(f"/api/podcast/episodes/{episode['id']}").status_code == 404

@@ -504,6 +504,9 @@ from avatar.services.creator_studios import (
     delete_lesson,
     delete_podcast_episode,
     dub_languages,
+    export_dub_pdf,
+    export_lesson_pdf,
+    export_podcast_pdf,
     finish_podcast_episode,
     get_lesson,
     get_podcast_episode,
@@ -16020,6 +16023,26 @@ def dub_job_update(
         ) from exc
 
 
+@router.get("/dub/jobs/{job_id}/export")
+def dub_job_export(
+    job_id: str,
+    format: str = Query(default="pdf", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "pdf":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+        )
+    pdf = export_dub_pdf(settings, job_id)
+    if pdf is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dub job not found")
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{job_id}-dub-script.pdf"'},
+    )
+
+
 @router.delete("/dub/jobs/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
 def dub_job_delete(job_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_dub_job(settings, job_id):
@@ -16058,6 +16081,26 @@ def lesson_detail(lesson_id: str, settings: Settings = Depends(get_settings)) ->
         return get_lesson(settings, lesson_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found") from exc
+
+
+@router.get("/lessons/{lesson_id}/export")
+def lesson_export(
+    lesson_id: str,
+    format: str = Query(default="pdf", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "pdf":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+        )
+    pdf = export_lesson_pdf(settings, lesson_id)
+    if pdf is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found")
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{lesson_id}-lesson.pdf"'},
+    )
 
 
 @router.delete("/lessons/{lesson_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -16130,6 +16173,26 @@ def podcast_episode_finish(
         return finish_podcast_episode(settings, episode_id, llm=llm)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found") from exc
+
+
+@router.get("/podcast/episodes/{episode_id}/export")
+def podcast_episode_export(
+    episode_id: str,
+    format: str = Query(default="pdf", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "pdf":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+        )
+    pdf = export_podcast_pdf(settings, episode_id)
+    if pdf is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found")
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{episode_id}-episode.pdf"'},
+    )
 
 
 @router.delete("/podcast/episodes/{episode_id}", status_code=status.HTTP_204_NO_CONTENT)

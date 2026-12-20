@@ -264,13 +264,22 @@ export function LessonStudio() {
               </p>
               <h2>{selected.title}</h2>
             </div>
-            <button
-              type="button"
-              className="text-button danger-text"
-              onClick={() => void handleDelete(selected.id)}
-            >
-              Delete
-            </button>
+            <div className="creator-actions">
+              <a
+                className="ui-button ui-button-secondary"
+                href={`/api/lessons/${encodeURIComponent(selected.id)}/export?format=pdf`}
+                download={`${slug}.pdf`}
+              >
+                Download handout PDF
+              </a>
+              <button
+                type="button"
+                className="text-button danger-text"
+                onClick={() => void handleDelete(selected.id)}
+              >
+                Delete
+              </button>
+            </div>
           </div>
           <p className="creator-summary">{selected.summary}</p>
 

@@ -424,6 +424,13 @@ export function DubStudio() {
             >
               {rendering ? 'Starting render…' : 'Render talking-head video'}
             </button>
+            <a
+              className="ui-button ui-button-secondary"
+              href={`/api/dub/jobs/${encodeURIComponent(selected.id)}/export?format=pdf`}
+              download={`${slug}-${selected.target_language}-script.pdf`}
+            >
+              Download script PDF
+            </a>
           </div>
           {savedMessage && (
             <p className="settings-saved" role="status">
