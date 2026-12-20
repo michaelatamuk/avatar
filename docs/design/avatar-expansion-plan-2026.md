@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Puppet Theater gained Edit play (title/moral via `PUT /api/puppet/projects/{id}`); Language
+  Studio gained Edit deck (title/language/level via `PUT /api/language/decks/{id}`); Karaoke's
+  edit panel gained project title editing alongside lyrics.
 - Music Video Studio gained an Edit project form (title, song, style, persona via
   `PUT /api/music-video/projects/{id}`); Audio Description cue cards gained Use current time
   buttons for retiming; Venue Studio exported walkthroughs support Left/Right arrow navigation.

@@ -8,6 +8,7 @@ import {
   PUPPET_PRESETS,
   puppetProjects,
   renderPuppetSceneNarration,
+  updatePuppetProject,
   updatePuppetScene,
   type PuppetProject,
   type PuppetScene,
@@ -40,6 +41,10 @@ export function PuppetStudio() {
   const [eText, setEText] = useState('');
   const [eSfx, setESfx] = useState('');
   const [savingScene, setSavingScene] = useState(false);
+  const [editingPlay, setEditingPlay] = useState(false);
+  const [ePlayTitle, setEPlayTitle] = useState('');
+  const [ePlayMoral, setEPlayMoral] = useState('');
+  const [savingPlay, setSavingPlay] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,6 +151,32 @@ export function PuppetStudio() {
       setError(errorMessage(caught));
     } finally {
       setNarrating(null);
+    }
+  }
+
+  function startEditPlay() {
+    if (!selected) return;
+    setEditingPlay(true);
+    setEPlayTitle(selected.title);
+    setEPlayMoral(selected.moral);
+  }
+
+  async function handleSavePlay() {
+    if (!selected || savingPlay) return;
+    if (!ePlayTitle.trim()) return;
+    setSavingPlay(true);
+    setError(null);
+    try {
+      const updated = await updatePuppetProject(selected.id, {
+        title: ePlayTitle.trim(),
+        moral: ePlayMoral,
+      });
+      replaceProject(updated);
+      setEditingPlay(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingPlay(false);
     }
   }
 
@@ -375,6 +406,14 @@ export function PuppetStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={editingPlay}
+                onClick={startEditPlay}
+              >
+                Edit play
+              </button>
               <a className="primary-button" href={selected.export_url} download={`${selected.id}-puppet-play.html`}>
                 Download play HTML
               </a>
@@ -390,6 +429,44 @@ export function PuppetStudio() {
               </a>
             </div>
           </div>
+          {editingPlay && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Play title</span>
+                <input
+                  value={ePlayTitle}
+                  maxLength={120}
+                  onChange={(event) => setEPlayTitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">What we practice</span>
+                <input
+                  value={ePlayMoral}
+                  maxLength={600}
+                  onChange={(event) => setEPlayMoral(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingPlay || !ePlayTitle.trim()}
+                  onClick={() => void handleSavePlay()}
+                >
+                  {savingPlay ? 'Saving...' : 'Save play'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingPlay}
+                  onClick={() => setEditingPlay(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           <label className="field" style={{ maxWidth: 320 }}>
             <span className="field-label">Narration voice (local TTS)</span>
             <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>

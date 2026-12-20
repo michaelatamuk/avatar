@@ -17,8 +17,10 @@ prepare a basic local backing track.
 - **Sync lines to playback:** each lyric line has **Sync to current time** - it reads the audio
   player's current time, moves that line there, re-sorts the lines and saves the rebuilt LRC
   through `PUT /api/karaoke/projects/{id}` so timing can be tapped while listening.
-- **Edit lyrics and timing:** after creating a project, the **Edit lyrics and timing (LRC or
-  plain)** box updates the stored lyrics via `PUT /api/karaoke/projects/{id}` (`{ "lyrics": ... }`),
+- **Edit lyrics and timing:** after creating a project, the edit panel's **Project title** input
+  and **Edit lyrics and timing (LRC or plain)** box update the title and stored lyrics via
+  `PUT /api/karaoke/projects/{id}` (`{ "title": ..., "lyrics": ... }`; the save button is enabled
+  only when the title or lyrics changed),
   re-parses timestamps and refreshes the player lines; LRC timestamps are kept as synced, plain
   text falls back to 4-second line spacing.
 - **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`), SRT with line-to-line timings, and a

@@ -64,6 +64,17 @@ export function createPuppetProject(input: {
   });
 }
 
+export function updatePuppetProject(
+  projectId: string,
+  input: { title?: string; moral?: string },
+): Promise<PuppetProject> {
+  return request<PuppetProject>(`/api/puppet/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: input.title, moral: input.moral }),
+  });
+}
+
 export function deletePuppetProject(projectId: string): Promise<void> {
   return request<void>(`/api/puppet/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

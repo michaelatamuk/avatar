@@ -159,6 +159,7 @@ from avatar.schemas import (
     LiveShowProjectCreate,
     PuppetNarrationRequest,
     PuppetProjectCreate,
+    PuppetProjectUpdate,
     PuppetSceneCreate,
     PuppetSceneUpdate,
     VenueNarrationRequest,
@@ -169,6 +170,7 @@ from avatar.schemas import (
     BriefingProjectCreate,
     LanguageDeckCreate,
     ProvenanceRecordUpdate,
+    LanguageDeckUpdate,
     LanguagePhraseCreate,
     LanguagePhraseNarrationRequest,
     LanguagePhraseUpdate,
@@ -590,6 +592,7 @@ from avatar.services.puppet import (
     create_project as puppet_create_project,
     delete_project as puppet_delete_project,
     delete_scene as puppet_delete_scene,
+    update_project as puppet_update_project,
     update_scene as puppet_update_scene,
     export_html as puppet_export_html,
     export_pdf as puppet_export_pdf,
@@ -688,6 +691,7 @@ from avatar.services.language import (
     create_deck as language_create_deck,
     delete_deck as language_delete_deck,
     delete_phrase as language_delete_phrase,
+    update_deck as language_update_deck,
     update_phrase as language_update_phrase,
     export_html as language_export_html,
     export_pdf as language_export_pdf,
@@ -11865,6 +11869,25 @@ def puppet_project_read(
     return project
 
 
+@router.put("/puppet/projects/{project_id}")
+def puppet_project_update(
+    project_id: str,
+    payload: PuppetProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = puppet_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.delete("/puppet/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def puppet_project_delete(
     project_id: str, settings: Settings = Depends(get_settings)
@@ -13073,6 +13096,25 @@ def language_decks_list(settings: Settings = Depends(get_settings)) -> dict[str,
 @router.get("/language/decks/{deck_id}")
 def language_deck_read(deck_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     deck = language_get_deck(settings, deck_id)
+    if deck is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return deck
+
+
+@router.put("/language/decks/{deck_id}")
+def language_deck_update(
+    deck_id: str,
+    payload: LanguageDeckUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        deck = language_update_deck(
+            settings, deck_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
     if deck is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
     return deck

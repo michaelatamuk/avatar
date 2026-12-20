@@ -45,6 +45,17 @@ export function createLanguageDeck(input: {
   });
 }
 
+export function updateLanguageDeck(
+  deckId: string,
+  input: { title?: string; language?: string; level?: string },
+): Promise<LanguageDeck> {
+  return request<LanguageDeck>(`/api/language/decks/${encodeURIComponent(deckId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
 export function deleteLanguageDeck(deckId: string): Promise<void> {
   return request<void>(`/api/language/decks/${encodeURIComponent(deckId)}`, {
     method: 'DELETE',

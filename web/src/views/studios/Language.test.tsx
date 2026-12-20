@@ -46,6 +46,7 @@ describe('Language Studio', () => {
       narration_label: 'Synthetic speech',
     };
     let updateBody: Record<string, unknown> | null = null;
+    let deckBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       {
         path: '/api/voices',
@@ -63,6 +64,21 @@ describe('Language Studio', () => {
         method: 'POST',
         path: '/api/language/decks/lng-1/phrases/lnp-1/narration',
         body: narratedPhrase,
+      },
+      {
+        method: 'PUT',
+        path: '/api/language/decks/lng-1',
+        body: (request: RecordedRequest) => {
+          deckBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...deck,
+            title: 'Evening Spanish',
+            language: 'pt',
+            language_title: 'Portuguese',
+            level: 'advanced',
+            phrases: [{ ...phrase, source: 'Good evening', target: 'Buenas tardes', note: 'evening' }],
+          };
+        },
       },
       {
         method: 'PUT',
@@ -144,5 +160,23 @@ describe('Language Studio', () => {
     });
     expect(within(board).getByRole('button', { name: 'Buenas tardes' })).toBeInTheDocument();
     expect(within(board).queryByLabelText(/Pronunciation:/)).not.toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Edit deck' }));
+    expect(within(board).getByLabelText('Deck title')).toHaveValue('Travel Spanish');
+    expect(within(board).getByLabelText('Language')).toHaveValue('es');
+    expect(within(board).getByLabelText('Level')).toHaveValue('beginner');
+    await user.clear(within(board).getByLabelText('Deck title'));
+    await user.type(within(board).getByLabelText('Deck title'), 'Evening Spanish');
+    await user.selectOptions(within(board).getByLabelText('Language'), 'pt');
+    await user.selectOptions(within(board).getByLabelText('Level'), 'advanced');
+    await user.click(within(board).getByRole('button', { name: 'Save deck' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'Evening Spanish' }),
+    ).toBeInTheDocument();
+    expect(deckBody).toEqual({
+      title: 'Evening Spanish',
+      language: 'pt',
+      level: 'advanced',
+    });
   });
 });

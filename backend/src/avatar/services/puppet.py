@@ -159,6 +159,27 @@ def create_project(
     return project
 
 
+def update_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    title: str | None = None,
+    moral: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if title is not None:
+        cleaned_title = _clean(title, 120)
+        if not cleaned_title:
+            raise ValueError("Play title cannot be empty")
+        project["title"] = cleaned_title
+    if moral is not None:
+        project["moral"] = _clean(moral, 600)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def delete_project(settings: Settings, project_id: str) -> bool:
     items = _read_projects(settings)
     target = next((item for item in items if item.get("id") == project_id), None)

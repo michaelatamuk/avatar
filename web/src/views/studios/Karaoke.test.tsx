@@ -49,8 +49,9 @@ describe('Karaoke Studio', () => {
         method: 'PUT',
         path: '/api/karaoke/projects/kar-1',
         body: (request: RecordedRequest) => {
-          updateBody = JSON.parse(String(request.body)) as Record<string, unknown>;
-          const raw = String(updateBody.lyrics ?? '');
+          const parsed = JSON.parse(String(request.body)) as Record<string, unknown>;
+          updateBody = parsed;
+          const raw = String(parsed.lyrics ?? '');
           const lines: { id: string; start_seconds: number; text: string }[] = [];
           for (const rawLine of raw.split('\n')) {
             const match = /^\[(\d{2}):(\d{2}\.\d{2})\](.*)$/.exec(rawLine.trim());
@@ -62,7 +63,16 @@ describe('Karaoke Studio', () => {
             });
           }
           lines.sort((a, b) => a.start_seconds - b.start_seconds);
-          return { ...project, lyrics_raw: raw, synced: true, lines };
+          return {
+            ...project,
+            title:
+              typeof parsed.title === 'string' && parsed.title.trim()
+                ? parsed.title
+                : project.title,
+            lyrics_raw: raw,
+            synced: true,
+            lines,
+          };
         },
       },
     ]);
@@ -124,7 +134,10 @@ describe('Karaoke Studio', () => {
     await user.paste('[00:20.00]Updated line');
     await user.click(within(player).getByRole('button', { name: 'Save lyrics' }));
     expect(await within(player).findByText('Updated line')).toBeInTheDocument();
-    expect(updateBody).toEqual({ lyrics: '[00:20.00]Updated line' });
+    expect(updateBody).toEqual({
+      title: 'Lantern Song',
+      lyrics: '[00:20.00]Updated line',
+    });
 
     const currentAudio = within(player).getByLabelText(
       'Karaoke audio: Lantern Song',
@@ -142,5 +155,20 @@ describe('Karaoke Studio', () => {
         '[00:33.40]Updated line',
       ),
     );
+
+    const titleInput = within(player).getByLabelText('Project title');
+    expect(titleInput).toHaveValue('Lantern Song');
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Lantern Song Two');
+    await user.click(within(player).getByRole('button', { name: 'Save lyrics' }));
+    await waitFor(() =>
+      expect(updateBody).toEqual({
+        title: 'Lantern Song Two',
+        lyrics: '[00:33.40]Updated line',
+      }),
+    );
+    expect(
+      await within(player).findByRole('heading', { name: 'Lantern Song Two' }),
+    ).toBeInTheDocument();
   });
 });

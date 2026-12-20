@@ -272,4 +272,26 @@ def test_language_update_phrase_and_invalidate_stale_narration(tmp_path: Path) -
             ).status_code
             == 404
         )
+
+        updated_deck = client.put(
+            f"/api/language/decks/{deck_id}",
+            json={"title": "Evening Spanish", "language": "pt", "level": "advanced"},
+        )
+        assert updated_deck.status_code == 200
+        deck_body = updated_deck.json()
+        assert deck_body["title"] == "Evening Spanish"
+        assert deck_body["language"] == "pt"
+        assert deck_body["language_title"] == "Portuguese"
+        assert deck_body["level"] == "advanced"
+        assert len(deck_body["phrases"]) == 1
+        assert client.put(f"/api/language/decks/{deck_id}", json={"title": " "}).status_code == 422
+        assert (
+            client.put(f"/api/language/decks/{deck_id}", json={"language": "xx"}).status_code
+            == 422
+        )
+        assert (
+            client.put(f"/api/language/decks/{deck_id}", json={"level": "expert"}).status_code
+            == 422
+        )
+        assert client.put("/api/language/decks/lng-missing", json={"title": "X"}).status_code == 404
     app.dependency_overrides.clear()

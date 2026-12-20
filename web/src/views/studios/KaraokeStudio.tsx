@@ -37,6 +37,7 @@ export function KaraokeStudio() {
   const [currentTime, setCurrentTime] = useState(0);
   const [savingConsent, setSavingConsent] = useState(false);
   const [editLyrics, setEditLyrics] = useState('');
+  const [editTitle, setEditTitle] = useState('');
   const [savingLyrics, setSavingLyrics] = useState(false);
   const [syncingLineId, setSyncingLineId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -77,7 +78,8 @@ export function KaraokeStudio() {
     setCurrentTime(0);
     setTrack('original');
     setEditLyrics(selected?.lyrics_raw ?? '');
-  }, [selected?.id, selected?.lyrics_raw]);
+    setEditTitle(selected?.title ?? '');
+  }, [selected?.id, selected?.lyrics_raw, selected?.title]);
 
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault();
@@ -166,13 +168,17 @@ export function KaraokeStudio() {
 
   async function handleSaveLyrics() {
     if (!selected || savingLyrics) return;
-    if (editLyrics.trim() === (selected.lyrics_raw ?? '').trim()) return;
+    const title = editTitle.trim() || selected.title;
+    const titleChanged = title !== selected.title;
+    const lyricsChanged = editLyrics.trim() !== (selected.lyrics_raw ?? '').trim();
+    if (!titleChanged && !lyricsChanged) return;
     setSavingLyrics(true);
     setError(null);
     try {
-      const updated = await updateKaraokeProject(selected.id, { lyrics: editLyrics });
+      const updated = await updateKaraokeProject(selected.id, { title, lyrics: editLyrics });
       replaceProject(updated);
       setEditLyrics(updated.lyrics_raw ?? '');
+      setEditTitle(updated.title);
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -424,6 +430,14 @@ export function KaraokeStudio() {
           )}
           <div className="creator-form">
             <label className="field">
+              <span className="field-label">Project title</span>
+              <input
+                value={editTitle}
+                maxLength={120}
+                onChange={(event) => setEditTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
               <span className="field-label">Edit lyrics and timing (LRC or plain)</span>
               <textarea
                 rows={5}
@@ -437,7 +451,10 @@ export function KaraokeStudio() {
                 type="button"
                 className="secondary-button"
                 disabled={
-                  savingLyrics || editLyrics.trim() === (selected.lyrics_raw ?? '').trim()
+                  savingLyrics ||
+                  (!editTitle.trim() && editTitle !== selected.title) ||
+                  (editLyrics.trim() === (selected.lyrics_raw ?? '').trim() &&
+                    (editTitle.trim() || selected.title) === selected.title)
                 }
                 onClick={() => void handleSaveLyrics()}
               >

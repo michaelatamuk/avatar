@@ -56,6 +56,12 @@ const project = {
 describe('Puppet Studio', () => {
   it('creates a puppet play with a built-in cast and links the play reader', async () => {
     let editBody: Record<string, unknown> | null = null;
+    let playBody: Record<string, unknown> | null = null;
+    const editedPlay = {
+      ...project,
+      title: 'The Lost Lantern Two',
+      moral: 'Sharing helps everyone.',
+    };
     const editedScene = {
       ...scene,
       title: 'The bright path',
@@ -66,6 +72,14 @@ describe('Puppet Studio', () => {
     fetchMock = installFetchMock([
       { path: '/api/puppet/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/puppet/projects', status: 201, body: project },
+      {
+        method: 'PUT',
+        path: '/api/puppet/projects/ppt-1',
+        body: (request: RecordedRequest) => {
+          playBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return editedPlay;
+        },
+      },
       {
         method: 'PUT',
         path: '/api/puppet/projects/ppt-1/scenes/pps-1',
@@ -135,5 +149,24 @@ describe('Puppet Studio', () => {
     expect(audio).toHaveAttribute('src', '/api/puppet/projects/ppt-1/scenes/pps-1/narration');
     expect(screen.getAllByText(/Synthetic narration \(local TTS\)/).length).toBeGreaterThan(0);
     expect(screen.getByText(/no child voice cloning/)).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Edit play' }));
+    expect(within(board).getByLabelText('Play title')).toHaveValue('The Lost Lantern');
+    expect(within(board).getByLabelText('What we practice')).toHaveValue(
+      'Asking for help is brave.',
+    );
+    await user.clear(within(board).getByLabelText('Play title'));
+    await user.type(within(board).getByLabelText('Play title'), 'The Lost Lantern Two');
+    await user.clear(within(board).getByLabelText('What we practice'));
+    await user.type(within(board).getByLabelText('What we practice'), 'Sharing helps everyone.');
+    await user.click(within(board).getByRole('button', { name: 'Save play' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'The Lost Lantern Two' }),
+    ).toBeInTheDocument();
+    expect(within(board).getByText(/Sharing helps everyone\./)).toBeInTheDocument();
+    expect(playBody).toEqual({
+      title: 'The Lost Lantern Two',
+      moral: 'Sharing helps everyone.',
+    });
   });
 });

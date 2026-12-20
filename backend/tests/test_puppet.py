@@ -126,6 +126,24 @@ def test_puppet_play_cast_scenes_and_reader_export(tmp_path: Path) -> None:
             == 422
         )
 
+        updated_play = client.put(
+            f"/api/puppet/projects/{project_id}",
+            json={"title": "The Lost Lantern (2nd ed.)", "moral": "Helping friends is kind."},
+        )
+        assert updated_play.status_code == 200
+        assert updated_play.json()["title"] == "The Lost Lantern (2nd ed.)"
+        assert updated_play.json()["moral"] == "Helping friends is kind."
+        refreshed_page = client.get(project["page_url"]).text
+        assert "The Lost Lantern (2nd ed.)" in refreshed_page
+        assert "Helping friends is kind." in refreshed_page
+        assert (
+            client.put(f"/api/puppet/projects/{project_id}", json={"title": "   "}).status_code
+            == 422
+        )
+        assert (
+            client.put("/api/puppet/projects/ppt-missing", json={"title": "X"}).status_code == 404
+        )
+
         listed = client.get("/api/puppet/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/puppet/projects/ppt-missing").status_code == 404

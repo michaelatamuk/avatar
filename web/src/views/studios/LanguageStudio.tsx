@@ -7,6 +7,7 @@ import {
   deleteLanguagePhrase,
   languageDecks,
   renderLanguagePhraseAudio,
+  updateLanguageDeck,
   updateLanguagePhrase,
   type LanguageDeck,
   type LanguagePhrase,
@@ -52,6 +53,11 @@ export function LanguageStudio() {
   const [editTarget, setEditTarget] = useState('');
   const [editNote, setEditNote] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [editingDeck, setEditingDeck] = useState(false);
+  const [dTitle, setDTitle] = useState('');
+  const [dLanguage, setDLanguage] = useState('es');
+  const [dLevel, setDLevel] = useState('beginner');
+  const [savingDeck, setSavingDeck] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,6 +152,34 @@ export function LanguageStudio() {
       setError(errorMessage(caught));
     } finally {
       setAudioBusy(null);
+    }
+  }
+
+  function startEditDeck() {
+    if (!selected) return;
+    setEditingDeck(true);
+    setDTitle(selected.title);
+    setDLanguage(selected.language);
+    setDLevel(selected.level);
+  }
+
+  async function handleSaveDeck() {
+    if (!selected || savingDeck) return;
+    if (!dTitle.trim()) return;
+    setSavingDeck(true);
+    setError(null);
+    try {
+      const updated = await updateLanguageDeck(selected.id, {
+        title: dTitle.trim(),
+        language: dLanguage,
+        level: dLevel,
+      });
+      replaceDeck(updated);
+      setEditingDeck(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingDeck(false);
     }
   }
 
@@ -356,6 +390,14 @@ export function LanguageStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={editingDeck}
+                onClick={startEditDeck}
+              >
+                Edit deck
+              </button>
               <a
                 className="primary-button"
                 href={selected.export_url}
@@ -375,6 +417,61 @@ export function LanguageStudio() {
               </a>
             </div>
           </div>
+          {editingDeck && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Deck title</span>
+                <input
+                  value={dTitle}
+                  maxLength={120}
+                  onChange={(event) => setDTitle(event.target.value)}
+                />
+              </label>
+              <div className="mv-scene-row">
+                <label className="field">
+                  <span className="field-label">Language</span>
+                  <select
+                    value={dLanguage}
+                    onChange={(event) => setDLanguage(event.target.value)}
+                  >
+                    {LANGUAGES.map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field-label">Level</span>
+                  <select value={dLevel} onChange={(event) => setDLevel(event.target.value)}>
+                    {LEVELS.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingDeck || !dTitle.trim()}
+                  onClick={() => void handleSaveDeck()}
+                >
+                  {savingDeck ? 'Saving...' : 'Save deck'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingDeck}
+                  onClick={() => setEditingDeck(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           <label className="field" style={{ maxWidth: 320 }}>
             <span className="field-label">Pronunciation voice (local TTS)</span>
             <select value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>

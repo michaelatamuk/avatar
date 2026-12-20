@@ -156,6 +156,35 @@ def create_deck(
     return deck
 
 
+def update_deck(
+    settings: Settings,
+    deck_id: str,
+    *,
+    title: str | None = None,
+    language: str | None = None,
+    level: str | None = None,
+) -> dict[str, Any] | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    if title is not None:
+        cleaned = _clean(title, 120)
+        if not cleaned:
+            raise ValueError("Deck title cannot be empty")
+        deck["title"] = cleaned
+    if language is not None:
+        language_id = _validate_language(language)
+        deck["language"] = language_id
+        deck["language_title"] = LANGUAGE_TITLES[language_id]
+    if level is not None:
+        cleaned_level = str(level).strip().lower()
+        if cleaned_level not in LEVELS:
+            raise ValueError(f"level must be one of {', '.join(LEVELS)}")
+        deck["level"] = cleaned_level
+    deck["updated_at"] = _now_iso()
+    return _replace(settings, deck)
+
+
 def delete_deck(settings: Settings, deck_id: str) -> bool:
     items = _read_decks(settings)
     target = next((item for item in items if item.get("id") == deck_id), None)

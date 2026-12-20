@@ -1739,6 +1739,11 @@ class PuppetSceneCreate(BaseModel):
     sound_effect: str = Field(default="", max_length=120)
 
 
+class PuppetProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    moral: str | None = Field(default=None, max_length=600)
+
+
 class PuppetSceneUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     speaker_id: str | None = Field(default=None, max_length=24)
@@ -1851,6 +1856,12 @@ class LanguagePhraseCreate(BaseModel):
     source: str = Field(min_length=1, max_length=300)
     target: str = Field(min_length=1, max_length=300)
     note: str = Field(default="", max_length=300)
+
+
+class LanguageDeckUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    language: str | None = Field(default=None, max_length=8)
+    level: str | None = Field(default=None, max_length=20)
 
 
 class LanguagePhraseUpdate(BaseModel):
