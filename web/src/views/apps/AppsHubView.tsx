@@ -44,23 +44,33 @@ function AppCard({
   onPin: (app: AppCatalogEntry) => void;
   compact?: boolean;
 }) {
+  const categoryTitle =
+    APP_CATEGORIES.find((category) => category.id === app.category)?.title ?? '';
   return (
-    <article className={`apps-card ${compact ? 'is-compact' : ''}`.trim()} data-app={app.id}>
+    <article
+      className={`apps-card ${compact ? 'is-compact' : ''}`.trim()}
+      data-app={app.id}
+      data-category={app.category}
+    >
       <Link className="apps-card-main" to={app.to}>
-        <span className="apps-card-icon" aria-hidden="true">
-          <Icon name={app.icon} size={compact ? 18 : 22} />
+        <span className="apps-card-top">
+          <span className="apps-card-icon" aria-hidden="true">
+            <Icon name={app.icon} size={compact ? 18 : 24} />
+          </span>
+          <span className="apps-card-cat">{categoryTitle}</span>
         </span>
         <span className="apps-card-copy">
           <strong>{app.title}</strong>
-          {!compact && <span>{app.description}</span>}
+          {!compact && <span className="apps-card-desc">{app.description}</span>}
         </span>
-        <Icon name="arrowRight" size={16} />
+        <span className="apps-card-open">
+          Open app
+          <Icon name="arrowRight" size={15} />
+        </span>
       </Link>
       {!compact && (
         <div className="apps-card-foot">
-          <span className="apps-card-cat">
-            {APP_CATEGORIES.find((category) => category.id === app.category)?.title}
-          </span>
+          <span className="apps-card-foot-note">Runs locally on this machine</span>
           <button
             type="button"
             className="apps-pin"
@@ -132,13 +142,30 @@ export function AppsHubView() {
   return (
     <div className="apps-hub">
       <header className="apps-hub-head">
-        <div>
-          <p className="eyebrow">Avatar Apps</p>
+        <div className="apps-hub-head-copy">
+          <p className="eyebrow apps-eyebrow">
+            <span className="apps-eyebrow-dot" aria-hidden="true" />
+            Avatar Apps
+          </p>
           <h1>Pick what you want to do.</h1>
           <p className="apps-hub-sub">
             Every everyday ability in one place. Pin up to {MAX_PINNED_APPS} to the sidebar; new
             modes and apps appear here as they ship.
           </p>
+        </div>
+        <div className="apps-hub-stats" aria-hidden="true">
+          <div className="apps-stat">
+            <strong>{APP_CATALOG.length}</strong>
+            <span>local apps</span>
+          </div>
+          <div className="apps-stat">
+            <strong>{APP_CATEGORIES.length}</strong>
+            <span>groups</span>
+          </div>
+          <div className="apps-stat">
+            <strong>{MAX_PINNED_APPS}</strong>
+            <span>quick slots</span>
+          </div>
         </div>
       </header>
 
@@ -202,17 +229,32 @@ export function AppsHubView() {
           const apps = visibleApps.filter((app) => app.category === cat.id);
           if (apps.length === 0) return null;
           return (
-            <section key={cat.id} className="apps-section" aria-label={cat.title}>
+            <section
+              key={cat.id}
+              className="apps-section"
+              data-category={cat.id}
+              aria-label={cat.title}
+            >
               <div className="apps-section-head">
-                <div>
-                  <h2>{cat.title}</h2>
-                  <p>{cat.description}</p>
+                <div className="apps-section-head-copy">
+                  <span className="apps-section-index">
+                    {String(APP_CATEGORIES.findIndex((item) => item.id === cat.id) + 1).padStart(2, '0')}
+                  </span>
+                  <div>
+                    <h2>{cat.title}</h2>
+                    <p>{cat.description}</p>
+                  </div>
                 </div>
-                {cat.plannedModes.length > 0 && (
-                  <p className="apps-planned">
-                    Later in this group: {cat.plannedModes.join(' · ')}
-                  </p>
-                )}
+                <div className="apps-section-meta">
+                  <span className="apps-section-count">
+                    {apps.length} {apps.length === 1 ? 'app' : 'apps'}
+                  </span>
+                  {cat.plannedModes.length > 0 && (
+                    <p className="apps-planned">
+                      Later in this group: {cat.plannedModes.join(' · ')}
+                    </p>
+                  )}
+                </div>
               </div>
               <div className="apps-grid">
                 {apps.map((app) => {
