@@ -225,16 +225,17 @@ export function AppsHubView() {
       )}
 
       {hasResults ? (
-        APP_CATEGORIES.map((cat) => {
-          const apps = visibleApps.filter((app) => app.category === cat.id);
-          if (apps.length === 0) return null;
-          return (
-            <section
-              key={cat.id}
-              className="apps-section"
-              data-category={cat.id}
-              aria-label={cat.title}
-            >
+        <div className={`apps-sections-bento ${showOverview ? '' : 'is-filtered'}`.trim()}>
+          {APP_CATEGORIES.map((cat) => {
+            const apps = visibleApps.filter((app) => app.category === cat.id);
+            if (apps.length === 0) return null;
+            return (
+              <section
+                key={cat.id}
+                className="apps-section"
+                data-category={cat.id}
+                aria-label={cat.title}
+              >
               <div className="apps-section-head">
                 <div className="apps-section-head-copy">
                   <span className="apps-section-index">
@@ -269,10 +270,11 @@ export function AppsHubView() {
                     />
                   );
                 })}
-              </div>
-            </section>
-          );
-        })
+                </div>
+              </section>
+            );
+          })}
+        </div>
       ) : (
         <div className="apps-empty">
           <Icon name="search" size={26} />
