@@ -526,6 +526,34 @@ export function MediaDeskStudio() {
                     : ''}
                 </p>
               )}
+              {verification?.media_error && (
+                <p className="field-hint">Local media check: {verification.media_error}</p>
+              )}
+              {verification?.media_verify && (
+                <div className="clean-result" aria-label="Local media verification">
+                  <div className="creator-result-head">
+                    <div>
+                      <strong>{verification.media_verify.label}</strong>
+                      <p className="field-hint">
+                        {verification.media_verify.filename} ·{' '}
+                        {verification.media_verify.size_bytes.toLocaleString()} bytes
+                      </p>
+                    </div>
+                  </div>
+                  <ul className="verify-checks">
+                    {verification.media_verify.checks.map((check) => (
+                      <li key={check.id} className={`verify-check is-${check.status}`}>
+                        <span className="verify-check-status">{check.status}</span>
+                        <div>
+                          <strong>{check.label}</strong>
+                          <p>{check.detail}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="creator-note">{verification.media_verify.note}</p>
+                </div>
+              )}
               <p className="creator-note">{selected.note}</p>
             </div>
           ) : (

@@ -1,4 +1,6 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
+import type { ScribeResult } from './scribe';
 
 export interface BriefingAnalysis {
   summary: string[];
@@ -16,6 +18,8 @@ export interface BriefingProject {
   source_label: string;
   transcript: string;
   analysis: BriefingAnalysis | null;
+  scribe?: ScribeResult | null;
+  scan?: ScanDocumentResult | null;
   label: string;
   note: string;
   created_at: string;
@@ -82,5 +86,26 @@ export function analyzeBriefingProject(projectId: string): Promise<BriefingProje
   return request<BriefingProject>(
     `/api/briefing/projects/${encodeURIComponent(projectId)}/analyze`,
     { method: 'POST' },
+  );
+}
+
+export function scribeBriefingProject(projectId: string): Promise<BriefingProject> {
+  return request<BriefingProject>(
+    `/api/briefing/projects/${encodeURIComponent(projectId)}/scribe`,
+    { method: 'POST' },
+  );
+}
+
+export function scanBriefingProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<BriefingProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<BriefingProject>(
+    `/api/briefing/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
   );
 }

@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
 
 export interface AccessLine {
   id: string;
@@ -11,6 +12,7 @@ export interface AccessProject {
   title: string;
   source_text: string;
   lines: AccessLine[];
+  scan?: ScanDocumentResult | null;
   label: string;
   note: string;
   created_at: string;
@@ -42,6 +44,20 @@ export function updateAccessProject(
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title: input.title, source_text: input.source_text }),
+  });
+}
+
+export function scanAccessProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<AccessProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<AccessProject>(`/api/access/projects/${encodeURIComponent(projectId)}/scan`, {
+    method: 'POST',
+    body: form,
   });
 }
 

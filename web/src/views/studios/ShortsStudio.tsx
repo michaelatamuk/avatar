@@ -9,6 +9,7 @@ import {
   deleteShortsClip,
   deleteShortsProject,
   renderShortsClip,
+  scribeShortsProject,
   shortsInfo,
   shortsPackUrl,
   shortsProjects,
@@ -41,6 +42,7 @@ export function ShortsStudio() {
   const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [transcribing, setTranscribing] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [scribing, setScribing] = useState(false);
   const [srtText, setSrtText] = useState('');
   const [importingSrt, setImportingSrt] = useState(false);
   const [editingClipId, setEditingClipId] = useState<string | null>(null);
@@ -198,6 +200,19 @@ export function ShortsStudio() {
       setError(errorMessage(caught));
     } finally {
       setTranscribing(false);
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceProject(await scribeShortsProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -588,6 +603,14 @@ export function ShortsStudio() {
               >
                 {analyzing ? 'Analyzing visuals…' : 'Analyze visuals (Look)'}
               </button>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={scribing}
+                onClick={() => void handleScribe()}
+              >
+                {scribing ? 'Labeling chapters…' : 'Label speakers & chapters'}
+              </button>
               <a className="secondary-button" href={selected.plan_url} download>
                 Download clip plan JSON
               </a>
@@ -670,6 +693,31 @@ export function ShortsStudio() {
           </div>
           {selected.visual_analysis_note && (
             <p className="field-hint">{selected.visual_analysis_note}</p>
+          )}
+          {(selected.chapters ?? []).length > 0 && (
+            <div className="clean-result" aria-label="Shorts scribe chapters">
+              <strong>Speakers &amp; chapters</strong>
+              {(selected.speakers ?? []).length > 0 && (
+                <div className="creator-actions">
+                  {(selected.speakers ?? []).map((speaker) => (
+                    <span key={speaker} className="imagine-badge">
+                      {speaker}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <ul className="tt-log">
+                {(selected.chapters ?? []).map((chapter) => (
+                  <li key={chapter.order}>
+                    <strong>
+                      {chapter.order}. {chapter.title}
+                    </strong>{' '}
+                    — {chapter.summary}
+                  </li>
+                ))}
+              </ul>
+              {selected.scribe?.note && <p className="creator-note">{selected.scribe.note}</p>}
+            </div>
           )}
           {(selected.suggestions ?? []).length > 0 && (
             <div className="clean-result">

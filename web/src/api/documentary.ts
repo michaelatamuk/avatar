@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { ScribeResult } from './scribe';
 
 export interface DocumentarySource {
   id: string;
@@ -30,6 +31,7 @@ export interface DocumentaryProject {
   intro: string;
   sources: DocumentarySource[];
   chapters: DocumentaryChapter[];
+  scribe?: ScribeResult | null;
   label: string;
   note: string;
   created_at: string;
@@ -73,6 +75,13 @@ export function updateDocumentaryProject(
         intro: input.intro,
       }),
     },
+  );
+}
+
+export function scribeDocumentaryProject(projectId: string): Promise<DocumentaryProject> {
+  return request<DocumentaryProject>(
+    `/api/documentary/projects/${encodeURIComponent(projectId)}/scribe`,
+    { method: 'POST' },
   );
 }
 

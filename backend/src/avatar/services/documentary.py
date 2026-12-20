@@ -108,6 +108,7 @@ def create_project(
         "intro": _clean_multiline(intro, 1200),
         "sources": [],
         "chapters": [],
+        "scribe": None,
         "label": "Documentary treatment",
         "note": (
             "Local-only documentary planning: interview and archive notes stay labelled 'Real "
@@ -345,6 +346,29 @@ def delete_chapter(settings: Settings, project_id: str, chapter_id: str) -> bool
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return True
+
+
+def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    pieces: list[str] = []
+    for source in project.get("sources") or []:
+        if isinstance(source, dict):
+            text = str(source.get("transcript") or "").strip()
+            if text:
+                pieces.append(text)
+    if not pieces:
+        intro = str(project.get("intro") or "").strip()
+        if intro:
+            pieces.append(intro)
+    if not pieces:
+        raise ValueError("Add real sources or research notes before scribing")
+    project["scribe"] = scribe_analyze("\n".join(pieces))
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
 
 
 def export_html(settings: Settings, project_id: str) -> str | None:

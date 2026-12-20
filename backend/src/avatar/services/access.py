@@ -136,6 +136,7 @@ def create_project(
         "title": cleaned,
         "source_text": _clean_multiline(source_text, 30000),
         "lines": lines,
+        "scan": None,
         "label": "Easy-read draft",
         "note": (
             "Local-only easy-read builder: the starting lines come from a deterministic "
@@ -235,6 +236,41 @@ def delete_line(settings: Settings, project_id: str, line_id: str) -> bool:
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return True
+
+
+def scan_into_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str,
+    replace: bool = False,
+) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scan_document
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    result = scan_document(file_bytes, filename, media_type)
+    text = _clean_multiline(str(result.get("text") or ""), 30000)
+    if not text:
+        raise ValueError("No readable text found in this document")
+    if replace or not str(project.get("source_text") or "").strip():
+        project["source_text"] = text
+    project["scan"] = {
+        "filename": result.get("filename", ""),
+        "source": result.get("source", ""),
+        "text": str(result.get("text") or "")[:20000],
+        "chars": result.get("chars", 0),
+        "words": result.get("words", 0),
+        "tables": result.get("tables", []),
+        "label": result.get("label", "Local document scan"),
+        "note": result.get("note", ""),
+        "created_at": result.get("created_at", ""),
+    }
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
 
 
 def export_html(settings: Settings, project_id: str) -> str | None:

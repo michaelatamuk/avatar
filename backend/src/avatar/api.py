@@ -697,6 +697,7 @@ from avatar.services.access import (
     get_project as access_get_project,
     info as access_info,
     list_projects as access_list_projects,
+    scan_into_project as access_scan_into_project,
     update_line as access_update_line,
     update_project as access_update_project,
 )
@@ -724,6 +725,8 @@ from avatar.services.briefing import (
     info as briefing_info,
     list_projects as briefing_list_projects,
     run_analysis as briefing_run_analysis,
+    scan_into_project as briefing_scan_into_project,
+    scribe_project as briefing_scribe_project,
     transcribe_into_project as briefing_transcribe_into_project,
     update_project as briefing_update_project,
 )
@@ -774,6 +777,7 @@ from avatar.services.documentary import (
     export_pdf as documentary_export_pdf,
     get_project as documentary_get_project,
     list_projects as documentary_list_projects,
+    scribe_project as documentary_scribe_project,
     update_project as documentary_update_project,
 )
 from avatar.services.shorts import (
@@ -793,6 +797,7 @@ from avatar.services.shorts import (
     media_path as shorts_media_path,
     render_clip as shorts_render_clip,
     render_path as shorts_render_path,
+    scribe_project as shorts_scribe_project,
     transcribe_project as shorts_transcribe_project,
     update_clip as shorts_update_clip,
 )
@@ -13032,6 +13037,39 @@ def access_line_delete(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.post("/access/projects/{project_id}/scan")
+async def access_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            access_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.get("/access/projects/{project_id}/page")
 def access_project_page(
     project_id: str, settings: Settings = Depends(get_settings)
@@ -13377,6 +13415,54 @@ def briefing_project_analyze(
 ) -> dict[str, Any]:
     try:
         project = briefing_run_analysis(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/briefing/projects/{project_id}/scribe")
+def briefing_project_scribe(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = briefing_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/briefing/projects/{project_id}/scan")
+async def briefing_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            briefing_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -14044,6 +14130,21 @@ def documentary_chapter_delete(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.post("/documentary/projects/{project_id}/scribe")
+def documentary_project_scribe(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = documentary_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.get("/documentary/projects/{project_id}/page")
 def documentary_project_page(
     project_id: str, settings: Settings = Depends(get_settings)
@@ -14205,6 +14306,21 @@ def shorts_project_transcribe(
     except VoiceUnavailable as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/shorts/projects/{project_id}/scribe")
+def shorts_project_scribe(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = shorts_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
         ) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")

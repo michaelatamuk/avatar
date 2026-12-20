@@ -8,6 +8,7 @@ import {
   deleteDocumentaryProject,
   deleteDocumentarySource,
   documentaryProjects,
+  scribeDocumentaryProject,
   updateDocumentaryChapter,
   updateDocumentaryProject,
   updateDocumentarySource,
@@ -60,6 +61,7 @@ export function DocumentaryStudio() {
   const [esTranscript, setEsTranscript] = useState('');
   const [savingSource, setSavingSource] = useState(false);
   const [copiedOutline, setCopiedOutline] = useState(false);
+  const [scribing, setScribing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -325,6 +327,19 @@ export function DocumentaryStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingChapter(false);
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceProject(await scribeDocumentaryProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -603,6 +618,14 @@ export function DocumentaryStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={scribing || (!selected.sources.some((source) => source.transcript.trim()) && !selected.intro.trim())}
+                onClick={() => void handleScribe()}
+              >
+                {scribing ? 'Labeling speakers…' : 'Label speakers & chapters'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 onClick={() => void handleCopyOutline()}
               >
                 {copiedOutline ? 'Treatment outline copied' : 'Copy treatment outline'}
@@ -660,6 +683,37 @@ export function DocumentaryStudio() {
             </div>
           )}
           <p className="creator-note">{selected.note}</p>
+
+          {selected.scribe && (
+            <div className="clean-result" aria-label="Documentary scribe">
+              <div className="creator-result-head">
+                <div>
+                  <strong>Speakers &amp; chapters</strong>
+                  <p className="field-hint">
+                    {selected.scribe.speaker_count} speaker(s) · {selected.scribe.label}
+                  </p>
+                </div>
+              </div>
+              <div className="creator-actions">
+                {selected.scribe.speakers.map((speaker) => (
+                  <span key={speaker} className="imagine-badge">
+                    {speaker}
+                  </span>
+                ))}
+              </div>
+              <ul className="tt-log">
+                {selected.scribe.chapters.map((chapter) => (
+                  <li key={chapter.order}>
+                    <strong>
+                      {chapter.order}. {chapter.title}
+                    </strong>{' '}
+                    — {chapter.summary}
+                  </li>
+                ))}
+              </ul>
+              <p className="creator-note">{selected.scribe.note}</p>
+            </div>
+          )}
 
           <h3>Real sources</h3>
           {selected.sources.length === 0 ? (

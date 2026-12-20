@@ -249,19 +249,42 @@ def verify_integrity(settings: Settings, record_id: str) -> dict[str, Any] | Non
             "matches": False,
             "expected_sha256": expected,
             "actual_sha256": "",
+            "media_verify": None,
+            "media_error": "The stored ledger copy is missing, so local media checks could not run.",
             "note": (
                 "The stored ledger copy is missing from the local files folder, so its "
                 "SHA-256 could not be checked."
             ),
         }
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    file_bytes = path.read_bytes()
+    digest = hashlib.sha256(file_bytes).hexdigest()
     matches = digest == expected
+    media_result: dict[str, Any] | None = None
+    media_error: str | None = None
+    try:
+        from avatar.services.wave2_light import verify_media
+
+        media_result = verify_media(
+            file_bytes,
+            str(record.get("original_filename") or path.name),
+            str(record.get("media_type") or ""),
+        )
+    except ValueError as exc:
+        media_error = str(exc)
+    verified_at = _now_iso()
+    record["media_verify"] = media_result
+    record["media_error"] = media_error
+    record["verified_at"] = verified_at
+    _replace(settings, record)
     return {
         "record_id": record_id,
         "file_present": True,
         "matches": matches,
         "expected_sha256": expected,
         "actual_sha256": digest,
+        "media_verify": media_result,
+        "media_error": media_error,
+        "verified_at": verified_at,
         "note": (
             "SHA-256 of the stored ledger copy matches the recorded hash."
             if matches

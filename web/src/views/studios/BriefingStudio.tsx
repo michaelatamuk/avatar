@@ -5,6 +5,8 @@ import {
   briefingProjects,
   createBriefingProject,
   deleteBriefingProject,
+  scanBriefingProject,
+  scribeBriefingProject,
   transcribeBriefingProject,
   updateBriefingProject,
   type BriefingProject,
@@ -44,6 +46,10 @@ export function BriefingStudio() {
   const [creating, setCreating] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
+  const [scribing, setScribing] = useState(false);
+  const [scanFile, setScanFile] = useState<File | null>(null);
+  const [scanReplace, setScanReplace] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [editingBriefing, setEditingBriefing] = useState(false);
   const [eBriefTitle, setEBriefTitle] = useState('');
   const [eBriefSource, setEBriefSource] = useState('');
@@ -142,6 +148,35 @@ export function BriefingStudio() {
       setError(errorMessage(caught));
     } finally {
       setAnalyzing(false);
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceProject(await scribeBriefingProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
+    }
+  }
+
+  async function handleScan() {
+    if (!selected || !scanFile || scanning) return;
+    setScanning(true);
+    setError(null);
+    try {
+      const updated = await scanBriefingProject(selected.id, scanFile, scanReplace);
+      replaceProject(updated);
+      setScanFile(null);
+      setScanReplace(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScanning(false);
     }
   }
 
@@ -313,6 +348,14 @@ export function BriefingStudio() {
                 >
                   {analyzing ? 'Analyzing locally…' : 'Analyze transcript'}
                 </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={scribing || !selected.transcript.trim()}
+                  onClick={() => void handleScribe()}
+                >
+                  {scribing ? 'Labeling speakers…' : 'Label speakers & chapters'}
+                </button>
                 <a className="secondary-button" href={selected.export_url} download>
                   Download HTML briefing
                 </a>
@@ -419,6 +462,42 @@ export function BriefingStudio() {
                     : 'Uses the local speech helper; the transcript replaces the notes below and resets analysis.'}
                 </span>
               </label>
+              <div className="creator-form">
+                <label className="field">
+                  <span className="field-label">Scan a document into the transcript (optional)</span>
+                  <input
+                    type="file"
+                    accept=".txt,.md,.csv,.docx,.pdf,image/*,text/plain,text/markdown,text/csv"
+                    disabled={scanning}
+                    onChange={(event) => setScanFile(event.target.files?.[0] ?? null)}
+                  />
+                  {scanFile && <span className="field-hint">{scanFile.name}</span>}
+                </label>
+                <label className="field-hint">
+                  <input
+                    type="checkbox"
+                    checked={scanReplace}
+                    onChange={(event) => setScanReplace(event.target.checked)}
+                  />{' '}
+                  Replace the existing transcript with scanned text
+                </label>
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={scanning || !scanFile}
+                    onClick={() => void handleScan()}
+                  >
+                    {scanning ? 'Scanning document…' : 'Scan document'}
+                  </button>
+                </div>
+              </div>
+              {selected.scan && (
+                <p className="field-hint">
+                  Scanned {selected.scan.filename}: {selected.scan.chars} chars ·{' '}
+                  {selected.scan.words} words. {selected.scan.note}
+                </p>
+              )}
               {selected.transcript && (
                 <p className="field-hint">Transcript: {selected.transcript.slice(0, 180)}</p>
               )}
@@ -454,6 +533,36 @@ export function BriefingStudio() {
             <p className="field-hint">
               Run the local rule-based pass to see summary lines, decisions, actions and questions.
             </p>
+          )}
+          {selected.scribe && (
+            <div className="clean-result" aria-label="Briefing scribe">
+              <div className="creator-result-head">
+                <div>
+                  <strong>Speakers &amp; chapters</strong>
+                  <p className="field-hint">
+                    {selected.scribe.speaker_count} speaker(s) · {selected.scribe.label}
+                  </p>
+                </div>
+              </div>
+              <div className="creator-actions">
+                {selected.scribe.speakers.map((speaker) => (
+                  <span key={speaker} className="imagine-badge">
+                    {speaker}
+                  </span>
+                ))}
+              </div>
+              <ul className="tt-log">
+                {selected.scribe.chapters.map((chapter) => (
+                  <li key={chapter.order}>
+                    <strong>
+                      {chapter.order}. {chapter.title}
+                    </strong>{' '}
+                    — {chapter.summary}
+                  </li>
+                ))}
+              </ul>
+              <p className="creator-note">{selected.scribe.note}</p>
+            </div>
           )}
         </section>
       )}

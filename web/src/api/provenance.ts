@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { VerifyMediaResult } from './trust';
 
 export interface ProvenanceStatus {
   id: string;
@@ -22,6 +23,9 @@ export interface MediaDeskRecord {
   updated_at: string;
   label: string;
   note: string;
+  media_verify?: VerifyMediaResult | null;
+  media_error?: string | null;
+  verified_at?: string;
   file_url: string;
   page_url: string;
   export_url: string;
@@ -41,6 +45,9 @@ export interface ProvenanceVerification {
   matches: boolean;
   expected_sha256: string;
   actual_sha256: string;
+  media_verify?: VerifyMediaResult | null;
+  media_error?: string | null;
+  verified_at?: string;
   note: string;
 }
 

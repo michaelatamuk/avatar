@@ -1,6 +1,48 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 import { ScanDocumentPanel } from '../tools/ScanDocumentPanel';
+import { ScribeTextPanel } from '../tools/ScribeTextPanel';
+import { VerifyMediaPanel } from '../tools/VerifyMediaPanel';
+import { RevoicePanel } from './RevoicePanel';
+
+const WAVE2_TOOLS = [
+  {
+    id: 'scan',
+    anchor: 'tool-scan',
+    eyebrow: 'Scan',
+    title: 'Scan a document',
+    description:
+      'Extract text from TXT, Markdown, CSV or DOCX files locally. Images and PDF need a local OCR worker and say so instead of guessing.',
+    actionKey: 'tools.openScan',
+  },
+  {
+    id: 'verify',
+    anchor: 'tool-verify',
+    eyebrow: 'Verify',
+    title: 'Verify media locally',
+    description:
+      'Check an image, audio or video file for SHA-256, format, embedded metadata and AI-generation markers on this machine.',
+    actionKey: 'tools.openVerify',
+  },
+  {
+    id: 'revoice',
+    anchor: 'tool-revoice',
+    eyebrow: 'Revoice',
+    title: 'Revoice speech',
+    description:
+      'Convert a speech recording locally with the voice-conversion worker and download a labelled WAV. No fake output without a worker.',
+    actionKey: 'tools.openRevoice',
+  },
+  {
+    id: 'scribe',
+    anchor: 'tool-scribe',
+    eyebrow: 'Scribe',
+    title: 'Scribe text',
+    description:
+      'Paste a transcript or notes to get local rule-based speaker labels and chapter breaks.',
+    actionKey: 'tools.openScribe',
+  },
+];
 
 const OTHER_TOOLS = [
   {
@@ -116,7 +158,40 @@ export function OtherToolsView() {
           </article>
         ))}
       </div>
-      <ScanDocumentPanel />
+      <header className="studios-shelf-head">
+        <p className="eyebrow">Wave 2 helpers</p>
+        <h2>Scan, verify, revoice and scribe</h2>
+        <p className="studios-shelf-sub">
+          Local utility panels for documents, media checks, speech conversion and speaker/chapter
+          labels.
+        </p>
+      </header>
+      <div className="studios-card-grid">
+        {WAVE2_TOOLS.map((tool) => (
+          <article key={tool.id} className="studios-card" data-tool={tool.id}>
+            <span className="eyebrow">{tool.eyebrow}</span>
+            <h3>{tool.title}</h3>
+            <p>{tool.description}</p>
+            <div className="persona-action-row">
+              <a className="ui-button ui-button-primary" href={`#${tool.anchor}`}>
+                {t(tool.actionKey)}
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="tools-utility-panels" id="tool-scan">
+        <ScanDocumentPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-verify">
+        <VerifyMediaPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-revoice">
+        <RevoicePanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-scribe">
+        <ScribeTextPanel />
+      </div>
     </div>
   );
 }

@@ -194,6 +194,9 @@ def create_project(
         "transcript": "",
         "transcript_language": "",
         "suggestions": [],
+        "chapters": [],
+        "speakers": [],
+        "scribe": None,
         "ffmpeg_available": ffmpeg_available(settings),
         "label": "Shorts - local",
         "note": (
@@ -502,6 +505,38 @@ def transcribe_project(settings: Settings, project_id: str, *, voice: Any) -> di
     project["transcript"] = text[:20000]
     project["transcript_language"] = str(result.get("language") or "")
     project["suggestions"] = suggestions
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    text = str(project.get("transcript") or "").strip()
+    if not text:
+        clips = project.get("clips") if isinstance(project.get("clips"), list) else []
+        captions = [
+            str(clip.get("caption") or "").strip()
+            for clip in clips
+            if isinstance(clip, dict) and str(clip.get("caption") or "").strip()
+        ]
+        if not captions:
+            suggestions = project.get("suggestions") if isinstance(project.get("suggestions"), list) else []
+            captions = [
+                str(item.get("caption") or "").strip()
+                for item in suggestions
+                if isinstance(item, dict) and str(item.get("caption") or "").strip()
+            ]
+        text = "\n".join(captions)
+    if not text.strip():
+        raise ValueError("Transcribe the media or add clips with captions before scribing")
+    result = scribe_analyze(text)
+    project["scribe"] = result
+    project["chapters"] = result.get("chapters", [])
+    project["speakers"] = result.get("speakers", [])
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 

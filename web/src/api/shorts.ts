@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { ScribeChapter, ScribeResult } from './scribe';
 
 export interface ShortsClip {
   id: string;
@@ -32,6 +33,9 @@ export interface ShortsProject {
   transcript?: string;
   transcript_language?: string;
   suggestions?: ShortsSuggestion[];
+  chapters?: ScribeChapter[];
+  speakers?: string[];
+  scribe?: ScribeResult | null;
   visual_analysis_note?: string;
   ffmpeg_available: boolean;
   label: string;
@@ -84,6 +88,13 @@ export function transcribeShortsProject(projectId: string): Promise<ShortsProjec
 export function analyzeShortsProject(projectId: string): Promise<ShortsProject> {
   return request<ShortsProject>(
     `/api/shorts/projects/${encodeURIComponent(projectId)}/analyze`,
+    { method: 'POST' },
+  );
+}
+
+export function scribeShortsProject(projectId: string): Promise<ShortsProject> {
+  return request<ShortsProject>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/scribe`,
     { method: 'POST' },
   );
 }

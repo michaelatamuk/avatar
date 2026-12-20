@@ -178,6 +178,8 @@ def create_project(
         "source_label": _clean(source_label, 120),
         "transcript": _clean_multiline(transcript, 40000),
         "analysis": None,
+        "scribe": None,
+        "scan": None,
         "label": "Local briefing",
         "note": (
             "Local-only briefing: extractor is a deterministic rule-based pass over your pasted "
@@ -217,6 +219,7 @@ def update_project(
         if cleaned_transcript != str(project.get("transcript") or ""):
             project["transcript"] = cleaned_transcript
             project["analysis"] = None
+            project["scribe"] = None
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 
@@ -238,6 +241,59 @@ def run_analysis(settings: Settings, project_id: str) -> dict[str, Any] | None:
     if not transcript.strip():
         raise ValueError("Paste a transcript or meeting notes before analyzing")
     project["analysis"] = analyze_text(transcript)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    transcript = str(project.get("transcript") or "")
+    if not transcript.strip():
+        raise ValueError("Paste a transcript or meeting notes before labeling speakers")
+    project["scribe"] = scribe_analyze(transcript)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def scan_into_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str,
+    replace: bool = False,
+) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scan_document
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    result = scan_document(file_bytes, filename, media_type)
+    text = _clean_multiline(str(result.get("text") or ""), 40000)
+    if not text:
+        raise ValueError("No readable text found in this document")
+    if replace or not str(project.get("transcript") or "").strip():
+        project["transcript"] = text
+        project["analysis"] = None
+        project["scribe"] = None
+    if not str(project.get("source_label") or "").strip():
+        project["source_label"] = Path(filename or "Scanned document").stem[:120] or "Scanned document"
+    project["scan"] = {
+        "filename": result.get("filename", ""),
+        "source": result.get("source", ""),
+        "text": str(result.get("text") or "")[:20000],
+        "chars": result.get("chars", 0),
+        "words": result.get("words", 0),
+        "tables": result.get("tables", []),
+        "label": result.get("label", "Local document scan"),
+        "note": result.get("note", ""),
+        "created_at": result.get("created_at", ""),
+    }
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 
@@ -403,6 +459,7 @@ def transcribe_into_project(
     if not str(project.get("source_label") or "").strip():
         project["source_label"] = Path(filename or "Uploaded media").stem[:120] or "Uploaded media"
     project["analysis"] = None
+    project["scribe"] = None
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 

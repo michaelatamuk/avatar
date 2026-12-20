@@ -6,6 +6,7 @@ import {
   createAccessProject,
   deleteAccessLine,
   deleteAccessProject,
+  scanAccessProject,
   updateAccessLine,
   updateAccessProject,
   type AccessProject,
@@ -96,6 +97,9 @@ export function AccessStudio() {
   const [aSource, setASource] = useState('');
   const [savingPage, setSavingPage] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
+  const [scanFile, setScanFile] = useState<File | null>(null);
+  const [scanReplace, setScanReplace] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -198,6 +202,22 @@ export function AccessStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingPage(false);
+    }
+  }
+
+  async function handleScan() {
+    if (!selected || !scanFile || scanning) return;
+    setScanning(true);
+    setError(null);
+    try {
+      const updated = await scanAccessProject(selected.id, scanFile, scanReplace);
+      replaceProject(updated);
+      setScanFile(null);
+      setScanReplace(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScanning(false);
     }
   }
 
@@ -321,6 +341,45 @@ export function AccessStudio() {
           ) : (
             <p className="field-hint">Create or pick a page first.</p>
           )}
+          {selected && (
+            <div className="creator-form">
+              <h3>Scan a document</h3>
+              <label className="field">
+                <span className="field-label">Document file</span>
+                <input
+                  type="file"
+                  accept=".txt,.md,.csv,.docx,.pdf,image/*,text/plain,text/markdown,text/csv"
+                  disabled={scanning}
+                  onChange={(event) => setScanFile(event.target.files?.[0] ?? null)}
+                />
+                {scanFile && <span className="field-hint">{scanFile.name}</span>}
+              </label>
+              <label className="field-hint">
+                <input
+                  type="checkbox"
+                  checked={scanReplace}
+                  onChange={(event) => setScanReplace(event.target.checked)}
+                />{' '}
+                Replace the existing source text with scanned text
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={scanning || !scanFile}
+                  onClick={() => void handleScan()}
+                >
+                  {scanning ? 'Scanning document…' : 'Scan document'}
+                </button>
+              </div>
+              {selected.scan && (
+                <p className="field-hint">
+                  Scanned {selected.scan.filename}: {selected.scan.chars} chars ·{' '}
+                  {selected.scan.words} words. {selected.scan.note}
+                </p>
+              )}
+            </div>
+          )}
           {selected && <p className="creator-note">{selected.note}</p>}
         </section>
       </div>
@@ -374,6 +433,9 @@ export function AccessStudio() {
               </a>
             </div>
           </div>
+          {selected.source_text && (
+            <p className="field-hint">Source text: {selected.source_text.slice(0, 180)}</p>
+          )}
           {editingPage && (
             <div className="creator-form">
               <label className="field">
