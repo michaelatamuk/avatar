@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 950" width="1440" height="950" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">The Avatar Triangle — Personas, Avatar Apps and Avatar Studios</title>
+<desc id="d">The Avatar Triangle: three pillars. Avatar Studios sits on top (what you make): 26 studios in five families — Stage &amp; Play 7, Stories &amp; Memory 6, Work, Learning &amp; Commerce 8, Access &amp; Trust 3, 3D &amp; Venues 2. Both Personas &amp; Casting Room and Avatar Apps feed Avatar Studios. Personas &amp; Casting Room (bottom left, who it is): one character with a photo, a voice and a memory; roles include Companion, Speaking Coach, Storybook Narrator and Family Interviewer (8 roles in all). Avatar Apps (bottom right, what it can do): eight single abilities — Photo Clip, Talk &amp; Play, Present, Imagine, Animate, Look, Sing and Sound — and Personas also powers Avatar Apps. The centre shows the formula Persona + Apps = Studio: 1 character × 8 abilities × 26 studios, all local. Example mixes: Music Video is Sing + Imagine + Animate; Memoir is Storybook Narrator + Family Archive + your voice; Lesson is Presenter + Look + Present.</desc>
+<defs>
+  <radialGradient id="c_bg1" cx="10%" cy="0%" r="55%"><stop offset="0%" stop-color="#ffe1d4" stop-opacity="0.85"/><stop offset="100%" stop-color="#ffe1d4" stop-opacity="0"/></radialGradient>
+  <radialGradient id="c_bg2" cx="92%" cy="12%" r="50%"><stop offset="0%" stop-color="#e6defc" stop-opacity="0.9"/><stop offset="100%" stop-color="#e6defc" stop-opacity="0"/></radialGradient>
+  <radialGradient id="c_bg3" cx="25%" cy="100%" r="50%"><stop offset="0%" stop-color="#d8eee0" stop-opacity="0.8"/><stop offset="100%" stop-color="#d8eee0" stop-opacity="0"/></radialGradient>
+  <linearGradient id="c_rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbe3d6"/><stop offset="100%" stop-color="#f3c8b5"/></linearGradient>
+  <linearGradient id="c_sage" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d9ecdd"/><stop offset="100%" stop-color="#bfdfc9"/></linearGradient>
+  <linearGradient id="c_lav" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e7e0fb"/><stop offset="100%" stop-color="#d2c8f3"/></linearGradient>
+  <linearGradient id="c_beamL" x1="468" y1="554" x2="602" y2="404" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#d79c84"/><stop offset="100%" stop-color="#9a8fd8"/></linearGradient>
+  <linearGradient id="c_beamR" x1="972" y1="554" x2="840" y2="404" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#7fb295"/><stop offset="100%" stop-color="#9a8fd8"/></linearGradient>
+  <linearGradient id="c_beamB" x1="512" y1="730" x2="918" y2="730" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#d79c84"/><stop offset="100%" stop-color="#7fb295"/></linearGradient>
+  <filter id="c_shadow" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#7c5844" flood-opacity="0.16"/></filter>
+  <filter id="c_shadowHub" x="-35%" y="-35%" width="170%" height="180%"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#7c5844" flood-opacity="0.18"/></filter>
+  <marker id="c_ahS" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#7fb295" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="c_ahR" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#d79c84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="c_ahV" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#9a8fd8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect width="1440" height="950" fill="#F5F0EA"/>
+<rect width="1440" height="950" fill="url(#c_bg1)"/>
+<rect width="1440" height="950" fill="url(#c_bg2)"/>
+<rect width="1440" height="950" fill="url(#c_bg3)"/>
+<text x="720" y="43" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="800" fill="#A35B47" text-anchor="middle" letter-spacing="0.2em">THE AVATAR TRIANGLE</text>
+<text x="720" y="92" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="42" font-weight="700" fill="#2B211B" text-anchor="middle" letter-spacing="-0.025em">Who it is. What it can do. What you make.</text>
+<text x="720" y="122" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.6" font-weight="500" fill="#7B6B61" text-anchor="middle">Three pillars, one local studio — a persona, the abilities it can use, and what you build with them.</text>
+<rect x="500" y="132" width="440" height="266" rx="38" fill="url(#c_lav)" filter="url(#c_shadow)"/>
+<text x="530" y="168" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="800" fill="#5B4AA8" letter-spacing="0.13em">WHAT YOU MAKE</text>
+<text x="530" y="204" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="700" fill="#2B211B" letter-spacing="-0.015em">Avatar Studios</text>
+<text x="530" y="227" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#6B5145">A persona + several apps, combined step by step.</text>
+<rect x="530" y="240" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="618" y="259.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Stage &amp; Play · 7</text>
+<rect x="716" y="240" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="804" y="259.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Stories &amp; Memory · 6</text>
+<rect x="530" y="278" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="618" y="297.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Work &amp; Learning · 8</text>
+<rect x="716" y="278" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="804" y="297.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Access &amp; Trust · 3</text>
+<rect x="530" y="316" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="618" y="335.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">3D &amp; Venues · 2</text>
+<rect x="716" y="316" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="804" y="335.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">26 studios in all →</text>
+<text x="530" y="377" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.6" font-weight="500" fill="#7A6254">26 studios across five families</text>
+<rect x="64" y="560" width="440" height="304" rx="38" fill="url(#c_rose)" filter="url(#c_shadow)"/>
+<text x="94" y="596" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="800" fill="#A35B47" letter-spacing="0.13em">WHO IT IS</text>
+<text x="94" y="632" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="700" fill="#2B211B" letter-spacing="-0.015em">Personas &amp; Casting Room</text>
+<text x="94" y="655" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#6B5145">One character: a photo, a voice and a memory.</text>
+<rect x="94" y="668" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="182" y="687.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Companion</text>
+<rect x="280" y="668" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="368" y="687.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Speaking Coach</text>
+<rect x="94" y="706" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="182" y="725.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Storybook Narrator</text>
+<rect x="280" y="706" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="368" y="725.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Family Interviewer</text>
+<text x="94" y="843" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.6" font-weight="500" fill="#7A6254">8 roles in all — 4 more in Casting Room</text>
+<rect x="936" y="560" width="440" height="304" rx="38" fill="url(#c_sage)" filter="url(#c_shadow)"/>
+<text x="966" y="596" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="800" fill="#3D7A5A" letter-spacing="0.13em">WHAT IT CAN DO</text>
+<text x="966" y="632" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="700" fill="#2B211B" letter-spacing="-0.015em">Avatar Apps</text>
+<text x="966" y="655" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="500" fill="#6B5145">Single abilities you can open directly.</text>
+<rect x="966" y="668" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="1054" y="687.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Photo Clip</text>
+<rect x="1152" y="668" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="1240" y="687.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Talk &amp; Play</text>
+<rect x="966" y="706" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="1054" y="725.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Present</text>
+<rect x="1152" y="706" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="1240" y="725.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Imagine</text>
+<rect x="966" y="744" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="1054" y="763.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Animate</text>
+<rect x="1152" y="744" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="1240" y="763.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Look</text>
+<rect x="966" y="782" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="1054" y="801.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Sing</text>
+<rect x="1152" y="782" width="176" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.58"/>
+<text x="1240" y="801.4" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2B211B" text-anchor="middle">Sound</text>
+<text x="966" y="843" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.6" font-weight="500" fill="#7A6254">8 single abilities · open on this computer</text>
+<path d="M468 554 C494 498 544 444 602 404" fill="none" stroke="url(#c_beamL)" stroke-width="3" stroke-linecap="round" marker-end="url(#c_ahV)"/>
+<path d="M972 554 C948 498 896 444 840 404" fill="none" stroke="url(#c_beamR)" stroke-width="3" stroke-linecap="round" marker-end="url(#c_ahV)"/>
+<path d="M512 730 H918" fill="none" stroke="url(#c_beamB)" stroke-width="3" stroke-linecap="round" marker-end="url(#c_ahS)"/>
+<rect x="426.0" y="465.0" width="148" height="30" rx="15" fill="#FFFDF9" fill-opacity="0.92"/>
+<text x="500" y="484" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.8" font-weight="600" fill="#7B6B61" text-anchor="middle">gives a role &amp; memory</text>
+<rect x="855.0" y="465.0" width="178" height="30" rx="15" fill="#FFFDF9" fill-opacity="0.92"/>
+<text x="944" y="484" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.8" font-weight="600" fill="#7B6B61" text-anchor="middle">combines apps into a project</text>
+<rect x="651.0" y="715.0" width="138" height="30" rx="15" fill="#FFFDF9" fill-opacity="0.92"/>
+<text x="720" y="734" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.8" font-weight="600" fill="#7B6B61" text-anchor="middle">powers every app</text>
+<circle cx="720" cy="594" r="110" fill="#FFFDF9" filter="url(#c_shadowHub)"/>
+<text x="720" y="550" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.4" font-weight="800" fill="#A35B47" text-anchor="middle" letter-spacing="0.16em">THE FORMULA</text>
+<text x="720" y="584" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="700" fill="#2B211B" text-anchor="middle">Persona + Apps</text>
+<text x="720" y="609" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="700" fill="#7A63C9" text-anchor="middle">= Studio</text>
+<text x="720" y="635" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" fill="#7B6B61" text-anchor="middle">1 character × 8 abilities</text>
+<text x="720" y="650" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.8" font-weight="500" fill="#7B6B61" text-anchor="middle">× 26 studios · all local</text>
+<text x="720" y="920" font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" text-anchor="middle"><tspan font-weight="800" letter-spacing="0.14em" fill="#A35B47">EXAMPLE MIXES</tspan><tspan dx="18" fill="#C9B8AC">|</tspan><tspan dx="14" font-weight="700" fill="#7B6B61">Music Video</tspan><tspan dx="6" fill="#7B6B61">= Sing + Imagine + Animate</tspan><tspan dx="14" fill="#C9B8AC">·</tspan><tspan dx="14" font-weight="700" fill="#7B6B61">Memoir</tspan><tspan dx="6" fill="#7B6B61">= Storybook Narrator + Family Archive + your voice</tspan><tspan dx="14" fill="#C9B8AC">·</tspan><tspan dx="14" font-weight="700" fill="#7B6B61">Lesson</tspan><tspan dx="6" fill="#7B6B61">= Presenter + Look + Present</tspan></text>
+</svg>

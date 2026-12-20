@@ -7,9 +7,11 @@
 <p align="center"><b>Your character studio: a face, a voice, a memory — and a photo that starts talking.</b></p>
 
 <p align="center">
+  <a href="#personas">Personas</a> ·
   <a href="#avatar-apps">Avatar Apps</a> ·
   <a href="#avatar-studios">Avatar Studios</a> ·
   <a href="#other-tools">Other tools</a> ·
+  <a href="#architecture">Architecture</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#optional-helpers">Helpers</a> ·
   <a href="#docs">Docs</a>
@@ -19,8 +21,21 @@ Open Avatar and you land on one simple thing: **upload a photo → type one line
 talking clip** in about a minute. No setup, no script editor, no sidebar.
 
 That is what Avatar is about: characters with a face, a voice, a memory and a personality —
-talking clips, spoken chat, video replies, local pictures, moving portraits, visual answers, sung songs and local sound clips. Alongside **Avatar Apps** live **Avatar Studios** —
-workflows that reuse Avatar's persona, voice or chat engine.
+talking clips, spoken chat, video replies, local pictures, moving portraits, visual answers, sung songs and local sound clips.
+
+Avatar is built from **three pillars**, and every project is a mix of them:
+
+- **Personas & Casting Room — who it is.** One character with a photo, a voice and a memory, reused across every app and studio.
+- **Avatar Apps — what it can do.** Eight single abilities (modalities) you can open directly: Photo Clip, Talk & Play, Present, Imagine, Animate, Look, Sing, Sound.
+- **Avatar Studios — what you make.** A persona plus several apps, combined step by step into 26 guided workflows across five families.
+
+In one formula: **Persona + Apps = Studio** — all local on this computer, on the same Avatar API and `~/.avatar` data folder.
+
+<p align="center">
+  <img src="docs/assets/architecture/avatar-three-pillars.svg?v=23" alt="The Avatar Triangle: Avatar Studios sits on top; Personas &amp; Casting Room and Avatar Apps feed it, and Personas also powers Avatar Apps. The formula in the centre is Persona + Apps = Studio." width="100%" />
+</p>
+
+<p align="center"><i>Three pillars, one character: Personas give it a face, voice and memory; Avatar Apps are the single abilities it can use; Avatar Studios combine them into finished projects.</i></p>
 
 <p align="center">
   <img src="docs/assets/readme/02-photo-clip-form.jpg" alt="Upload a photo, type one line, pick a voice — press Create my clip" width="49%" />
@@ -30,9 +45,27 @@ workflows that reuse Avatar's persona, voice or chat engine.
 <p align="center"><i>Photo + one line in — a lip-sync talking clip out.
 <a href="docs/assets/video-reply-demo.mp4">Download the MP4</a>.</i></p>
 
+<a id="personas"></a>
+## Personas & Casting Room
+
+The first pillar answers **who it is**. A persona is one character with a photo, a voice, a memory and a role. Set it up once and the same character works across every Avatar App and Avatar Studio: it speaks in its voice, looks with its face, remembers notes you approve and keeps its role.
+
+| Role | What it is for |
+| --- | --- |
+| **Companion** | Talk, reflect and think out loud privately, with memory of what matters. |
+| **Speaking coach** | Rehearse interviews, pitches and hard conversations and get specific feedback. |
+| **Storybook narrator** | Read bedtime stories in a parent's consented voice. |
+| **Family interviewer** | Keep family stories, one gentle question at a time. |
+| **Venue docent** | Answer visitors only from a curator-approved collection. |
+| **Presenter** | Turn scripts into labelled, captioned talking-head clips. |
+| **Document guide** | Answer from your own documents with sources and approved local tools. |
+| **Build from scratch** | Configure photo, voice, memory and prompt yourself. |
+
+Ready-made personas such as **Nova** (Companion), **Vera** (Speaking coach), **Lyra** (Presenter) and **Atlas** (Document guide) appear in Casting Room. Voice cloning stays consented and local, and any persona can be reused by every app and studio.
+
 ## Avatar Apps
 
-The everyday character apps — a face, a voice, a memory, a local image canvas, animation, eyes, a stage for songs and a sound booth you can see and hear.
+The second pillar answers **what it can do**. Each app is one ability (modality) you can open directly — it uses the active persona's face, voice or memory, or works on an upload. Use one app for a quick result, or combine several in an [Avatar Studio](#avatar-studios) to make a longer project.
 
 | # | App | Scenario |
 | --- | --- | --- |
@@ -44,7 +77,6 @@ The everyday character apps — a face, a voice, a memory, a local image canvas,
 | 6 | **Sing** | You want your persona to sing a song → write a few lines, pick a style (Pop, Ballad, Anthem, Lullaby, Folk or Synthwave) and vocals; a local music model or the built-in local synth melody makes a track with an AI-generated label that you can play, download and turn into a lip-synced clip with a persona. |
 | 7 | **Sound** | You want a sound under a scene → pick a preset (rain, wind, footsteps, chimes, room hum, celebration) or describe what should be heard; a local audio model or the built-in local synthesizer makes a short clip with an AI-generated label that you can play and download as WAV. |
 | 8 | **Present** | You want a video with a talking presenter without filming yourself → paste a script, choose a persona, voice and format; you get a captioned video you can download, share by link or export with signed provenance. |
-| 9 | **Personas & Casting Room** | You want a character that looks, sounds and remembers the way you need → set its photo, voice, memory and roles once; the same persona works across every Avatar mode. |
 
 <p align="center">
   <img src="docs/assets/readme/04-home.jpg" alt="Studio Home with the active persona and job cards" width="49%" />
@@ -105,38 +137,40 @@ The everyday character apps — a face, a voice, a memory, a local image canvas,
 
 ## Avatar Studios
 
-Workflows that sit close to Avatar and reuse its persona, chat, voice or media engine, but live
-on their own shelf: **26 studios, all available**, grouped into five shelf categories (Stage & Play 7,
-Stories & Memory 6, Work, Learning & Commerce 8, Access & Trust 3, 3D & Venues 2).
+The third pillar answers **what you make**. A studio combines a persona with several Avatar Apps in
+one guided, step-by-step workflow: the character brings its face, voice and memory, the apps supply
+the abilities, and the studio ties them into a finished project. **26 studios, all available**,
+grouped into five shelf categories (Stage & Play 7, Stories & Memory 6, Work, Learning & Commerce 8,
+Access & Trust 3, 3D & Venues 2).
 
 | # | Studio | Scenario |
 | --- | --- | --- |
-| 10 | **Practice Studio** | You have an interview, presentation or hard conversation coming up → rehearse it with a coach and get scores by criterion, a practice plan and your next exercise. |
-| 11 | **Storybook Studio** | You want your child to hear bedtime stories in your voice even when you are not there → record about one minute of your speech once, and every story you create is narrated in that voice with highlighted words. |
-| 12 | **Memoir Studio** | You want to preserve family memories → record or type a story and add photos; you get a book chapter you can share with family by a read-only link or export as a book or audiobook pack. |
-| 13 | **Dub Studio** | You have a video in one language and want to reach people in another → paste the script or upload the audio/video to transcribe locally, pick the target language and a voice; you get a translated dub script you can hear and edit, or render as a talking-head video with a persona. |
-| 14 | **Lesson Studio** | You need to learn or explain a topic quickly → give Lesson Studio a topic and optional notes; it builds a short lesson with a summary, key points and a quick quiz, ready to listen to or render as a video. |
-| 15 | **Podcast / Interview Studio** | You want to record an interview or podcast but have no host → a persona asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas. |
-| 16 | **Music Video Studio** | You have a song or lyric beats and want a scene board → pick a Sing song or paste lyrics, plan one scene per beat, describe the artwork and let the local image model or the built-in demo renderer draw each frame; edit prompts, style, motion and duration, render a local GIF or MP4 preview, and download the scene board JSON. |
-| 17 | **Game Master / Tabletop Studio** | You want to run a tabletop campaign → create a campaign with an NPC cast, roll local dice (d20, 2d6+3, 4d6kh3), track shared inventory and session notes; everything stays on this machine. |
-| 18 | **Storyboard / Animatic Studio** | You have a script or scene beats → break them into panels with speaker and dialogue, generate local panel artwork, and export a self-contained HTML or PDF storyboard. |
-| 19 | **Family Archive / Restoration Studio** | You want to keep old family photos with their stories → add photos with dates and people, restore a labelled copy locally while preserving the untouched original, and export a self-contained HTML or PDF slideshow. |
-| 20 | **Audio Description Studio** | You want a film or clip described for listeners → upload a video, write timed description cues, export SRT and synthesize a local narration WAV track (not muxed into the video yet, stated honestly). |
-| 21 | **Karaoke / Cover Studio** | You want to sing along with a song → bring a Sing song or upload audio, paste LRC or plain lyrics, play with a highlighted synced lyric line, toggle a basic stereo instrumental from Clean and download LRC/SRT; AI cover conversion is explicitly not applied yet. |
-| 22 | **Interactive Story / Visual Novel Studio** | You want an illustrated story → write ordered scenes with speaker text, generate local scene illustrations with Imagine and export a self-contained playable HTML reader with Next/Back; branching choices are not applied yet. |
-| 23 | **Documentary / Biopic Studio** | You want to plan a short documentary → collect interview/archive notes labelled Real source, write narration chapters marked editor-written or synthetic, cite sources and export a self-contained HTML treatment; audio/video render is not applied yet. |
-| 24 | **Language Studio** | You want a local phrasebook and flashcards → write phrase pairs, review click-to-reveal cards and export a self-contained HTML phrasebook; no automatic translation or cloud calls. |
-| 25 | **Briefing / Meeting Intelligence Studio** | You have a meeting transcript → run a deterministic local rule-based pass for summary lines, decisions, action items and open questions and export an HTML or JSON briefing pack; explicitly not an LLM summary. |
-| 26 | **Provenance / Media Desk Studio** | You need a local media ledger → register files with a stored copy, SHA-256 hash, source, licence and disclosure status and export a self-contained HTML disclosure page; not a C2PA signature. |
-| 27 | **Access Studio** | You want an easy-read page → get an editable draft of short lines from a deterministic local rule-based pass and export a high-contrast large-text HTML page; not an LLM, review before publishing. |
-| 28 | **Fashion / Lookbook Studio** | You want an editorial lookbook → plan looks with garment notes, generate local 4:5 look illustrations labelled AI-generated and export a self-contained HTML lookbook; garment try-on is not applied yet. |
-| 29 | **Campaign / Ad Studio** | You have a product brief → generate template-based copy drafts per channel (social, email, landing, video script) and export an HTML/JSON campaign pack; built from local templates, not an LLM. |
-| 30 | **Exhibit Studio** | You run a small exhibit → add object photos with facts and sources, approve what may be published, synthesize labelled local guide narration and export a self-contained HTML exhibit page; the live 3D viewer is not applied yet. |
-| 31 | **Shorts / Clip Studio** | You have a long video or audio file → mark clip moments with captions, export a JSON plan and SRT offline and render 9:16 MP4 clips when local ffmpeg is available; rendering is disabled honestly without ffmpeg. |
-| 32 | **Live Show / Stream Studio** | You plan a live show → build a timed cue sheet with segments, overlay text and notes and export an HTML/JSON rundown; live switching and OBS/RTMP control are not applied yet. |
-| 33 | **Venue Studio** | You want a guided space walkthrough → add ordered spots with local Imagine images, include an access note and export a self-contained walkthrough with Previous/Next and an accessible text version; true 360 capture/VR viewer are not applied yet. |
-| 34 | **Puppet Theater / Kids Play Studio** | You want a gentle play for kids → pick from a built-in puppet cast, write short scenes with a moral and text sound cues and export a self-contained HTML play reader with a guardian note; no child voice or face cloning. |
-| 35 | **Choreo / Dance Studio** | You want a dance routine sheet → build moves with counts, formations and instructions, see cumulative counts and BPM timing and export a self-contained HTML/JSON routine sheet; motion transfer is not applied yet. |
+| 9 | **Practice Studio** | You have an interview, presentation or hard conversation coming up → rehearse it with a coach and get scores by criterion, a practice plan and your next exercise. |
+| 10 | **Storybook Studio** | You want your child to hear bedtime stories in your voice even when you are not there → record about one minute of your speech once, and every story you create is narrated in that voice with highlighted words. |
+| 11 | **Memoir Studio** | You want to preserve family memories → record or type a story and add photos; you get a book chapter you can share with family by a read-only link or export as a book or audiobook pack. |
+| 12 | **Dub Studio** | You have a video in one language and want to reach people in another → paste the script or upload the audio/video to transcribe locally, pick the target language and a voice; you get a translated dub script you can hear and edit, or render as a talking-head video with a persona. |
+| 13 | **Lesson Studio** | You need to learn or explain a topic quickly → give Lesson Studio a topic and optional notes; it builds a short lesson with a summary, key points and a quick quiz, ready to listen to or render as a video. |
+| 14 | **Podcast / Interview Studio** | You want to record an interview or podcast but have no host → a persona asks the questions, you answer in your own words, and at the end you get a summary, show notes and clip ideas. |
+| 15 | **Music Video Studio** | You have a song or lyric beats and want a scene board → pick a Sing song or paste lyrics, plan one scene per beat, describe the artwork and let the local image model or the built-in demo renderer draw each frame; edit prompts, style, motion and duration, render a local GIF or MP4 preview, and download the scene board JSON. |
+| 16 | **Game Master / Tabletop Studio** | You want to run a tabletop campaign → create a campaign with an NPC cast, roll local dice (d20, 2d6+3, 4d6kh3), track shared inventory and session notes; everything stays on this machine. |
+| 17 | **Storyboard / Animatic Studio** | You have a script or scene beats → break them into panels with speaker and dialogue, generate local panel artwork, and export a self-contained HTML or PDF storyboard. |
+| 18 | **Family Archive / Restoration Studio** | You want to keep old family photos with their stories → add photos with dates and people, restore a labelled copy locally while preserving the untouched original, and export a self-contained HTML or PDF slideshow. |
+| 19 | **Audio Description Studio** | You want a film or clip described for listeners → upload a video, write timed description cues, export SRT and synthesize a local narration WAV track (not muxed into the video yet, stated honestly). |
+| 20 | **Karaoke / Cover Studio** | You want to sing along with a song → bring a Sing song or upload audio, paste LRC or plain lyrics, play with a highlighted synced lyric line, toggle a basic stereo instrumental from Clean and download LRC/SRT; AI cover conversion is explicitly not applied yet. |
+| 21 | **Interactive Story / Visual Novel Studio** | You want an illustrated story → write ordered scenes with speaker text, generate local scene illustrations with Imagine and export a self-contained playable HTML reader with Next/Back; branching choices are not applied yet. |
+| 22 | **Documentary / Biopic Studio** | You want to plan a short documentary → collect interview/archive notes labelled Real source, write narration chapters marked editor-written or synthetic, cite sources and export a self-contained HTML treatment; audio/video render is not applied yet. |
+| 23 | **Language Studio** | You want a local phrasebook and flashcards → write phrase pairs, review click-to-reveal cards and export a self-contained HTML phrasebook; no automatic translation or cloud calls. |
+| 24 | **Briefing / Meeting Intelligence Studio** | You have a meeting transcript → run a deterministic local rule-based pass for summary lines, decisions, action items and open questions and export an HTML or JSON briefing pack; explicitly not an LLM summary. |
+| 25 | **Provenance / Media Desk Studio** | You need a local media ledger → register files with a stored copy, SHA-256 hash, source, licence and disclosure status and export a self-contained HTML disclosure page; not a C2PA signature. |
+| 26 | **Access Studio** | You want an easy-read page → get an editable draft of short lines from a deterministic local rule-based pass and export a high-contrast large-text HTML page; not an LLM, review before publishing. |
+| 27 | **Fashion / Lookbook Studio** | You want an editorial lookbook → plan looks with garment notes, generate local 4:5 look illustrations labelled AI-generated and export a self-contained HTML lookbook; garment try-on is not applied yet. |
+| 28 | **Campaign / Ad Studio** | You have a product brief → generate template-based copy drafts per channel (social, email, landing, video script) and export an HTML/JSON campaign pack; built from local templates, not an LLM. |
+| 29 | **Exhibit Studio** | You run a small exhibit → add object photos with facts and sources, approve what may be published, synthesize labelled local guide narration and export a self-contained HTML exhibit page; the live 3D viewer is not applied yet. |
+| 30 | **Shorts / Clip Studio** | You have a long video or audio file → mark clip moments with captions, export a JSON plan and SRT offline and render 9:16 MP4 clips when local ffmpeg is available; rendering is disabled honestly without ffmpeg. |
+| 31 | **Live Show / Stream Studio** | You plan a live show → build a timed cue sheet with segments, overlay text and notes and export an HTML/JSON rundown; live switching and OBS/RTMP control are not applied yet. |
+| 32 | **Venue Studio** | You want a guided space walkthrough → add ordered spots with local Imagine images, include an access note and export a self-contained walkthrough with Previous/Next and an accessible text version; true 360 capture/VR viewer are not applied yet. |
+| 33 | **Puppet Theater / Kids Play Studio** | You want a gentle play for kids → pick from a built-in puppet cast, write short scenes with a moral and text sound cues and export a self-contained HTML play reader with a guardian note; no child voice or face cloning. |
+| 34 | **Choreo / Dance Studio** | You want a dance routine sheet → build moves with counts, formations and instructions, see cumulative counts and BPM timing and export a self-contained HTML/JSON routine sheet; motion transfer is not applied yet. |
 
 <p align="center">
   <img src="docs/assets/readme/studio-practice-review.jpg" alt="Practice review: That was strong, 4.1 / 5, evidence quotes, confidence and reflection" width="32%" />
@@ -152,15 +186,15 @@ rules.
 
 | # | Tool | Scenario |
 | --- | --- | --- |
-| 36 | **Curator Docent** | You run a museum or a venue and want guests to get answers on their own → you review and approve the facts the guide is allowed to use and put a QR code at the entrance; a guest scans it or walks up to a tablet, asks a question, and gets an answer only from the material you approved, with its source and an AI label. |
-| 37 | **Care sessions** | You work in a care home or in care and want a calm activity with a resident → pick a topic such as childhood or family, and the app suggests questions; you can also bring a photo or a song, sit and talk together, and at the end get a short note for the next carer — the camera never records, and the conversation is not saved unless you choose to. |
-| 38 | **Ask** | You have documents you need answers from → upload TXT, Markdown, PDF or PPTX files and ask questions; get grounded answers with clickable citations, sources, notes and reminders. |
-| 39 | **Enhance** | You want an old or small photo sharper → upload it and pick Upscale ×2, Upscale ×4 or Sharpen & restore; the built-in Pillow pass or a local worker model gives a before/after preview and a PNG download — no cloud image service. |
-| 40 | **Cutout** | You want a transparent PNG of a person or object → upload a photo and remove the background; the built-in Pillow cutout handles plain backdrops and a local worker handles complex photos. |
-| 41 | **Clean** | You want cleaner audio or a quick karaoke-style split → upload WAV (or other audio with local ffmpeg), choose Reduce noise, Keep vocals (basic) or Remove center vocal (basic); the built-in local filter gives before/after players and a WAV download, labelled as a basic local filter. |
-| 42 | **Sculpt** | You want a 3D-ish look from one photo → the built-in Pillow renderer makes a 2.5D turntable GIF offline (honestly labelled "not a 3D mesh"), or a local TripoSR worker makes a real GLB model when connected. |
-| 43 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
-| 44 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
+| 35 | **Curator Docent** | You run a museum or a venue and want guests to get answers on their own → you review and approve the facts the guide is allowed to use and put a QR code at the entrance; a guest scans it or walks up to a tablet, asks a question, and gets an answer only from the material you approved, with its source and an AI label. |
+| 36 | **Care sessions** | You work in a care home or in care and want a calm activity with a resident → pick a topic such as childhood or family, and the app suggests questions; you can also bring a photo or a song, sit and talk together, and at the end get a short note for the next carer — the camera never records, and the conversation is not saved unless you choose to. |
+| 37 | **Ask** | You have documents you need answers from → upload TXT, Markdown, PDF or PPTX files and ask questions; get grounded answers with clickable citations, sources, notes and reminders. |
+| 38 | **Enhance** | You want an old or small photo sharper → upload it and pick Upscale ×2, Upscale ×4 or Sharpen & restore; the built-in Pillow pass or a local worker model gives a before/after preview and a PNG download — no cloud image service. |
+| 39 | **Cutout** | You want a transparent PNG of a person or object → upload a photo and remove the background; the built-in Pillow cutout handles plain backdrops and a local worker handles complex photos. |
+| 40 | **Clean** | You want cleaner audio or a quick karaoke-style split → upload WAV (or other audio with local ffmpeg), choose Reduce noise, Keep vocals (basic) or Remove center vocal (basic); the built-in local filter gives before/after players and a WAV download, labelled as a basic local filter. |
+| 41 | **Sculpt** | You want a 3D-ish look from one photo → the built-in Pillow renderer makes a 2.5D turntable GIF offline (honestly labelled "not a 3D mesh"), or a local TripoSR worker makes a real GLB model when connected. |
+| 42 | **Library** | You want one place for everything you made → browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share, revoke or back up. |
+| 43 | **Settings & Labs** | You want to tune the studio and its connections → adjust models, privacy, compliance, channels and security; connect MCP tools, webhooks, embeds and streaming helpers with honest Available / Needs helper / Contract only statuses. |
 
 ### Shared interfaces
 
