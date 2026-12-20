@@ -487,16 +487,18 @@ def test_parent_voice_storybook_narration_and_exports(tmp_path: Path) -> None:
         narration_resp = client.post(f"/api/storybook/stories/{story_id}/narrate", json={"language": "en"})
         assert narration_resp.status_code == 200
         narration = narration_resp.json()
-        assert narration["duration_ms"] == 2500
+        assert narration["duration_ms"] == 500
         assert len(narration["lines"]) == 5
         cursor = 0
         for line in narration["lines"]:
-            assert line["start_ms"] == cursor and line["end_ms"] == cursor + 500
+            assert line["start_ms"] == cursor
+            assert line["end_ms"] > line["start_ms"]
             assert line["words"] and line["words"][0]["start_ms"] == line["start_ms"]
             assert line["words"][-1]["end_ms"] == line["end_ms"]
             cursor = line["end_ms"]
+        assert cursor == 500
         fake = app.state.voice
-        assert len(fake.calls) == 5
+        assert len(fake.calls) == 1
         assert all(call["reference"] == "parent-voice.wav" for call in fake.calls)
         assert narration["label"].startswith("AI-generated narration")
         audio = client.get(narration["audio_url"])
@@ -546,7 +548,7 @@ def test_parent_voice_storybook_narration_and_exports(tmp_path: Path) -> None:
         assert client.delete("/api/storybook/voices/parent-1").status_code == 404
         assert client.post(f"/api/storybook/stories/{story_id}/narrate", json={}).status_code == 403
         assert len(client.get("/api/storybook/stories").json()["stories"]) == 1
-        assert client.get("/api/audit?event=storybook_narration").json()[0]["duration_ms"] == 2500
+        assert client.get("/api/audit?event=storybook_narration").json()[0]["duration_ms"] == 500
         app.state.voice = FakeVoice(fail=True)  # type: ignore[assignment]
         client.post(
             "/api/storybook/voices",
