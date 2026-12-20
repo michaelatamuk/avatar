@@ -11,6 +11,8 @@ narration track.
 - Write timed **description cues** (`start_seconds`, `end_seconds`, text). Cues are kept sorted by
   start time; edit or remove each one. Times must satisfy `0 <= start < end <= 86400`.
 - **Download SRT** - standard SubRip file built locally for the current cues.
+- **Download cue sheet PDF** (`GET .../export?format=pdf`) - printable cue sheet with clocks,
+  durations, cue text and the synthetic-narration / user-written-cues footer.
 - **Generate narration** - each cue text is synthesized with the local TTS helper (`VoiceClient`,
   local worker or built-in demo TTS) and placed at its cue start time in a 16-bit WAV description
   track. The download link returns `<project>-narration.wav`. A **Narration voice (local TTS)**

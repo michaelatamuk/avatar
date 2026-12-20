@@ -15,11 +15,14 @@ import os
 import re
 import shutil
 import subprocess
+import textwrap
 import uuid
 import wave
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -578,3 +581,85 @@ def mux_narration(settings: Settings, project_id: str) -> dict[str, Any] | None:
     )
     _replace(settings, project)
     return project
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _pdf_clock(seconds: float) -> str:
+    whole = max(0, int(round(seconds)))
+    return f"{whole // 60:02d}:{whole % 60:02d}"
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (255, 255, 255))
+    draw = ImageDraw.Draw(page)
+    margin = 60
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 44),
+            "Local cue sheet - cue text is written or edited by you - narration is synthetic local TTS and labelled.",
+            font=_pdf_font(9),
+            fill=(95, 100, 115),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (255, 255, 255))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 76, step: int = 22) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 70:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "AUDIO DESCRIPTION CUE SHEET", font=_pdf_font(12), fill=(37, 99, 235))
+    y += 24
+    lines(str(project.get("title") or "Audio description"), _pdf_font(28), (17, 24, 39), wrap=38, step=34)
+    y += 4
+    cues = project.get("cues") or []
+    total = max((float(cue.get("end_seconds") or 0) for cue in cues), default=0.0)
+    lines(
+        f"{len(cues)} cue(s) - runtime {_pdf_clock(total)}"
+        + (f" - source: {project.get('source_filename')}" if project.get("source_filename") else ""),
+        _pdf_font(12),
+        (95, 100, 115),
+    )
+    y += 16
+    if not cues:
+        lines("No description cues yet. Add cues in Audio Description Studio.", _pdf_font(14), (95, 100, 115))
+    for cue in cues:
+        start = float(cue.get("start_seconds") or 0)
+        end = float(cue.get("end_seconds") or 0)
+        clock = f"{_pdf_clock(start)} - {_pdf_clock(end)} ({end - start:.1f}s)"
+        if y + 80 > height - 75:
+            new_page()
+        draw.text((margin, y), clock, font=_pdf_font(12), fill=(37, 99, 235))
+        y += 22
+        lines(str(cue.get("text") or ""), _pdf_font(15), (17, 24, 39), wrap=72, step=24)
+        y += 16
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

@@ -490,6 +490,13 @@ export function AudioDescriptionStudio() {
                 >
                   Download SRT
                 </a>
+                <a
+                  className="secondary-button"
+                  href={`/api/audio-description/projects/${encodeURIComponent(selected.id)}/export?format=pdf`}
+                  download={`${selected.id}-cue-sheet.pdf`}
+                >
+                  Download cue sheet PDF
+                </a>
               </div>
             </div>
             <label className="field" style={{ maxWidth: 320 }}>

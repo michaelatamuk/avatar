@@ -554,6 +554,7 @@ from avatar.services.audio_description import (
     create_project as audio_description_create_project,
     delete_cue as audio_description_delete_cue,
     delete_project as audio_description_delete_project,
+    export_pdf as audio_description_export_pdf,
     export_srt as audio_description_export_srt,
     ffmpeg_available as audio_description_ffmpeg_available,
     get_project as audio_description_get_project,
@@ -653,6 +654,7 @@ from avatar.services.media_desk import (
     create_record as provenance_create_record,
     delete_record as provenance_delete_record,
     export_html as provenance_export_html,
+    export_pdf as provenance_export_pdf,
     file_path as provenance_file_path,
     get_record as provenance_get_record,
     info as provenance_info,
@@ -676,6 +678,7 @@ from avatar.services.language import (
     delete_deck as language_delete_deck,
     delete_phrase as language_delete_phrase,
     export_html as language_export_html,
+    export_pdf as language_export_pdf,
     get_deck as language_get_deck,
     info as language_info,
     list_decks as language_list_decks,
@@ -732,6 +735,7 @@ from avatar.services.exhibit import (
     delete_object as exhibit_delete_object,
     delete_project as exhibit_delete_project,
     export_html as exhibit_export_html,
+    export_pdf as exhibit_export_pdf,
     get_project as exhibit_get_project,
     list_projects as exhibit_list_projects,
     object_image_path as exhibit_image_path,
@@ -12756,9 +12760,20 @@ def provenance_record_export(
     format: str = Query(default="html", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "html":
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = provenance_export_pdf(settings, record_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{record_id}-disclosure.pdf"'},
         )
     document = provenance_export_html(settings, record_id)
     if document is None:
@@ -13052,9 +13067,20 @@ def language_deck_export(
     format: str = Query(default="html", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "html":
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = language_export_pdf(settings, deck_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{deck_id}-phrasebook.pdf"'},
         )
     document = language_export_html(settings, deck_id)
     if document is None:
@@ -13895,9 +13921,20 @@ def exhibit_project_export(
     format: str = Query(default="html", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "html":
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "pdf":
+        pdf = exhibit_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-labels.pdf"'},
         )
     document = exhibit_export_html(settings, project_id)
     if document is None:
@@ -14299,6 +14336,26 @@ def audio_description_narration_file(
         media_type="audio/wav",
         filename=f"{project_id}-narration.wav",
         headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/audio-description/projects/{project_id}/export")
+def audio_description_export(
+    project_id: str,
+    format: str = Query(default="pdf", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "pdf":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+        )
+    pdf = audio_description_export_pdf(settings, project_id)
+    if pdf is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-cue-sheet.pdf"'},
     )
 
 

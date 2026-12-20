@@ -10,13 +10,17 @@ from __future__ import annotations
 
 import hashlib
 import html
+import io
 import json
 import os
 import re
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -303,3 +307,81 @@ def info() -> dict[str, Any]:
         ),
     }
 
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, record_id: str) -> bytes | None:
+    record = get_record(settings, record_id)
+    if record is None:
+        return None
+    width, height = 900, 1200
+    page = Image.new("RGB", (width, height), (250, 250, 252))
+    draw = ImageDraw.Draw(page)
+    margin = 60
+    y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 76, step: int = 21) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 70:
+                    break
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "MEDIA DISCLOSURE RECORD", font=_pdf_font(12), fill=(79, 59, 184))
+    y += 24
+    lines(str(record.get("title") or "Untitled media"), _pdf_font(28), (24, 24, 34), wrap=38, step=34)
+    y += 6
+    status = str(record.get("disclosure_title") or "Unknown / not stated")
+    draw.rounded_rectangle((margin, y, margin + 300, y + 32), radius=10, fill=(235, 231, 255))
+    draw.text((margin + 12, y + 7), f"Disclosure: {status}", font=_pdf_font(13), fill=(61, 45, 150))
+    y += 48
+    fields = [
+        ("Creator", record.get("creator")),
+        ("Source", record.get("source")),
+        ("Licence", record.get("licence")),
+        ("Original filename", record.get("original_filename")),
+        ("Media type", record.get("media_type")),
+        ("Size", f"{record.get('bytes', 0)} bytes"),
+        ("SHA-256", record.get("sha256")),
+        ("Recorded", record.get("created_at")),
+        ("Updated", record.get("updated_at")),
+    ]
+    for label, value in fields:
+        draw.text((margin, y), label.upper(), font=_pdf_font(10), fill=(105, 100, 130))
+        y += 16
+        lines(str(value or "-"), _pdf_font(13), (24, 24, 34), wrap=82)
+        y += 10
+    if record.get("notes"):
+        draw.text((margin, y), "NOTES", font=_pdf_font(10), fill=(105, 100, 130))
+        y += 16
+        lines(str(record.get("notes") or ""), _pdf_font(13), (24, 24, 34), wrap=82)
+        y += 10
+    if y > height - 105:
+        # Notes overflowed the printable area; the footer still states the ledger boundary.
+        pass
+    draw.text(
+        (margin, height - 58),
+        "Local media ledger - not a C2PA signature and does not independently prove authorship.",
+        font=_pdf_font(10),
+        fill=(105, 100, 130),
+    )
+    draw.text(
+        (margin, height - 42),
+        "Source, licence and disclosure status are stated by the uploader.",
+        font=_pdf_font(10),
+        fill=(105, 100, 130),
+    )
+    buffer = io.BytesIO()
+    page.save(buffer, format="PDF")
+    return buffer.getvalue()

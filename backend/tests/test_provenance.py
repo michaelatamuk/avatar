@@ -110,7 +110,16 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
         exported = client.get(record["export_url"])
         assert exported.status_code == 200
         assert "attachment" in exported.headers["content-disposition"]
-        assert client.get(f"/api/provenance/records/{record_id}/export?format=pdf").status_code == 422
+        pdf = client.get(f"/api/provenance/records/{record_id}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 1500
+        assert (
+            client.get(f"/api/provenance/records/{record_id}/export?format=docx").status_code
+            == 422
+        )
 
         listed = client.get("/api/provenance/records")
         assert listed.status_code == 200

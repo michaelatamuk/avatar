@@ -326,6 +326,13 @@ export function LanguageStudio() {
               >
                 Download phrasebook HTML
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=pdf')}
+                download={`${selected.id}-phrasebook.pdf`}
+              >
+                Download phrasebook PDF
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open flashcards
               </a>

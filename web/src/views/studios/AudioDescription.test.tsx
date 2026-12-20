@@ -111,6 +111,12 @@ describe('Audio Description Studio', () => {
     expect(
       within(workspace).getByRole('link', { name: 'Download SRT' }),
     ).toHaveAttribute('href', '/api/audio-description/projects/ad-1/srt');
+    expect(
+      within(workspace).getByRole('link', { name: 'Download cue sheet PDF' }),
+    ).toHaveAttribute(
+      'href',
+      '/api/audio-description/projects/ad-1/export?format=pdf',
+    );
 
     const form = screen.getByRole('region', { name: 'Add description cue' });
     await user.type(

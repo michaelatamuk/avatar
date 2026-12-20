@@ -267,6 +267,13 @@ export function MediaDeskStudio() {
                 <a className="primary-button" href={selected.export_url} download={`${selected.id}-disclosure.html`}>
                   Download disclosure HTML
                 </a>
+                <a
+                  className="secondary-button"
+                  href={selected.export_url.replace('format=html', 'format=pdf')}
+                  download={`${selected.id}-disclosure.pdf`}
+                >
+                  Download disclosure PDF
+                </a>
                 <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                   Open disclosure page
                 </a>

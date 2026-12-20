@@ -12,6 +12,9 @@ exhibit page.
 - Edit each object's title, facts and source; approve/unapprove or remove it.
 - Generate **synthetic narration** from an object's facts with the local TTS helper (labelled
   `Synthetic narration`, audio player in the UI). Facts are required before narration.
+- **Download label sheet PDF** (`GET .../export?format=pdf`): printable gallery labels for
+  curator-approved objects only, each with photo thumbnail, title, caption, facts and source,
+  plus the "only approved objects are printed" / "3D viewer not applied yet" footer.
 - **Open published page** (`GET /api/exhibit/projects/{id}/page`) and **Download exhibit HTML**
   (`GET .../export?format=html`): self-contained HTML with base64 photos and base64 narration
   audio, approved facts, sources and visible synthetic-narration badges. No external requests.

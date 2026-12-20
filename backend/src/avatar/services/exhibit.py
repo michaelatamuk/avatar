@@ -15,12 +15,13 @@ import io
 import json
 import os
 import re
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from avatar.config import Settings
 
@@ -478,3 +479,114 @@ footer {{ margin-top: 24px; color: #6a7a70; font-size: 12px; }}
 </body>
 </html>
 """
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (250, 247, 240))
+    draw = ImageDraw.Draw(page)
+    margin = 60
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 40),
+            "Curator-approved exhibit labels - photo and facts kept locally - synthetic narration is labelled - 3D viewer not applied yet.",
+            font=_pdf_font(9),
+            fill=(110, 100, 86),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (250, 247, 240))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 74, step: int = 21) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 70:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "EXHIBIT LABEL SHEET", font=_pdf_font(12), fill=(146, 64, 14))
+    y += 24
+    lines(str(project.get("title") or "Exhibit"), _pdf_font(28), (43, 33, 24), wrap=38, step=34)
+    y += 4
+    approved = [obj for obj in (project.get("objects") or []) if obj.get("approved")]
+    total = len(project.get("objects") or [])
+    lines(
+        f"{len(approved)} approved object(s) of {total} - only approved objects are printed",
+        _pdf_font(12),
+        (110, 100, 86),
+    )
+    y += 16
+    if not approved:
+        lines(
+            "No approved objects yet. Approve objects in Exhibit Studio to include them here.",
+            _pdf_font(14),
+            (110, 100, 86),
+        )
+    for index, obj in enumerate(approved):
+        if y + 150 > height - 75:
+            new_page()
+        image_bytes = None
+        try:
+            image_bytes = object_image_path(settings, project_id, str(obj.get("id") or "")).read_bytes()
+        except Exception:
+            image_bytes = None
+        frame_w, frame_h = 300, 210
+        if image_bytes:
+            try:
+                with Image.open(io.BytesIO(image_bytes)) as opened:
+                    fitted = ImageOps.fit(
+                        opened.convert("RGB"),
+                        (frame_w, frame_h),
+                        method=Image.Resampling.LANCZOS,
+                    )
+                    page.paste(fitted, (margin, y))
+            except Exception:
+                draw.rectangle((margin, y, margin + frame_w, y + frame_h), fill=(228, 220, 205))
+        else:
+            draw.rectangle((margin, y, margin + frame_w, y + frame_h), fill=(228, 220, 205))
+            draw.text((margin + 14, y + 14), "No photo", font=_pdf_font(12), fill=(110, 100, 86))
+        tx = margin + frame_w + 24
+        draw.text((tx, y + 4), f"{index + 1}. {str(obj.get('title') or '')[:46]}", font=_pdf_font(18), fill=(43, 33, 24))
+        ty = y + 34
+        caption = str(obj.get("caption") or "")
+        if caption:
+            for line in (textwrap.wrap(caption, width=36) or [""])[:4]:
+                draw.text((tx, ty), line, font=_pdf_font(12), fill=(110, 100, 86))
+                ty += 17
+            ty += 6
+        if obj.get("facts"):
+            draw.text((tx, ty), "Facts (curator-approved)", font=_pdf_font(10), fill=(146, 64, 14))
+            ty += 15
+            for line in (textwrap.wrap(str(obj.get("facts") or ""), width=38) or [""])[:5]:
+                draw.text((tx, ty), line, font=_pdf_font(11), fill=(61, 52, 42))
+                ty += 16
+        if obj.get("source"):
+            draw.text((tx, max(ty + 4, y + frame_h - 16)), f"Source: {str(obj.get('source') or '')[:34]}", font=_pdf_font(10), fill=(110, 100, 86))
+        y += max(frame_h, 80) + 26
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

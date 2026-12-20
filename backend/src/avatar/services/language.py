@@ -12,11 +12,14 @@ import io
 import json
 import os
 import re
+import textwrap
 import uuid
 import wave
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -408,3 +411,80 @@ def info() -> dict[str, Any]:
             "translation or cloud calls. Export is a self-contained HTML phrasebook/flashcard."
         ),
     }
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, deck_id: str) -> bytes | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (250, 249, 255))
+    draw = ImageDraw.Draw(page)
+    margin = 60
+    y = 60
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 36),
+            "Local phrasebook - phrases are written by you - no automatic translation or cloud service.",
+            font=_pdf_font(10),
+            fill=(100, 94, 130),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (250, 249, 255))
+        draw = ImageDraw.Draw(page)
+        y = 60
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 76, step: int = 22) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y + step > height - 70:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += step
+
+    draw.text((margin, y), "PHRASEBOOK", font=_pdf_font(12), fill=(79, 59, 184))
+    y += 24
+    lines(str(deck.get("title") or "Phrasebook"), _pdf_font(30), (30, 27, 46), wrap=36, step=36)
+    y += 2
+    meta = f"{deck.get('language_title') or deck.get('language') or ''} - {deck.get('level') or ''} - {len(deck.get('phrases') or [])} phrase(s)"
+    lines(meta, _pdf_font(12), (100, 94, 130))
+    y += 16
+    phrases = deck.get("phrases") or []
+    if not phrases:
+        lines("No phrases yet. Add phrases in Language Studio.", _pdf_font(14), (100, 94, 130))
+    for index, phrase in enumerate(phrases):
+        if y + 110 > height - 75:
+            new_page()
+        draw.rounded_rectangle(
+            (margin, y, width - margin, y + 1),
+            radius=1,
+            fill=(222, 216, 244),
+        )
+        y += 12
+        draw.text((margin, y), f"{index + 1}. {str(phrase.get('source') or '')[:70]}", font=_pdf_font(18), fill=(30, 27, 46))
+        y += 28
+        lines(str(phrase.get("target") or ""), _pdf_font(22), (79, 59, 184), wrap=50, step=30)
+        if phrase.get("note"):
+            lines(str(phrase.get("note") or ""), _pdf_font(12), (100, 94, 130))
+        y += 14
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

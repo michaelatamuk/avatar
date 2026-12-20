@@ -147,6 +147,23 @@ def test_audio_description_project_cues_srt_and_narration(tmp_path: Path) -> Non
         assert "Morning light over the quiet garden." in text
         assert "2\n00:00:05,000 --> 00:00:08,000" in text
 
+        pdf = client.get(f"/api/audio-description/projects/{project_id}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 2000
+        assert (
+            client.get(
+                f"/api/audio-description/projects/{project_id}/export?format=html"
+            ).status_code
+            == 422
+        )
+        assert (
+            client.get("/api/audio-description/projects/ad-missing/export?format=pdf").status_code
+            == 404
+        )
+
         narrated = client.post(
             f"/api/audio-description/projects/{project_id}/narration",
             json={"language": "en", "voice_id": "default"},

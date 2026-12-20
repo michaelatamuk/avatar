@@ -10,6 +10,9 @@ builder for incoming media.
 - The service stores a local copy, computes **SHA-256**, records bytes/media type and keeps the
   record in `<AVATAR_HOME>/provenance/`; update title/creator/source/licence/notes/status or
   delete a record (deleting removes the stored copy).
+- **Download disclosure PDF** (`GET .../export?format=pdf`) exports a printable disclosure record
+  with title, disclosure status badge, creator/source/licence, filename, media type, size,
+  SHA-256, timestamps and notes, plus the "not a C2PA signature" footer.
 - **Open disclosure page** / **Download disclosure HTML** render a self-contained page with the
   badge for the disclosure status, metadata table, SHA-256 hash and notes. No external requests.
 - **Honest boundary:** this is a local ledger and disclosure page, **not a C2PA signature**

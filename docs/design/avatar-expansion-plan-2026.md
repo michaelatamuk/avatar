@@ -90,7 +90,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
 - Puppet Theater gained a printable script PDF (`?format=pdf`) and Live Show Studio gained a
-  PDF rundown export (`?format=pdf`).
+  PDF rundown export (`?format=pdf`). Language Studio gained a printable phrasebook PDF, Audio
+  Description Studio a cue sheet PDF, Media Desk a disclosure record PDF, and Exhibit Studio an
+  approved-objects label sheet PDF.
 - Audio Description, Venue, Puppet Theater and Language studios gained a local-TTS voice picker
   (`useLocalVoices` loads presets from `GET /api/voices`) that sends the chosen `voice_id` with
   each narration request.

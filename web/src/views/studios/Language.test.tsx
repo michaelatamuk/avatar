@@ -78,6 +78,10 @@ describe('Language Studio', () => {
       'href',
       '/api/language/decks/lng-1/export?format=html',
     );
+    expect(within(board).getByRole('link', { name: 'Download phrasebook PDF' })).toHaveAttribute(
+      'href',
+      '/api/language/decks/lng-1/export?format=pdf',
+    );
     expect(within(board).getByRole('link', { name: 'Open flashcards' })).toHaveAttribute(
       'href',
       '/api/language/decks/lng-1/page',

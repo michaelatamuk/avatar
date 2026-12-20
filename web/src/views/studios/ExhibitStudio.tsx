@@ -437,6 +437,13 @@ export function ExhibitStudio() {
               >
                 Download exhibit HTML
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=pdf')}
+                download={`${selected.id}-labels.pdf`}
+              >
+                Download label sheet PDF
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open published page
               </a>
