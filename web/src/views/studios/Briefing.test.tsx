@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -49,7 +49,9 @@ describe('Briefing Studio', () => {
       },
     };
     let briefBody: Record<string, unknown> | null = null;
+    const markdown = '# Launch sync — briefing\n\n## Summary\n- Launch beta Friday\n';
     fetchMock = installFetchMock([
+      { path: '/api/briefing/projects/brf-1/export?format=md', text: markdown },
       { path: '/api/briefing/projects', body: { projects: [] } },
       {
         method: 'PUT',
@@ -84,6 +86,7 @@ describe('Briefing Studio', () => {
     const { user } = renderWithProviders(<BriefingStudio />, {
       route: '/studios/briefing',
     });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Turn a transcript into a local briefing' });
     await user.type(screen.getByLabelText('Meeting or briefing title'), 'Launch sync');
     await user.type(screen.getByLabelText('Source label (optional)'), 'Weekly meeting');
@@ -111,6 +114,11 @@ describe('Briefing Studio', () => {
       'href',
       '/api/briefing/projects/brf-1/export?format=md',
     );
+    await user.click(within(details).getByRole('button', { name: 'Copy Markdown' }));
+    expect(writeText).toHaveBeenCalledWith(markdown);
+    expect(
+      await within(details).findByRole('button', { name: 'Markdown copied' }),
+    ).toBeInTheDocument();
 
     await user.upload(
       within(details).getByLabelText(/Upload audio or video to transcribe locally/),

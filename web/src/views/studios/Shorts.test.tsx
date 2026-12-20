@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -54,6 +54,7 @@ describe('Shorts Studio', () => {
     };
     let srtBody: Record<string, unknown> | null = null;
     let clipEditBody: Record<string, unknown> | null = null;
+    const captionsSrt = '1\n00:00:10,000 --> 00:00:25,000\nHere is the one idea.\n';
     const transcribed = {
       ...project,
       transcript: 'We agreed to launch on Friday. Mara will send the list.',
@@ -73,6 +74,7 @@ describe('Shorts Studio', () => {
       rendered_at: '',
     };
     fetchMock = installFetchMock([
+      { path: '/api/shorts/projects/sh-1/export?format=srt', text: captionsSrt },
       {
         path: '/api/shorts/info',
         body: {
@@ -127,6 +129,7 @@ describe('Shorts Studio', () => {
       },
     ]);
     const { user } = renderWithProviders(<ShortsStudio />, { route: '/studios/shorts' });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Cut vertical moments from a long clip' });
     await screen.findByText(/Local ffmpeg not found/);
 
@@ -152,6 +155,11 @@ describe('Shorts Studio', () => {
       'href',
       '/api/shorts/projects/sh-1/export?format=srt',
     );
+    await user.click(within(workspace).getByRole('button', { name: 'Copy captions SRT' }));
+    expect(writeText).toHaveBeenCalledWith(captionsSrt);
+    expect(
+      await within(workspace).findByRole('button', { name: 'Captions SRT copied' }),
+    ).toBeInTheDocument();
     expect(within(workspace).getByRole('button', { name: 'Render 9:16 clip' })).toBeDisabled();
     expect(within(workspace).getByText(/ffmpeg not found/)).toBeInTheDocument();
 

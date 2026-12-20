@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -73,6 +73,7 @@ describe('Choreo Studio', () => {
       },
     ]);
     const { user } = renderWithProviders(<ChoreoStudio />, { route: '/studios/choreo' });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Write a dance routine sheet' });
     await user.type(screen.getByLabelText('Routine title'), 'Lantern Shuffle');
     await user.type(screen.getByLabelText('Song title'), 'Paper Lanterns');
@@ -94,6 +95,14 @@ describe('Choreo Studio', () => {
       'href',
       '/api/choreo/projects/cho-1/export?format=pdf',
     );
+    await user.click(within(board).getByRole('button', { name: 'Copy routine text' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Lantern Shuffle - routine sheet'),
+    );
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Step touch (8 counts'));
+    expect(
+      await within(board).findByRole('button', { name: 'Routine copied' }),
+    ).toBeInTheDocument();
     expect(within(board).getByText(/120 BPM/)).toBeInTheDocument();
     expect(within(board).getByText(/8 counts · ~4.0s/)).toBeInTheDocument();
     expect(within(board).getByText(/Step touch/)).toBeInTheDocument();

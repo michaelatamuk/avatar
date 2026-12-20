@@ -15,6 +15,9 @@ timing.
 - **Edit routine:** **Edit routine** opens fields for routine title, song title, BPM (40-240)
   and style and saves through `PUT /api/choreo/projects/{id}`; timing and PDF/HTML/JSON exports
   recompute from the new BPM.
+- **Copy routine text** copies a plain-text routine sheet (title, song/BPM/style, numbered moves
+  with counts, count/time ranges, formation and instruction) to the clipboard; the button changes
+  to "Routine copied".
 - **Open routine page**, **Download HTML routine**, **Download JSON** and **Download PDF routine**
   (`...?format=pdf`, multi-page routine sheet with counts/time per move, formation/instruction and
   the motion-transfer notice) produce a self-contained routine sheet. No external requests.

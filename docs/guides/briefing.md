@@ -19,6 +19,8 @@ notes into a local briefing pack.
   - decisions: lines matching decision/agreed/approved/conclusion/sign-off terms;
   - action items: lines matching action/todo/will need to/follow-up/owner/deadline terms;
   - open questions: lines ending in `?` or starting with question words.
+- **Copy Markdown** fetches the same local Markdown briefing (`?format=md`) and copies it to
+  the clipboard (button changes to "Markdown copied"); fetch errors show an honest message.
 - **Download Markdown** (`GET .../export?format=md`) exports a Markdown briefing with source
   label, extractor metadata, summary/decisions/actions/questions lists, the transcript and the
   "deterministic and rule-based (not an LLM)" footer.

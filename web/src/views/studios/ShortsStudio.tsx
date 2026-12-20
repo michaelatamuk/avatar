@@ -46,6 +46,8 @@ export function ShortsStudio() {
   const [eClipEnd, setEClipEnd] = useState('10');
   const [eClipCaption, setEClipCaption] = useState('');
   const [savingClip, setSavingClip] = useState(false);
+  const [copyingSrt, setCopyingSrt] = useState(false);
+  const [copiedSrt, setCopiedSrt] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -73,6 +75,32 @@ export function ShortsStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedSrt(false);
+  }, [selected?.id]);
+
+  async function handleCopySrt() {
+    if (!selected || copyingSrt) return;
+    setCopyingSrt(true);
+    setError(null);
+    try {
+      const response = await fetch(selected.srt_url);
+      if (!response.ok) {
+        throw new Error(`Could not read the captions SRT (${response.status}).`);
+      }
+      const text = await response.text();
+      if (!text.trim()) {
+        setError('There are no clip captions to copy yet.');
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopiedSrt(true);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCopyingSrt(false);
+    }
+  }
 
   function replaceProject(updated: ShortsProject) {
     setProjects((previous) =>
@@ -518,6 +546,14 @@ export function ShortsStudio() {
               <a className="secondary-button" href={selected.srt_url} download>
                 Download captions SRT
               </a>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={copyingSrt}
+                onClick={() => void handleCopySrt()}
+              >
+                {copiedSrt ? 'Captions SRT copied' : 'Copy captions SRT'}
+              </button>
             </div>
           </div>
           {selected.media_media_type.startsWith('video/') ? (

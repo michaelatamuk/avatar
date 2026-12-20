@@ -49,6 +49,8 @@ export function BriefingStudio() {
   const [eBriefSource, setEBriefSource] = useState('');
   const [eBriefTranscript, setEBriefTranscript] = useState('');
   const [savingBriefing, setSavingBriefing] = useState(false);
+  const [copyingMarkdown, setCopyingMarkdown] = useState(false);
+  const [copiedMarkdown, setCopiedMarkdown] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +75,33 @@ export function BriefingStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedMarkdown(false);
+  }, [selected?.id]);
+
+  async function handleCopyMarkdown() {
+    if (!selected || copyingMarkdown) return;
+    setCopyingMarkdown(true);
+    setError(null);
+    try {
+      const url = selected.json_url.replace('format=json', 'format=md');
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Could not read the Markdown briefing (${response.status}).`);
+      }
+      const text = await response.text();
+      if (!text.trim()) {
+        setError('The Markdown briefing is empty.');
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopiedMarkdown(true);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCopyingMarkdown(false);
+    }
+  }
 
   function replaceProject(updated: BriefingProject) {
     setProjects((previous) =>
@@ -304,6 +333,14 @@ export function BriefingStudio() {
                 >
                   Download Markdown
                 </a>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={copyingMarkdown}
+                  onClick={() => void handleCopyMarkdown()}
+                >
+                  {copiedMarkdown ? 'Markdown copied' : 'Copy Markdown'}
+                </button>
                 <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
                   Open briefing page
                 </a>

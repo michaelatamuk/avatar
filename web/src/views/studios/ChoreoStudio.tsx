@@ -42,6 +42,7 @@ export function ChoreoStudio() {
   const [emInstruction, setEmInstruction] = useState('');
   const [emFormation, setEmFormation] = useState('');
   const [savingMove, setSavingMove] = useState(false);
+  const [copiedRoutine, setCopiedRoutine] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +67,9 @@ export function ChoreoStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  useEffect(() => {
+    setCopiedRoutine(false);
+  }, [selected?.id, selected?.moves]);
 
   function replaceProject(updated: ChoreoProject) {
     setProjects((previous) =>
@@ -237,6 +241,35 @@ export function ChoreoStudio() {
   }, [selected]);
   const totalCounts = timeline.length > 0 ? timeline[timeline.length - 1].endCount : 0;
   const totalSeconds = selected ? (totalCounts * 60) / Math.max(1, selected.bpm || 100) : 0;
+
+  function buildRoutineText(): string {
+    if (!selected) return '';
+    const lines = [
+      `${selected.title} - routine sheet`,
+      `Song: ${selected.song_title || 'No song set'} | ${selected.bpm} BPM${selected.style ? ` | ${selected.style}` : ''}`,
+    ];
+    if (timeline.length === 0) {
+      lines.push('', 'No moves yet.');
+      return lines.join('\n');
+    }
+    lines.push('');
+    timeline.forEach((item, index) => {
+      lines.push(
+        `${index + 1}. ${item.name} (${item.counts} counts, ${item.startCount}-${item.endCount}, ${item.startSeconds.toFixed(1)}s-${item.endSeconds.toFixed(1)}s)${item.formation ? ` [${item.formation}]` : ''}${item.instruction ? `: ${item.instruction}` : ''}`,
+      );
+    });
+    return lines.join('\n');
+  }
+
+  async function handleCopyRoutine() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(buildRoutineText());
+      setCopiedRoutine(true);
+    } catch {
+      setError('Could not copy the routine text to the clipboard.');
+    }
+  }
 
   return (
     <div className="studio-page mv-studio">
@@ -411,6 +444,13 @@ export function ChoreoStudio() {
                 onClick={startEditProject}
               >
                 Edit routine
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleCopyRoutine()}
+              >
+                {copiedRoutine ? 'Routine copied' : 'Copy routine text'}
               </button>
               <a className="primary-button" href={selected.export_url} download>
                 Download HTML routine
