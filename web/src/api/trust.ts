@@ -9,6 +9,24 @@ import type {
 } from '../types';
 import { ensureOk, jsonBody, request } from './http';
 
+export interface VerifyMediaCheck {
+  id: string;
+  status: 'info' | 'warn' | 'unknown' | string;
+  label: string;
+  detail: string;
+}
+
+export interface VerifyMediaResult {
+  filename: string;
+  size_bytes: number;
+  sha256: string;
+  checks: VerifyMediaCheck[];
+  metadata: Record<string, string>;
+  label: string;
+  note: string;
+  created_at?: string;
+}
+
 export const trustApi = {
   audit: (limit = 100) => request<AuditEntry[]>(`/api/audit?limit=${limit}`),
   auditVerify: () =>
@@ -79,5 +97,12 @@ export const trustApi = {
     const response = await fetch('/api/verify', { method: 'POST', body: form });
     await ensureOk(response);
     return (await response.json()) as VerifyResult;
+  },
+  verifyMedia: async (file: File): Promise<VerifyMediaResult> => {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    const response = await fetch('/api/verify/media', { method: 'POST', body: form });
+    await ensureOk(response);
+    return (await response.json()) as VerifyMediaResult;
   },
 };

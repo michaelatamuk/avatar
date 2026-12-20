@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n';
+import { ScanDocumentPanel } from '../tools/ScanDocumentPanel';
 
 const OTHER_TOOLS = [
   {
@@ -115,6 +116,7 @@ export function OtherToolsView() {
           </article>
         ))}
       </div>
+      <ScanDocumentPanel />
     </div>
   );
 }

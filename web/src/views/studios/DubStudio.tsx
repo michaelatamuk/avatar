@@ -13,6 +13,7 @@ import {
 } from '../../api/studios';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
+import { RevoicePanel } from './RevoicePanel';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -350,6 +351,8 @@ export function DubStudio() {
           )}
         </section>
       </div>
+
+      <RevoicePanel />
 
       {selected && (
         <section className="creator-card creator-result" aria-label="Dub script">

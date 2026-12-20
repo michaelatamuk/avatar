@@ -6,6 +6,7 @@ import {
   deletePodcastEpisode,
   finishPodcastEpisode,
   podcastEpisodes,
+  scribePodcastEpisode,
   type PodcastEpisode,
 } from '../../api/studios';
 import { createCleanClip, type CleanClip } from '../../api/clean';
@@ -103,6 +104,8 @@ export function PodcastStudio() {
   const [answer, setAnswer] = useState('');
   const [sending, setSending] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [scribing, setScribing] = useState(false);
+  const [scribeError, setScribeError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -140,6 +143,7 @@ export function PodcastStudio() {
     setAnswer('');
     setAudioUrl(null);
     setActionError(null);
+    setScribeError(null);
   }, [selected?.id]);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -200,6 +204,20 @@ export function PodcastStudio() {
       setError(errorMessage(caught));
     } finally {
       setFinishing(false);
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setScribeError(null);
+    try {
+      const updated = await scribePodcastEpisode(selected.id);
+      setEpisodes((previous) => previous.map((episode) => (episode.id === updated.id ? updated : episode)));
+    } catch (caught) {
+      setScribeError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -392,6 +410,50 @@ export function PodcastStudio() {
                 <p>{turn.text}</p>
               </div>
             ))}
+          </div>
+
+          <div className="creator-scribe">
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="ui-button ui-button-secondary"
+                disabled={scribing}
+                onClick={() => void handleScribe()}
+              >
+                {scribing ? 'Labelling…' : 'Label speakers & chapters'}
+              </button>
+            </div>
+            {scribeError && (
+              <p className="form-error" role="alert">
+                {scribeError}
+              </p>
+            )}
+            {selected.scribe && (
+              <div className="creator-scribe-result" aria-label="Speaker labels and chapters">
+                <div className="imagine-badges">
+                  <span className="imagine-badge imagine-badge-ai">{selected.scribe.label}</span>
+                  {selected.scribe.speakers.map((speaker) => (
+                    <span key={speaker} className="imagine-badge">
+                      {speaker}
+                    </span>
+                  ))}
+                </div>
+                <p className="creator-note">{selected.scribe.note}</p>
+                {selected.scribe.chapters.length > 0 && (
+                  <div className="creator-sections">
+                    {selected.scribe.chapters.map((chapter) => (
+                      <article key={chapter.order} className="creator-section">
+                        <h3>{chapter.title}</h3>
+                        <span className="field-hint">
+                          Turns {chapter.start_turn}–{chapter.end_turn}
+                        </span>
+                        <p>{chapter.summary}</p>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {selected.status !== 'ready' ? (

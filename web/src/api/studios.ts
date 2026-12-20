@@ -760,6 +760,30 @@ export interface PodcastClip {
   why: string;
 }
 
+export interface PodcastScribeTurn {
+  order: number;
+  speaker: string;
+  text: string;
+}
+
+export interface PodcastScribeChapter {
+  order: number;
+  title: string;
+  start_turn: number;
+  end_turn: number;
+  summary: string;
+}
+
+export interface PodcastScribe {
+  turns: PodcastScribeTurn[];
+  speakers: string[];
+  chapters: PodcastScribeChapter[];
+  label: string;
+  note: string;
+  speaker_count?: number;
+  created_at?: string;
+}
+
 export interface PodcastEpisode {
   id: string;
   title: string;
@@ -772,6 +796,7 @@ export interface PodcastEpisode {
   summary: string;
   show_notes: string[];
   clips: PodcastClip[];
+  scribe?: PodcastScribe | null;
   created_at: string;
   updated_at: string;
 }
@@ -803,6 +828,13 @@ export function addPodcastTurn(episodeId: string, text: string): Promise<Podcast
 export function finishPodcastEpisode(episodeId: string): Promise<PodcastEpisode> {
   return request<PodcastEpisode>(
     `/api/podcast/episodes/${encodeURIComponent(episodeId)}/finish`,
+    { method: 'POST' },
+  );
+}
+
+export function scribePodcastEpisode(episodeId: string): Promise<PodcastEpisode> {
+  return request<PodcastEpisode>(
+    `/api/podcast/episodes/${encodeURIComponent(episodeId)}/scribe`,
     { method: 'POST' },
   );
 }

@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { api } from '../api';
 import { downloadBlob } from '../download';
 import { formatTime } from '../format';
+import type { VerifyMediaResult } from '../api/trust';
 import type { VerifyResult } from '../types';
 import { Icon } from '../ui/Icon';
 
@@ -18,6 +19,31 @@ export function VerifyPage() {
   const [result, setResult] = useState<VerifyResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaResult, setMediaResult] = useState<VerifyMediaResult | null>(null);
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+
+  function chooseMediaFile(event: ChangeEvent<HTMLInputElement>) {
+    setMediaFile(event.target.files?.[0] ?? null);
+    setMediaResult(null);
+    setMediaError(null);
+  }
+
+  async function checkMedia(event?: FormEvent) {
+    event?.preventDefault();
+    if (!mediaFile || mediaBusy) return;
+    setMediaBusy(true);
+    setMediaError(null);
+    setMediaResult(null);
+    try {
+      setMediaResult(await api.verifyMedia(mediaFile));
+    } catch (checkError) {
+      setMediaError(errorMessage(checkError));
+    } finally {
+      setMediaBusy(false);
+    }
+  }
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
     const next = event.target.files?.[0] ?? null;
@@ -290,6 +316,63 @@ export function VerifyPage() {
             signature means the manifest was issued here and the media hash matches; the audio
             watermark checks a token registered in this instance&apos;s database.
           </p>
+        </section>
+        <section className="share-card verify-card verify-media-card" aria-labelledby="verify-media-title">
+          <div>
+            <p className="eyebrow">Local media check</p>
+            <h2 id="verify-media-title">Check a media file locally</h2>
+            <p className="field-hint">
+              Inspect an image, audio or video file on this machine: SHA-256 hash, format,
+              embedded metadata and any AI-generation markers. Nothing is sent to a cloud service.
+            </p>
+          </div>
+          <form className="verify-form" onSubmit={(event) => void checkMedia(event)}>
+            <label className="field">
+              <span className="field-label">Media file</span>
+              <input
+                type="file"
+                accept="image/*,audio/*,video/*,.png,.jpg,.jpeg,.webp,.wav,.mp3,.ogg,.mp4"
+                onChange={chooseMediaFile}
+                disabled={mediaBusy}
+              />
+            </label>
+            <button type="submit" className="primary-button" disabled={!mediaFile || mediaBusy}>
+              {mediaBusy ? 'Checking…' : 'Check file'}
+            </button>
+          </form>
+          {mediaError && (
+            <p className="form-error" role="alert">
+              {mediaError}
+            </p>
+          )}
+          {mediaResult && (
+            <div className="verify-result" role="status" aria-live="polite">
+              <div className="verify-result-head">
+                <span className="verify-badge">{mediaResult.label}</span>
+                <span className="note-meta">
+                  {mediaResult.filename} · {mediaResult.size_bytes.toLocaleString()} bytes
+                </span>
+              </div>
+              <dl className="verify-facts">
+                <dt>SHA-256</dt>
+                <dd>
+                  <code>{mediaResult.sha256}</code>
+                </dd>
+              </dl>
+              <ul className="verify-checks">
+                {mediaResult.checks.map((check) => (
+                  <li key={check.id} className={`verify-check is-${check.status}`}>
+                    <span className="verify-check-status">{check.status}</span>
+                    <div>
+                      <strong>{check.label}</strong>
+                      <p>{check.detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="field-hint verify-media-note">{mediaResult.note}</p>
+            </div>
+          )}
         </section>
       </main>
     </div>

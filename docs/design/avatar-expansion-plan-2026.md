@@ -41,7 +41,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
 
 ### Build progress
 
-- Wave 2 first slice batch (in progress): Scribe core (rule-based speaker labels + chapters) with Podcast episode scribe endpoint; Verify core (local metadata/marker/SHA-256 media checks); Scan core (local TXT/MD/CSV/DOCX extraction, honest OCR-worker gate for images/PDF); Revoice core (consent-gated speech conversion through local worker, stored WAV). UI panels for these and remaining Wave 2 slices are next.
+- Wave 2 first slice batch (in progress): Scribe core (rule-based speaker labels + chapters) with Podcast episode scribe endpoint; Verify core (local metadata/marker/SHA-256 media checks); Scan core (local TXT/MD/CSV/DOCX extraction, honest OCR-worker gate for images/PDF); Revoice core (consent-gated speech conversion through local worker, stored WAV). UI panels added: Podcast Scribe speakers/chapters; public Verify page local media check; Tools Scan document panel; Dub Revoice speech panel. Remaining Wave 2 slices not started.
 - Wave 1 studio leftovers batch (done): Storyboard panel TTS narration + voiced animatic
   player; Tabletop Imagine scene/portrait illustrations + Sound ambience; Music Video Sound
   backing (`sound_ids`) and unified scene + lip-sync export (needs local ffmpeg + lipsync

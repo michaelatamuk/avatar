@@ -261,6 +261,57 @@ describe('Podcast / Interview Studio', () => {
       '/api/podcast/episodes/episode-1/export?format=json',
     );
   });
+
+  it('labels speakers and chapters for the selected episode', async () => {
+    let scribeCalls = 0;
+    const scribedEpisode = {
+      ...openingEpisode,
+      turns: [
+        ...openingEpisode.turns,
+        { id: 'turn-2', role: 'guest', text: 'I wanted to run models on my own laptop.', created_at: NOW },
+      ],
+      scribe: {
+        turns: [
+          { order: 1, speaker: 'Nova', text: 'Welcome!' },
+          { order: 2, speaker: 'Alex', text: 'I wanted to run models on my own laptop.' },
+        ],
+        speakers: ['Nova', 'Alex'],
+        chapters: [
+          {
+            order: 1,
+            title: 'Welcome to the show',
+            start_turn: 1,
+            end_turn: 2,
+            summary: 'Nova asks Alex what got them started.',
+          },
+        ],
+        label: 'Local speaker labels',
+        note: 'Scribe ran locally with a rule-based speaker/chapter pass.',
+      },
+    };
+    fetchMock = installFetchMock([
+      { path: '/api/podcast/episodes', body: { episodes: [openingEpisode] } },
+      {
+        method: 'POST',
+        path: '/api/podcast/episodes/episode-1/scribe',
+        body: () => {
+          scribeCalls += 1;
+          return scribedEpisode;
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<PodcastStudio />, { route: '/studios/podcast' });
+    await screen.findByRole('heading', { name: 'Record an interview with a persona host' });
+    await user.click(await screen.findByRole('button', { name: 'Label speakers & chapters' }));
+    expect(await screen.findByText('Local speaker labels')).toBeInTheDocument();
+    expect(scribeCalls).toBe(1);
+    expect(screen.getByText('Welcome to the show')).toBeInTheDocument();
+    expect(screen.getByText('Turns 1–2')).toBeInTheDocument();
+    expect(screen.getByText('Nova asks Alex what got them started.')).toBeInTheDocument();
+    expect(screen.getByText('Scribe ran locally with a rule-based speaker/chapter pass.')).toBeInTheDocument();
+    expect(screen.getAllByText('Nova').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Alex').length).toBeGreaterThan(0);
+  });
 });
 
 
