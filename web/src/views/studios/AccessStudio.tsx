@@ -7,6 +7,7 @@ import {
   deleteAccessLine,
   deleteAccessProject,
   updateAccessLine,
+  updateAccessProject,
   type AccessProject,
 } from '../../api/access';
 
@@ -90,6 +91,10 @@ export function AccessStudio() {
   const [creating, setCreating] = useState(false);
   const [newLine, setNewLine] = useState('');
   const [adding, setAdding] = useState(false);
+  const [editingPage, setEditingPage] = useState(false);
+  const [aTitle, setATitle] = useState('');
+  const [aSource, setASource] = useState('');
+  const [savingPage, setSavingPage] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -148,6 +153,32 @@ export function AccessStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  function startEditPage() {
+    if (!selected) return;
+    setEditingPage(true);
+    setATitle(selected.title);
+    setASource(selected.source_text);
+  }
+
+  async function handleSavePage() {
+    if (!selected || savingPage) return;
+    if (!aTitle.trim()) return;
+    setSavingPage(true);
+    setError(null);
+    try {
+      const updated = await updateAccessProject(selected.id, {
+        title: aTitle.trim(),
+        source_text: aSource,
+      });
+      replaceProject(updated);
+      setEditingPage(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingPage(false);
     }
   }
 
@@ -286,6 +317,14 @@ export function AccessStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={editingPage}
+                onClick={startEditPage}
+              >
+                Edit page
+              </button>
               <a className="primary-button" href={selected.export_url} download={`${selected.id}-easy-read.html`}>
                 Download easy-read HTML
               </a>
@@ -301,6 +340,49 @@ export function AccessStudio() {
               </a>
             </div>
           </div>
+          {editingPage && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Page title</span>
+                <input
+                  value={aTitle}
+                  maxLength={120}
+                  onChange={(event) => setATitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Source text</span>
+                <textarea
+                  rows={4}
+                  value={aSource}
+                  maxLength={30000}
+                  onChange={(event) => setASource(event.target.value)}
+                />
+              </label>
+              <p className="field-hint">
+                Changing the source text keeps the current easy-read lines; edit, add or remove
+                lines above to rewrite the draft.
+              </p>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingPage || !aTitle.trim()}
+                  onClick={() => void handleSavePage()}
+                >
+                  {savingPage ? 'Saving...' : 'Save page'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingPage}
+                  onClick={() => setEditingPage(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           {selected.lines.length === 0 ? (
             <p className="field-hint">No lines yet. Add the first short sentence above.</p>
           ) : (

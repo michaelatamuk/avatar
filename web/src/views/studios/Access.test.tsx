@@ -32,8 +32,21 @@ const project = {
 describe('Access Studio', () => {
   it('drafts easy-read lines and links the accessible page export', async () => {
     let createBody: Record<string, unknown> | null = null;
+    let pageBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       { path: '/api/access/projects', body: { projects: [] } },
+      {
+        method: 'PUT',
+        path: '/api/access/projects/acc-1',
+        body: (request: RecordedRequest) => {
+          pageBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            title: 'Opening hours - evening',
+            source_text: 'The library is open late on Thursday.',
+          };
+        },
+      },
       {
         method: 'POST',
         path: '/api/access/projects',
@@ -73,5 +86,23 @@ describe('Access Studio', () => {
     expect(within(board).getByDisplayValue('It closes at six.')).toBeInTheDocument();
     expect(within(board).getByText(/review before publishing/)).toBeInTheDocument();
     expect(screen.getAllByText(/not an LLM/).length).toBeGreaterThan(0);
+
+    await user.click(within(board).getByRole('button', { name: 'Edit page' }));
+    expect(within(board).getByLabelText('Page title')).toHaveValue('Opening hours');
+    expect(within(board).getByLabelText('Source text')).toHaveValue(
+      'The library is open Monday to Friday, and it closes at six.',
+    );
+    await user.clear(within(board).getByLabelText('Page title'));
+    await user.type(within(board).getByLabelText('Page title'), 'Opening hours - evening');
+    await user.clear(within(board).getByLabelText('Source text'));
+    await user.type(within(board).getByLabelText('Source text'), 'The library is open late on Thursday.');
+    await user.click(within(board).getByRole('button', { name: 'Save page' }));
+    expect(
+      await within(board).findByRole('heading', { name: 'Opening hours - evening' }),
+    ).toBeInTheDocument();
+    expect(pageBody).toEqual({
+      title: 'Opening hours - evening',
+      source_text: 'The library is open late on Thursday.',
+    });
   });
 });

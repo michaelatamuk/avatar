@@ -8,6 +8,7 @@ import {
   exhibitProjects,
   renderExhibitNarration,
   updateExhibitObject,
+  updateExhibitProject,
   type ExhibitObject,
   type ExhibitProject,
 } from '../../api/exhibit';
@@ -165,6 +166,11 @@ export function ExhibitStudio() {
   const [objSource, setObjSource] = useState('');
   const [objImage, setObjImage] = useState<File | null>(null);
   const [addingObject, setAddingObject] = useState(false);
+  const [editingExhibit, setEditingExhibit] = useState(false);
+  const [eTitle, setETitle] = useState('');
+  const [eIntro, setEIntro] = useState('');
+  const [eGuide, setEGuide] = useState('');
+  const [savingExhibit, setSavingExhibit] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -212,6 +218,34 @@ export function ExhibitStudio() {
       setError(errorMessage(caught));
     } finally {
       setCreating(false);
+    }
+  }
+
+  function startEditExhibit() {
+    if (!selected) return;
+    setEditingExhibit(true);
+    setETitle(selected.title);
+    setEIntro(selected.intro);
+    setEGuide(selected.guide_name);
+  }
+
+  async function handleSaveExhibit() {
+    if (!selected || savingExhibit) return;
+    if (!eTitle.trim() || !eGuide.trim()) return;
+    setSavingExhibit(true);
+    setError(null);
+    try {
+      const updated = await updateExhibitProject(selected.id, {
+        title: eTitle.trim(),
+        intro: eIntro,
+        guideName: eGuide.trim(),
+      });
+      replaceProject(updated);
+      setEditingExhibit(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingExhibit(false);
     }
   }
 
@@ -430,6 +464,14 @@ export function ExhibitStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={editingExhibit}
+                onClick={startEditExhibit}
+              >
+                Edit exhibit
+              </button>
               <a
                 className="primary-button"
                 href={selected.export_url}
@@ -449,6 +491,53 @@ export function ExhibitStudio() {
               </a>
             </div>
           </div>
+          {editingExhibit && (
+            <div className="creator-form">
+              <label className="field">
+                <span className="field-label">Exhibit title</span>
+                <input
+                  value={eTitle}
+                  maxLength={120}
+                  onChange={(event) => setETitle(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Short intro</span>
+                <textarea
+                  rows={2}
+                  value={eIntro}
+                  maxLength={1200}
+                  onChange={(event) => setEIntro(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Guide name</span>
+                <input
+                  value={eGuide}
+                  maxLength={80}
+                  onChange={(event) => setEGuide(event.target.value)}
+                />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingExhibit || !eTitle.trim() || !eGuide.trim()}
+                  onClick={() => void handleSaveExhibit()}
+                >
+                  {savingExhibit ? 'Saving...' : 'Save exhibit'}
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={savingExhibit}
+                  onClick={() => setEditingExhibit(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           {selected.objects.length === 0 ? (
             <p className="field-hint">No objects yet. Add a photo to start the exhibit.</p>
           ) : (

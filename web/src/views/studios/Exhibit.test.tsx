@@ -61,7 +61,21 @@ describe('Exhibit Studio', () => {
       narration_note: 'Synthetic narration generated locally with TTS.',
     };
     const emptyProject = { ...project, objects: [] };
+    let exhibitBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
+      {
+        method: 'PUT',
+        path: '/api/exhibit/projects/exh-1',
+        body: (request: RecordedRequest) => {
+          exhibitBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...project,
+            title: 'Lantern Hall Evening',
+            intro: 'An evening exhibit.',
+            guide_name: 'Night guide',
+          };
+        },
+      },
       { path: '/api/exhibit/projects', body: { projects: [emptyProject] } },
       {
         method: 'POST',
@@ -133,5 +147,24 @@ describe('Exhibit Studio', () => {
     const audio = await within(card).findByLabelText('Narration: Paper lantern');
     expect(audio).toHaveAttribute('src', '/api/exhibit/projects/exh-1/objects/exo-1/narration');
     expect(within(card).getByText(/Synthetic narration generated locally/)).toBeInTheDocument();
+
+    await user.click(within(shelf).getByRole('button', { name: 'Edit exhibit' }));
+    expect(within(shelf).getByLabelText('Exhibit title')).toHaveValue('Lantern Hall');
+    expect(within(shelf).getByLabelText('Guide name')).toHaveValue('Mara');
+    await user.clear(within(shelf).getByLabelText('Exhibit title'));
+    await user.type(within(shelf).getByLabelText('Exhibit title'), 'Lantern Hall Evening');
+    await user.clear(within(shelf).getByLabelText('Short intro'));
+    await user.type(within(shelf).getByLabelText('Short intro'), 'An evening exhibit.');
+    await user.clear(within(shelf).getByLabelText('Guide name'));
+    await user.type(within(shelf).getByLabelText('Guide name'), 'Night guide');
+    await user.click(within(shelf).getByRole('button', { name: 'Save exhibit' }));
+    expect(
+      await within(shelf).findByRole('heading', { name: 'Lantern Hall Evening' }),
+    ).toBeInTheDocument();
+    expect(exhibitBody).toEqual({
+      title: 'Lantern Hall Evening',
+      intro: 'An evening exhibit.',
+      guide_name: 'Night guide',
+    });
   });
 });

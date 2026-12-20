@@ -151,6 +151,7 @@ from avatar.schemas import (
     KaraokeProjectUpdate,
     AccessLineCreate,
     AccessProjectCreate,
+    AccessProjectUpdate,
     CampaignProjectCreate,
     CampaignProjectUpdate,
     LiveShowCueCreate,
@@ -673,6 +674,7 @@ from avatar.services.access import (
     info as access_info,
     list_projects as access_list_projects,
     update_line as access_update_line,
+    update_project as access_update_project,
 )
 from avatar.services.media_desk import (
     create_record as provenance_create_record,
@@ -12756,6 +12758,25 @@ def access_project_read(
     project_id: str, settings: Settings = Depends(get_settings)
 ) -> dict[str, Any]:
     project = access_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/access/projects/{project_id}")
+def access_project_update(
+    project_id: str,
+    payload: AccessProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = access_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project

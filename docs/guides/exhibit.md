@@ -12,6 +12,9 @@ exhibit page.
 - Edit each object's title, facts and source; approve/unapprove or remove it.
 - Generate **synthetic narration** from an object's facts with the local TTS helper (labelled
   `Synthetic narration`, audio player in the UI). Facts are required before narration.
+- **Edit exhibit:** **Edit exhibit** opens fields for exhibit title, short intro and guide name
+  and saves through `PUT /api/exhibit/projects/{id}`; updated title/intro/guide name appear in
+  the HTML and PDF exports.
 - **Download label sheet PDF** (`GET .../export?format=pdf`): printable gallery labels for
   curator-approved objects only, each with photo thumbnail, title, caption, facts and source,
   plus the "only approved objects are printed" / "3D viewer not applied yet" footer.

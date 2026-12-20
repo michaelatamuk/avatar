@@ -1863,6 +1863,11 @@ class AccessProjectCreate(BaseModel):
     source_text: str = Field(default="", max_length=30000)
 
 
+class AccessProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    source_text: str | None = Field(default=None, max_length=30000)
+
+
 class AccessLineCreate(BaseModel):
     text: str = Field(min_length=1, max_length=200)
 

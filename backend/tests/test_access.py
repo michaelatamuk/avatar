@@ -100,6 +100,23 @@ def test_access_easy_read_draft_editing_and_export(tmp_path: Path) -> None:
             == 422
         )
 
+        edited = client.put(
+            f"/api/access/projects/{project_id}",
+            json={
+                "title": "Lantern Hall - easy read (evening)",
+                "source_text": "Evening opening hours are 18:00 to 22:00.",
+            },
+        )
+        assert edited.status_code == 200
+        edited_body = edited.json()
+        assert edited_body["title"] == "Lantern Hall - easy read (evening)"
+        assert edited_body["source_text"] == "Evening opening hours are 18:00 to 22:00."
+        assert len(edited_body["lines"]) == 4
+        edited_page = client.get(project["page_url"]).text
+        assert "Lantern Hall - easy read (evening)" in edited_page
+        assert client.put(f"/api/access/projects/{project_id}", json={"title": " "}).status_code == 422
+        assert client.put("/api/access/projects/acc-missing", json={"title": "X"}).status_code == 404
+
         listed = client.get("/api/access/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/access/projects/acc-missing").status_code == 404

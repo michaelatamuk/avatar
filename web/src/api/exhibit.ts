@@ -56,6 +56,21 @@ export function createExhibitProject(input: {
   });
 }
 
+export function updateExhibitProject(
+  projectId: string,
+  input: { title?: string; intro?: string; guideName?: string },
+): Promise<ExhibitProject> {
+  return request<ExhibitProject>(`/api/exhibit/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      intro: input.intro,
+      guide_name: input.guideName,
+    }),
+  });
+}
+
 export function deleteExhibitProject(projectId: string): Promise<void> {
   return request<void>(`/api/exhibit/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',

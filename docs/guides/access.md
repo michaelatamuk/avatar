@@ -9,6 +9,9 @@ Access Studio (`/studios/access`, Access & Trust) builds an editable easy-read p
   around 18 words. It is explicitly labelled **Easy-read draft** / **Basic local rule-based
   shortening (not an LLM)** — review every line before publishing.
 - Edit lines, add new ones, remove lines, delete the page.
+- **Edit page:** **Edit page** opens page title and source text and saves through
+  `PUT /api/access/projects/{id}`; changing the source text keeps the current easy-read lines,
+  which are still edited, added or removed individually above.
 - **Open easy-read page** (`GET /api/access/projects/{id}/page`), **Download easy-read HTML**
   (`GET .../export?format=html`) and **Download easy-read PDF** (`...?format=pdf`):
   self-contained high-contrast HTML with 24px line text, or a large-print PDF with one boxed
