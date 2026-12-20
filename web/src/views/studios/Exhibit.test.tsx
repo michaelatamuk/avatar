@@ -128,6 +128,9 @@ describe('Exhibit Studio', () => {
       within(shelf).getByRole('link', { name: 'Download exhibit HTML' }),
     ).toHaveAttribute('href', '/api/exhibit/projects/exh-1/export?format=html');
     expect(
+      within(shelf).getByRole('link', { name: 'Download exhibit JSON' }),
+    ).toHaveAttribute('href', '/api/exhibit/projects/exh-1/export?format=json');
+    expect(
       within(shelf).getByRole('link', { name: 'Download label sheet PDF' }),
     ).toHaveAttribute('href', '/api/exhibit/projects/exh-1/export?format=pdf');
     expect(within(shelf).getByRole('link', { name: 'Open published page' })).toHaveAttribute(

@@ -141,6 +141,13 @@ def test_exhibit_project_objects_approval_and_page(tmp_path: Path) -> None:
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/exhibit/projects/{project_id}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == project_id
+        assert len(json_body["objects"]) == 2
         assert (
             client.get(f"/api/exhibit/projects/{project_id}/export?format=docx").status_code
             == 422

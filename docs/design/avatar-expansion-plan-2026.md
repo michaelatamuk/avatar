@@ -89,6 +89,8 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Lookbook Studio, Puppet Theater, Visual Novel Studio and Exhibit Studio gained JSON exports
+  (`GET .../export?format=json`) with matching UI download links.
 - Audio Description Studio gained project renaming (`PUT /api/audio-description/projects/{id}`)
   with a Rename project form; Karaoke lyrics gained Shift all -0.5s / +0.5s timing buttons;
   Media Desk ledger gained a client-side Filter ledger search box.

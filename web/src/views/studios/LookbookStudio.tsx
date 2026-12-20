@@ -400,6 +400,13 @@ export function LookbookStudio() {
               >
                 Download PDF lookbook
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=json')}
+                download={`${selected.id}-lookbook.json`}
+              >
+                Download lookbook JSON
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open lookbook page
               </a>

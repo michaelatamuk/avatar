@@ -121,6 +121,13 @@ def test_puppet_play_cast_scenes_and_reader_export(tmp_path: Path) -> None:
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/puppet/projects/{project_id}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == project_id
+        assert len(json_body["scenes"]) == 2
         assert (
             client.get(f"/api/puppet/projects/{project_id}/export?format=docx").status_code
             == 422

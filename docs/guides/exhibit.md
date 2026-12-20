@@ -12,6 +12,8 @@ exhibit page.
 - Edit each object's title, facts and source; approve/unapprove or remove it.
 - Generate **synthetic narration** from an object's facts with the local TTS helper (labelled
   `Synthetic narration`, audio player in the UI). Facts are required before narration.
+- **Download exhibit JSON** (`GET .../export?format=json`): full exhibit JSON with project
+  metadata and every object (photos, captions, facts, approval, narration fields).
 - **Captions and narration freshness:** objects accept an optional short **Caption** (add form and
   object card). Changing an object's **Approved facts** removes its old local synthetic narration
   and resets narration fields; title/caption/source/approval edits keep the narration.

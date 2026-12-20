@@ -116,6 +116,10 @@ describe('Visual Novel Studio', () => {
       'href',
       '/api/visual-novel/projects/vn-1/export?format=html',
     );
+    expect(within(board).getByRole('link', { name: 'Download story JSON' })).toHaveAttribute(
+      'href',
+      '/api/visual-novel/projects/vn-1/export?format=json',
+    );
     expect(within(board).getByRole('link', { name: 'Download story PDF' })).toHaveAttribute(
       'href',
       '/api/visual-novel/projects/vn-1/export?format=pdf',

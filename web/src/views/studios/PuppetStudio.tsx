@@ -424,6 +424,13 @@ export function PuppetStudio() {
               >
                 Download script PDF
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=json')}
+                download={`${selected.id}-puppet-play.json`}
+              >
+                Download play JSON
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open play reader
               </a>

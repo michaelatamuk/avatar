@@ -519,6 +519,13 @@ export function VisualNovelStudio() {
               >
                 Download story PDF
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=json')}
+                download={`${selected.id}-story.json`}
+              >
+                Download story JSON
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open playable story
               </a>

@@ -664,3 +664,10 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
     buffer = io.BytesIO()
     pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
     return buffer.getvalue()
+
+
+def export_json(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    return json.dumps(project, ensure_ascii=False, indent=2)

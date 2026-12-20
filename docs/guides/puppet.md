@@ -9,6 +9,8 @@ Puppet Theater (`/studios/puppet`, Stage & Play) writes short, gentle puppet pla
   Star). Custom characters, child faces and child voices are not accepted.
 - Add scenes with title, speaker (a cast puppet or Narrator), short text and a **text-only
   sound-effect cue**; remove scenes (order renumbers).
+- **Download play JSON** (`GET .../export?format=json`): full play JSON with cast, scenes,
+  speakers, sound cues and narration fields.
 - **Edit play:** **Edit play** opens fields for play title and "What we practice" and saves via
   `PUT /api/puppet/projects/{id}` (`title`, `moral`); empty title → `422`.
 - **Edit scene:** **Edit scene** opens inline fields for title, speaker (built-in cast or

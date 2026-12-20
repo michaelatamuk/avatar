@@ -614,6 +614,7 @@ from avatar.services.puppet import (
     update_project as puppet_update_project,
     update_scene as puppet_update_scene,
     export_html as puppet_export_html,
+    export_json as puppet_export_json,
     export_pdf as puppet_export_pdf,
     get_project as puppet_get_project,
     info as puppet_info,
@@ -668,6 +669,7 @@ from avatar.services.lookbook import (
     delete_look as lookbook_delete_look,
     delete_project as lookbook_delete_project,
     export_html as lookbook_export_html,
+    export_json as lookbook_export_json,
     export_pdf as lookbook_export_pdf,
     generate_look_image as lookbook_generate_look_image,
     get_project as lookbook_get_project,
@@ -737,6 +739,7 @@ from avatar.services.visual_novel import (
     delete_project as visual_novel_delete_project,
     delete_scene as visual_novel_delete_scene,
     export_html as visual_novel_export_html,
+    export_json as visual_novel_export_json,
     export_pdf as visual_novel_export_pdf,
     generate_scene_image as visual_novel_generate_scene_image,
     get_project as visual_novel_get_project,
@@ -786,6 +789,7 @@ from avatar.services.exhibit import (
     delete_object as exhibit_delete_object,
     delete_project as exhibit_delete_project,
     export_html as exhibit_export_html,
+    export_json as exhibit_export_json,
     export_pdf as exhibit_export_pdf,
     get_project as exhibit_get_project,
     list_projects as exhibit_list_projects,
@@ -12113,10 +12117,19 @@ def puppet_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or json",
+        )
+    if cleaned == "json":
+        document = puppet_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-puppet-play.json"'},
         )
     if cleaned == "pdf":
         pdf = puppet_export_pdf(settings, project_id)
@@ -12816,10 +12829,19 @@ def lookbook_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or json",
+        )
+    if cleaned == "json":
+        document = lookbook_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-lookbook.json"'},
         )
     if cleaned == "pdf":
         pdf = lookbook_export_pdf(settings, project_id)
@@ -13693,10 +13715,19 @@ def visual_novel_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or json",
+        )
+    if cleaned == "json":
+        document = visual_novel_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-story.json"'},
         )
     if cleaned == "pdf":
         pdf = visual_novel_export_pdf(settings, project_id)
@@ -14442,10 +14473,19 @@ def exhibit_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or json",
+        )
+    if cleaned == "json":
+        document = exhibit_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-exhibit.json"'},
         )
     if cleaned == "pdf":
         pdf = exhibit_export_pdf(settings, project_id)

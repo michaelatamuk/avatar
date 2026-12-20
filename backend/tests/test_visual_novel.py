@@ -153,6 +153,14 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/visual-novel/projects/{project_id}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == project_id
+        assert len(json_body["scenes"]) == 2
+        assert json_body["scenes"][0]["choices"][0]["label"] == "Ring the bell"
         assert (
             client.get(f"/api/visual-novel/projects/{project_id}/export?format=docx").status_code
             == 422
