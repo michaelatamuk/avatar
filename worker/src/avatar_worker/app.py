@@ -747,53 +747,52 @@ def create_app(
             ) from exc
         return Response(content=result, media_type="model/gltf-binary")
 
+    @app.post("/v1/translate", dependencies=[Depends(verify_token)])
+    async def translate_local(
+        text: str = Form(default=""),
+        target_language: str = Form(...),
+        source_language: str = Form(default=""),
+    ) -> dict[str, Any]:
+        """Optional local translation through a configured SeamlessM4T model; no cloud calls."""
+        cleaned = " ".join(str(text or "").split())
+        if not cleaned:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text is empty")
+        if len(cleaned) > 4000:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text is too long")
+        tgt = str(target_language or "").strip().lower()
+        if not tgt:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Target language is required")
+        try:
+            from transformers import pipeline  # type: ignore[import-not-found]
+            device = 0 if str(getattr(settings, "device", "auto")).lower() != "cpu" else -1
+            translator = pipeline("translation", model=settings.translate_model, device=device)
+            kwargs = {"tgt_lang": tgt}
+            src = str(source_language or "").strip().lower()
+            if src:
+                kwargs["src_lang"] = src
+            result = translator(cleaned, **kwargs)
+            translated = str((result[0] if isinstance(result, list) and result else {}).get("translation_text") or "").strip()
+            if not translated:
+                raise RuntimeError("empty translation")
+        except Exception as exc:  # pragma: no cover - depends on optional local weights
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    f"Local translation model ({settings.translate_model}) is not installed or could not load "
+                    f"in this worker ({exc.__class__.__name__}). Dub Studio still works with its local STT + "
+                    "configured LLM + TTS path."
+                ),
+            ) from exc
+        return {
+            "text": translated,
+            "source_language": src,
+            "target_language": tgt,
+            "model": settings.translate_model,
+            "generator": "worker-model",
+            "label": "AI-generated",
+        }
+
     return app
 
 
 app = create_app()
-
-
-@app.post("/v1/translate", dependencies=[Depends(verify_token)])
-async def translate_local(
-    text: str = Form(default=""),
-    target_language: str = Form(...),
-    source_language: str = Form(default=""),
-) -> dict[str, Any]:
-    """Optional local translation through a configured SeamlessM4T model; no cloud calls."""
-    cleaned = " ".join(str(text or "").split())
-    if not cleaned:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text is empty")
-    if len(cleaned) > 4000:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text is too long")
-    tgt = str(target_language or "").strip().lower()
-    if not tgt:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Target language is required")
-    try:
-        from transformers import pipeline  # type: ignore[import-not-found]
-        device = 0 if str(getattr(settings, "device", "auto")).lower() != "cpu" else -1
-        translator = pipeline("translation", model=settings.translate_model, device=device)
-        kwargs = {"tgt_lang": tgt}
-        src = str(source_language or "").strip().lower()
-        if src:
-            kwargs["src_lang"] = src
-        result = translator(cleaned, **kwargs)
-        translated = str((result[0] if isinstance(result, list) and result else {}).get("translation_text") or "").strip()
-        if not translated:
-            raise RuntimeError("empty translation")
-    except Exception as exc:  # pragma: no cover - depends on optional local weights
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=(
-                f"Local translation model ({settings.translate_model}) is not installed or could not load "
-                f"in this worker ({exc.__class__.__name__}). Dub Studio still works with its local STT + "
-                "configured LLM + TTS path."
-            ),
-        ) from exc
-    return {
-        "text": translated,
-        "source_language": src,
-        "target_language": tgt,
-        "model": settings.translate_model,
-        "generator": "worker-model",
-        "label": "AI-generated",
-    }
