@@ -78,6 +78,10 @@ describe('Briefing Studio', () => {
       'href',
       '/api/briefing/projects/brf-1/export?format=json',
     );
+    expect(within(details).getByRole('link', { name: 'Download PDF briefing' })).toHaveAttribute(
+      'href',
+      '/api/briefing/projects/brf-1/export?format=pdf',
+    );
     const board = await screen.findByRole('region', { name: 'Briefing analysis' });
     await user.click(screen.getByRole('button', { name: 'Analyze transcript' }));
     expect(await within(board).findByText(/Basic local extractor · 2 line\(s\)/)).toBeInTheDocument();

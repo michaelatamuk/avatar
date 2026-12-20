@@ -12,8 +12,9 @@ notes into a local briefing pack.
   - decisions: lines matching decision/agreed/approved/conclusion/sign-off terms;
   - action items: lines matching action/todo/will need to/follow-up/owner/deadline terms;
   - open questions: lines ending in `?` or starting with question words.
-- **Open briefing page**, **Download HTML briefing** and **Download JSON** produce a self-contained
-  briefing pack with the extractor label and no external requests.
+- **Open briefing page**, **Download HTML briefing**, **Download JSON** and **Download PDF
+  briefing** (`...?format=pdf`, multi-page Pillow pack with the same sections and extractor
+  notice) produce a self-contained briefing pack with no external requests.
 - **Honest boundary:** no LLM summary is used (`llm_used: false`); chapters, speaker labels and
   persona summary video remain future work. No cloud service is called.
 

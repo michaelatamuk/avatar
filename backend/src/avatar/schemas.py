@@ -1846,6 +1846,10 @@ class LanguagePhraseCreate(BaseModel):
     note: str = Field(default="", max_length=300)
 
 
+class LanguagePhraseNarrationRequest(BaseModel):
+    voice_id: str = Field(default="default", max_length=80)
+
+
 class VisualNovelProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     premise: str = Field(default="", max_length=1200)

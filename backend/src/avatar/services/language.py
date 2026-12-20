@@ -6,11 +6,14 @@ cloud service is called. Export is a self-contained HTML phrasebook / flashcard 
 
 from __future__ import annotations
 
+import base64
 import html
+import io
 import json
 import os
 import re
 import uuid
+import wave
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -55,6 +58,10 @@ def _root(settings: Settings) -> Path:
 
 def _decks_path(settings: Settings) -> Path:
     return _root(settings) / "decks.json"
+
+
+def _audio_dir(settings: Settings) -> Path:
+    return _root(settings) / "audio"
 
 
 def _read_decks(settings: Settings) -> list[dict[str, Any]]:
@@ -148,10 +155,16 @@ def create_deck(
 
 def delete_deck(settings: Settings, deck_id: str) -> bool:
     items = _read_decks(settings)
+    target = next((item for item in items if item.get("id") == deck_id), None)
     remaining = [item for item in items if item.get("id") != deck_id]
     if len(remaining) == len(items):
         return False
     _write_decks(settings, remaining)
+    if target is not None:
+        for phrase in target.get("phrases", []):
+            name = str(phrase.get("narration_filename") or "")
+            if name:
+                (_audio_dir(settings) / name).unlink(missing_ok=True)
     return True
 
 
@@ -179,6 +192,14 @@ def add_phrase(
         "source": cleaned_source,
         "target": cleaned_target,
         "note": _clean(note, 300),
+        "narration_ready": False,
+        "narration_filename": "",
+        "narration_url": "",
+        "narration_bytes": 0,
+        "narration_duration_seconds": 0.0,
+        "narration_rendered_at": "",
+        "narration_note": "",
+        "narration_label": "Synthetic speech",
     }
     phrases.append(phrase)
     deck["phrases"] = phrases
@@ -192,6 +213,7 @@ def delete_phrase(settings: Settings, deck_id: str, phrase_id: str) -> bool:
     if deck is None:
         return False
     phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    target = next((item for item in phrases if item.get("id") == phrase_id), None)
     remaining = [item for item in phrases if item.get("id") != phrase_id]
     if len(remaining) == len(phrases):
         return False
@@ -200,7 +222,101 @@ def delete_phrase(settings: Settings, deck_id: str, phrase_id: str) -> bool:
     deck["phrases"] = remaining
     deck["updated_at"] = _now_iso()
     _replace(settings, deck)
+    if target is not None:
+        name = str(target.get("narration_filename") or "")
+        if name:
+            (_audio_dir(settings) / name).unlink(missing_ok=True)
     return True
+
+
+def _wav_duration(data: bytes) -> float:
+    try:
+        with wave.open(io.BytesIO(data), "rb") as reader:
+            rate = reader.getframerate()
+            return round(reader.getnframes() / float(rate), 2) if rate else 0.0
+    except Exception:
+        return 0.0
+
+
+def render_phrase_audio(
+    settings: Settings,
+    deck_id: str,
+    phrase_id: str,
+    *,
+    voice: Any,
+    voice_id: str = "default",
+) -> dict[str, Any] | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    phrase = next((item for item in phrases if item.get("id") == phrase_id), None)
+    if phrase is None:
+        return None
+    text = _clean(str(phrase.get("target") or ""), 300)
+    if not text:
+        raise ValueError("Phrase text is empty")
+    wav = voice.synthesize(text, language=str(deck.get("language") or "en"), voice_id=voice_id or "default")
+    if not wav:
+        raise ValueError("Local TTS returned no audio")
+    directory = _audio_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    filename = f"{deck_id}-{phrase_id}.wav"
+    target = directory / filename
+    temp = directory / f".{filename}.tmp"
+    try:
+        temp.write_bytes(wav)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    old_name = str(phrase.get("narration_filename") or "")
+    phrase.update(
+        {
+            "narration_ready": True,
+            "narration_filename": filename,
+            "narration_url": (
+                f"/api/language/decks/{deck_id}/phrases/{phrase_id}/narration"
+            ),
+            "narration_bytes": len(wav),
+            "narration_duration_seconds": _wav_duration(wav),
+            "narration_rendered_at": _now_iso(),
+            "narration_note": (
+                "Synthetic speech generated locally with TTS for this translation. "
+                "Check pronunciation with a fluent speaker before relying on it."
+            ),
+            "narration_label": "Synthetic speech",
+        }
+    )
+    if old_name and old_name != filename:
+        (directory / old_name).unlink(missing_ok=True)
+    deck["updated_at"] = _now_iso()
+    _replace(settings, deck)
+    return phrase
+
+
+def phrase_audio_path(settings: Settings, deck_id: str, phrase_id: str) -> Path:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        raise KeyError("Deck not found")
+    phrase = next(
+        (item for item in deck.get("phrases", []) if item.get("id") == phrase_id), None
+    )
+    if phrase is None or not phrase.get("narration_ready"):
+        raise KeyError("Audio not found")
+    path = _audio_dir(settings) / str(phrase.get("narration_filename") or "")
+    if not path.is_file():
+        raise KeyError("Audio not found")
+    return path
+
+
+def _audio_b64(settings: Settings, phrase: dict[str, Any]) -> str | None:
+    name = str(phrase.get("narration_filename") or "")
+    if not name or not phrase.get("narration_ready"):
+        return None
+    try:
+        return base64.b64encode((_audio_dir(settings) / name).read_bytes()).decode("ascii")
+    except Exception:
+        return None
 
 
 def export_html(settings: Settings, deck_id: str) -> str | None:
@@ -210,11 +326,19 @@ def export_html(settings: Settings, deck_id: str) -> str | None:
     cards: list[str] = []
     for phrase in deck.get("phrases") or []:
         note = html.escape(str(phrase.get("note") or ""))
+        audio_b64 = _audio_b64(settings, phrase)
+        audio_html = (
+            '<div class="audio"><span class="audio-label">Synthetic speech (local TTS)</span>'
+            f'<audio controls src="data:audio/wav;base64,{audio_b64}"></audio></div>'
+            if audio_b64
+            else ""
+        )
         cards.append(
             '<article class="card" tabindex="0">'
             f'<p class="source">{html.escape(str(phrase.get("source") or ""))}</p>'
             f'<p class="target">{html.escape(str(phrase.get("target") or ""))}</p>'
             + (f'<p class="note">{note}</p>' if note else "")
+            + audio_html
             + "</article>"
         )
     body = (
@@ -243,6 +367,9 @@ h1 {{ margin: 0 0 4px; font-size: 26px; }}
 .card .source {{ margin: 0; font-size: 14px; }}
 .card .note {{ margin: 8px 0 0; font-size: 12px; color: #5b6577; }}
 .hint {{ color: #5b6577; font-size: 13px; }}
+.audio {{ margin-top: 8px; display: grid; gap: 4px; }}
+.audio-label {{ font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #23603f; }}
+.audio audio {{ width: 100%; }}
 </style>
 </head>
 <body>
@@ -255,6 +382,9 @@ document.querySelectorAll('.card').forEach((card) => {{
   const target = card.querySelector('.target');
   if (!target) return;
   target.classList.add('hidden');
+  card.querySelectorAll('audio').forEach((audio) => {{
+    audio.addEventListener('click', (event) => event.stopPropagation());
+  }});
   card.addEventListener('click', () => {{
     target.classList.toggle('hidden');
     card.classList.toggle('revealed', !target.classList.contains('hidden'));

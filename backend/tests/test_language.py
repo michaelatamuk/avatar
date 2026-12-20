@@ -104,3 +104,78 @@ def test_language_deck_phrases_and_flashcard_export(tmp_path: Path) -> None:
         assert [item["order"] for item in after["phrases"]] == [1]
         assert client.delete(f"/api/language/decks/{deck_id}").status_code == 204
         assert client.get(deck["page_url"]).status_code == 404
+
+
+def test_language_phrase_pronunciation_audio_and_flashcard_embed(tmp_path: Path) -> None:
+    import array
+    import io
+    import wave
+
+    from avatar.api import get_voice
+
+    class FakeVoice:
+        configured = True
+
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, str, str]] = []
+
+        def synthesize(self, text: str, language: str = "en", voice_id: str = "default") -> bytes:
+            self.calls.append((text, language, voice_id))
+            samples = array.array("h", (1600 for _ in range(1600)))
+            buffer = io.BytesIO()
+            with wave.open(buffer, "wb") as writer:
+                writer.setnchannels(1)
+                writer.setsampwidth(2)
+                writer.setframerate(16000)
+                writer.writeframes(samples.tobytes())
+            return buffer.getvalue()
+
+    voice = FakeVoice()
+    app = create_app(_settings(tmp_path))
+    app.dependency_overrides[get_voice] = lambda: voice
+    with TestClient(app) as client:
+        deck = client.post(
+            "/api/language/decks", json={"title": "Travel Spanish", "language": "es"}
+        ).json()
+        phrase = client.post(
+            f"/api/language/decks/{deck['id']}/phrases",
+            json={"source": "Good morning", "target": "Buenos días"},
+        ).json()
+        assert phrase["narration_ready"] is False
+        assert (
+            client.get(
+                f"/api/language/decks/{deck['id']}/phrases/{phrase['id']}/narration"
+            ).status_code
+            == 404
+        )
+        narrated = client.post(
+            f"/api/language/decks/{deck['id']}/phrases/{phrase['id']}/narration",
+            json={"voice_id": "default"},
+        )
+        assert narrated.status_code == 200
+        body = narrated.json()
+        assert body["narration_ready"] is True
+        assert body["narration_label"] == "Synthetic speech"
+        assert body["narration_duration_seconds"] == 0.1
+        assert body["narration_note"].startswith("Synthetic speech generated locally")
+        assert body["narration_url"].endswith(f"/phrases/{phrase['id']}/narration")
+        assert voice.calls == [("Buenos días", "es", "default")]
+
+        audio = client.get(body["narration_url"])
+        assert audio.status_code == 200
+        assert audio.headers["content-type"] == "audio/wav"
+        assert audio.content[:4] == b"RIFF"
+
+        page = client.get(deck["page_url"]).text
+        assert "data:audio/wav;base64," in page
+        assert "Synthetic speech (local TTS)" in page
+        assert "event.stopPropagation()" in page
+
+        assert (
+            client.delete(
+                f"/api/language/decks/{deck['id']}/phrases/{phrase['id']}"
+            ).status_code
+            == 204
+        )
+        assert client.get(body["narration_url"]).status_code == 404
+    app.dependency_overrides.clear()

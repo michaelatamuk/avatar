@@ -76,7 +76,16 @@ def test_briefing_analysis_and_exports(tmp_path: Path) -> None:
         exported_json = client.get(project["json_url"])
         assert exported_json.status_code == 200
         assert exported_json.json()["analysis"]["method"] == "rule-based-local"
-        assert client.get(f"/api/briefing/projects/{project_id}/export?format=pdf").status_code == 422
+        pdf = client.get(f"/api/briefing/projects/{project_id}/export?format=pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.content.startswith(b"%PDF")
+        assert len(pdf.content) > 2000
+        assert (
+            client.get(f"/api/briefing/projects/{project_id}/export?format=docx").status_code
+            == 422
+        )
 
         empty = client.post("/api/briefing/projects", json={"title": "Empty meeting"}).json()
         no_transcript = client.post(f"/api/briefing/projects/{empty['id']}/analyze")

@@ -38,9 +38,21 @@ const deck = {
 
 describe('Language Studio', () => {
   it('creates a deck, reveals a phrase translation and links the phrasebook', async () => {
+    const narratedPhrase = {
+      ...phrase,
+      narration_ready: true,
+      narration_url: '/api/language/decks/lng-1/phrases/lnp-1/narration',
+      narration_note: 'Synthetic speech generated locally with TTS for this translation.',
+      narration_label: 'Synthetic speech',
+    };
     fetchMock = installFetchMock([
       { path: '/api/language/decks', body: { decks: [] } },
       { method: 'POST', path: '/api/language/decks', status: 201, body: deck },
+      {
+        method: 'POST',
+        path: '/api/language/decks/lng-1/phrases/lnp-1/narration',
+        body: narratedPhrase,
+      },
     ]);
     const { user } = renderWithProviders(<LanguageStudio />, {
       route: '/studios/language',
@@ -64,5 +76,11 @@ describe('Language Studio', () => {
     await user.click(within(board).getByRole('button', { name: 'Reveal translation' }));
     expect(within(board).getByRole('button', { name: 'Buenos días' })).toBeInTheDocument();
     expect(within(board).getByText('greeting')).toBeInTheDocument();
+
+    await user.click(within(board).getByRole('button', { name: 'Hear pronunciation' }));
+    const audio = await within(board).findByLabelText('Pronunciation: Buenos días');
+    expect(audio).toHaveAttribute('src', '/api/language/decks/lng-1/phrases/lnp-1/narration');
+    expect(within(board).getAllByText(/Synthetic speech \(local TTS\)/).length).toBeGreaterThan(0);
+    expect(within(board).getByText(/generated locally with TTS/)).toBeInTheDocument();
   });
 });

@@ -82,7 +82,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   embedded in the HTML walkthrough; Documentary Studio gained a multi-page PDF treatment export
   next to HTML (`?format=pdf`); Lookbook Studio gained a multi-page PDF lookbook export; Puppet
   Theater scenes gained optional labelled synthetic local TTS narration (with a no-child-voice-
-  cloning note) embedded in the HTML play reader.
+  cloning note) embedded in the HTML play reader; Language Studio phrases gained optional labelled
+  synthetic TTS pronunciation audio embedded in the HTML phrasebook; Briefing Studio gained a
+  multi-page PDF briefing pack export (`?format=pdf`).
 - Studio shelf completion and docs consistency pass (done): all 26 studios now available; README
   table covers 44 entries (9 Apps, 26 Studios, 9 Other tools), architecture diagrams show studio
   category counts instead of an overflowing long list (`?v=21`), catalog test asserts unique

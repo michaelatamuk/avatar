@@ -9,13 +9,17 @@ or JSON briefing packs.
 from __future__ import annotations
 
 import html
+import io
 import json
 import os
 import re
+import textwrap
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
@@ -266,3 +270,85 @@ def info() -> dict[str, Any]:
             "deterministic local rule-based pass, not an LLM. No cloud service is called."
         ),
     }
+
+
+def _pdf_font(size: int) -> Any:
+    for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def export_pdf(settings: Settings, project_id: str) -> bytes | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    analysis = project.get("analysis") or analyze_text(str(project.get("transcript") or ""))
+    width, height = 900, 1200
+    pages: list[Image.Image] = []
+    page = Image.new("RGB", (width, height), (246, 248, 252))
+    draw = ImageDraw.Draw(page)
+    margin = 56
+    y = 64
+
+    def finish() -> None:
+        draw.text(
+            (margin, height - 34),
+            "Local briefing - rule-based extractor, not an LLM - review before sharing",
+            font=_pdf_font(10),
+            fill=(107, 118, 136),
+        )
+        pages.append(page)
+
+    def new_page() -> None:
+        nonlocal page, draw, y
+        finish()
+        page = Image.new("RGB", (width, height), (246, 248, 252))
+        draw = ImageDraw.Draw(page)
+        y = 64
+
+    def lines(text: str, font: Any, fill: tuple[int, int, int], wrap: int = 86) -> None:
+        nonlocal y
+        for raw in str(text or "").split("\n"):
+            for line in textwrap.wrap(raw, width=wrap) or [""]:
+                if y > height - 70:
+                    new_page()
+                draw.text((margin, y), line, font=font, fill=fill)
+                y += 23 if getattr(font, "size", 12) >= 14 else 19
+
+    lines(str(project.get("title") or "Briefing"), _pdf_font(26), (27, 34, 51), wrap=46)
+    y += 4
+    source = str(project.get("source_label") or "")
+    meta = (f"Source: {source} - " if source else "") + (
+        f"{analysis.get('line_count', 0)} transcript line(s)"
+    )
+    lines(meta, _pdf_font(12), (91, 102, 120))
+    lines(
+        f"Extractor: {analysis.get('label') or 'Basic local extractor'} ({analysis.get('method')})",
+        _pdf_font(11),
+        (107, 118, 136),
+    )
+    y += 14
+    sections = [
+        ("Summary lines", analysis.get("summary") or []),
+        ("Decisions", analysis.get("decisions") or []),
+        ("Action items", analysis.get("actions") or []),
+        ("Open questions", analysis.get("questions") or []),
+    ]
+    for heading, items in sections:
+        if y > height - 110:
+            new_page()
+        draw.text((margin, y), heading.upper(), font=_pdf_font(15), fill=(36, 71, 184))
+        y += 26
+        if not items:
+            lines("None detected.", _pdf_font(12), (107, 118, 136))
+        for item in items:
+            lines(f"- {item}", _pdf_font(12), (33, 41, 56), wrap=82)
+        y += 12
+    finish()
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()

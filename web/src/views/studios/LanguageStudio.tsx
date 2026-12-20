@@ -6,6 +6,7 @@ import {
   deleteLanguageDeck,
   deleteLanguagePhrase,
   languageDecks,
+  renderLanguagePhraseAudio,
   type LanguageDeck,
 } from '../../api/language';
 
@@ -41,6 +42,7 @@ export function LanguageStudio() {
   const [note, setNote] = useState('');
   const [adding, setAdding] = useState(false);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const [audioBusy, setAudioBusy] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,6 +120,23 @@ export function LanguageStudio() {
       setError(errorMessage(caught));
     } finally {
       setAdding(false);
+    }
+  }
+
+  async function handlePronounce(phraseId: string) {
+    if (!selected || audioBusy) return;
+    setAudioBusy(phraseId);
+    setError(null);
+    try {
+      const phrase = await renderLanguagePhraseAudio(selected.id, phraseId);
+      replaceDeck({
+        ...selected,
+        phrases: selected.phrases.map((item) => (item.id === phraseId ? phrase : item)),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAudioBusy(null);
     }
   }
 
@@ -335,12 +354,37 @@ export function LanguageStudio() {
                     <div className="creator-actions">
                       <button
                         type="button"
+                        className="secondary-button"
+                        disabled={audioBusy !== null}
+                        onClick={() => void handlePronounce(phrase.id)}
+                      >
+                        {audioBusy === phrase.id
+                          ? 'Synthesizing…'
+                          : phrase.narration_ready
+                            ? 'Regenerate pronunciation'
+                            : 'Hear pronunciation'}
+                      </button>
+                      <button
+                        type="button"
                         className="text-button"
                         onClick={() => void handleDeletePhrase(phrase.id)}
                       >
                         Remove
                       </button>
                     </div>
+                    {phrase.narration_ready && phrase.narration_url && (
+                      <div className="clean-result">
+                        <span className="field-label">
+                          {phrase.narration_label ?? 'Synthetic speech'} (local TTS)
+                        </span>
+                        <audio
+                          controls
+                          src={phrase.narration_url}
+                          aria-label={`Pronunciation: ${phrase.target}`}
+                        />
+                        <p className="field-hint">{phrase.narration_note}</p>
+                      </div>
+                    )}
                   </article>
                 );
               })}

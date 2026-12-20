@@ -9,6 +9,11 @@ flashcard page from your own phrase pairs.
   Portuguese, Russian, Japanese, Korean or Chinese) and level (beginner/intermediate/advanced).
 - Add phrase pairs (source, translation, optional note); remove phrases; up to 500 phrases per
   deck. Locally toggle each translation with "Reveal translation".
+- **Optional synthetic pronunciation:** `POST .../phrases/{phrase_id}/narration` synthesizes the
+  translation with the local TTS helper in the deck's language (`GET .../narration` returns WAV).
+  The UI plays it with a `Synthetic speech (local TTS)` label and the note says to check
+  pronunciation with a fluent speaker. Audio is embedded as base64 in the HTML phrasebook cards
+  (clicking the player does not flip the card); removing the phrase removes its audio.
 - **Open flashcards** (`GET /api/language/decks/{id}/page`) and **Download phrasebook HTML**
   (`GET .../export?format=html`): self-contained HTML page where clicking a card reveals the
   translation. No external requests.

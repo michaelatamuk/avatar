@@ -168,6 +168,7 @@ from avatar.schemas import (
     LanguageDeckCreate,
     ProvenanceRecordUpdate,
     LanguagePhraseCreate,
+    LanguagePhraseNarrationRequest,
     ShortsClipCreate,
     ShortsClipUpdate,
     VisualNovelProjectCreate,
@@ -657,6 +658,7 @@ from avatar.services.briefing import (
     create_project as briefing_create_project,
     delete_project as briefing_delete_project,
     export_html as briefing_export_html,
+    export_pdf as briefing_export_pdf,
     get_project as briefing_get_project,
     info as briefing_info,
     list_projects as briefing_list_projects,
@@ -671,6 +673,8 @@ from avatar.services.language import (
     get_deck as language_get_deck,
     info as language_info,
     list_decks as language_list_decks,
+    phrase_audio_path as language_phrase_audio_path,
+    render_phrase_audio as language_render_phrase_audio,
 )
 from avatar.services.visual_novel import (
     add_scene as visual_novel_add_scene,
@@ -12793,9 +12797,19 @@ def briefing_project_export(
             media_type="application/json",
             headers={"Content-Disposition": f'attachment; filename="{project_id}-briefing.json"'},
         )
+    if cleaned == "pdf":
+        pdf = briefing_export_pdf(settings, project_id)
+        if pdf is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-briefing.pdf"'},
+        )
     if cleaned != "html":
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html or json"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html, json or pdf",
         )
     document = briefing_export_html(settings, project_id)
     assert document is not None
@@ -12871,6 +12885,47 @@ def language_phrase_delete(
     if not language_delete_phrase(settings, deck_id, phrase_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/language/decks/{deck_id}/phrases/{phrase_id}/narration")
+def language_phrase_narration(
+    deck_id: str,
+    phrase_id: str,
+    payload: LanguagePhraseNarrationRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    try:
+        phrase = language_render_phrase_audio(
+            settings, deck_id, phrase_id, voice=voice, voice_id=payload.voice_id
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if phrase is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
+    return phrase
+
+
+@router.get("/language/decks/{deck_id}/phrases/{phrase_id}/narration")
+def language_phrase_narration_file(
+    deck_id: str, phrase_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = language_phrase_audio_path(settings, deck_id, phrase_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{phrase_id}-pronunciation.wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.get("/language/decks/{deck_id}/page")

@@ -240,6 +240,13 @@ export function BriefingStudio() {
                 <a className="secondary-button" href={selected.json_url} download>
                   Download JSON
                 </a>
+                <a
+                  className="secondary-button"
+                  href={selected.json_url.replace('format=json', 'format=pdf')}
+                  download
+                >
+                  Download PDF briefing
+                </a>
                 <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
                   Open briefing page
                 </a>

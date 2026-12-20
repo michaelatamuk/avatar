@@ -6,6 +6,12 @@ export interface LanguagePhrase {
   source: string;
   target: string;
   note: string;
+  narration_ready?: boolean;
+  narration_url?: string;
+  narration_bytes?: number;
+  narration_duration_seconds?: number;
+  narration_note?: string;
+  narration_label?: string;
 }
 
 export interface LanguageDeck {
@@ -58,6 +64,20 @@ export function addLanguagePhrase(
       note: input.note ?? '',
     }),
   });
+}
+
+export function renderLanguagePhraseAudio(
+  deckId: string,
+  phraseId: string,
+): Promise<LanguagePhrase> {
+  return request<LanguagePhrase>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/phrases/${encodeURIComponent(phraseId)}/narration`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ voice_id: 'default' }),
+    },
+  );
 }
 
 export function deleteLanguagePhrase(deckId: string, phraseId: string): Promise<void> {
