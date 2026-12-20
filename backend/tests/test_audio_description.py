@@ -173,6 +173,13 @@ def test_audio_description_project_cues_srt_and_narration(tmp_path: Path) -> Non
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/audio-description/projects/{project_id}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == project_id
+        assert len(json_body["cues"]) == 2
         assert (
             client.get(
                 f"/api/audio-description/projects/{project_id}/export?format=html"

@@ -578,6 +578,7 @@ from avatar.services.audio_description import (
     create_project as audio_description_create_project,
     delete_cue as audio_description_delete_cue,
     delete_project as audio_description_delete_project,
+    export_json as audio_description_export_json,
     export_pdf as audio_description_export_pdf,
     export_srt as audio_description_export_srt,
     ffmpeg_available as audio_description_ffmpeg_available,
@@ -806,6 +807,7 @@ from avatar.services.karaoke import (
     create_project as karaoke_create_project,
     delete_project as karaoke_delete_project,
     export_lrc as karaoke_export_lrc,
+    export_json as karaoke_export_json,
     export_pdf as karaoke_export_pdf,
     export_srt as karaoke_export_srt,
     get_project as karaoke_get_project,
@@ -1162,6 +1164,7 @@ from avatar.services.tabletop import campaign_roll
 from avatar.services.tabletop import create_campaign as create_tabletop_campaign
 from avatar.services.tabletop import delete_campaign as delete_tabletop_campaign
 from avatar.services.tabletop import delete_note as delete_tabletop_note
+from avatar.services.tabletop import export_json as tabletop_export_json
 from avatar.services.tabletop import export_pdf as tabletop_export_pdf
 from avatar.services.tabletop import get_campaign as get_tabletop_campaign
 from avatar.services.tabletop import list_campaigns as list_tabletop_campaigns
@@ -5060,9 +5063,20 @@ def tabletop_campaign_export(
     format: str = Query(default="pdf", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "pdf":
+    cleaned = format.strip().lower()
+    if cleaned not in {"pdf", "json"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be pdf or json",
+        )
+    if cleaned == "json":
+        document = tabletop_export_json(settings, campaign_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{campaign_id}-recap.json"'},
         )
     pdf = tabletop_export_pdf(settings, campaign_id)
     if pdf is None:
@@ -14656,10 +14670,19 @@ def karaoke_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"lrc", "srt", "pdf"}:
+    if cleaned not in {"lrc", "srt", "pdf", "json"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be lrc, srt or pdf",
+            detail="format must be lrc, srt, pdf or json",
+        )
+    if cleaned == "json":
+        document = karaoke_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-karaoke.json"'},
         )
     if cleaned == "pdf":
         pdf = karaoke_export_pdf(settings, project_id)
@@ -14963,9 +14986,22 @@ def audio_description_export(
     format: str = Query(default="pdf", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "pdf":
+    cleaned = format.strip().lower()
+    if cleaned not in {"pdf", "json"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be pdf or json",
+        )
+    if cleaned == "json":
+        document = audio_description_export_json(settings, project_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{project_id}-description.json"'
+            },
         )
     pdf = audio_description_export_pdf(settings, project_id)
     if pdf is None:

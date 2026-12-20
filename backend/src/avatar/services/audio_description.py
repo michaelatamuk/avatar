@@ -783,3 +783,10 @@ def import_srt(
     _invalidate_renders(settings, project)
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
+
+
+def export_json(settings: Settings, item_id: str) -> str | None:
+    project = get_project(settings, item_id) if 'get_project' in globals() else get_campaign(settings, item_id)
+    if project is None:
+        return None
+    return json.dumps(project, ensure_ascii=False, indent=2)

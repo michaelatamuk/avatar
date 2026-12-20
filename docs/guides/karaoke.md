@@ -30,8 +30,9 @@ prepare a basic local backing track.
   only when the title or lyrics changed),
   re-parses timestamps and refreshes the player lines; LRC timestamps are kept as synced, plain
   text falls back to 4-second line spacing.
-- **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`), SRT with line-to-line timings, and a
-  printable lyric sheet PDF (`...?format=pdf`) with timestamps and the no-cover-conversion footer.
+- **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`), SRT with line-to-line timings, a
+  printable lyric sheet PDF (`...?format=pdf`) with timestamps and the no-cover-conversion footer,
+  and full project JSON (`...?format=json`).
 - **Consent scaffold:** a consent checkbox is stored per project and can be toggled in the UI.
 - **Honest boundary:** AI cover voice conversion needs a local voice-conversion worker (RVC /
   Seed-VC) and explicit consent; it is **not applied** in this slice, so no synthetic cover vocal is

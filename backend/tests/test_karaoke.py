@@ -99,6 +99,13 @@ def test_karaoke_project_lrc_lyrics_instrumental_and_exports(tmp_path: Path) -> 
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/karaoke/projects/{project_id}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == project_id
+        assert len(json_body["lines"]) == 3
         assert (
             client.get(f"/api/karaoke/projects/{project_id}/export?format=docx").status_code
             == 422

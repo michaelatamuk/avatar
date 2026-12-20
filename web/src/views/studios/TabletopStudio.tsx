@@ -471,6 +471,13 @@ export function TabletopStudio() {
                 >
                   Download recap PDF
                 </a>
+                <a
+                  className="secondary-button"
+                  href={`/api/tabletop/campaigns/${encodeURIComponent(selected.id)}/export?format=json`}
+                  download={`${selected.id}-recap.json`}
+                >
+                  Download recap JSON
+                </a>
               </div>
             </div>
             {editingCampaign && (

@@ -146,6 +146,12 @@ describe('Audio Description Studio', () => {
       'href',
       '/api/audio-description/projects/ad-1/export?format=pdf',
     );
+    expect(
+      within(workspace).getByRole('link', { name: 'Download project JSON' }),
+    ).toHaveAttribute(
+      'href',
+      '/api/audio-description/projects/ad-1/export?format=json',
+    );
 
     const form = screen.getByRole('region', { name: 'Add description cue' });
     await user.type(

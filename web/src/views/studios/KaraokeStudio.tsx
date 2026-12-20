@@ -419,6 +419,13 @@ export function KaraokeStudio() {
               >
                 Download lyric sheet PDF
               </a>
+              <a
+                className="secondary-button"
+                href={selected.lrc_url.replace('format=lrc', 'format=json')}
+                download={`${selected.id}-karaoke.json`}
+              >
+                Download project JSON
+              </a>
             </div>
           </div>
           <audio

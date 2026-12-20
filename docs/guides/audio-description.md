@@ -16,6 +16,8 @@ narration track.
   card for retiming existing cues, and **Preview at start** seeks the video to the cue's start
   and starts playback.
 - **Download SRT** - standard SubRip file built locally for the current cues.
+- **Download project JSON** (`GET .../export?format=json`) - full project JSON with cues, video
+  metadata and narration/muxed fields.
 - **Download cue sheet PDF** (`GET .../export?format=pdf`) - printable cue sheet with clocks,
   durations, cue text and the synthetic-narration / user-written-cues footer.
 - **Import SRT** (`POST /api/audio-description/projects/{id}/import-srt`, JSON `srt` + `append`):

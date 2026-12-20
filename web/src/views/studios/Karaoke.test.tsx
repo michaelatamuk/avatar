@@ -118,6 +118,10 @@ describe('Karaoke Studio', () => {
       'href',
       '/api/karaoke/projects/kar-1/export?format=pdf',
     );
+    expect(within(player).getByRole('link', { name: 'Download project JSON' })).toHaveAttribute(
+      'href',
+      '/api/karaoke/projects/kar-1/export?format=json',
+    );
     await user.click(within(player).getByRole('button', { name: 'Switch to instrumental' }));
     expect(within(player).getByLabelText('Karaoke audio: Lantern Song')).toHaveAttribute(
       'src',

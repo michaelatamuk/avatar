@@ -679,6 +679,13 @@ export function AudioDescriptionStudio() {
                 >
                   Download cue sheet PDF
                 </a>
+                <a
+                  className="secondary-button"
+                  href={`/api/audio-description/projects/${encodeURIComponent(selected.id)}/export?format=json`}
+                  download={`${selected.id}-description.json`}
+                >
+                  Download project JSON
+                </a>
                 <button
                   type="button"
                   className="secondary-button"

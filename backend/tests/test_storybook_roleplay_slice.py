@@ -426,6 +426,14 @@ def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/tabletop/campaigns/{cid}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == cid
+        assert json_body["name"] == "The Lantern Road (night)"
+        assert len(json_body["npcs"]) >= 1
         assert client.get(f"/api/tabletop/campaigns/{cid}/export?format=html").status_code == 422
         assert client.get("/api/tabletop/campaigns/missing/export?format=pdf").status_code == 404
         note_id = note.json()["id"]
