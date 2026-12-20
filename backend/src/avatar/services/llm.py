@@ -56,10 +56,7 @@ class MockLLM:
         if len(snippet) > 220:
             snippet = snippet[:217].rstrip() + "..."
         if not snippet:
-            return (
-                "I'm running in offline mock mode right now. Once an LLM provider is configured, "
-                "I'll be able to hold a real conversation."
-            )
+            return "I'm running in offline mock mode right now. Once an LLM provider is configured, I'll be able to hold a real conversation."
         return (
             f'I hear you: "{snippet}". I\'m a local mock model in this milestone, so this reply '
             "only proves the conversation loop works — connect an OpenAI-compatible provider or "
@@ -72,9 +69,7 @@ class OpenAICompatibleLLM:
 
     def __init__(self, settings: Settings, transport: httpx.BaseTransport | None = None) -> None:
         if not settings.llm_base_url or not settings.llm_model:
-            raise LLMError(
-                "LLM provider is not configured: set AVATAR_LLM_BASE_URL and AVATAR_LLM_MODEL"
-            )
+            raise LLMError("LLM provider is not configured: set AVATAR_LLM_BASE_URL and AVATAR_LLM_MODEL")
         self._settings = settings
         self._base_url = settings.llm_base_url.rstrip("/")
         self._api_key = settings.llm_api_key
@@ -109,9 +104,7 @@ class OpenAICompatibleLLM:
         }
         try:
             with httpx.Client(timeout=self._timeout, transport=self._transport) as client:
-                response = client.post(
-                    f"{self._base_url}/chat/completions", json=payload, headers=headers
-                )
+                response = client.post(f"{self._base_url}/chat/completions", json=payload, headers=headers)
         except httpx.HTTPError as exc:
             raise LLMError(f"LLM provider request failed: {exc.__class__.__name__}") from exc
         if response.status_code >= 400:

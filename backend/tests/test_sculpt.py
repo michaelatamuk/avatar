@@ -20,9 +20,7 @@ def _settings(tmp_path: Path, **overrides: object) -> Settings:
     return Settings(**values)  # type: ignore[arg-type]
 
 
-def _png_bytes(
-    size: tuple[int, int] = (80, 60), color: tuple[int, int, int] = (150, 90, 70)
-) -> bytes:
+def _png_bytes(size: tuple[int, int] = (80, 60), color: tuple[int, int, int] = (150, 90, 70)) -> bytes:
     buffer = io.BytesIO()
     Image.new("RGB", size, color).save(buffer, format="PNG")
     return buffer.getvalue()

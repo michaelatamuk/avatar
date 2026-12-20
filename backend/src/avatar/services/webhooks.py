@@ -152,9 +152,7 @@ def load_events(endpoint: WebhookEndpoint) -> list[str]:
         return ["*"]
     events: list[str] = []
     for item in raw:
-        if (
-            item == "*" or (isinstance(item, str) and item in ALLOWED_EVENTS)
-        ) and item not in events:
+        if (item == "*" or (isinstance(item, str) and item in ALLOWED_EVENTS)) and item not in events:
             events.append(item)
     return events or ["*"]
 
@@ -201,9 +199,7 @@ def _attempt_delivery(
     settings: Settings,
     transport: httpx.BaseTransport | None,
 ) -> tuple[int | None, int, str, int]:
-    body = json.dumps(envelope, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
-        "utf-8"
-    )
+    body = json.dumps(envelope, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     timestamp = int(time.time())
     message_id = str(envelope["id"])
     signature = _signature(endpoint.secret, message_id, timestamp, body)
@@ -254,9 +250,7 @@ def _send_and_record(
     transport: httpx.BaseTransport | None,
 ) -> WebhookDelivery:
     envelope = build_envelope(event, data)
-    status_code, attempts, error, duration_ms = _attempt_delivery(
-        endpoint, envelope, settings, transport
-    )
+    status_code, attempts, error, duration_ms = _attempt_delivery(endpoint, envelope, settings, transport)
     success = status_code is not None and 200 <= status_code < 300
     now = datetime.now(UTC)
     delivery = WebhookDelivery(
@@ -301,11 +295,7 @@ def deliver_event(
     delivery_ids: list[str] = []
     try:
         endpoints = list(
-            session.scalars(
-                select(WebhookEndpoint)
-                .where(WebhookEndpoint.enabled.is_(True))
-                .order_by(WebhookEndpoint.created_at, WebhookEndpoint.id)
-            ).all()
+            session.scalars(select(WebhookEndpoint).where(WebhookEndpoint.enabled.is_(True)).order_by(WebhookEndpoint.created_at, WebhookEndpoint.id)).all()
         )
         for endpoint in endpoints:
             if not _event_matches(endpoint, event):

@@ -125,14 +125,8 @@ def test_imagine_validates_inputs(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
         assert client.post("/api/imagine/images", data={"prompt": "   "}).status_code == 422
         assert client.post("/api/imagine/images", data={}).status_code == 422
-        assert (
-            client.post("/api/imagine/images", data={"prompt": "ok", "style": "oil"}).status_code
-            == 422
-        )
-        assert (
-            client.post("/api/imagine/images", data={"prompt": "ok", "aspect": "3:1"}).status_code
-            == 422
-        )
+        assert client.post("/api/imagine/images", data={"prompt": "ok", "style": "oil"}).status_code == 422
+        assert client.post("/api/imagine/images", data={"prompt": "ok", "aspect": "3:1"}).status_code == 422
         bad_type = client.post(
             "/api/imagine/images",
             data={"prompt": "ok"},
@@ -171,9 +165,7 @@ def test_imagine_ignores_non_local_worker_url(tmp_path: Path, monkeypatch) -> No
         assert created.json()["generator"] == "local-demo"
 
 
-def test_imagine_edit_requires_local_worker_and_uses_it_when_present(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_imagine_edit_requires_local_worker_and_uses_it_when_present(tmp_path: Path, monkeypatch) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
         catalog = client.get("/api/imagine/styles").json()
         assert catalog["edit_available"] is False

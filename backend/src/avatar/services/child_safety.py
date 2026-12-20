@@ -65,10 +65,7 @@ def check_clone_request(
             "allowed": False,
             "kind": clean_kind,
             "reason": "child_face_or_voice_clone_prohibited",
-            "detail": (
-                "Never clone a child's face or voice; use the illustrated avatar "
-                "and a parent's consented voice."
-            ),
+            "detail": ("Never clone a child's face or voice; use the illustrated avatar and a parent's consented voice."),
             "guardian_consent_required": True,
         }
     if under_14 and not guardian_consent:
@@ -88,21 +85,15 @@ def check_clone_request(
     }
 
 
-def guardian_dashboard(
-    session: Session, settings: Settings, persona_id: str | None = None
-) -> dict[str, Any]:
+def guardian_dashboard(session: Session, settings: Settings, persona_id: str | None = None) -> dict[str, Any]:
     """Aggregate guardian-facing controls, consent notes and today's usage."""
     wellbeing = get_wellbeing_settings(session)
     start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    conversations_query = (
-        select(func.count()).select_from(Conversation).where(Conversation.created_at >= start)
-    )
+    conversations_query = select(func.count()).select_from(Conversation).where(Conversation.created_at >= start)
     messages_query = select(func.count()).select_from(Message).where(Message.created_at >= start)
     if persona_id:
         conversations_query = conversations_query.where(Conversation.persona_id == persona_id)
-        messages_query = messages_query.join(
-            Conversation, Message.conversation_id == Conversation.id
-        ).where(Conversation.persona_id == persona_id)
+        messages_query = messages_query.join(Conversation, Message.conversation_id == Conversation.id).where(Conversation.persona_id == persona_id)
     conversations_today = int(session.scalar(conversations_query) or 0)
     messages_today = int(session.scalar(messages_query) or 0)
     return {

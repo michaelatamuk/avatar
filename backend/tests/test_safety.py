@@ -121,9 +121,7 @@ def test_real_talk_adds_out_of_character_guidance(tmp_path: Path) -> None:
         assert response.json()["safety"] is None
 
         # Regular messages do not get the Real talk addendum.
-        client.post(
-            f"/api/conversations/{conversation_id}/messages", json={"content": "Hello again"}
-        )
+        client.post(f"/api/conversations/{conversation_id}/messages", json={"content": "Hello again"})
         assert "Real talk is on" not in llm.calls[1][0].content
 
 
@@ -134,9 +132,7 @@ def test_cloud_redaction_removes_secrets_from_provider_copy_only(tmp_path: Path)
     with client:
         conversation_id = _conversation(client)
         message = f"My key is {secret} and card {card}, please remember nothing."
-        response = client.post(
-            f"/api/conversations/{conversation_id}/messages", json={"content": message}
-        )
+        response = client.post(f"/api/conversations/{conversation_id}/messages", json={"content": message})
         assert response.status_code == 200
         sent = "\n".join(m.content for m in llm.calls[0])
         assert secret not in sent
@@ -157,12 +153,8 @@ def test_cloud_redaction_removes_secrets_from_provider_copy_only(tmp_path: Path)
 
 
 def test_redact_sensitive_patterns() -> None:
-    assert redact_sensitive("token sk-abcdefghijklmnopqrstuvwx123456 here") == (
-        "token [redacted-api-key] here"
-    )
-    assert "Bearer [redacted-token]" in redact_sensitive(
-        "Authorization: Bearer abcdefghijklmnop.qrst"
-    )
+    assert redact_sensitive("token sk-abcdefghijklmnopqrstuvwx123456 here") == ("token [redacted-api-key] here")
+    assert "Bearer [redacted-token]" in redact_sensitive("Authorization: Bearer abcdefghijklmnop.qrst")
     assert redact_sensitive("AWS AKIAIOSFODNN7EXAMPLE") == "AWS [redacted-api-key]"
     # Luhn-invalid digit strings and emails are left alone for context.
     assert redact_sensitive("Order 1234 5678 9012 3456") == "Order 1234 5678 9012 3456"

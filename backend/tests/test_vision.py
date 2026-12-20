@@ -33,9 +33,7 @@ class CapturingLLM:
 class FakeVision:
     configured = True
 
-    def __init__(
-        self, description: str = "A red square on a white background.", error: str = ""
-    ) -> None:
+    def __init__(self, description: str = "A red square on a white background.", error: str = "") -> None:
         self.description = description
         self.error = error
         self.calls: list[tuple[int, str, str]] = []
@@ -58,9 +56,7 @@ def _settings(tmp_path: Path, **extra: object) -> Settings:
     return Settings(**data)  # type: ignore[arg-type]
 
 
-def _client(
-    tmp_path: Path, vision: FakeVision | None = None, **extra: object
-) -> tuple[TestClient, CapturingLLM, FakeVision]:
+def _client(tmp_path: Path, vision: FakeVision | None = None, **extra: object) -> tuple[TestClient, CapturingLLM, FakeVision]:
     app = create_app(_settings(tmp_path, **extra))
     llm = CapturingLLM()
     fake_vision = vision or FakeVision()
@@ -118,9 +114,7 @@ def test_vision_client_mock_and_openai_compatible_transport(tmp_path: Path) -> N
 
     blocked = settings.model_copy(update={"egress_allowlist": "api.example.com"})
     with pytest.raises(VisionUnavailable, match="egress allowlist"):
-        VisionClient(blocked, transport=httpx.MockTransport(handler)).describe(
-            PNG, "image/png", "What?"
-        )
+        VisionClient(blocked, transport=httpx.MockTransport(handler)).describe(PNG, "image/png", "What?")
     # A real provider without a vision model is disabled rather than silently using text-only.
     no_vision = settings.model_copy(update={"vision_model": ""})
     assert VisionClient(no_vision).configured is False

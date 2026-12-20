@@ -151,9 +151,7 @@ def test_presenter_batch_jobs(tmp_path: Path) -> None:
         deadline = time.time() + 5
         statuses: list[str] = []
         while time.time() < deadline:
-            statuses = [
-                client.get(f"/api/presenter/jobs/{item['id']}").json()["status"] for item in jobs
-            ]
+            statuses = [client.get(f"/api/presenter/jobs/{item['id']}").json()["status"] for item in jobs]
             if all(status == "ready" for status in statuses):
                 break
             time.sleep(0.05)
@@ -175,9 +173,7 @@ def test_presenter_batch_jobs(tmp_path: Path) -> None:
 
 def test_render_job_requires_photo(client: TestClient) -> None:
     persona = client.get("/api/personas").json()[0]
-    response = client.post(
-        "/api/presenter/jobs", json={"persona_id": persona["id"], "script": "Hello"}
-    )
+    response = client.post("/api/presenter/jobs", json={"persona_id": persona["id"], "script": "Hello"})
     assert response.status_code == 400
     assert "photo" in response.json()["detail"].lower()
 
@@ -245,9 +241,7 @@ def test_presenter_jobs_forward_aspect_ratio_and_record_it_in_manifest(tmp_path:
         deadline = time.time() + 5
         statuses: list[str] = []
         while time.time() < deadline:
-            statuses = [
-                client.get(f"/api/presenter/jobs/{job_id}").json()["status"] for job_id in batch_ids
-            ]
+            statuses = [client.get(f"/api/presenter/jobs/{job_id}").json()["status"] for job_id in batch_ids]
             if all(status == "ready" for status in statuses):
                 break
             time.sleep(0.05)
@@ -293,9 +287,7 @@ def test_voice_client_sends_aspect_only_when_not_original(tmp_path: Path) -> Non
 
     def handler(request: httpx.Request) -> httpx.Response:
         captured.append(request.content)
-        return httpx.Response(
-            200, content=b"\x00\x00\x00\x18ftypmp42video", headers={"content-type": "video/mp4"}
-        )
+        return httpx.Response(200, content=b"\x00\x00\x00\x18ftypmp42video", headers={"content-type": "video/mp4"})
 
     settings = Settings(
         home=tmp_path / "home",
@@ -304,9 +296,7 @@ def test_voice_client_sends_aspect_only_when_not_original(tmp_path: Path) -> Non
         _env_file=None,  # type: ignore[call-arg]
     )
     client = VoiceClient(settings, transport=httpx.MockTransport(handler))
-    client.lipsync(
-        b"png", "face.png", "image/png", b"wav", "speech.wav", "audio/wav", aspect="9:16"
-    )
+    client.lipsync(b"png", "face.png", "image/png", b"wav", "speech.wav", "audio/wav", aspect="9:16")
     assert b'name="aspect"' in captured[-1]
     assert b"9:16" in captured[-1]
     client.lipsync(b"png", "face.png", "image/png", b"wav", "speech.wav", "audio/wav")
@@ -319,10 +309,7 @@ def test_presenter_jobs_burn_in_captions_and_record_in_manifest(tmp_path: Path) 
     client, voice = _client(tmp_path)
     try:
         persona_id = _persona_with_photo(client)
-        script = (
-            "Hello everyone. This clip has burned-in captions for accessibility. "
-            "Each line is timed from the speech audio."
-        )
+        script = "Hello everyone. This clip has burned-in captions for accessibility. Each line is timed from the speech audio."
         created = client.post(
             "/api/presenter/jobs",
             json={
@@ -417,9 +404,7 @@ def test_voice_client_sends_captions_payload_only_when_present(tmp_path: Path) -
 
     def handler(request: httpx.Request) -> httpx.Response:
         captured.append(request.content)
-        return httpx.Response(
-            200, content=b"\x00\x00\x00\x18ftypmp42video", headers={"content-type": "video/mp4"}
-        )
+        return httpx.Response(200, content=b"\x00\x00\x00\x18ftypmp42video", headers={"content-type": "video/mp4"})
 
     settings = Settings(
         home=tmp_path / "home",

@@ -15,7 +15,6 @@ import html
 import io
 import json
 import os
-import re
 import textwrap
 import uuid
 from datetime import UTC, datetime
@@ -84,9 +83,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -129,8 +126,8 @@ def create_project(
         ),
         "created_at": now,
         "updated_at": now,
-        "page_url": f"/api/exhibit/projects/__ID__/page",
-        "export_url": f"/api/exhibit/projects/__ID__/export?format=html",
+        "page_url": "/api/exhibit/projects/__ID__/page",
+        "export_url": "/api/exhibit/projects/__ID__/export?format=html",
     }
     project["page_url"] = f"/api/exhibit/projects/{project['id']}/page"
     project["export_url"] = f"/api/exhibit/projects/{project['id']}/export?format=html"
@@ -278,8 +275,7 @@ def add_object(
         "sculpt_note": "",
         "label": AI_LABEL if facts.strip() else "",
         "note": (
-            "Uploaded photo kept locally. Facts and sources are shown only after curator "
-            "approval. Narration is synthesized locally with TTS and labelled."
+            "Uploaded photo kept locally. Facts and sources are shown only after curator approval. Narration is synthesized locally with TTS and labelled."
         ),
     }
     objects.append(obj)
@@ -406,10 +402,7 @@ def render_narration(
             "narration_rendered_at": _now_iso(),
             "narration_language": language or "en",
             "narration_voice_id": voice_id or "default",
-            "narration_note": (
-                "Synthetic narration generated locally with TTS from this object's facts. "
-                "Review the facts before publishing."
-            ),
+            "narration_note": ("Synthetic narration generated locally with TTS from this object's facts. Review the facts before publishing."),
         }
     )
     project["updated_at"] = _now_iso()
@@ -443,8 +436,7 @@ def export_html(settings: Settings, project_id: str) -> str | None:
         source = html.escape(str(obj.get("source") or ""))
         audio_b64 = _file_b64(settings, str(obj.get("narration_filename") or ""))
         audio_html = (
-            f'<p class="badge">Synthetic narration (local TTS)</p>'
-            f'<audio controls src="data:audio/wav;base64,{audio_b64}"></audio>'
+            f'<p class="badge">Synthetic narration (local TTS)</p><audio controls src="data:audio/wav;base64,{audio_b64}"></audio>'
             if audio_b64 and obj.get("narration_ready")
             else ""
         )
@@ -453,18 +445,14 @@ def export_html(settings: Settings, project_id: str) -> str | None:
             '<article class="object">'
             f'<div class="frame">{image_html}</div>'
             f'<div class="meta"><p class="eyebrow">Object {index + 1}</p>'
-            f'<h2>{html.escape(str(obj.get("title") or ""))}</h2>'
+            f"<h2>{html.escape(str(obj.get('title') or ''))}</h2>"
             + (f'<p class="caption">{caption}</p>' if caption else "")
             + (f'<p class="facts">{facts}</p>' if facts else '<p class="caption">No approved facts yet.</p>')
             + (f'<p class="source">Source: {source}</p>' if source else '<p class="source">Source: not provided</p>')
             + audio_html
             + "</div></article>"
         )
-    body = (
-        "".join(cards)
-        if cards
-        else '<p class="placeholder">No approved objects yet. A curator must approve objects before they appear here.</p>'
-    )
+    body = "".join(cards) if cards else '<p class="placeholder">No approved objects yet. A curator must approve objects before they appear here.</p>'
     intro = html.escape(str(project.get("intro") or ""))
     guide = html.escape(str(project.get("guide_name") or "Exhibit guide"))
     title = html.escape(str(project.get("title") or "Exhibit"))
@@ -594,7 +582,12 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
             draw.rectangle((margin, y, margin + frame_w, y + frame_h), fill=(228, 220, 205))
             draw.text((margin + 14, y + 14), "No photo", font=_pdf_font(12), fill=(110, 100, 86))
         tx = margin + frame_w + 24
-        draw.text((tx, y + 4), f"{index + 1}. {str(obj.get('title') or '')[:46]}", font=_pdf_font(18), fill=(43, 33, 24))
+        draw.text(
+            (tx, y + 4),
+            f"{index + 1}. {str(obj.get('title') or '')[:46]}",
+            font=_pdf_font(18),
+            fill=(43, 33, 24),
+        )
         ty = y + 34
         caption = str(obj.get("caption") or "")
         if caption:
@@ -609,7 +602,12 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
                 draw.text((tx, ty), line, font=_pdf_font(11), fill=(61, 52, 42))
                 ty += 16
         if obj.get("source"):
-            draw.text((tx, max(ty + 4, y + frame_h - 16)), f"Source: {str(obj.get('source') or '')[:34]}", font=_pdf_font(10), fill=(110, 100, 86))
+            draw.text(
+                (tx, max(ty + 4, y + frame_h - 16)),
+                f"Source: {str(obj.get('source') or '')[:34]}",
+                font=_pdf_font(10),
+                fill=(110, 100, 86),
+            )
         y += max(frame_h, 80) + 26
     finish()
     buffer = io.BytesIO()
@@ -631,9 +629,7 @@ def export_csv(settings: Settings, project_id: str) -> str | None:
     objects = project.get("objects") if isinstance(project.get("objects"), list) else []
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(
-        ["order", "title", "caption", "facts", "source", "approved", "narration_ready"]
-    )
+    writer.writerow(["order", "title", "caption", "facts", "source", "approved", "narration_ready"])
     for object in objects:
         writer.writerow(
             [
@@ -671,15 +667,17 @@ def create_object_sculpt(
         raise ValueError("Object photo is missing") from exc
     record = sculpt_service.create_model(settings, image_bytes=path.read_bytes(), mode=mode)
     is_glb = record.get("format") == "glb"
-    obj.update({
-        "sculpt_ready": True,
-        "sculpt_model_id": record.get("id", ""),
-        "sculpt_preview_url": record.get("download_url", "") if not is_glb else "",
-        "sculpt_glb_url": record.get("download_url", "") if is_glb else "",
-        "sculpt_generator": record.get("generator", "local-demo"),
-        "sculpt_label": record.get("label", "AI-generated"),
-        "sculpt_note": record.get("note", ""),
-    })
+    obj.update(
+        {
+            "sculpt_ready": True,
+            "sculpt_model_id": record.get("id", ""),
+            "sculpt_preview_url": record.get("download_url", "") if not is_glb else "",
+            "sculpt_glb_url": record.get("download_url", "") if is_glb else "",
+            "sculpt_generator": record.get("generator", "local-demo"),
+            "sculpt_label": record.get("label", "AI-generated"),
+            "sculpt_note": record.get("note", ""),
+        }
+    )
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return obj

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-
 import uuid
 from datetime import UTC, datetime
 
@@ -36,9 +35,7 @@ class UserSession(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -97,9 +94,7 @@ class Memory(Base):
     __tablename__ = "memories"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     content: Mapped[str] = mapped_column(String(1000))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
@@ -111,9 +106,7 @@ class MemoryProvenance(Base):
 
     __tablename__ = "memory_provenance"
 
-    memory_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("memories.id", ondelete="CASCADE"), primary_key=True
-    )
+    memory_id: Mapped[str] = mapped_column(String(36), ForeignKey("memories.id", ondelete="CASCADE"), primary_key=True)
     persona_id: Mapped[str] = mapped_column(String(36), index=True)
     source_type: Mapped[str] = mapped_column(String(16), default="manual")  # manual | auto | chat
     source_quote: Mapped[str] = mapped_column(String(600), default="")
@@ -128,9 +121,7 @@ class MemoryCandidate(Base):
     __tablename__ = "memory_candidates"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     content: Mapped[str] = mapped_column(String(1000))
     source_quote: Mapped[str] = mapped_column(String(600), default="")
     conversation_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
@@ -184,9 +175,7 @@ class McpToolApproval(Base):
     __tablename__ = "mcp_tool_approvals"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    connector_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("mcp_connectors.id", ondelete="CASCADE"), index=True
-    )
+    connector_id: Mapped[str] = mapped_column(String(36), ForeignKey("mcp_connectors.id", ondelete="CASCADE"), index=True)
     tool_name: Mapped[str] = mapped_column(String(120))
     arguments: Mapped[str] = mapped_column(Text, default="{}")
     summary: Mapped[str] = mapped_column(String(300), default="")
@@ -202,9 +191,7 @@ class Conversation(Base):
     __tablename__ = "conversations"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(120), default="New conversation")
     mode: Mapped[str] = mapped_column(String(24), default="companion")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
@@ -224,9 +211,7 @@ class ApprovalRecord(Base):
     __tablename__ = "approval_records"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    conversation_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("conversations.id", ondelete="CASCADE"), index=True
-    )
+    conversation_id: Mapped[str] = mapped_column(String(36), ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
     tool_name: Mapped[str] = mapped_column(String(80))
     tool_args: Mapped[str] = mapped_column(Text, default="{}")
     summary: Mapped[str] = mapped_column(String(240), default="")
@@ -244,9 +229,7 @@ class RenderJob(Base):
     __tablename__ = "render_jobs"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(120), default="Presenter clip")
     script: Mapped[str] = mapped_column(Text, default="")
     style: Mapped[str] = mapped_column(String(32), default="neutral")
@@ -266,9 +249,7 @@ class PresenterProject(Base):
     __tablename__ = "presenter_projects"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(120), default="Clip project")
     settings_json: Mapped[str] = mapped_column(Text, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
@@ -281,12 +262,8 @@ class PresenterProjectClip(Base):
     __tablename__ = "presenter_project_clips"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    project_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("presenter_projects.id", ondelete="CASCADE"), index=True
-    )
-    job_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("render_jobs.id", ondelete="CASCADE"), index=True
-    )
+    project_id: Mapped[str] = mapped_column(String(36), ForeignKey("presenter_projects.id", ondelete="CASCADE"), index=True)
+    job_id: Mapped[str] = mapped_column(String(36), ForeignKey("render_jobs.id", ondelete="CASCADE"), index=True)
     order_index: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
@@ -297,9 +274,7 @@ class PresenterShow(Base):
     __tablename__ = "presenter_shows"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(120), default="New show")
     template_id: Mapped[str] = mapped_column(String(48), default="custom")
     voice_id: Mapped[str] = mapped_column(String(80), default="default")
@@ -319,9 +294,7 @@ class PresenterScript(Base):
     __tablename__ = "presenter_scripts"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(120), default="Presenter script")
     script: Mapped[str] = mapped_column(Text, default="")
     style: Mapped[str] = mapped_column(String(32), default="neutral")
@@ -336,9 +309,7 @@ class KnowledgeDocument(Base):
     __tablename__ = "knowledge_documents"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(160), default="Document")
     filename: Mapped[str] = mapped_column(String(200), default="")
     kind: Mapped[str] = mapped_column(String(16), default="text")
@@ -354,9 +325,7 @@ class KnowledgeChunk(Base):
     __tablename__ = "knowledge_chunks"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    document_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("knowledge_documents.id", ondelete="CASCADE"), index=True
-    )
+    document_id: Mapped[str] = mapped_column(String(36), ForeignKey("knowledge_documents.id", ondelete="CASCADE"), index=True)
     persona_id: Mapped[str] = mapped_column(String(36), index=True)
     chunk_index: Mapped[int] = mapped_column(Integer, default=0)
     content: Mapped[str] = mapped_column(Text, default="")
@@ -402,9 +371,7 @@ class WebhookEndpoint(Base):
     events: Mapped[str] = mapped_column(Text, default='["*"]')
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     last_status: Mapped[str] = mapped_column(String(16), default="")
-    last_delivery_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    last_delivery_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
@@ -415,9 +382,7 @@ class WebhookDelivery(Base):
     __tablename__ = "webhook_deliveries"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    endpoint_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("webhook_endpoints.id", ondelete="CASCADE"), index=True
-    )
+    endpoint_id: Mapped[str] = mapped_column(String(36), ForeignKey("webhook_endpoints.id", ondelete="CASCADE"), index=True)
     event: Mapped[str] = mapped_column(String(48), default="")
     status: Mapped[str] = mapped_column(String(16), default="failed")
     status_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -451,12 +416,8 @@ class CoachSession(Base):
     __tablename__ = "coach_sessions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
-    conversation_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("conversations.id", ondelete="CASCADE"), unique=True, index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
+    conversation_id: Mapped[str] = mapped_column(String(36), ForeignKey("conversations.id", ondelete="CASCADE"), unique=True, index=True)
     scenario_id: Mapped[str] = mapped_column(String(48))
     plan_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     scorecard_json: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -470,9 +431,7 @@ class CoachPlan(Base):
     __tablename__ = "coach_plans"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     goal_id: Mapped[str] = mapped_column(String(40), default="interview")
     label: Mapped[str] = mapped_column(String(120), default="Practice plan")
     scenario_id: Mapped[str] = mapped_column(String(48), default="interview")
@@ -493,9 +452,7 @@ class ConversationSummary(Base):
 
     __tablename__ = "conversation_summaries"
 
-    conversation_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("conversations.id", ondelete="CASCADE"), primary_key=True
-    )
+    conversation_id: Mapped[str] = mapped_column(String(36), ForeignKey("conversations.id", ondelete="CASCADE"), primary_key=True)
     summary: Mapped[str] = mapped_column(Text, default="")
     message_count: Mapped[int] = mapped_column(Integer, default=0)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
@@ -524,9 +481,7 @@ class Channel(Base):
     __tablename__ = "channels"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    persona_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True
-    )
+    persona_id: Mapped[str] = mapped_column(String(36), ForeignKey("personas.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(80), default="Website chat")
     title: Mapped[str] = mapped_column(String(120), default="")
     welcome: Mapped[str] = mapped_column(String(400), default="")
@@ -547,12 +502,8 @@ class EmbedSession(Base):
     __tablename__ = "embed_sessions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    channel_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("channels.id", ondelete="CASCADE"), index=True
-    )
-    conversation_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("conversations.id", ondelete="CASCADE"), index=True
-    )
+    channel_id: Mapped[str] = mapped_column(String(36), ForeignKey("channels.id", ondelete="CASCADE"), index=True)
+    conversation_id: Mapped[str] = mapped_column(String(36), ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
@@ -561,9 +512,7 @@ class Message(Base):
     __tablename__ = "messages"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    conversation_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("conversations.id", ondelete="CASCADE"), index=True
-    )
+    conversation_id: Mapped[str] = mapped_column(String(36), ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
     role: Mapped[str] = mapped_column(String(16))
     content: Mapped[str] = mapped_column(Text)
     emotion: Mapped[str] = mapped_column(String(24), default="neutral")

@@ -208,9 +208,7 @@ def update_guardian(
             raise ValueError("daily_limit must be between 0 and 1000")
         guardian["daily_limit"] = limit
     if changes.get("quiet_start") is not None or changes.get("quiet_end") is not None:
-        q_start, q_end = _clean_quiet(
-            str(changes.get("quiet_start") or ""), str(changes.get("quiet_end") or "")
-        )
+        q_start, q_end = _clean_quiet(str(changes.get("quiet_start") or ""), str(changes.get("quiet_end") or ""))
         guardian["quiet_start"] = q_start
         guardian["quiet_end"] = q_end
     if changes.get("blocked_words") is not None:
@@ -273,9 +271,7 @@ def _local_reply(stage: str, traits: dict[str, int], text: str) -> dict[str, Any
     curious = "?" in text or any(word in lower for word in ("why", "what", "how", "where", "who"))
     tired = any(word in lower for word in ("tired", "sad", "scared", "upset", "lonely"))
     if tired:
-        reply = (
-            "I am here with you. Let us take one slow breath together, then tell me what you need."
-        )
+        reply = "I am here with you. Let us take one slow breath together, then tell me what you need."
     elif playful:
         reply = "That sounds fun! Let us invent a tiny game: you say one word, and I add the next."
     elif kind:
@@ -319,9 +315,7 @@ def bridge_message(
     for word in blocked:
         if word and word in lower:
             raise DeviceLimitError("blocked_word", "A guardian-blocked word was used", 403)
-    if _in_quiet_hours(
-        str(guardian.get("quiet_start") or ""), str(guardian.get("quiet_end") or ""), local_now
-    ):
+    if _in_quiet_hours(str(guardian.get("quiet_start") or ""), str(guardian.get("quiet_end") or ""), local_now):
         raise DeviceLimitError("quiet_hours", "Quiet hours are active for this device", 403)
     usage = dict(target.get("usage") or {"date": now.date().isoformat(), "messages_today": 0})
     if usage.get("date") != now.date().isoformat():
@@ -360,9 +354,7 @@ def bridge_message(
             "stage": new_stage,
         }
     )
-    target["personality"] = {
-        key: value for key, value in personality.items() if key != "stage_changed"
-    }
+    target["personality"] = {key: value for key, value in personality.items() if key != "stage_changed"}
     target["usage"] = usage
     target["diary"] = diary[-100:]
     _save(settings, devices)

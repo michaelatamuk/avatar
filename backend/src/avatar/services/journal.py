@@ -16,9 +16,7 @@ from avatar.models import BackgroundTask, Conversation, Message
 JOURNAL_PREFIX = "note-journal-"
 
 
-def create_journal_entry(
-    settings: Settings, *, content: str, mood: str = "", source: str = "text"
-) -> dict[str, Any]:
+def create_journal_entry(settings: Settings, *, content: str, mood: str = "", source: str = "text") -> dict[str, Any]:
     """Store a local journal check-in as a note file and return its metadata."""
     cleaned = " ".join(content.split())
     if not cleaned:
@@ -50,28 +48,11 @@ def daily_recap(session: Session, settings: Settings, day: str | None = None) ->
     start = datetime.combine(target, time.min, tzinfo=UTC)
     end = start + timedelta(days=1)
     conversations = int(
-        session.scalar(
-            select(func.count())
-            .select_from(Conversation)
-            .where(Conversation.created_at >= start, Conversation.created_at < end)
-        )
-        or 0
+        session.scalar(select(func.count()).select_from(Conversation).where(Conversation.created_at >= start, Conversation.created_at < end)) or 0
     )
-    messages = int(
-        session.scalar(
-            select(func.count())
-            .select_from(Message)
-            .where(Message.created_at >= start, Message.created_at < end)
-        )
-        or 0
-    )
+    messages = int(session.scalar(select(func.count()).select_from(Message).where(Message.created_at >= start, Message.created_at < end)) or 0)
     tasks = int(
-        session.scalar(
-            select(func.count())
-            .select_from(BackgroundTask)
-            .where(BackgroundTask.created_at >= start, BackgroundTask.created_at < end)
-        )
-        or 0
+        session.scalar(select(func.count()).select_from(BackgroundTask).where(BackgroundTask.created_at >= start, BackgroundTask.created_at < end)) or 0
     )
     entries: list[dict[str, Any]] = []
     notes_dir = settings.home / "notes"
@@ -114,8 +95,5 @@ def daily_recap(session: Session, settings: Settings, day: str | None = None) ->
             "journal_entries": len(entries),
         },
         "journal_entries": entries,
-        "summary": (
-            f"{conversations} conversation(s), {messages} message(s), "
-            f"{len(entries)} journal check-in(s), {tasks} task(s), {notes_total} note(s)."
-        ),
+        "summary": (f"{conversations} conversation(s), {messages} message(s), {len(entries)} journal check-in(s), {tasks} task(s), {notes_total} note(s)."),
     }

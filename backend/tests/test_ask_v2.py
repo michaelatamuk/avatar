@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -80,9 +79,7 @@ def test_knowledge_search_returns_structured_metadata(tmp_path: Path) -> None:
     try:
         persona_id = _persona(client)
         assert _upload(client, persona_id).status_code == 201
-        search = client.post(
-            f"/api/personas/{persona_id}/knowledge/search", json={"query": "solar warranty"}
-        )
+        search = client.post(f"/api/personas/{persona_id}/knowledge/search", json={"query": "solar warranty"})
         assert search.status_code == 200
         result = search.json()["results"][0]
         assert result["document_id"]
@@ -135,9 +132,7 @@ def test_grounding_none_when_documents_do_not_cover_and_general_mode(tmp_path: P
         assert "do not cover" in prompt
         assert "Do not guess from the documents" in prompt
 
-        general = _ask(
-            client, persona_id, "What is the solar panel warranty?", general_knowledge=True
-        )
+        general = _ask(client, persona_id, "What is the solar panel warranty?", general_knowledge=True)
         assistant = general["assistant_message"]
         assert assistant["grounding"] == "general"
         assert assistant["sources"] == []
@@ -169,10 +164,7 @@ def test_suggested_questions_and_document_replace(tmp_path: Path) -> None:
 
         docs = client.get(f"/api/personas/{persona_id}/knowledge").json()
         document_id = docs[0]["id"]
-        updated_text = (
-            "Return policy: every course bundle can be refunded within 30 days. "
-            "Mentoring sessions are booked through the calendar page."
-        )
+        updated_text = "Return policy: every course bundle can be refunded within 30 days. Mentoring sessions are booked through the calendar page."
         replaced = client.post(
             f"/api/personas/{persona_id}/knowledge/{document_id}/replace",
             files={"file": ("refund-policy.txt", updated_text.encode(), "text/plain")},
@@ -183,13 +175,9 @@ def test_suggested_questions_and_document_replace(tmp_path: Path) -> None:
         assert replaced.json()["title"] == "Refund policy"
         assert replaced.json()["chunk_count"] >= 1
 
-        old_search = client.post(
-            f"/api/personas/{persona_id}/knowledge/search", json={"query": "solar warranty"}
-        ).json()
+        old_search = client.post(f"/api/personas/{persona_id}/knowledge/search", json={"query": "solar warranty"}).json()
         assert all("solar" not in item["excerpt"].lower() for item in old_search["results"])
-        new_search = client.post(
-            f"/api/personas/{persona_id}/knowledge/search", json={"query": "refund policy"}
-        ).json()
+        new_search = client.post(f"/api/personas/{persona_id}/knowledge/search", json={"query": "refund policy"}).json()
         assert new_search["results"]
         assert new_search["results"][0]["filename"] == "refund-policy.txt"
         # Older stored citations keep the title they were saved with.

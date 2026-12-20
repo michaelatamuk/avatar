@@ -72,10 +72,7 @@ def test_split_segments_boundaries_estimates_and_limits() -> None:
     single = split_segments("Hello there.")
     assert single == [{"index": 1, "text": "Hello there.", "characters": 12, "est_seconds": 1.15}]
 
-    script = (
-        "Welcome to the show. Today we talk about three new features and how they help "
-        "teams ship faster. Stick around for the live demo at the end!"
-    )
+    script = "Welcome to the show. Today we talk about three new features and how they help teams ship faster. Stick around for the live demo at the end!"
     segments = split_segments(script)
     assert 2 <= len(segments) <= 12
     assert [item["index"] for item in segments] == list(range(1, len(segments) + 1))
@@ -102,16 +99,12 @@ def test_presenter_segments_api_splits_and_validates(client: TestClient) -> None
             "First sentence here.",
             "Second sentence follows with a few more words!",
         ]
-        assert body["total_seconds"] == round(
-            sum(item["est_seconds"] for item in body["segments"]), 2
-        )
+        assert body["total_seconds"] == round(sum(item["est_seconds"] for item in body["segments"]), 2)
         assert body["segments"][0]["characters"] == len("First sentence here.")
 
         assert client.post("/api/presenter/segments", json={"script": "   "}).status_code == 422
         assert client.post("/api/presenter/segments", json={"script": ""}).status_code == 422
-        assert (
-            client.post("/api/presenter/segments", json={"script": "x" * 8001}).status_code == 422
-        )
+        assert client.post("/api/presenter/segments", json={"script": "x" * 8001}).status_code == 422
 
 
 def test_presenter_segments_translate_aligned_with_glossary_and_audit(tmp_path: Path) -> None:
@@ -156,9 +149,7 @@ def test_presenter_segments_translate_aligned_with_glossary_and_audit(tmp_path: 
         events = [entry for entry in audit if entry["event"] == "presenter_segments_translated"]
         two_segment_event = next(entry for entry in events if entry["segments"] == 2)
         assert two_segment_event["target_language"] == "ru"
-        assert two_segment_event["characters"] == len("Перевод: Hello there.") + len(
-            "Перевод: Welcome to the demo!"
-        )
+        assert two_segment_event["characters"] == len("Перевод: Hello there.") + len("Перевод: Welcome to the demo!")
 
         bad_language = client.post(
             "/api/presenter/segments/translate",
@@ -227,9 +218,7 @@ def test_preview_full_mode_renders_whole_segment(tmp_path: Path) -> None:
                 json={"persona_id": persona_id, "script": segment},
             )
             assert short.status_code == 200
-            assert unquote(short.headers["x-avatar-preview-text"]) == (
-                "This recording should become the presenter script for"
-            )
+            assert unquote(short.headers["x-avatar-preview-text"]) == ("This recording should become the presenter script for")
             assert voice.calls[-1] != segment
 
             full_with_markdown = client.post(
@@ -241,8 +230,6 @@ def test_preview_full_mode_renders_whole_segment(tmp_path: Path) -> None:
                 },
             )
             assert full_with_markdown.status_code == 200
-            assert unquote(full_with_markdown.headers["x-avatar-preview-text"]) == (
-                "First line. Second line."
-            )
+            assert unquote(full_with_markdown.headers["x-avatar-preview-text"]) == ("First line. Second line.")
     finally:
         client.close()

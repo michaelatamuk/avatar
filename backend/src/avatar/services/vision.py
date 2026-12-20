@@ -58,10 +58,7 @@ class VisionClient:
         if content_type not in ALLOWED_IMAGE_TYPES:
             raise VisionUnavailable("Image must be JPEG, PNG or WebP")
         if self._settings.llm_provider.strip().lower() == "mock":
-            return (
-                "Mock vision description: the offline mock provider has no image model, so this "
-                "is a placeholder description of the shared image."
-            )
+            return "Mock vision description: the offline mock provider has no image model, so this is a placeholder description of the shared image."
         base_url = self._base_url()
         model = self._settings.vision_model.strip()
         api_key = self._api_key()
@@ -89,10 +86,7 @@ class VisionClient:
             "messages": [
                 {
                     "role": "system",
-                    "content": (
-                        VISION_SYSTEM_PROMPT
-                        + " Always write the description in the language of the user's question."
-                    ),
+                    "content": (VISION_SYSTEM_PROMPT + " Always write the description in the language of the user's question."),
                 },
                 {
                     "role": "user",
@@ -105,25 +99,17 @@ class VisionClient:
         }
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
         try:
-            with httpx.Client(
-                timeout=self._settings.vision_timeout_seconds, transport=self._transport
-            ) as client:
-                response = client.post(
-                    f"{base_url}/chat/completions", json=payload, headers=headers
-                )
+            with httpx.Client(timeout=self._settings.vision_timeout_seconds, transport=self._transport) as client:
+                response = client.post(f"{base_url}/chat/completions", json=payload, headers=headers)
         except httpx.HTTPError as exc:
-            raise VisionUnavailable(
-                f"Vision provider request failed ({exc.__class__.__name__})"
-            ) from exc
+            raise VisionUnavailable(f"Vision provider request failed ({exc.__class__.__name__})") from exc
         if response.status_code >= 400:
             raise VisionUnavailable(f"Vision provider returned HTTP {response.status_code}")
         try:
             body = response.json()
             content = body["choices"][0]["message"]["content"]
         except (ValueError, KeyError, IndexError, TypeError) as exc:
-            raise VisionUnavailable(
-                "Vision provider returned an unexpected response shape"
-            ) from exc
+            raise VisionUnavailable("Vision provider returned an unexpected response shape") from exc
         if not isinstance(content, str) or not content.strip():
             raise VisionUnavailable("Vision provider returned an empty description")
         return content.strip()

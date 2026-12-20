@@ -96,10 +96,7 @@ def test_campaign_template_copy_and_exports(tmp_path: Path) -> None:
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
-        assert (
-            client.get(f"/api/campaign/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/campaign/projects/{project_id}/export?format=docx").status_code == 422
 
         edited_campaign = client.put(
             f"/api/campaign/projects/{project_id}",
@@ -136,30 +133,14 @@ def test_campaign_template_copy_and_exports(tmp_path: Path) -> None:
             ).status_code
             == 422
         )
-        assert (
-            client.put(f"/api/campaign/projects/{project_id}", json={"title": " "}).status_code
-            == 422
-        )
-        assert (
-            client.put(f"/api/campaign/projects/{project_id}", json={"product": " "}).status_code
-            == 422
-        )
-        assert (
-            client.put(f"/api/campaign/projects/{project_id}", json={"tone": "loud"}).status_code
-            == 422
-        )
-        assert (
-            client.put("/api/campaign/projects/cmp-missing", json={"title": "X"}).status_code == 404
-        )
+        assert client.put(f"/api/campaign/projects/{project_id}", json={"title": " "}).status_code == 422
+        assert client.put(f"/api/campaign/projects/{project_id}", json={"product": " "}).status_code == 422
+        assert client.put(f"/api/campaign/projects/{project_id}", json={"tone": "loud"}).status_code == 422
+        assert client.put("/api/campaign/projects/cmp-missing", json={"title": "X"}).status_code == 404
 
         assert client.post("/api/campaign/projects", json={"title": " ", "product": "X"}).status_code == 422
         assert client.post("/api/campaign/projects", json={"title": "T", "product": " "}).status_code == 422
-        assert (
-            client.post(
-                "/api/campaign/projects", json={"title": "T", "product": "P", "tone": "loud"}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/campaign/projects", json={"title": "T", "product": "P", "tone": "loud"}).status_code == 422
         assert (
             client.post(
                 "/api/campaign/projects",

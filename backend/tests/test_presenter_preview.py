@@ -64,36 +64,20 @@ def _persona_with_photo(client: TestClient) -> str:
 
 def test_preview_excerpt_trims_markdown_urls_and_respects_limits() -> None:
     assert (
-        preview_excerpt(
-            "Hello everyone, welcome to the quarterly update. This is a much longer script."
-        )
-        == "Hello everyone, welcome to the quarterly update."
+        preview_excerpt("Hello everyone, welcome to the quarterly update. This is a much longer script.") == "Hello everyone, welcome to the quarterly update."
     )
-    assert (
-        preview_excerpt("Hi. Welcome back to the show, today we talk about something long.")
-        == "Hi. Welcome back to the show, today we"
-    )
-    assert preview_excerpt("# Title\n\n**Hello** there, this is a *test* script.") == (
-        "Title Hello there, this is a test script."
-    )
+    assert preview_excerpt("Hi. Welcome back to the show, today we talk about something long.") == "Hi. Welcome back to the show, today we"
+    assert preview_excerpt("# Title\n\n**Hello** there, this is a *test* script.") == ("Title Hello there, this is a test script.")
     assert preview_excerpt("First second third fourth,") == "First second third fourth"
-    assert (
-        preview_excerpt("Visit https://example.com/very/long/path now and listen to this.")
-        == "Visit now and listen to this."
-    )
-    assert preview_excerpt("one two three four five six seven eight nine") == (
-        "one two three four five six seven eight"
-    )
+    assert preview_excerpt("Visit https://example.com/very/long/path now and listen to this.") == "Visit now and listen to this."
+    assert preview_excerpt("one two three four five six seven eight nine") == ("one two three four five six seven eight")
     assert preview_excerpt("word " * 30) == "word word word word word word word word"
     assert len(preview_excerpt("x" * 100)) == 72
     assert preview_excerpt("   \n\t ") == ""
     assert preview_excerpt("# --- ***") == ""
 
     # CJK scripts have no spaces: cut at a short sentence or a small character budget.
-    assert (
-        preview_excerpt("大家好，欢迎来到今天的节目。这是一段非常长的介绍内容，不应该全部念出来。")
-        == "大家好，欢迎来到今天的节目。"
-    )
+    assert preview_excerpt("大家好，欢迎来到今天的节目。这是一段非常长的介绍内容，不应该全部念出来。") == "大家好，欢迎来到今天的节目。"
     long_cjk = preview_excerpt("今天我们来聊一聊这个非常非常长的主题没有任何标点符号")
     assert 0 < len(long_cjk) <= 16
     assert not long_cjk.endswith(("，", ",", "："))
@@ -103,10 +87,7 @@ def test_presenter_preview_renders_inline_video_with_manifest(tmp_path: Path) ->
     client, settings, voice = _client(tmp_path)
     try:
         persona_id = _persona_with_photo(client)
-        script = (
-            "Hello everyone, welcome to the quarterly update. This second sentence is much "
-            "longer and must not be spoken in the preview."
-        )
+        script = "Hello everyone, welcome to the quarterly update. This second sentence is much longer and must not be spoken in the preview."
         response = client.post(
             "/api/presenter/preview",
             json={
@@ -160,9 +141,7 @@ def test_presenter_preview_renders_inline_video_with_manifest(tmp_path: Path) ->
             },
         )
         assert second.status_code == 200
-        assert unquote(second.headers["x-avatar-preview-text"]) == (
-            "Привет, это короткий предпросмотр ролика."
-        )
+        assert unquote(second.headers["x-avatar-preview-text"]) == ("Привет, это короткий предпросмотр ролика.")
         assert voice.synthesize_kwargs[-1]["language"] == "ru"
         assert "aspect" not in voice.lipsync_kwargs[-1]
         assert "captions" not in voice.lipsync_kwargs[-1]
@@ -231,9 +210,7 @@ def test_presenter_preview_validation_moderation_and_worker_errors(tmp_path: Pat
     finally:
         client.close()
 
-    moderated_client, _mod_settings, moderated_voice = _client(
-        tmp_path, name="moderated", moderation_blocklist="forbiddenphrase"
-    )
+    moderated_client, _mod_settings, moderated_voice = _client(tmp_path, name="moderated", moderation_blocklist="forbiddenphrase")
     try:
         persona_id = _persona_with_photo(moderated_client)
         blocked = moderated_client.post(
@@ -246,11 +223,7 @@ def test_presenter_preview_validation_moderation_and_worker_errors(tmp_path: Pat
         assert blocked.status_code == 422
         assert moderated_voice.calls == []
         audit = moderated_client.get("/api/audit").json()
-        events = [
-            entry
-            for entry in audit
-            if entry["event"] == "moderation_blocked" and entry.get("source") == "presenter_preview"
-        ]
+        events = [entry for entry in audit if entry["event"] == "moderation_blocked" and entry.get("source") == "presenter_preview"]
         assert events and events[0]["category"] == "custom_blocklist"
     finally:
         moderated_client.close()

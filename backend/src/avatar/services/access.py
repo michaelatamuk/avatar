@@ -65,9 +65,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -84,9 +82,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -119,18 +115,13 @@ def draft_easy_lines(text: str) -> list[str]:
     return lines
 
 
-def create_project(
-    settings: Settings, *, title: str, source_text: str = ""
-) -> dict[str, Any]:
+def create_project(settings: Settings, *, title: str, source_text: str = "") -> dict[str, Any]:
     cleaned = _clean(title, 120)
     if not cleaned:
         raise ValueError("Title cannot be empty")
     now = _now_iso()
     project_id = _new_id("acc")
-    lines = [
-        {"id": _new_id("acl"), "order": index + 1, "text": line}
-        for index, line in enumerate(draft_easy_lines(source_text))
-    ]
+    lines = [{"id": _new_id("acl"), "order": index + 1, "text": line} for index, line in enumerate(draft_easy_lines(source_text))]
     project: dict[str, Any] = {
         "id": project_id,
         "title": cleaned,
@@ -187,9 +178,7 @@ def delete_project(settings: Settings, project_id: str) -> bool:
     return True
 
 
-def add_line(
-    settings: Settings, project_id: str, *, text: str
-) -> dict[str, Any] | None:
+def add_line(settings: Settings, project_id: str, *, text: str) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -207,9 +196,7 @@ def add_line(
     return line
 
 
-def update_line(
-    settings: Settings, project_id: str, line_id: str, *, text: str
-) -> dict[str, Any] | None:
+def update_line(settings: Settings, project_id: str, line_id: str, *, text: str) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -298,11 +285,7 @@ def export_html(settings: Settings, project_id: str) -> str | None:
         return None
     lines = project.get("lines") or []
     items = "".join(f"<li>{html.escape(str(line.get('text') or ''))}</li>" for line in lines)
-    list_html = (
-        f"<ul>{items}</ul>"
-        if items
-        else '<p class="hint">No easy-read lines yet. Add short sentences in the studio.</p>'
-    )
+    list_html = f"<ul>{items}</ul>" if items else '<p class="hint">No easy-read lines yet. Add short sentences in the studio.</p>'
     title = html.escape(str(project.get("title") or "Easy-read page"))
     return f"""<!doctype html>
 <html lang="en">
@@ -339,10 +322,7 @@ def sign_info() -> dict[str, Any]:
         "local_only": True,
         "available": False,
         "needs_local_sign_model": True,
-        "note": (
-            "Sign language avatar is unavailable: local sign-language avatar model not "
-            "installed. No fake sign animation is produced."
-        ),
+        "note": ("Sign language avatar is unavailable: local sign-language avatar model not installed. No fake sign animation is produced."),
     }
 
 

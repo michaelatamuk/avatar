@@ -53,9 +53,7 @@ class RealtimeAdapter:
     def _prune(self) -> None:
         if len(self.sessions) <= MAX_SESSIONS:
             return
-        oldest = sorted(
-            self.sessions, key=lambda key: str(self.sessions[key].get("created_at", ""))
-        )
+        oldest = sorted(self.sessions, key=lambda key: str(self.sessions[key].get("created_at", "")))
         for key in oldest[: len(self.sessions) - MAX_SESSIONS]:
             self.sessions.pop(key, None)
 
@@ -82,9 +80,7 @@ class RealtimeAdapter:
     ) -> dict[str, Any]:
         now = datetime.now(UTC)
         session_id = f"rt-{now.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:8]}"
-        allowed_modalities = [
-            item for item in (modalities or ["text"]) if item in {"text", "audio"}
-        ] or ["text"]
+        allowed_modalities = [item for item in (modalities or ["text"]) if item in {"text", "audio"}] or ["text"]
         session: dict[str, Any] = {
             "id": session_id,
             "model": " ".join(model.split())[:80] or "avatar-local",
@@ -105,9 +101,7 @@ class RealtimeAdapter:
             raise KeyError(session_id)
         return session
 
-    def handle_event(
-        self, session_id: str, event: dict[str, Any], *, voice: VoiceClient | None = None
-    ) -> dict[str, Any]:
+    def handle_event(self, session_id: str, event: dict[str, Any], *, voice: VoiceClient | None = None) -> dict[str, Any]:
         """Process one client event and return the list of server events."""
         session = self._get(session_id)
         event_type = str(event.get("type") or "").strip()
@@ -120,9 +114,7 @@ class RealtimeAdapter:
             if isinstance(update.get("voice"), str) and update["voice"].strip():
                 session["voice"] = update["voice"].strip()[:40]
             if isinstance(update.get("instructions"), str):
-                session["instructions"] = (
-                    update["instructions"].strip()[:2000] or DEFAULT_INSTRUCTIONS
-                )
+                session["instructions"] = update["instructions"].strip()[:2000] or DEFAULT_INSTRUCTIONS
             if isinstance(update.get("modalities"), list):
                 modalities = [item for item in update["modalities"] if item in {"text", "audio"}]
                 if not modalities:
@@ -162,10 +154,7 @@ class RealtimeAdapter:
             session["items"] = session["items"][-100:]
             return {"type": "conversation.item.created", "item": stored, "events": []}
         if event_type == "input_audio_buffer.append":
-            raise ValueError(
-                "Raw audio events are not accepted by the local adapter; send text items "
-                "or use the WebSocket PCM live-call lane"
-            )
+            raise ValueError("Raw audio events are not accepted by the local adapter; send text items or use the WebSocket PCM live-call lane")
         if event_type == "response.cancel":
             return {
                 "type": "error",
@@ -176,25 +165,17 @@ class RealtimeAdapter:
             raise ValueError(f"Unsupported event type: {event_type}")
         return self._create_response(session, event, voice=voice)
 
-    def _create_response(
-        self, session: dict[str, Any], event: dict[str, Any], *, voice: VoiceClient | None
-    ) -> dict[str, Any]:
+    def _create_response(self, session: dict[str, Any], event: dict[str, Any], *, voice: VoiceClient | None) -> dict[str, Any]:
         want_audio = "audio" in session["modalities"]
         response_options = event.get("response")
         if isinstance(response_options, dict):
             requested = response_options.get("modalities")
             if isinstance(requested, list):
                 want_audio = "audio" in requested
-        history: list[ChatMessage] = [
-            ChatMessage(role="system", content=str(session["instructions"]))
-        ]
+        history: list[ChatMessage] = [ChatMessage(role="system", content=str(session["instructions"]))]
         user_text = ""
         for item in session["items"]:
-            text_value = " ".join(
-                part.get("text", "")
-                for part in item.get("content", [])
-                if isinstance(part, dict) and part.get("type") == "text"
-            ).strip()
+            text_value = " ".join(part.get("text", "") for part in item.get("content", []) if isinstance(part, dict) and part.get("type") == "text").strip()
             if not text_value:
                 continue
             role = str(item.get("role", "user"))
@@ -202,9 +183,7 @@ class RealtimeAdapter:
                 user_text = text_value
             history.append(ChatMessage(role=role, content=text_value))
         response_id = f"resp-{uuid.uuid4().hex[:16]}"
-        server_events: list[dict[str, Any]] = [
-            {"type": "response.created", "response": {"id": response_id, "status": "in_progress"}}
-        ]
+        server_events: list[dict[str, Any]] = [{"type": "response.created", "response": {"id": response_id, "status": "in_progress"}}]
         try:
             reply = self.llm.complete(history[-20:])
         except LLMError as exc:
@@ -258,9 +237,7 @@ class RealtimeAdapter:
         audio_base64: str | None = None
         if want_audio and voice is not None and getattr(voice, "configured", False):
             try:
-                audio = voice.synthesize(
-                    reply, language="en", voice_id=str(session["voice"]) or "default"
-                )
+                audio = voice.synthesize(reply, language="en", voice_id=str(session["voice"]) or "default")
             except VoiceUnavailable as exc:
                 server_events.append(
                     {
@@ -350,8 +327,5 @@ def contract_info() -> dict[str, Any]:
             "self-hosted realtime endpoint implementing the same event contract",
             "cloud realtime provider behind a server-side adapter (not configured by default)",
         ],
-        "note": (
-            "Audio deltas are local WAV chunks from the configured voice worker; "
-            "providers can replace the transport."
-        ),
+        "note": ("Audio deltas are local WAV chunks from the configured voice worker; providers can replace the transport."),
     }

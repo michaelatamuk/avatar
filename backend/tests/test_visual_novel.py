@@ -37,7 +37,11 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
 
         created = client.post(
             "/api/visual-novel/projects",
-            json={"title": "The Lantern Road", "premise": "A short illustrated journey.", "style": "watercolor"},
+            json={
+                "title": "The Lantern Road",
+                "premise": "A short illustrated journey.",
+                "style": "watercolor",
+            },
         )
         assert created.status_code == 201
         project = created.json()
@@ -117,9 +121,7 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
                 == 422
             )
 
-        generated = client.post(
-            f"/api/visual-novel/projects/{project_id}/scenes/{scene_body['id']}/image"
-        )
+        generated = client.post(f"/api/visual-novel/projects/{project_id}/scenes/{scene_body['id']}/image")
         assert generated.status_code == 200
         scene_body = generated.json()
         assert scene_body["image_id"].startswith("img-")
@@ -161,10 +163,7 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
         assert json_body["id"] == project_id
         assert len(json_body["scenes"]) == 2
         assert json_body["scenes"][0]["choices"][0]["label"] == "Ring the bell"
-        assert (
-            client.get(f"/api/visual-novel/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/visual-novel/projects/{project_id}/export?format=docx").status_code == 422
 
         back_to_gate = client.put(
             f"/api/visual-novel/projects/{project_id}/scenes/{second_id}",
@@ -177,9 +176,7 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
         assert [item["order"] for item in after["scenes"]] == [1]
         assert after["scenes"][0]["id"] == second_id
         assert after["scenes"][0]["choices"] == []
-        missing_scene = client.post(
-            f"/api/visual-novel/projects/{project_id}/scenes/vns-missing/image"
-        )
+        missing_scene = client.post(f"/api/visual-novel/projects/{project_id}/scenes/vns-missing/image")
         assert missing_scene.status_code == 404
         assert client.delete(f"/api/visual-novel/projects/{project_id}").status_code == 204
         assert client.get(project["page_url"]).status_code == 404

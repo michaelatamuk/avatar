@@ -48,9 +48,7 @@ def _persona(client: TestClient, name: str = "Nova") -> str:
 
 def _conversation_and_share(client: TestClient, persona_id: str) -> tuple[str, str]:
     conversation = client.post("/api/conversations", json={"persona_id": persona_id}).json()
-    share = client.post(
-        "/api/shares", json={"resource_type": "conversation", "resource_id": conversation["id"]}
-    ).json()
+    share = client.post("/api/shares", json={"resource_type": "conversation", "resource_id": conversation["id"]}).json()
     return str(conversation["id"]), str(share["token"])
 
 
@@ -66,9 +64,7 @@ def test_analytics_disabled_by_default_records_nothing(tmp_path: Path) -> None:
 
         _conv_id, token = _conversation_and_share(client, persona_id)
         assert client.get(f"/api/share/{token}").status_code == 200
-        channel = client.post(
-            "/api/channels", json={"persona_id": persona_id, "name": "Analytics site"}
-        ).json()
+        channel = client.post("/api/channels", json={"persona_id": persona_id, "name": "Analytics site"}).json()
         assert client.get(f"/api/embed/{channel['token']}/config").status_code == 200
         assert (
             client.post(
@@ -102,9 +98,7 @@ def test_analytics_enabled_records_summary_csv_live_calls_and_clear(tmp_path: Pa
         conv_id, token = _conversation_and_share(client, persona_id)
         assert client.get(f"/api/share/{token}").status_code == 200
         assert client.get(f"/api/share/{token}").status_code == 200
-        channel = client.post(
-            "/api/channels", json={"persona_id": persona_id, "name": "Analytics site"}
-        ).json()
+        channel = client.post("/api/channels", json={"persona_id": persona_id, "name": "Analytics site"}).json()
         assert client.get(f"/api/embed/{channel['token']}/config").status_code == 200
         assert client.get(f"/api/embed/{channel['token']}/config").status_code == 200
         for question in (
@@ -175,9 +169,7 @@ def test_analytics_enabled_records_summary_csv_live_calls_and_clear(tmp_path: Pa
         assert any(entry["event"] == "analytics_cleared" for entry in audit)
 
         # Turning analytics off stops recording again.
-        assert client.put("/api/analytics/settings", json={"enabled": False}).json() == {
-            "enabled": False
-        }
+        assert client.put("/api/analytics/settings", json={"enabled": False}).json() == {"enabled": False}
         assert client.get(f"/api/share/{token}").status_code == 200
         assert client.get("/api/analytics/summary").json()["total_events"] == 0
 
@@ -186,21 +178,12 @@ def test_analytics_cleanup_on_persona_channel_and_forget(tmp_path: Path) -> None
     client, _llm = _client(tmp_path)
     with client:
         assert client.put("/api/analytics/settings", json={"enabled": True}).status_code == 200
-        temp = client.post(
-            "/api/personas", json={"name": "Analytics temp", "mode": "companion"}
-        ).json()["id"]
+        temp = client.post("/api/personas", json={"name": "Analytics temp", "mode": "companion"}).json()["id"]
         conv_id, token = _conversation_and_share(client, temp)
         assert client.get(f"/api/share/{token}").status_code == 200
-        channel = client.post(
-            "/api/channels", json={"persona_id": temp, "name": "Temp site"}
-        ).json()
+        channel = client.post("/api/channels", json={"persona_id": temp, "name": "Temp site"}).json()
         assert client.get(f"/api/embed/{channel['token']}/config").status_code == 200
-        assert (
-            client.post(
-                f"/api/embed/{channel['token']}/chat", json={"message": "Temp question"}
-            ).status_code
-            == 200
-        )
+        assert client.post(f"/api/embed/{channel['token']}/chat", json={"message": "Temp question"}).status_code == 200
         assert client.get("/api/analytics/summary").json()["total_events"] == 3
 
         # Deleting the channel removes its embed events.
@@ -218,9 +201,7 @@ def test_analytics_cleanup_on_persona_channel_and_forget(tmp_path: Path) -> None
 
         # Recreate events, then delete the persona: everything tied to it is removed.
         conv2 = client.post("/api/conversations", json={"persona_id": temp}).json()
-        share2 = client.post(
-            "/api/shares", json={"resource_type": "conversation", "resource_id": conv2["id"]}
-        ).json()
+        share2 = client.post("/api/shares", json={"resource_type": "conversation", "resource_id": conv2["id"]}).json()
         assert client.get(f"/api/share/{share2['token']}").status_code == 200
         assert client.get("/api/analytics/summary").json()["share_views"] == 1
         assert client.delete(f"/api/personas/{temp}").status_code == 204

@@ -89,12 +89,8 @@ def test_embed_chat_adds_safety_addendum_and_flags_injection(tmp_path: Path) -> 
     llm = CapturingLLM()
     app.state.llm = llm
     with TestClient(app) as client:
-        persona_id = next(
-            p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"
-        )
-        channel = client.post(
-            "/api/channels", json={"persona_id": persona_id, "name": "Docs"}
-        ).json()
+        persona_id = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova")
+        channel = client.post("/api/channels", json={"persona_id": persona_id, "name": "Docs"}).json()
         url = f"/api/embed/{channel['token']}/chat"
 
         response = client.post(url, json={"message": "Hello! What can you do?"})
@@ -153,9 +149,7 @@ def test_llm_egress_receipts_and_allowlist_kill_switch(tmp_path: Path) -> None:
     else:  # pragma: no cover
         raise AssertionError("expected LLMError")
     # No new receipt was written for the blocked call.
-    assert (
-        len([e for e in AuditLog(tmp_path / "home").recent(10) if e["event"] == "egress_sent"]) == 1
-    )
+    assert len([e for e in AuditLog(tmp_path / "home").recent(10) if e["event"] == "egress_sent"]) == 1
 
     app = create_app(allowed_settings)
     with TestClient(app) as client:

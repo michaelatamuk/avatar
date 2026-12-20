@@ -46,10 +46,7 @@ def turn_status() -> dict[str, Any]:
         "static_secret_in_client": False,
         "tls_443_available": tls_443,
         "realm": os.environ.get("AVATAR_TURN_REALM", "avatar").strip() or "avatar",
-        "note": (
-            "Credentials are short-lived and minted per viewer; "
-            "the shared secret never leaves the server."
-        ),
+        "note": ("Credentials are short-lived and minted per viewer; the shared secret never leaves the server."),
     }
 
 
@@ -75,9 +72,7 @@ def mint_credentials(
         moment = moment.replace(tzinfo=UTC)
     expiry = int(moment.timestamp()) + ttl
     username = f"{expiry}:{clean_user}"
-    credential = base64.b64encode(
-        hmac.new(secret.encode("utf-8"), username.encode("utf-8"), hashlib.sha1).digest()
-    ).decode("ascii")
+    credential = base64.b64encode(hmac.new(secret.encode("utf-8"), username.encode("utf-8"), hashlib.sha1).digest()).decode("ascii")
     return {
         "urls": status["urls"],
         "username": username,
@@ -130,17 +125,11 @@ def evaluate_connectivity(report: dict[str, Any]) -> dict[str, Any]:
         state = "ok"
     elif tcp_8443 is True:
         recommendation = "turn-8443"
-        detail = (
-            "Port 8443 works here, but corporate and IoT networks often block it; "
-            "keep TLS 443 ready."
-        )
+        detail = "Port 8443 works here, but corporate and IoT networks often block it; keep TLS 443 ready."
         state = "warn"
     elif tcp_443 is False and udp is False:
         recommendation = "blocked"
-        detail = (
-            "Both UDP and TCP 443 look blocked; use the WebSocket PCM live-call lane "
-            "or change network."
-        )
+        detail = "Both UDP and TCP 443 look blocked; use the WebSocket PCM live-call lane or change network."
         state = "blocked"
     elif udp is True:
         recommendation = "udp-preferred"

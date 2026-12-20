@@ -46,9 +46,7 @@ def _persona_id(client: TestClient, name: str) -> str:
 
 def test_parse_fact_lines_bounds_and_dedupes() -> None:
     assert parse_fact_lines("NONE") == []
-    parsed = parse_fact_lines(
-        "- Likes green tea\n- likes green tea\n* \n1. Works as a nurse\n- extra fact ignored\n"
-    )
+    parsed = parse_fact_lines("- Likes green tea\n- likes green tea\n* \n1. Works as a nurse\n- extra fact ignored\n")
     assert parsed == ["Likes green tea", "Works as a nurse"]
     long_line = "- " + "x" * 300
     assert parse_fact_lines(long_line) == []

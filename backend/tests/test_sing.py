@@ -109,24 +109,9 @@ def test_sing_derives_title_and_validates_inputs(tmp_path: Path) -> None:
         assert created.status_code == 201
         assert created.json()["title"] == "Sleepy moon above the hill"
 
-        assert (
-            client.post(
-                "/api/sing/songs", json={"style": "pop", "lyrics": "   "}
-            ).status_code
-            == 422
-        )
-        assert (
-            client.post(
-                "/api/sing/songs", json={"style": "opera", "lyrics": "La la"}
-            ).status_code
-            == 422
-        )
-        assert (
-            client.post(
-                "/api/sing/songs", json={"style": "pop", "voice": "robot", "lyrics": "La la"}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/sing/songs", json={"style": "pop", "lyrics": "   "}).status_code == 422
+        assert client.post("/api/sing/songs", json={"style": "opera", "lyrics": "La la"}).status_code == 422
+        assert client.post("/api/sing/songs", json={"style": "pop", "voice": "robot", "lyrics": "La la"}).status_code == 422
         assert client.post("/api/sing/songs", json={"style": "pop"}).status_code == 422
 
 
@@ -140,9 +125,7 @@ def test_sing_clip_validation_paths(tmp_path: Path) -> None:
         assert missing.status_code == 404
 
         persona = client.post("/api/personas", json={"name": "Nova", "mode": "companion"}).json()
-        no_photo = client.post(
-            f"/api/sing/songs/{song['id']}/clip", data={"persona_id": persona["id"]}
-        )
+        no_photo = client.post(f"/api/sing/songs/{song['id']}/clip", data={"persona_id": persona["id"]})
         assert no_photo.status_code == 400
 
         photo = client.post(
@@ -150,9 +133,7 @@ def test_sing_clip_validation_paths(tmp_path: Path) -> None:
             files={"photo": ("nova.png", _png_bytes(), "image/png")},
         )
         assert photo.status_code == 200
-        no_worker = client.post(
-            f"/api/sing/songs/{song['id']}/clip", data={"persona_id": persona["id"]}
-        )
+        no_worker = client.post(f"/api/sing/songs/{song['id']}/clip", data={"persona_id": persona["id"]})
         assert no_worker.status_code == 503
         assert "worker" in no_worker.json()["detail"].lower()
 

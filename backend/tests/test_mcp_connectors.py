@@ -30,11 +30,7 @@ class FakeMcpServer:
         request_id = body.get("id")
         if method == "notifications/initialized":
             return httpx.Response(202, headers={"Mcp-Session-Id": "sess-1"})
-        if (
-            self.require_session
-            and method in {"tools/list", "tools/call"}
-            and request.headers.get("Mcp-Session-Id") != "sess-1"
-        ):
+        if self.require_session and method in {"tools/list", "tools/call"} and request.headers.get("Mcp-Session-Id") != "sess-1":
             return httpx.Response(400, json={"detail": "missing session"})
         if method == "initialize":
             if self.fail_initialize:
@@ -150,12 +146,8 @@ def _create_connector(
 
 def test_validate_connector_url_rules(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
-    assert validate_connector_url("http://127.0.0.1:8765/mcp", settings) == (
-        "http://127.0.0.1:8765/mcp"
-    )
-    assert validate_connector_url("https://mcp.example.com/rpc", settings) == (
-        "https://mcp.example.com/rpc"
-    )
+    assert validate_connector_url("http://127.0.0.1:8765/mcp", settings) == ("http://127.0.0.1:8765/mcp")
+    assert validate_connector_url("https://mcp.example.com/rpc", settings) == ("https://mcp.example.com/rpc")
     for url in (
         "ftp://example.com/mcp",
         "file:///etc/passwd",
@@ -331,9 +323,7 @@ def test_untrusted_tool_calls_require_on_screen_approval(tmp_path: Path) -> None
         missing = client.post("/api/mcp/approvals/missing/resolve", json={"approved": True})
         assert missing.status_code == 404
 
-        approved = client.post(
-            f"/api/mcp/approvals/{pending['approval_id']}/resolve", json={"approved": True}
-        )
+        approved = client.post(f"/api/mcp/approvals/{pending['approval_id']}/resolve", json={"approved": True})
         assert approved.status_code == 200
         completed = approved.json()
         assert completed["status"] == "completed"
@@ -341,9 +331,7 @@ def test_untrusted_tool_calls_require_on_screen_approval(tmp_path: Path) -> None
         text = completed["result"]["content"][0]["text"]
         assert "search_docs:" in text and "billing policy" in text
         assert client.get("/api/mcp/approvals").json() == []
-        again = client.post(
-            f"/api/mcp/approvals/{pending['approval_id']}/resolve", json={"approved": True}
-        )
+        again = client.post(f"/api/mcp/approvals/{pending['approval_id']}/resolve", json={"approved": True})
         assert again.status_code == 409
 
         # Declining never calls the tool.
@@ -371,9 +359,7 @@ def test_untrusted_tool_calls_require_on_screen_approval(tmp_path: Path) -> None
             assert row is not None
             row.expires_at = datetime.now(UTC) - timedelta(seconds=5)
             db.commit()
-        expired = client.post(
-            f"/api/mcp/approvals/{expiring['approval_id']}/resolve", json={"approved": True}
-        )
+        expired = client.post(f"/api/mcp/approvals/{expiring['approval_id']}/resolve", json={"approved": True})
         assert expired.status_code == 410
         assert "expired" in expired.json()["detail"].lower()
         assert sum(1 for call in server.calls if call.get("method") == "tools/call") == call_count
@@ -384,9 +370,7 @@ def test_untrusted_tool_calls_require_on_screen_approval(tmp_path: Path) -> None
             f"/api/mcp/connectors/{connector_id}/call",
             json={"tool_name": "explode", "arguments": {}},
         ).json()
-        failed = client.post(
-            f"/api/mcp/approvals/{failing['approval_id']}/resolve", json={"approved": True}
-        )
+        failed = client.post(f"/api/mcp/approvals/{failing['approval_id']}/resolve", json={"approved": True})
         assert failed.status_code == 200
         assert failed.json()["status"] == "failed"
         assert "HTTP 500" in failed.json()["detail"]
@@ -513,9 +497,4 @@ def test_call_validation_trusted_immediate_and_connector_cleanup(tmp_path: Path)
             json={"tool_name": "search_docs", "arguments": {}},
         ).json()
         assert client.delete(f"/api/mcp/connectors/{connector_id}").status_code == 204
-        assert (
-            client.post(
-                f"/api/mcp/approvals/{pending2['approval_id']}/resolve", json={"approved": True}
-            ).status_code
-            == 404
-        )
+        assert client.post(f"/api/mcp/approvals/{pending2['approval_id']}/resolve", json={"approved": True}).status_code == 404

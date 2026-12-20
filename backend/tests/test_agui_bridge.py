@@ -69,9 +69,7 @@ def test_agui_event_helpers_and_user_text_extraction() -> None:
 def test_agui_run_streams_lifecycle_and_persists_conversation(tmp_path: Path) -> None:
     client = _client(tmp_path)
     with client:
-        persona_id = next(
-            p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"
-        )
+        persona_id = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova")
         response = client.post(
             "/api/agui",
             json={
@@ -130,9 +128,7 @@ def test_agui_run_streams_lifecycle_and_persists_conversation(tmp_path: Path) ->
 def test_agui_validation_and_provider_error_event(tmp_path: Path) -> None:
     client = _client(tmp_path)
     with client:
-        persona_id = next(
-            p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"
-        )
+        persona_id = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova")
         missing = client.post("/api/agui", json={"messages": []})
         assert missing.status_code == 422
         assert "user message" in missing.json()["detail"].lower()

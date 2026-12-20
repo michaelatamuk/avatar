@@ -26,9 +26,7 @@ def _coach_persona(client: TestClient) -> str:
     personas = client.get("/api/personas").json()
     coach = next((p for p in personas if p["mode"] == "coach"), None)
     if coach is None:
-        coach = client.post(
-            "/api/personas", json={"name": "Coach", "mode": "coach", "language": "en"}
-        ).json()
+        coach = client.post("/api/personas", json={"name": "Coach", "mode": "coach", "language": "en"}).json()
     return str(coach["id"])
 
 
@@ -55,23 +53,17 @@ def test_coach_scenarios_and_session_lifecycle(client: TestClient) -> None:
             "language": "en",
         },
     ).json()
-    refused = client.post(
-        "/api/coach/sessions", json={"persona_id": talk_only["id"], "scenario_id": "interview"}
-    )
+    refused = client.post("/api/coach/sessions", json={"persona_id": talk_only["id"], "scenario_id": "interview"})
     assert refused.status_code == 400
     assert "Enable Practice" in refused.json()["detail"]
 
     # Any persona with Practice capability can run a scenario, whatever its legacy mode is.
     other = client.get("/api/personas").json()
     companion = next(p for p in other if p["mode"] != "coach" and "practice" in p["enabled_jobs"])
-    allowed = client.post(
-        "/api/coach/sessions", json={"persona_id": companion["id"], "scenario_id": "interview"}
-    )
+    allowed = client.post("/api/coach/sessions", json={"persona_id": companion["id"], "scenario_id": "interview"})
     assert allowed.status_code == 201
 
-    started = client.post(
-        "/api/coach/sessions", json={"persona_id": persona_id, "scenario_id": "interview"}
-    )
+    started = client.post("/api/coach/sessions", json={"persona_id": persona_id, "scenario_id": "interview"})
     assert started.status_code == 201
     body = started.json()
     assert body["session"]["scenario"]["id"] == "interview"
@@ -94,9 +86,7 @@ def test_coach_scenarios_and_session_lifecycle(client: TestClient) -> None:
     assert feedback.status_code == 200
     scorecard = feedback.json()
     assert scorecard["scenario_id"] == "interview"
-    assert [item["criterion"] for item in scorecard["scores"]] == [
-        label for label, _ in SCENARIOS["interview"].rubric
-    ]
+    assert [item["criterion"] for item in scorecard["scores"]] == [label for label, _ in SCENARIOS["interview"].rubric]
     assert all(1 <= item["score"] <= 5 for item in scorecard["scores"])
     assert scorecard["overall"] >= 1
     assert scorecard["next_drill"]
@@ -121,9 +111,7 @@ def test_coach_scenarios_and_session_lifecycle(client: TestClient) -> None:
 
 def test_coach_feedback_uses_llm_scorecard_and_rejects_bad_json(client: TestClient) -> None:
     persona_id = _coach_persona(client)
-    started = client.post(
-        "/api/coach/sessions", json={"persona_id": persona_id, "scenario_id": "language-cafe"}
-    ).json()
+    started = client.post("/api/coach/sessions", json={"persona_id": persona_id, "scenario_id": "language-cafe"}).json()
     conversation_id = started["conversation"]["id"]
     client.post(
         f"/api/conversations/{conversation_id}/messages",
@@ -161,8 +149,7 @@ def test_coach_feedback_uses_llm_scorecard_and_rejects_bad_json(client: TestClie
 def test_parse_scorecard_handles_missing_and_out_of_range_values() -> None:
     scenario = SCENARIOS["interview"]
     parsed = parse_scorecard(
-        '{"scores": [{"criterion": "Structure", "score": 99, "evidence": "x"}], '
-        '"overall": -4, "strengths": "bad", "improvements": ["a", "b", "c", "d"]}',
+        '{"scores": [{"criterion": "Structure", "score": 99, "evidence": "x"}], "overall": -4, "strengths": "bad", "improvements": ["a", "b", "c", "d"]}',
         scenario,
     )
     assert parsed is not None
@@ -176,9 +163,7 @@ def test_parse_scorecard_handles_missing_and_out_of_range_values() -> None:
 
 def test_chat_uses_active_coach_scenario_prompt(client: TestClient) -> None:
     persona_id = _coach_persona(client)
-    started = client.post(
-        "/api/coach/sessions", json={"persona_id": persona_id, "scenario_id": "hard-conversation"}
-    ).json()
+    started = client.post("/api/coach/sessions", json={"persona_id": persona_id, "scenario_id": "hard-conversation"}).json()
     conversation_id = started["conversation"]["id"]
     llm = ScriptedLLM("Okay, tell me more.")
     client.app.state.llm = llm  # type: ignore[attr-defined]

@@ -38,9 +38,7 @@ class FakeVoice:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, str]] = []
 
-    def synthesize(
-        self, text: str, language: str = "en", voice_id: str = "default"
-    ) -> bytes:
+    def synthesize(self, text: str, language: str = "en", voice_id: str = "default") -> bytes:
         self.calls.append((text, language, voice_id))
         return _tone_wav(0.5)
 
@@ -90,9 +88,7 @@ def test_audio_description_project_cues_srt_and_narration(tmp_path: Path) -> Non
             files={"video": ("empty.mp4", b"", "video/mp4")},
         )
         assert empty.status_code == 400
-        no_cues = client.post(
-            f"/api/audio-description/projects/{project_id}/narration", json={}
-        )
+        no_cues = client.post(f"/api/audio-description/projects/{project_id}/narration", json={})
         assert no_cues.status_code == 422
 
         second = client.post(
@@ -146,18 +142,8 @@ def test_audio_description_project_cues_srt_and_narration(tmp_path: Path) -> Non
         assert renamed.status_code == 200
         assert renamed.json()["title"] == "Garden film evening cut"
         assert len(renamed.json()["cues"]) >= 1
-        assert (
-            client.put(
-                f"/api/audio-description/projects/{project_id}", json={"title": "   "}
-            ).status_code
-            == 422
-        )
-        assert (
-            client.put(
-                "/api/audio-description/projects/ad-missing", json={"title": "X"}
-            ).status_code
-            == 404
-        )
+        assert client.put(f"/api/audio-description/projects/{project_id}", json={"title": "   "}).status_code == 422
+        assert client.put("/api/audio-description/projects/ad-missing", json={"title": "X"}).status_code == 404
 
         srt = client.get(project["srt_url"])
         assert srt.status_code == 200
@@ -188,16 +174,8 @@ def test_audio_description_project_cues_srt_and_narration(tmp_path: Path) -> Non
         assert csv_lines[0] == "order,start_seconds,end_seconds,text"
         assert len(csv_lines) == 3
         assert csv_lines[1].startswith("1,1.00,4.00,")
-        assert (
-            client.get(
-                f"/api/audio-description/projects/{project_id}/export?format=html"
-            ).status_code
-            == 422
-        )
-        assert (
-            client.get("/api/audio-description/projects/ad-missing/export?format=pdf").status_code
-            == 404
-        )
+        assert client.get(f"/api/audio-description/projects/{project_id}/export?format=html").status_code == 422
+        assert client.get("/api/audio-description/projects/ad-missing/export?format=pdf").status_code == 404
 
         narrated = client.post(
             f"/api/audio-description/projects/{project_id}/narration",
@@ -221,20 +199,11 @@ def test_audio_description_project_cues_srt_and_narration(tmp_path: Path) -> Non
             assert reader.getframerate() == 16000
             assert reader.getnframes() / 16000 >= 8
 
-        assert (
-            client.delete(f"/api/audio-description/projects/{project_id}/cues/{first_cue_id}")
-            .status_code
-            == 204
-        )
+        assert client.delete(f"/api/audio-description/projects/{project_id}/cues/{first_cue_id}").status_code == 204
         remaining = client.get(f"/api/audio-description/projects/{project_id}").json()
         assert len(remaining["cues"]) == 1
         assert remaining["cues"][0]["order"] == 1
-        assert (
-            client.delete(
-                f"/api/audio-description/projects/{project_id}/cues/adc-missing"
-            ).status_code
-            == 404
-        )
+        assert client.delete(f"/api/audio-description/projects/{project_id}/cues/adc-missing").status_code == 404
 
         assert client.delete(f"/api/audio-description/projects/{project_id}").status_code == 204
         assert client.get(project["video_url"]).status_code == 404
@@ -267,10 +236,7 @@ def test_audio_description_project_list_and_missing(tmp_path: Path) -> None:
             ).status_code
             == 404
         )
-        assert (
-            client.post("/api/audio-description/projects/ad-missing/narration", json={}).status_code
-            == 404
-        )
+        assert client.post("/api/audio-description/projects/ad-missing/narration", json={}).status_code == 404
 
 
 def test_audio_description_mux_uses_local_ffmpeg_with_fallback(tmp_path: Path, monkeypatch) -> None:
@@ -317,9 +283,7 @@ def test_audio_description_mux_uses_local_ffmpeg_with_fallback(tmp_path: Path, m
         assert no_ffmpeg.status_code == 422
         assert "ffmpeg" in no_ffmpeg.json()["detail"].lower()
 
-        monkeypatch.setattr(
-            "avatar.services.audio_description._ffmpeg_binary", lambda settings: "ffmpeg"
-        )
+        monkeypatch.setattr("avatar.services.audio_description._ffmpeg_binary", lambda settings: "ffmpeg")
         monkeypatch.setattr("avatar.services.audio_description.subprocess.run", fake_run)
         assert client.get("/api/audio-description/info").json()["ffmpeg_available"] is True
         muxed = client.post(f"/api/audio-description/projects/{project_id}/mux")
@@ -380,10 +344,7 @@ def test_audio_description_import_srt_appends_and_replaces(tmp_path: Path) -> No
             f"/api/audio-description/projects/{project_id}/cues",
             json={"start_seconds": 0, "end_seconds": 1, "text": "Opening shot."},
         )
-        srt = (
-            "1\n00:00:02,500 --> 00:00:05,250\nMorning light over the quiet garden.\n\n"
-            "2\n00:00:06,000 --> 00:00:08,000\nA robin lands\non the wall.\n"
-        )
+        srt = "1\n00:00:02,500 --> 00:00:05,250\nMorning light over the quiet garden.\n\n2\n00:00:06,000 --> 00:00:08,000\nA robin lands\non the wall.\n"
         imported = client.post(
             f"/api/audio-description/projects/{project_id}/import-srt",
             json={"srt": srt},

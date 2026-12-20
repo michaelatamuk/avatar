@@ -258,11 +258,7 @@ def analyze_wav(
     if silence_ratio > 0.6:
         issues.append("mostly_silence")
     rtf_status = ("ok" if rtf <= RTF_TARGET else "slow") if rtf is not None else "unknown"
-    first_status = (
-        ("ok" if first_audio_ms <= FIRST_AUDIO_TARGET_MS else "slow")
-        if first_audio_ms is not None
-        else "unknown"
-    )
+    first_status = ("ok" if first_audio_ms <= FIRST_AUDIO_TARGET_MS else "slow") if first_audio_ms is not None else "unknown"
     return {
         "duration_seconds": round(duration, 2),
         "sample_rate": rate,
@@ -277,9 +273,7 @@ def analyze_wav(
         "silence_ratio": silence_ratio,
         "estimated_mos": estimated_mos,
         "mos_band": mos_band,
-        "mos_method": (
-            "objective heuristic (not a listening-panel P.800 or neural UTMOS/NISQA score)"
-        ),
+        "mos_method": ("objective heuristic (not a listening-panel P.800 or neural UTMOS/NISQA score)"),
         "loudness": {
             "target_rms_dbfs": TARGET_RMS_DBFS,
             "normalization_gain_db": round(gain, 2),

@@ -42,9 +42,7 @@ def _client(tmp_path: Path, llm: ProvenanceLLM | None = None) -> tuple[TestClien
 def test_manual_memory_has_provenance_and_can_be_edited(tmp_path: Path) -> None:
     client, _ = _client(tmp_path)
     with client:
-        persona_id = next(
-            p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"
-        )
+        persona_id = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova")
         created = client.post(
             f"/api/personas/{persona_id}/memories",
             json={"content": "Prefers tea over coffee", "source_quote": "I usually drink tea"},
@@ -63,13 +61,9 @@ def test_manual_memory_has_provenance_and_can_be_edited(tmp_path: Path) -> None:
         assert edited.json()["content"] == "Prefers green tea over coffee"
         assert edited.json()["source_quote"] == "I usually drink tea"
 
-        empty = client.patch(
-            f"/api/personas/{persona_id}/memories/{memory_id}", json={"content": "   "}
-        )
+        empty = client.patch(f"/api/personas/{persona_id}/memories/{memory_id}", json={"content": "   "})
         assert empty.status_code == 422
-        missing = client.patch(
-            f"/api/personas/{persona_id}/memories/missing", json={"content": "x"}
-        )
+        missing = client.patch(f"/api/personas/{persona_id}/memories/missing", json={"content": "x"})
         assert missing.status_code == 404
 
         audit = client.get("/api/audit").json()
@@ -81,9 +75,7 @@ def test_manual_memory_has_provenance_and_can_be_edited(tmp_path: Path) -> None:
 def test_auto_memory_stores_source_quote_and_message_link(tmp_path: Path) -> None:
     client, _ = _client(tmp_path)
     with client:
-        persona_id = next(
-            p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"
-        )
+        persona_id = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova")
         conversation = client.post("/api/conversations", json={"persona_id": persona_id}).json()
         sent = client.post(
             f"/api/conversations/{conversation['id']}/messages",
@@ -100,18 +92,14 @@ def test_auto_memory_stores_source_quote_and_message_link(tmp_path: Path) -> Non
             assert memory["message_id"] == user_message_id
 
         # "Remember this" on a chat message stores a chat-sourced memory with its provenance.
-        remembered = client.post(
-            f"/api/conversations/{conversation['id']}/messages/{user_message_id}/remember"
-        )
+        remembered = client.post(f"/api/conversations/{conversation['id']}/messages/{user_message_id}/remember")
         assert remembered.status_code == 201
         body = remembered.json()
         assert body["source_type"] == "chat"
         assert body["conversation_id"] == conversation["id"]
         assert body["message_id"] == user_message_id
         assert body["source_quote"].startswith("I prefer short answers")
-        duplicate = client.post(
-            f"/api/conversations/{conversation['id']}/messages/{user_message_id}/remember"
-        )
+        duplicate = client.post(f"/api/conversations/{conversation['id']}/messages/{user_message_id}/remember")
         assert duplicate.status_code == 200
         assert duplicate.json()["id"] == body["id"]
         bad = client.post(f"/api/conversations/{conversation['id']}/messages/missing/remember")
@@ -123,9 +111,7 @@ def test_auto_memory_stores_source_quote_and_message_link(tmp_path: Path) -> Non
 def test_memory_delete_single_and_forget_all(tmp_path: Path) -> None:
     client, _ = _client(tmp_path)
     with client:
-        persona_id = next(
-            p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"
-        )
+        persona_id = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova")
         first = client.post(f"/api/personas/{persona_id}/memories", json={"content": "One"}).json()
         client.post(f"/api/personas/{persona_id}/memories", json={"content": "Two"})
         deleted = client.delete(f"/api/personas/{persona_id}/memories/{first['id']}")

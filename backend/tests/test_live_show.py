@@ -80,7 +80,11 @@ def test_live_show_rundown_cues_and_exports(tmp_path: Path) -> None:
         )
         assert early.status_code == 201
         after = client.get(f"/api/live-show/projects/{project_id}").json()
-        assert [item["title"] for item in after["cues"]] == ["Welcome", "Quick check-in", "Live song"]
+        assert [item["title"] for item in after["cues"]] == [
+            "Welcome",
+            "Quick check-in",
+            "Live song",
+        ]
         assert [item["order"] for item in after["cues"]] == [1, 2, 3]
 
         updated = client.put(
@@ -133,14 +137,15 @@ def test_live_show_rundown_cues_and_exports(tmp_path: Path) -> None:
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
-        assert (
-            client.get(f"/api/live-show/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/live-show/projects/{project_id}/export?format=docx").status_code == 422
 
         edited_show = client.put(
             f"/api/live-show/projects/{project_id}",
-            json={"title": "Friday Workshop Live", "host": "Mara and Sam", "intro": "A longer live session."},
+            json={
+                "title": "Friday Workshop Live",
+                "host": "Mara and Sam",
+                "intro": "A longer live session.",
+            },
         )
         assert edited_show.status_code == 200
         edited_body = edited_show.json()
@@ -152,20 +157,13 @@ def test_live_show_rundown_cues_and_exports(tmp_path: Path) -> None:
         assert "Friday Workshop Live" in edited_page
         assert "Mara and Sam" in edited_page
         assert client.put(f"/api/live-show/projects/{project_id}", json={"title": " "}).status_code == 422
-        assert (
-            client.put("/api/live-show/projects/lvs-missing", json={"host": "X"}).status_code == 404
-        )
+        assert client.put("/api/live-show/projects/lvs-missing", json={"host": "X"}).status_code == 404
 
         listed = client.get("/api/live-show/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/live-show/projects/lvs-missing").status_code == 404
         assert client.post("/api/live-show/projects", json={"title": " "}).status_code == 422
-        assert (
-            client.delete(
-                f"/api/live-show/projects/{project_id}/cues/{intro_body['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.delete(f"/api/live-show/projects/{project_id}/cues/{intro_body['id']}").status_code == 204
         remaining = client.get(f"/api/live-show/projects/{project_id}").json()
         assert [item["order"] for item in remaining["cues"]] == [1, 2]
         assert client.delete(f"/api/live-show/projects/{project_id}").status_code == 204

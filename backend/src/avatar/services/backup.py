@@ -136,20 +136,14 @@ def restore_backup(settings: Settings, source: Path, *, force: bool = False) -> 
         listed = manifest.get("files")
         if not isinstance(listed, list):
             raise BackupError("Backup manifest has no file list")
-        expected = {
-            str(item.get("path")): item
-            for item in listed
-            if isinstance(item, dict) and isinstance(item.get("path"), str)
-        }
+        expected = {str(item.get("path")): item for item in listed if isinstance(item, dict) and isinstance(item.get("path"), str)}
         if "avatar.db" not in expected:
             raise BackupError("Backup does not contain an Avatar database")
         home = settings.home.resolve()
         previous: Path | None = None
         if home.exists() and any(home.iterdir()):
             if not force:
-                raise BackupError(
-                    "Target home is not empty; pass --force to keep the existing home aside"
-                )
+                raise BackupError("Target home is not empty; pass --force to keep the existing home aside")
             stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
             previous = home.with_name(f"{home.name}.pre-restore-{stamp}")
             home.rename(previous)

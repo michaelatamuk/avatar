@@ -27,9 +27,6 @@ def test_get_single_conversation_message(tmp_path: Path) -> None:
         assert body["id"] == user_id
         assert body["role"] == "user"
         assert body["content"] == "Hello single message"
-        assert (
-            client.get(f"/api/conversations/{conversation['id']}/messages/missing").status_code
-            == 404
-        )
+        assert client.get(f"/api/conversations/{conversation['id']}/messages/missing").status_code == 404
         other = client.post("/api/conversations", json={"persona_id": persona["id"]}).json()
         assert client.get(f"/api/conversations/{other['id']}/messages/{user_id}").status_code == 404

@@ -1,9 +1,9 @@
 """Wave 2 light helpers: Scribe (speaker labels + chapters), Verify (media checks), Scan (text/OCR gate), Revoice (worker speech conversion)."""
+
 from __future__ import annotations
 
 import hashlib
 import io
-import json
 import re
 import uuid
 import wave
@@ -37,22 +37,24 @@ def scribe_analyze(text: str) -> dict[str, Any]:
         if speaker not in speakers:
             speakers.append(speaker)
         turns.append({"order": len(turns) + 1, "speaker": speaker, "text": body[:2000]})
-    if len(speakers) < 2 and len(lines) >= 2 and not any(re.match(r"^[A-Za-z][\w .'-]{0,28}:", l) for l in lines):
+    if len(speakers) < 2 and len(lines) >= 2 and not any(re.match(r"^[A-Za-z][\w .'-]{0,28}:", line) for line in lines):
         for index, turn in enumerate(turns):
             turn["speaker"] = "Speaker 1" if index % 2 == 0 else "Speaker 2"
         speakers = ["Speaker 1", "Speaker 2"]
     chapters: list[dict[str, Any]] = []
     chunk_size = max(3, min(8, len(turns) // 3 or 3))
     for index in range(0, len(turns), chunk_size):
-        group = turns[index:index + chunk_size]
+        group = turns[index : index + chunk_size]
         title_words = group[0]["text"].split()[:6]
-        chapters.append({
-            "order": len(chapters) + 1,
-            "title": " ".join(title_words)[:80] or f"Chapter {len(chapters) + 1}",
-            "start_turn": group[0]["order"],
-            "end_turn": group[-1]["order"],
-            "summary": group[0]["text"][:160],
-        })
+        chapters.append(
+            {
+                "order": len(chapters) + 1,
+                "title": " ".join(title_words)[:80] or f"Chapter {len(chapters) + 1}",
+                "start_turn": group[0]["order"],
+                "end_turn": group[-1]["order"],
+                "summary": group[0]["text"][:160],
+            }
+        )
     return {
         "turns": turns,
         "speakers": speakers,
@@ -70,8 +72,9 @@ def _extract_text(file_bytes: bytes, filename: str, content_type: str) -> tuple[
     if ctype.startswith("text/") or name.endswith((".txt", ".md", ".csv", ".json")):
         return file_bytes.decode("utf-8", "replace")[:50000], "text"
     if name.endswith(".docx") or "wordprocessingml" in ctype:
-        import zipfile
         import xml.etree.ElementTree as ET
+        import zipfile
+
         try:
             with zipfile.ZipFile(io.BytesIO(file_bytes)) as zf:
                 root = ET.fromstring(zf.read("word/document.xml"))
@@ -116,7 +119,14 @@ def verify_media(file_bytes: bytes, filename: str, content_type: str) -> dict[st
         try:
             with Image.open(io.BytesIO(file_bytes)) as image:
                 metadata = {str(k): str(v)[:200] for k, v in (image.info or {}).items() if isinstance(v, str)}
-                checks.append({"id": "format", "status": "info", "label": "Image format", "detail": f"{image.format} {image.size[0]}×{image.size[1]}"})
+                checks.append(
+                    {
+                        "id": "format",
+                        "status": "info",
+                        "label": "Image format",
+                        "detail": f"{image.format} {image.size[0]}×{image.size[1]}",
+                    }
+                )
         except Exception as exc:
             raise ValueError("File is not a readable image") from exc
         raw_text = file_bytes[:200000].decode("latin-1", "ignore").lower()
@@ -127,8 +137,19 @@ def verify_media(file_bytes: bytes, filename: str, content_type: str) -> dict[st
         if file_bytes[:4] == b"RIFF":
             try:
                 with wave.open(io.BytesIO(file_bytes), "rb") as reader:
-                    metadata = {"channels": str(reader.getnchannels()), "sample_rate": str(reader.getframerate()), "frames": str(reader.getnframes())}
-                    checks.append({"id": "format", "status": "info", "label": "WAV audio", "detail": f"{reader.getnchannels()} ch · {reader.getframerate()} Hz"})
+                    metadata = {
+                        "channels": str(reader.getnchannels()),
+                        "sample_rate": str(reader.getframerate()),
+                        "frames": str(reader.getnframes()),
+                    }
+                    checks.append(
+                        {
+                            "id": "format",
+                            "status": "info",
+                            "label": "WAV audio",
+                            "detail": f"{reader.getnchannels()} ch · {reader.getframerate()} Hz",
+                        }
+                    )
             except Exception:
                 pass
         for marker in ("ai-generated", "aigc", "synthetic"):
@@ -139,10 +160,31 @@ def verify_media(file_bytes: bytes, filename: str, content_type: str) -> dict[st
             if marker in file_bytes[:100000].decode("latin-1", "ignore").lower():
                 ai_markers.append(marker)
     if ai_markers:
-        checks.append({"id": "ai_markers", "status": "warn", "label": "AI-generation markers", "detail": ", ".join(sorted(set(ai_markers)))})
+        checks.append(
+            {
+                "id": "ai_markers",
+                "status": "warn",
+                "label": "AI-generation markers",
+                "detail": ", ".join(sorted(set(ai_markers))),
+            }
+        )
     else:
-        checks.append({"id": "ai_markers", "status": "unknown", "label": "AI-generation markers", "detail": "No embedded marker found; absence does not prove real footage"})
-    checks.append({"id": "metadata", "status": "info" if metadata else "unknown", "label": "Embedded metadata", "detail": ", ".join(metadata.keys()) if metadata else "No readable embedded metadata"})
+        checks.append(
+            {
+                "id": "ai_markers",
+                "status": "unknown",
+                "label": "AI-generation markers",
+                "detail": "No embedded marker found; absence does not prove real footage",
+            }
+        )
+    checks.append(
+        {
+            "id": "metadata",
+            "status": "info" if metadata else "unknown",
+            "label": "Embedded metadata",
+            "detail": ", ".join(metadata.keys()) if metadata else "No readable embedded metadata",
+        }
+    )
     return {
         "filename": filename or "file",
         "size_bytes": len(file_bytes),
@@ -160,8 +202,13 @@ def _revoice_dir(settings: Settings) -> Path:
 
 
 def revoice_speech(
-    settings: Settings, *, audio_bytes: bytes, filename: str, media_type: str,
-    voice_id: str = "default", consent_confirmed: bool = False,
+    settings: Settings,
+    *,
+    audio_bytes: bytes,
+    filename: str,
+    media_type: str,
+    voice_id: str = "default",
+    consent_confirmed: bool = False,
 ) -> dict[str, Any]:
     if not consent_confirmed:
         raise ValueError("Confirm you have the right to use this recording and consent to local voice conversion")
@@ -170,7 +217,14 @@ def revoice_speech(
     if len(audio_bytes) > settings.max_audio_upload_bytes:
         raise ValueError("Audio is too large")
     from avatar.services import karaoke as karaoke_service
-    wav = karaoke_service._call_worker_cover(settings, audio_bytes, filename or "speech.wav", media_type or "audio/wav", voice_id or "default")
+
+    wav = karaoke_service._call_worker_cover(
+        settings,
+        audio_bytes,
+        filename or "speech.wav",
+        media_type or "audio/wav",
+        voice_id or "default",
+    )
     if not wav:
         raise RuntimeError("Speech voice conversion needs the local voice-conversion worker (Seed-VC/RVC); no fake output was created")
     directory = _revoice_dir(settings)

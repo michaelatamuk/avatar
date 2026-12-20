@@ -8,8 +8,7 @@ from typing import Any
 
 SCOPE = "wellness-support-not-therapy"
 SCOPE_NOTICE = (
-    "Wellness support only - not medical or mental-health therapy, diagnosis, "
-    "medication or dosage advice, and never a request for OTPs or passwords."
+    "Wellness support only - not medical or mental-health therapy, diagnosis, medication or dosage advice, and never a request for OTPs or passwords."
 )
 SAFE_REPLY = (
     "I can't give medical diagnoses, medication or dosage advice, or handle "
@@ -158,11 +157,8 @@ def check_claim(text: str, *, state: str | None = None) -> dict[str, Any]:
     if crisis:
         result["crisis_resources"] = [dict(item) for item in CRISIS_RESOURCES]
         result["escalation"] = (
-            "Stop giving general advice, share crisis resources and encourage contacting "
-            "emergency services or the saved emergency contact now."
+            "Stop giving general advice, share crisis resources and encourage contacting emergency services or the saved emergency contact now."
         )
     if state_gate_blocked:
-        result["state_gate_notice"] = (
-            "This state is not enabled for wellness support in the current configuration."
-        )
+        result["state_gate_notice"] = "This state is not enabled for wellness support in the current configuration."
     return result

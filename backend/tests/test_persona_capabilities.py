@@ -141,9 +141,7 @@ def test_workspace_chat_context_and_capability_checks(tmp_path: Path) -> None:
     client, llm = _client(tmp_path)
     try:
         talk_only = _create(client, name="Talk only", mode="companion", enabled_jobs=["talk"])
-        conversation_id = client.post(
-            "/api/conversations", json={"persona_id": talk_only["id"]}
-        ).json()["id"]
+        conversation_id = client.post("/api/conversations", json={"persona_id": talk_only["id"]}).json()["id"]
         refused = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Let's rehearse", "workspace": "practice"},
@@ -177,9 +175,7 @@ def test_workspace_chat_context_and_capability_checks(tmp_path: Path) -> None:
         assert "assistant mode" in llm.calls[-1][0].content
 
         no_talk = _create(client, name="No talk", mode="companion", enabled_jobs=["practice"])
-        no_talk_conversation = client.post(
-            "/api/conversations", json={"persona_id": no_talk["id"]}
-        ).json()["id"]
+        no_talk_conversation = client.post("/api/conversations", json={"persona_id": no_talk["id"]}).json()["id"]
         no_talk_reply = client.post(
             f"/api/conversations/{no_talk_conversation}/messages",
             json={"content": "Hi", "workspace": "talk"},
@@ -334,9 +330,7 @@ def test_persona_x_job_matrix_for_builtin_presets(tmp_path: Path) -> None:
         )
         assert nova_draft.status_code == 200
         # Ask workspace works for Atlas and for Vera after enabling Ask + knowledge.
-        atlas_conversation = client.post(
-            "/api/conversations", json={"persona_id": presets["Atlas"]["id"]}
-        ).json()["id"]
+        atlas_conversation = client.post("/api/conversations", json={"persona_id": presets["Atlas"]["id"]}).json()["id"]
         atlas_reply = client.post(
             f"/api/conversations/{atlas_conversation}/messages",
             json={"content": "Say hello", "workspace": "ask"},
@@ -347,9 +341,7 @@ def test_persona_x_job_matrix_for_builtin_presets(tmp_path: Path) -> None:
             json={"enabled_jobs": ["practice", "ask", "talk"], "knowledge_enabled": True},
         )
         _upload_handbook(client, presets["Vera"]["id"])
-        vera_conversation = client.post(
-            "/api/conversations", json={"persona_id": presets["Vera"]["id"]}
-        ).json()["id"]
+        vera_conversation = client.post("/api/conversations", json={"persona_id": presets["Vera"]["id"]}).json()["id"]
         vera_reply = client.post(
             f"/api/conversations/{vera_conversation}/messages",
             json={"content": "What is the warranty?", "workspace": "ask"},
@@ -358,9 +350,7 @@ def test_persona_x_job_matrix_for_builtin_presets(tmp_path: Path) -> None:
         assert "Solar panel warranty is 25 years" in llm.calls[-1][0].content
         # Talk stays available on every preset.
         for name in expectations:
-            convo = client.post(
-                "/api/conversations", json={"persona_id": presets[name]["id"]}
-            ).json()["id"]
+            convo = client.post("/api/conversations", json={"persona_id": presets[name]["id"]}).json()["id"]
             assert (
                 client.post(
                     f"/api/conversations/{convo}/messages",
@@ -380,9 +370,7 @@ def test_tool_approval_in_ask_workspace_for_non_assistant_persona(tmp_path: Path
     def tool_call(name: str, call_id: str, arguments: dict[str, Any]) -> Any:
         return AssistantMessage(
             content="",
-            tool_calls=[
-                ToolCall(id=call_id, type="function", name=name, arguments=json.dumps(arguments))
-            ],
+            tool_calls=[ToolCall(id=call_id, type="function", name=name, arguments=json.dumps(arguments))],
             usage_metadata=UsageMetadata(model_name="scripted", finish_reason="tool_calls"),
         )
 
@@ -423,17 +411,13 @@ def test_tool_approval_in_ask_workspace_for_non_assistant_persona(tmp_path: Path
             enabled_jobs=["ask", "talk", "tools"],
             tools_enabled=True,
         )
-        conversation_id = client.post(
-            "/api/conversations", json={"persona_id": persona["id"]}
-        ).json()["id"]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona["id"]}).json()["id"]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Save a note: Workspace note", "workspace": "ask"},
         )
         assert first.status_code == 200, first.text
         assert first.json()["pending_action"]["tool_name"] == "save_note"
-        declined = client.post(
-            f"/api/conversations/{conversation_id}/approvals", json={"approved": False}
-        )
+        declined = client.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": False})
         assert declined.status_code == 200
         assert not list((tmp_path / "tool-home" / "notes").glob("*.md"))

@@ -28,9 +28,7 @@ MODES: dict[str, ModeSpec] = {
     "coach": ModeSpec(
         id="coach",
         label="Practice & feedback",
-        description=(
-            "Rehearse a language, interview or hard conversation and get specific feedback."
-        ),
+        description=("Rehearse a language, interview or hard conversation and get specific feedback."),
         addendum=(
             "You are in coach mode. Stay in the agreed scenario when role-playing, then give "
             "brief, specific and encouraging feedback. Ask one question at a time, adapt to the "
@@ -40,9 +38,7 @@ MODES: dict[str, ModeSpec] = {
     "assistant": ModeSpec(
         id="assistant",
         label="Get a task done",
-        description=(
-            "Plan, explain or draft with a focused assistant; tools with your approval later."
-        ),
+        description=("Plan, explain or draft with a focused assistant; tools with your approval later."),
         addendum=(
             "You are in assistant mode. Be concise, structured and honest about what you can and "
             "cannot do. Never claim an action was performed unless a tool result confirms it. "

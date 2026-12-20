@@ -869,9 +869,7 @@ class KnowledgeSearchRead(BaseModel):
 
 
 class ForgetRequest(BaseModel):
-    scopes: list[
-        Literal["memories", "conversations", "renders", "voice", "shares", "knowledge", "photos"]
-    ] = Field(min_length=1)
+    scopes: list[Literal["memories", "conversations", "renders", "voice", "shares", "knowledge", "photos"]] = Field(min_length=1)
 
 
 class ForgetReceiptRead(BaseModel):
@@ -2228,5 +2226,26 @@ class ArchiveVoiceRequest(BaseModel):
     language: str = Field(default="en", max_length=16)
     voice_id: str = Field(default="default", max_length=80)
 
+
 class ScribeAnalyzeRequest(BaseModel):
     text: str = Field(min_length=1, max_length=50000)
+
+
+class DiagramRenderRequest(BaseModel):
+    title: str = Field(default="", max_length=200)
+    outline: str = Field(default="", max_length=50000)
+    style: str = Field(default="calm", max_length=40)
+
+
+class DiagramExportRequest(BaseModel):
+    title: str = Field(default="", max_length=200)
+    outline: str = Field(default="", max_length=50000)
+    style: str = Field(default="calm", max_length=40)
+    format: str = Field(default="svg", max_length=20)
+
+
+class VectorRenderRequest(BaseModel):
+    prompt: str = Field(default="", max_length=2000)
+    style: str = Field(default="badge", max_length=40)
+    palette: str = Field(default="calm", max_length=40)
+    size: int | None = Field(default=None, ge=16, le=4096)

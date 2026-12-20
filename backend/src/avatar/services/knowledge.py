@@ -121,9 +121,7 @@ def _extract_text(filename: str, content_type: str, data: bytes) -> tuple[str, s
         title = PurePath(filename or "document").stem
         return kind, title, cleaned
     try:
-        extracted_kind, title, extracted = extract_document(
-            filename, content_type, data, max_chars=MAX_KNOWLEDGE_DOC_CHARS
-        )
+        extracted_kind, title, extracted = extract_document(filename, content_type, data, max_chars=MAX_KNOWLEDGE_DOC_CHARS)
     except DocExtractError as exc:
         raise KnowledgeError(str(exc)) from exc
     if not extracted.strip():
@@ -156,17 +154,9 @@ def ingest_document(
     ).first()
     if existing is not None:
         raise KnowledgeError("This document is already in this persona's knowledge base")
-    doc_count = len(
-        list(
-            session.scalars(
-                select(KnowledgeDocument.id).where(KnowledgeDocument.persona_id == persona.id)
-            ).all()
-        )
-    )
+    doc_count = len(list(session.scalars(select(KnowledgeDocument.id).where(KnowledgeDocument.persona_id == persona.id)).all()))
     if doc_count >= MAX_DOCS_PER_PERSONA:
-        raise KnowledgeError(
-            f"Knowledge base already has the maximum of {MAX_DOCS_PER_PERSONA} documents"
-        )
+        raise KnowledgeError(f"Knowledge base already has the maximum of {MAX_DOCS_PER_PERSONA} documents")
     chunks = chunk_text(extracted_text)
     if not chunks:
         raise KnowledgeError("No readable text found in this file")
@@ -198,11 +188,7 @@ def ingest_document(
                     persona_id=persona.id,
                     chunk_index=index,
                     content=content,
-                    embedding=(
-                        encode_embedding(embedding_vectors[index])
-                        if embedding_vectors is not None
-                        else None
-                    ),
+                    embedding=(encode_embedding(embedding_vectors[index]) if embedding_vectors is not None else None),
                 )
             )
             rows.append(
@@ -214,10 +200,7 @@ def ingest_document(
                 }
             )
         session.execute(
-            text(
-                "INSERT INTO knowledge_fts (chunk_id, document_id, persona_id, content) "
-                "VALUES (:chunk_id, :document_id, :persona_id, :content)"
-            ),
+            text("INSERT INTO knowledge_fts (chunk_id, document_id, persona_id, content) VALUES (:chunk_id, :document_id, :persona_id, :content)"),
             rows,
         )
         session.commit()
@@ -240,11 +223,7 @@ def delete_document(session: Session, document: KnowledgeDocument) -> None:
 
 def delete_persona_knowledge(session: Session, persona_id: str) -> int:
     """Remove all documents, chunks and FTS rows for a persona (caller commits)."""
-    document_ids = list(
-        session.scalars(
-            select(KnowledgeDocument.id).where(KnowledgeDocument.persona_id == persona_id)
-        ).all()
-    )
+    document_ids = list(session.scalars(select(KnowledgeDocument.id).where(KnowledgeDocument.persona_id == persona_id)).all())
     session.execute(
         text("DELETE FROM knowledge_fts WHERE persona_id = :persona_id"),
         {"persona_id": persona_id},
@@ -458,8 +437,7 @@ NO_COVERAGE_ADDENDUM = (
 )
 
 CITATION_STYLE_NOTE = (
-    "When citing excerpts in the answer, use the matching excerpt number in square brackets like "
-    "[1], [2] ? each number maps to the excerpt above."
+    "When citing excerpts in the answer, use the matching excerpt number in square brackets like [1], [2] ? each number maps to the excerpt above."
 )
 
 
@@ -480,15 +458,11 @@ def structured_sources(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sources
 
 
-def _knowledge_addendum_from_results(
-    session: Session, settings: Settings, persona: Persona, results: list[dict[str, Any]]
-) -> str:
+def _knowledge_addendum_from_results(session: Session, settings: Settings, persona: Persona, results: list[dict[str, Any]]) -> str:
     blocks: list[str] = []
     for index, item in enumerate(results, start=1):
         snippet = " ".join(str(item["content"]).split())[:SNIPPET_CHARS]
-        blocks.append(
-            f"[{index}] {item['filename']} (chunk {int(item['chunk_index']) + 1}): {snippet}"
-        )
+        blocks.append(f"[{index}] {item['filename']} (chunk {int(item['chunk_index']) + 1}): {snippet}")
     joined = "\n\n".join(blocks)[:KNOWLEDGE_CONTEXT_CHARS]
     guard = scan_text(joined)
     if guard.flagged:
@@ -510,18 +484,14 @@ def _knowledge_addendum_from_results(
     return addendum
 
 
-def retrieve_for_answer(
-    session: Session, settings: Settings, persona: Persona, query: str
-) -> tuple[str, list[dict[str, Any]], str]:
+def retrieve_for_answer(session: Session, settings: Settings, persona: Persona, query: str) -> tuple[str, list[dict[str, Any]], str]:
     """Return (addendum, sources, grounding) where grounding is documents, none or general."""
     if not bool(getattr(persona, "knowledge_enabled", False)):
         return "", [], "general"
     if not query.strip():
         return NO_COVERAGE_ADDENDUM, [], "none"
     try:
-        results = search_knowledge(
-            session, persona.id, query, DEFAULT_SEARCH_LIMIT, settings=settings
-        )
+        results = search_knowledge(session, persona.id, query, DEFAULT_SEARCH_LIMIT, settings=settings)
     except Exception:
         results = []
     if not results:
@@ -537,9 +507,7 @@ def suggested_questions(session: Session, persona_id: str, limit: int = 5) -> li
     """Deterministic suggested questions extracted from indexed document titles and text."""
     docs = list(
         session.scalars(
-            select(KnowledgeDocument)
-            .where(KnowledgeDocument.persona_id == persona_id)
-            .order_by(KnowledgeDocument.created_at, KnowledgeDocument.id)
+            select(KnowledgeDocument).where(KnowledgeDocument.persona_id == persona_id).order_by(KnowledgeDocument.created_at, KnowledgeDocument.id)
         )
     )
     questions: list[str] = []
@@ -556,14 +524,7 @@ def suggested_questions(session: Session, persona_id: str, limit: int = 5) -> li
         questions.append(cleaned)
 
     for doc in docs:
-        chunks = list(
-            session.scalars(
-                select(KnowledgeChunk)
-                .where(KnowledgeChunk.document_id == doc.id)
-                .order_by(KnowledgeChunk.chunk_index)
-                .limit(3)
-            )
-        )
+        chunks = list(session.scalars(select(KnowledgeChunk).where(KnowledgeChunk.document_id == doc.id).order_by(KnowledgeChunk.chunk_index).limit(3)))
         for chunk in chunks:
             for sentence in re.split(r"(?<=[?!.])\s+|\n+", chunk.content):
                 sentence = sentence.strip()
@@ -571,7 +532,7 @@ def suggested_questions(session: Session, persona_id: str, limit: int = 5) -> li
                     continue
                 if sentence.endswith("?") and 8 <= len(sentence) <= 160:
                     add(sentence)
-                elif sentence.startswith("#") and 6 <= len(sentence):
+                elif sentence.startswith("#") and len(sentence) >= 6:
                     add(f"What does {doc.title or doc.filename} say about {sentence.lstrip('# ').strip()}?")
             if len(questions) >= limit:
                 break
@@ -640,11 +601,7 @@ def replace_document(
                 persona_id=document.persona_id,
                 chunk_index=index,
                 content=content,
-                embedding=(
-                    encode_embedding(embedding_vectors[index])
-                    if embedding_vectors is not None
-                    else None
-                ),
+                embedding=(encode_embedding(embedding_vectors[index]) if embedding_vectors is not None else None),
             )
         )
         rows.append(
@@ -656,10 +613,7 @@ def replace_document(
             }
         )
     session.execute(
-        text(
-            "INSERT INTO knowledge_fts (chunk_id, document_id, persona_id, content) "
-            "VALUES (:chunk_id, :document_id, :persona_id, :content)"
-        ),
+        text("INSERT INTO knowledge_fts (chunk_id, document_id, persona_id, content) VALUES (:chunk_id, :document_id, :persona_id, :content)"),
         rows,
     )
     session.commit()
@@ -667,16 +621,12 @@ def replace_document(
     return document
 
 
-def build_knowledge_addendum(
-    session: Session, settings: Settings, persona: Persona, query: str
-) -> str:
+def build_knowledge_addendum(session: Session, settings: Settings, persona: Persona, query: str) -> str:
     """Build the guarded system-prompt section with retrieved excerpts and citation hints."""
     if not bool(getattr(persona, "knowledge_enabled", False)) or not query.strip():
         return ""
     try:
-        results = search_knowledge(
-            session, persona.id, query, DEFAULT_SEARCH_LIMIT, settings=settings
-        )
+        results = search_knowledge(session, persona.id, query, DEFAULT_SEARCH_LIMIT, settings=settings)
     except Exception:
         return ""
     if not results:

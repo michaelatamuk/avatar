@@ -41,9 +41,7 @@ def extract_user_text(messages: list[dict[str, Any]]) -> str:
     return ""
 
 
-def agui_run_events(
-    *, thread_id: str, run_id: str, message_id: str, text: str
-) -> list[dict[str, Any]]:
+def agui_run_events(*, thread_id: str, run_id: str, message_id: str, text: str) -> list[dict[str, Any]]:
     events = [
         agui_event("RUN_STARTED", threadId=thread_id, runId=run_id),
         agui_event("TEXT_MESSAGE_START", messageId=message_id, role="assistant"),

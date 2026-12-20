@@ -73,9 +73,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -92,18 +90,14 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
     return next((item for item in _read_projects(settings) if item.get("id") == project_id), None)
 
 
-def create_project(
-    settings: Settings, *, title: str, host: str = "", intro: str = ""
-) -> dict[str, Any]:
+def create_project(settings: Settings, *, title: str, host: str = "", intro: str = "") -> dict[str, Any]:
     cleaned = _clean(title, 120)
     if not cleaned:
         raise ValueError("Title cannot be empty")
@@ -237,14 +231,8 @@ def update_cue(
     cue = next((item for item in cues if item.get("id") == cue_id), None)
     if cue is None:
         return None
-    offset = (
-        float(cue.get("offset_seconds") or 0) if offset_seconds is None else float(offset_seconds)
-    )
-    duration = (
-        float(cue.get("duration_seconds") or 60)
-        if duration_seconds is None
-        else float(duration_seconds)
-    )
+    offset = float(cue.get("offset_seconds") or 0) if offset_seconds is None else float(offset_seconds)
+    duration = float(cue.get("duration_seconds") or 60) if duration_seconds is None else float(duration_seconds)
     if offset < 0 or duration <= 0 or duration > 86400:
         raise ValueError("Cue timing must satisfy offset >= 0 and 0 < duration <= 86400")
     if title is not None:
@@ -284,9 +272,7 @@ def delete_cue(settings: Settings, project_id: str, cue_id: str) -> bool:
     return True
 
 
-def set_sound(
-    settings: Settings, project_id: str, *, sound_id: str = ""
-) -> dict[str, Any] | None:
+def set_sound(settings: Settings, project_id: str, *, sound_id: str = "") -> dict[str, Any] | None:
     """Attach a local Sound clip as the show stinger; empty sound_id clears it."""
     from avatar.services import sound as sound_service
 
@@ -318,11 +304,7 @@ def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None
     for cue in project.get("cues") or []:
         if not isinstance(cue, dict):
             continue
-        text = (
-            str(cue.get("notes") or "").strip()
-            or str(cue.get("overlay_text") or "").strip()
-            or str(cue.get("title") or "").strip()
-        )
+        text = str(cue.get("notes") or "").strip() or str(cue.get("overlay_text") or "").strip() or str(cue.get("title") or "").strip()
         if text:
             lines.append(text)
     if not lines:
@@ -394,18 +376,16 @@ def export_html(settings: Settings, project_id: str) -> str | None:
         notes = esc(str(cue.get("notes") or "")).replace("\n", "<br />")
         rows.append(
             "<tr>"
-            f"<td class=\"clock\">{_clock(offset)}</td>"
+            f'<td class="clock">{_clock(offset)}</td>'
             f"<td>{_clock(offset + duration)}</td>"
-            f"<td><span class=\"kind\">{esc(str(cue.get('kind_title') or ''))}</span>"
+            f'<td><span class="kind">{esc(str(cue.get("kind_title") or ""))}</span>'
             f"<strong>{esc(str(cue.get('title') or ''))}</strong>"
             + (f'<div class="overlay">Overlay: {overlay}</div>' if overlay else "")
             + (f'<div class="notes">{notes}</div>' if notes else "")
             + "</td></tr>"
         )
     table = (
-        "<table><thead><tr><th>Start</th><th>End</th><th>Cue</th></tr></thead><tbody>"
-        + "".join(rows)
-        + "</tbody></table>"
+        "<table><thead><tr><th>Start</th><th>End</th><th>Cue</th></tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
         if rows
         else '<p class="hint">No cues yet. Add cues in the studio.</p>'
     )

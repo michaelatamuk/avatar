@@ -26,10 +26,7 @@ def test_rename_task_normalizes_and_audits(tmp_path: Path) -> None:
         assert body["due_at"] == created["due_at"]
         assert client.get(f"/api/tasks/{created['id']}").json()["title"] == "New reminder"
         assert client.patch(f"/api/tasks/{created['id']}", json={"title": "  "}).status_code == 422
-        assert (
-            client.patch(f"/api/tasks/{created['id']}", json={"title": "x" * 301}).status_code
-            == 422
-        )
+        assert client.patch(f"/api/tasks/{created['id']}", json={"title": "x" * 301}).status_code == 422
         assert client.patch("/api/tasks/missing", json={"title": "x"}).status_code == 404
         audit = client.get("/api/audit?event=task_renamed").json()
         assert audit and audit[0]["task_id"] == created["id"]

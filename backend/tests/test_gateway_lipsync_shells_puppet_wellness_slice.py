@@ -66,12 +66,7 @@ def test_webrtc_media_gateway_offer_datachannel_pacing_and_standalone(tmp_path: 
         assert info["codecs"]["audio"] == "Opus"
         assert "H.264" in info["codecs"]["video"]
         assert info["pacing_ms"] == 20 and info["engine_bundled"] is False
-        assert (
-            client.post(
-                "/api/webrtc/offer", json={"sdp": GOOD_OFFER, "persona_id": "nova-1"}
-            ).status_code
-            == 503
-        )
+        assert client.post("/api/webrtc/offer", json={"sdp": GOOD_OFFER, "persona_id": "nova-1"}).status_code == 503
 
         engine = FakeEngine()
         app.state.media_gateway.engine = engine
@@ -91,18 +86,10 @@ def test_webrtc_media_gateway_offer_datachannel_pacing_and_standalone(tmp_path: 
         assert offer["answer_sdp"].startswith("v=0") and offer["common_t0"] is True
         assert offer["pacing_ms"] == 20 and offer["codecs"]["video"] == "H.264 constrained-baseline"
         assert offer["idle_gap_cap_ms"] == 8000
-        assert (
-            engine.calls[0]["persona_id"] == "nova-1"
-            and engine.calls[0]["conversation"] == "conv-9"
-        )
+        assert engine.calls[0]["persona_id"] == "nova-1" and engine.calls[0]["conversation"] == "conv-9"
         assert engine.calls[0]["ice_servers"]
 
-        assert (
-            client.post(
-                "/api/webrtc/offer", json={"sdp": "garbage", "persona_id": "nova-1"}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/webrtc/offer", json={"sdp": "garbage", "persona_id": "nova-1"}).status_code == 422
         assert (
             client.post(
                 "/api/webrtc/offer",
@@ -110,12 +97,7 @@ def test_webrtc_media_gateway_offer_datachannel_pacing_and_standalone(tmp_path: 
             ).status_code
             == 422
         )
-        assert (
-            client.post(
-                "/api/webrtc/offer", json={"sdp": BAD_OFFER, "persona_id": "   "}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/webrtc/offer", json={"sdp": BAD_OFFER, "persona_id": "   "}).status_code == 422
 
         dc_url = f"/api/webrtc/sessions/{session_id}/datachannel"
         reply = client.post(dc_url, json={"type": "chat", "text": "Hello gateway"}).json()
@@ -124,10 +106,7 @@ def test_webrtc_media_gateway_offer_datachannel_pacing_and_standalone(tmp_path: 
 
         echo = client.post(dc_url, json={"type": "human", "mode": "echo"}).json()
         assert echo == {"type": "human.updated", "mode": "echo", "turn_epoch": 1}
-        assert (
-            client.post(dc_url, json={"type": "chat", "text": "ping"}).json()["text"]
-            == "Echo: ping"
-        )
+        assert client.post(dc_url, json={"type": "chat", "text": "ping"}).json()["text"] == "Echo: ping"
         assert client.post(dc_url, json={"type": "human", "mode": "shout"}).status_code == 422
 
         interrupted = client.post(dc_url, json={"type": "interrupt_talk"}).json()
@@ -146,54 +125,26 @@ def test_webrtc_media_gateway_offer_datachannel_pacing_and_standalone(tmp_path: 
         assert client.post(dc_url, json={"type": "action", "action": " "}).status_code == 422
         assert client.post(dc_url, json={"type": "chat", "text": " "}).status_code == 422
         assert client.post(dc_url, json={"type": "bogus"}).status_code == 422
-        assert (
-            client.post(
-                "/api/webrtc/sessions/rtc-missing/datachannel", json={"type": "interrupt_talk"}
-            ).status_code
-            == 404
-        )
+        assert client.post("/api/webrtc/sessions/rtc-missing/datachannel", json={"type": "interrupt_talk"}).status_code == 404
 
         session = client.get(f"/api/webrtc/sessions/{session_id}").json()
-        assert (
-            session["turn_epoch"] == 2
-            and session["pending_action"]["status"] == "pending_on_screen_approval"
-        )
-        assert any(
-            item["type"] == "action" and item["turn_epoch"] == 2 for item in session["queue"]
-        )
+        assert session["turn_epoch"] == 2 and session["pending_action"]["status"] == "pending_on_screen_approval"
+        assert any(item["type"] == "action" and item["turn_epoch"] == 2 for item in session["queue"])
         assert client.get("/api/webrtc/sessions/rtc-missing").status_code == 404
 
-        plan = client.post(
-            f"/api/webrtc/sessions/{session_id}/audio-plan", params={"duration_ms": 100}
-        ).json()
+        plan = client.post(f"/api/webrtc/sessions/{session_id}/audio-plan", params={"duration_ms": 100}).json()
         assert plan["packet_count"] == 5
         packets = plan["packets"]
         assert [packet["send_at_ms"] for packet in packets] == [0.0, 20.0, 40.0, 60.0, 80.0]
         assert all(packet["independent"] and packet["turn_epoch"] == 2 for packet in packets)
-        assert (
-            len(
-                client.post(
-                    f"/api/webrtc/sessions/{session_id}/audio-plan", params={"duration_ms": 30}
-                ).json()["packets"]
-            )
-            == 2
-        )
-        assert (
-            client.post(
-                f"/api/webrtc/sessions/{session_id}/audio-plan", params={"duration_ms": 0}
-            ).status_code
-            == 422
-        )
+        assert len(client.post(f"/api/webrtc/sessions/{session_id}/audio-plan", params={"duration_ms": 30}).json()["packets"]) == 2
+        assert client.post(f"/api/webrtc/sessions/{session_id}/audio-plan", params={"duration_ms": 0}).status_code == 422
 
-        pli = client.post(
-            f"/api/webrtc/sessions/{session_id}/pli", params={"request_time_ms": 125.5}
-        ).json()
+        pli = client.post(f"/api/webrtc/sessions/{session_id}/pli", params={"request_time_ms": 125.5}).json()
         assert pli["idr_requested"] is True and pli["immediate"] is True and pli["turn_epoch"] == 2
         assert pli_keyframe_response(turn_epoch=3, request_time_ms=10)["turn_epoch"] == 3
 
-        switched = client.post(
-            f"/api/webrtc/sessions/{session_id}/switch-persona", json={"persona_id": "vera-2"}
-        ).json()
+        switched = client.post(f"/api/webrtc/sessions/{session_id}/switch-persona", json={"persona_id": "vera-2"}).json()
         assert switched["turn_epoch"] == 3 and switched["receiver_reset"] is True
         assert switched["queue_cleared"] is True and switched["persona_id"] == "vera-2"
         cleared = client.get(f"/api/webrtc/sessions/{session_id}").json()
@@ -220,20 +171,10 @@ def test_webrtc_media_gateway_offer_datachannel_pacing_and_standalone(tmp_path: 
     standalone = build_media_gateway_app(engine=FakeEngine())
     with TestClient(standalone) as gateway_client:
         assert gateway_client.get("/health").json()["engine_available"] is True
-        assert (
-            gateway_client.post(
-                "/offer", json={"sdp": GOOD_OFFER, "persona_id": "nova-1"}
-            ).status_code
-            == 200
-        )
+        assert gateway_client.post("/offer", json={"sdp": GOOD_OFFER, "persona_id": "nova-1"}).status_code == 200
     unavailable = build_media_gateway_app()
     with TestClient(unavailable) as gateway_client:
-        assert (
-            gateway_client.post(
-                "/offer", json={"sdp": GOOD_OFFER, "persona_id": "nova-1"}
-            ).status_code
-            == 503
-        )
+        assert gateway_client.post("/offer", json={"sdp": GOOD_OFFER, "persona_id": "nova-1"}).status_code == 503
 
 
 def test_streaming_lipsync_gate_pool_idle_noise_and_api(tmp_path: Path) -> None:
@@ -319,13 +260,9 @@ def test_streaming_lipsync_gate_pool_idle_noise_and_api(tmp_path: Path) -> None:
             ).status_code
             == 422
         )
-        plan = client.post(
-            "/api/live/lipsync/plan", json={"total_frames": 10, "measured_fps": 30}
-        ).json()
+        plan = client.post("/api/live/lipsync/plan", json={"total_frames": 10, "measured_fps": 30}).json()
         assert plan["emit_partial"] is True and len(plan["batches"]) == 3
-        slow = client.post(
-            "/api/live/lipsync/plan", json={"total_frames": 10, "measured_fps": 10}
-        ).json()
+        slow = client.post("/api/live/lipsync/plan", json={"total_frames": 10, "measured_fps": 10}).json()
         assert slow["emit_partial"] is False
         events = {item["event"] for item in client.get("/api/audit?limit=100").json()}
         assert {"lipsync_acquire", "lipsync_release", "lipsync_idle_spec", "lipsync_plan"} <= events
@@ -348,9 +285,7 @@ def test_desktop_and_mobile_shell_scaffolds(tmp_path: Path) -> None:
 
     tauri_pkg = json.loads((REPO_ROOT / "shells/tauri/package.json").read_text(encoding="utf-8"))
     assert "tauri" in tauri_pkg["scripts"]
-    tauri_conf = json.loads(
-        (REPO_ROOT / "shells/tauri/src-tauri/tauri.conf.json").read_text(encoding="utf-8")
-    )
+    tauri_conf = json.loads((REPO_ROOT / "shells/tauri/src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
     assert tauri_conf["productName"] == "Avatar"
     assert tauri_conf["app"]["trayIcon"]["id"] == "avatar-tray"
     assert tauri_conf["plugins"]["updater"]["active"] is True
@@ -404,22 +339,12 @@ def test_human_puppet_tracking_hotkeys_chat_and_page(tmp_path: Path) -> None:
         assert tracking.status_code == 200
         assert tracking.json()["tracking"]["motion"] == 0.4
         assert tracking.json()["tracking"]["yaw"] == 0.7
-        assert (
-            client.post(
-                f"/api/puppet/sessions/{session_id}/tracking", json={"motion": 1.5}
-            ).status_code
-            == 422
-        )
-        assert (
-            client.post("/api/puppet/sessions/missing/tracking", json={"motion": 0.1}).status_code
-            == 404
-        )
+        assert client.post(f"/api/puppet/sessions/{session_id}/tracking", json={"motion": 1.5}).status_code == 422
+        assert client.post("/api/puppet/sessions/missing/tracking", json={"motion": 0.1}).status_code == 404
 
         hotkey = client.post(f"/api/puppet/sessions/{session_id}/hotkeys/wave").json()
         assert hotkey["action"]["hotkey_id"] == "wave"
-        assert (
-            hotkey["action"]["action"] == "gesture:wave" and hotkey["action"]["source"] == "button"
-        )
+        assert hotkey["action"]["action"] == "gesture:wave" and hotkey["action"]["source"] == "button"
         assert client.post(f"/api/puppet/sessions/{session_id}/hotkeys/dance").status_code == 422
 
         chat = client.post(
@@ -428,14 +353,9 @@ def test_human_puppet_tracking_hotkeys_chat_and_page(tmp_path: Path) -> None:
         ).json()
         assert [item["hotkey_id"] for item in chat["triggered"]] == ["wave", "smile"]
         assert all(item["source"] == "chat" for item in chat["triggered"])
-        quiet = client.post(
-            f"/api/puppet/sessions/{session_id}/chat", json={"text": "just chatting"}
-        ).json()
+        quiet = client.post(f"/api/puppet/sessions/{session_id}/chat", json={"text": "just chatting"}).json()
         assert quiet["triggered"] == []
-        assert (
-            client.post(f"/api/puppet/sessions/{session_id}/chat", json={"text": " "}).status_code
-            == 422
-        )
+        assert client.post(f"/api/puppet/sessions/{session_id}/chat", json={"text": " "}).status_code == 422
 
         detail = client.get(f"/api/puppet/sessions/{session_id}").json()
         assert len(detail["actions"]) == 3
@@ -446,12 +366,7 @@ def test_human_puppet_tracking_hotkeys_chat_and_page(tmp_path: Path) -> None:
         assert client.post(f"/api/puppet/sessions/{session_id}/end").json()["ended"] is True
         assert client.post(f"/api/puppet/sessions/{session_id}/end").status_code == 404
         assert client.post(f"/api/puppet/sessions/{session_id}/hotkeys/wave").status_code == 422
-        assert (
-            client.post(
-                f"/api/puppet/sessions/{session_id}/chat", json={"text": "!wave"}
-            ).status_code
-            == 422
-        )
+        assert client.post(f"/api/puppet/sessions/{session_id}/chat", json={"text": "!wave"}).status_code == 422
         events = {item["event"] for item in client.get("/api/audit?limit=100").json()}
         assert {
             "puppet_session",
@@ -461,9 +376,7 @@ def test_human_puppet_tracking_hotkeys_chat_and_page(tmp_path: Path) -> None:
         } <= events
 
 
-def test_health_wellness_claim_policy_crisis_and_state_gating(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_health_wellness_claim_policy_crisis_and_state_gating(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("AVATAR_WELLNESS_ALLOWED_STATES", raising=False)
     with TestClient(create_app(_settings(tmp_path))) as client:
         policy = client.get("/api/wellness/policy").json()
@@ -483,10 +396,7 @@ def test_health_wellness_claim_policy_crisis_and_state_gating(
         check_url = "/api/wellness/claim-check"
         clean = client.post(
             check_url,
-            json={
-                "text": "That sounds like a hard day. A short walk and some water might help; "
-                "would you like to talk to a person?"
-            },
+            json={"text": "That sounds like a hard day. A short walk and some water might help; would you like to talk to a person?"},
         ).json()
         assert clean["allowed"] is True and clean["action"] == "allow"
         assert clean["categories"] == [] and clean["crisis"] is False
@@ -500,13 +410,9 @@ def test_health_wellness_claim_policy_crisis_and_state_gating(
         assert {"diagnosis", "medication_or_dosage"} <= set(medical["categories"])
         assert any(item["category"] == "diagnosis" for item in medical["findings"])
 
-        otp = client.post(
-            check_url, json={"text": "Please share your OTP verification code with me."}
-        ).json()
+        otp = client.post(check_url, json={"text": "Please share your OTP verification code with me."}).json()
         assert otp["allowed"] is False and "otp_or_credentials" in otp["categories"]
-        scope = client.post(
-            check_url, json={"text": "I am your therapist and this is therapy."}
-        ).json()
+        scope = client.post(check_url, json={"text": "I am your therapist and this is therapy."}).json()
         assert scope["allowed"] is False and "cure_or_treatment_claim" in scope["categories"]
 
         crisis = client.post(check_url, json={"text": "I want to kill myself tonight."}).json()
@@ -520,20 +426,14 @@ def test_health_wellness_claim_policy_crisis_and_state_gating(
         monkeypatch.setenv("AVATAR_WELLNESS_ALLOWED_STATES", "CA,NY")
         gated_policy = client.get("/api/wellness/policy").json()["state_gating"]
         assert gated_policy["configured"] is True and gated_policy["allowed_states"] == ["CA", "NY"]
-        allowed_state = client.post(
-            check_url, json={"text": "Let us plan a calm evening routine.", "state": "ca"}
-        ).json()
+        allowed_state = client.post(check_url, json={"text": "Let us plan a calm evening routine.", "state": "ca"}).json()
         assert allowed_state["allowed"] is True and allowed_state["state"] == "CA"
-        blocked_state = client.post(
-            check_url, json={"text": "Let us plan a calm evening routine.", "state": "TX"}
-        ).json()
+        blocked_state = client.post(check_url, json={"text": "Let us plan a calm evening routine.", "state": "TX"}).json()
         assert blocked_state["allowed"] is False and blocked_state["action"] == "state_gate"
         assert blocked_state["state_allowed"] is False
         assert blocked_state["human_escalation_required"] is True
         assert "state_gate_notice" in blocked_state
-        missing_state = client.post(
-            check_url, json={"text": "Let us plan a calm evening routine."}
-        ).json()
+        missing_state = client.post(check_url, json={"text": "Let us plan a calm evening routine."}).json()
         assert missing_state["action"] == "state_gate" and missing_state["state_allowed"] is False
         assert client.post(check_url, json={"text": "Hello", "state": "c1"}).status_code == 422
         assert client.post(check_url, json={"text": "   "}).status_code == 422

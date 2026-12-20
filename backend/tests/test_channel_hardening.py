@@ -91,16 +91,9 @@ def test_channel_validation_normalization_and_update(client: TestClient) -> None
     assert hardened["rate_limit_per_minute"] == 5
     assert hardened["max_concurrent"] == 2
 
-    invalid_update = client.patch(
-        f"/api/channels/{hardened['id']}", json={"allowed_cidrs": "300.1.2.3"}
-    )
+    invalid_update = client.patch(f"/api/channels/{hardened['id']}", json={"allowed_cidrs": "300.1.2.3"})
     assert invalid_update.status_code == 422
-    assert (
-        client.patch(
-            f"/api/channels/{hardened['id']}", json={"rate_limit_per_minute": 1000}
-        ).status_code
-        == 422
-    )
+    assert client.patch(f"/api/channels/{hardened['id']}", json={"rate_limit_per_minute": 1000}).status_code == 422
 
     updated = client.patch(
         f"/api/channels/{hardened['id']}",
@@ -130,12 +123,7 @@ def test_channel_cidr_allowlist_blocks_config_chat_and_speech(client: TestClient
     token = channel["token"]
 
     assert client.get(f"/api/embed/{token}/config").status_code == 403
-    assert (
-        client.get(
-            f"/api/embed/{token}/config", headers={"x-forwarded-for": "198.51.100.5"}
-        ).status_code
-        == 403
-    )
+    assert client.get(f"/api/embed/{token}/config", headers={"x-forwarded-for": "198.51.100.5"}).status_code == 403
     allowed = client.get(
         f"/api/embed/{token}/config",
         headers={"x-forwarded-for": "203.0.113.7, 10.0.0.1"},
@@ -250,12 +238,7 @@ def test_channel_concurrency_cap_returns_busy_and_releases(client: TestClient) -
     assert limiter.active_count(channel["id"]) == 0
 
     open_channel = _channel(client)
-    assert (
-        client.post(
-            f"/api/embed/{open_channel['token']}/chat", json={"message": "Hello"}
-        ).status_code
-        == 200
-    )
+    assert client.post(f"/api/embed/{open_channel['token']}/chat", json={"message": "Hello"}).status_code == 200
 
 
 def test_channel_token_rotation_invalidates_old_token_and_audits(
@@ -282,9 +265,5 @@ def test_channel_token_rotation_invalidates_old_token_and_audits(
     assert next(item for item in listed if item["id"] == channel["id"])["token"] == new_token
 
     audit = client.get("/api/audit").json()
-    events = [
-        entry
-        for entry in audit
-        if entry["event"] == "channel_token_rotated" and entry.get("channel_id") == channel["id"]
-    ]
+    events = [entry for entry in audit if entry["event"] == "channel_token_rotated" and entry.get("channel_id") == channel["id"]]
     assert events

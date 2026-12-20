@@ -132,9 +132,7 @@ def test_minor_mode_and_cn_compliance_validation(tmp_path: Path) -> None:
         refused = client.post("/api/personas", json={"name": "Companion", "mode": "companion"})
         assert refused.status_code == 403
 
-        assert (
-            client.put("/api/compliance/settings", json={"profile": "strict"}).status_code == 422
-        )
+        assert client.put("/api/compliance/settings", json={"profile": "strict"}).status_code == 422
         cn = client.put("/api/compliance/settings", json={"profile": "cn_gb45438"})
         assert cn.status_code == 200
         assert cn.json()["profile"] == "cn_gb45438"
@@ -160,9 +158,7 @@ def test_approval_required_tool_never_executes_before_click(tmp_path: Path) -> N
     def tool_call(name: str, call_id: str, arguments: dict[str, Any]) -> Any:
         return AssistantMessage(
             content="",
-            tool_calls=[
-                ToolCall(id=call_id, type="function", name=name, arguments=json.dumps(arguments))
-            ],
+            tool_calls=[ToolCall(id=call_id, type="function", name=name, arguments=json.dumps(arguments))],
             usage_metadata=UsageMetadata(model_name="scripted", finish_reason="tool_calls"),
         )
 
@@ -193,9 +189,7 @@ def test_approval_required_tool_never_executes_before_click(tmp_path: Path) -> N
         TestClient(create_app(settings)) as client,
     ):
         atlas = next(p for p in client.get("/api/personas").json() if p["name"] == "Atlas")
-        conversation_id = client.post(
-            "/api/conversations", json={"persona_id": atlas["id"]}
-        ).json()["id"]
+        conversation_id = client.post("/api/conversations", json={"persona_id": atlas["id"]}).json()["id"]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Save a note: Needs a click"},
@@ -204,9 +198,7 @@ def test_approval_required_tool_never_executes_before_click(tmp_path: Path) -> N
         assert first.json()["pending_action"]["tool_name"] == "save_note"
         # No note file exists until the user approves on screen.
         assert not list((tmp_path / "home" / "notes").glob("*.md"))
-        approved = client.post(
-            f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
-        )
+        approved = client.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": True})
         assert approved.status_code == 200
         files = list((tmp_path / "home" / "notes").glob("*.md"))
         assert len(files) == 1

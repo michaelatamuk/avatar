@@ -128,10 +128,7 @@ def test_puppet_play_cast_scenes_and_reader_export(tmp_path: Path) -> None:
         json_body = json_export.json()
         assert json_body["id"] == project_id
         assert len(json_body["scenes"]) == 2
-        assert (
-            client.get(f"/api/puppet/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/puppet/projects/{project_id}/export?format=docx").status_code == 422
 
         updated_play = client.put(
             f"/api/puppet/projects/{project_id}",
@@ -143,23 +140,13 @@ def test_puppet_play_cast_scenes_and_reader_export(tmp_path: Path) -> None:
         refreshed_page = client.get(project["page_url"]).text
         assert "The Lost Lantern (2nd ed.)" in refreshed_page
         assert "Helping friends is kind." in refreshed_page
-        assert (
-            client.put(f"/api/puppet/projects/{project_id}", json={"title": "   "}).status_code
-            == 422
-        )
-        assert (
-            client.put("/api/puppet/projects/ppt-missing", json={"title": "X"}).status_code == 404
-        )
+        assert client.put(f"/api/puppet/projects/{project_id}", json={"title": "   "}).status_code == 422
+        assert client.put("/api/puppet/projects/ppt-missing", json={"title": "X"}).status_code == 404
 
         listed = client.get("/api/puppet/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/puppet/projects/ppt-missing").status_code == 404
-        assert (
-            client.delete(
-                f"/api/puppet/projects/{project_id}/scenes/{scene_body['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.delete(f"/api/puppet/projects/{project_id}/scenes/{scene_body['id']}").status_code == 204
         after = client.get(f"/api/puppet/projects/{project_id}").json()
         assert [item["order"] for item in after["scenes"]] == [1]
         assert client.delete(f"/api/puppet/projects/{project_id}").status_code == 204
@@ -194,18 +181,13 @@ def test_puppet_scene_synthetic_narration_and_reader_embed(tmp_path: Path) -> No
     app = create_app(_settings(tmp_path))
     app.dependency_overrides[get_voice] = lambda: voice
     with TestClient(app) as client:
-        project = client.post(
-            "/api/puppet/projects", json={"title": "Voice Play", "cast": ["fox", "owl"]}
-        ).json()
+        project = client.post("/api/puppet/projects", json={"title": "Voice Play", "cast": ["fox", "owl"]}).json()
         scene = client.post(
             f"/api/puppet/projects/{project['id']}/scenes",
             json={"title": "Opening", "speaker_id": "fox", "text": "Hello, friends!"},
         ).json()
         assert scene["narration_ready"] is False
-        assert (
-            client.get(f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}/narration").status_code
-            == 404
-        )
+        assert client.get(f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}/narration").status_code == 404
         narrated = client.post(
             f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}/narration",
             json={"language": "en", "voice_id": "default"},
@@ -250,10 +232,7 @@ def test_puppet_scene_synthetic_narration_and_reader_embed(tmp_path: Path) -> No
         assert edited_body["narration_ready"] is False
         assert edited_body["narration_url"] == ""
         assert edited_body["narration_bytes"] == 0
-        assert (
-            client.get(f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}/narration").status_code
-            == 404
-        )
+        assert client.get(f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}/narration").status_code == 404
         assert (
             client.put(
                 f"/api/puppet/projects/{project['id']}/scenes/{scene['id']}",

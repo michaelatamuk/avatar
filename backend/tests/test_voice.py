@@ -140,9 +140,7 @@ def test_voice_proxy_reports_worker_errors_and_unreachable(tmp_path: Path) -> No
         raise httpx.ConnectError("refused")
 
     settings2 = _settings(tmp_path, worker_url="http://worker.test")
-    app2 = create_app(
-        settings2, voice=VoiceClient(settings2, transport=httpx.MockTransport(failing))
-    )
+    app2 = create_app(settings2, voice=VoiceClient(settings2, transport=httpx.MockTransport(failing)))
     with TestClient(app2) as client2:
         status2 = client2.get("/api/voice/status").json()
         assert status2["available"] is False
@@ -228,9 +226,7 @@ def test_persona_video_reports_worker_lipsync_error(tmp_path: Path) -> None:
             f"/api/personas/{persona_id}/photo",
             files={"photo": ("face.png", b"\x89PNG\r\n\x1a\n", "image/png")},
         )
-        response = client.post(
-            f"/api/personas/{persona_id}/video", json={"text": "Hi", "language": "en"}
-        )
+        response = client.post(f"/api/personas/{persona_id}/video", json={"text": "Hi", "language": "en"})
         assert response.status_code == 503
         assert "MuseTalk" in response.json()["detail"]
 
@@ -263,9 +259,7 @@ def test_persona_voice_selection_is_used_for_tts_and_video(tmp_path: Path) -> No
         persona_id = created["id"]
         assert created["voice_id"] == "aiden"
 
-        tts = client.post(
-            "/api/tts", json={"text": "Hello", "language": "en", "persona_id": persona_id}
-        )
+        tts = client.post("/api/tts", json={"text": "Hello", "language": "en", "persona_id": persona_id})
         assert tts.status_code == 200
         assert b"aiden" in captured[-1].content
 
@@ -273,9 +267,7 @@ def test_persona_voice_selection_is_used_for_tts_and_video(tmp_path: Path) -> No
             f"/api/personas/{persona_id}/photo",
             files={"photo": ("face.png", b"\x89PNG\r\n\x1a\n", "image/png")},
         )
-        video = client.post(
-            f"/api/personas/{persona_id}/video", json={"text": "Hello", "language": "en"}
-        )
+        video = client.post(f"/api/personas/{persona_id}/video", json={"text": "Hello", "language": "en"})
         assert video.status_code == 200
         video_tts = [r for r in captured if r.url.path == "/v1/tts"][-1]
         assert b"aiden" in video_tts.content
@@ -294,9 +286,7 @@ def test_voice_sample_upload_consent_transcribe_and_custom_tts(tmp_path: Path) -
         captured.append(request)
         if request.url.path == "/v1/stt":
             assert b"voice_sample" in request.content or b"sample.wav" in request.content
-            return httpx.Response(
-                200, json={"text": "Hello, this is my voice sample.", "language": "en"}
-            )
+            return httpx.Response(200, json={"text": "Hello, this is my voice sample.", "language": "en"})
         if request.url.path == "/v1/tts":
             return httpx.Response(200, content=b"RIFFcloned")
         return httpx.Response(404)
@@ -351,9 +341,7 @@ def test_voice_sample_rejects_bad_type_and_unavailable_worker(tmp_path: Path) ->
         settings,
         voice=VoiceClient(
             settings,
-            transport=httpx.MockTransport(
-                lambda request: httpx.Response(503, json={"detail": "Voice worker unreachable"})
-            ),
+            transport=httpx.MockTransport(lambda request: httpx.Response(503, json={"detail": "Voice worker unreachable"})),
         ),
     )
     with TestClient(app) as client:

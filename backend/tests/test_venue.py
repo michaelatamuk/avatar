@@ -63,16 +63,9 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         )
         assert second.status_code == 201
         assert second.json()["order"] == 2
-        assert (
-            client.post(
-                f"/api/venue/projects/{project_id}/spots", json={"title": " "}
-            ).status_code
-            == 422
-        )
+        assert client.post(f"/api/venue/projects/{project_id}/spots", json={"title": " "}).status_code == 422
 
-        generated = client.post(
-            f"/api/venue/projects/{project_id}/spots/{spot_body['id']}/image"
-        )
+        generated = client.post(f"/api/venue/projects/{project_id}/spots/{spot_body['id']}/image")
         assert generated.status_code == 200
         spot_body = generated.json()
         assert spot_body["image_id"].startswith("img-")
@@ -117,9 +110,7 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         assert csv_lines[0] == "order,title,caption,prompt,narration_ready,narration_label"
         assert len(csv_lines) == 3
         assert csv_lines[1].startswith("1,")
-        assert (
-            client.get(f"/api/venue/projects/{project_id}/export?format=docx").status_code == 422
-        )
+        assert client.get(f"/api/venue/projects/{project_id}/export?format=docx").status_code == 422
 
         edited = client.put(
             f"/api/venue/projects/{project_id}",
@@ -143,10 +134,7 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         assert "Lantern Hall Evening" in edited_page
         assert "Lift available at the north door." in edited_page
         assert client.put(f"/api/venue/projects/{project_id}", json={"title": " "}).status_code == 422
-        assert (
-            client.put(f"/api/venue/projects/{project_id}", json={"style": "voxel"}).status_code
-            == 422
-        )
+        assert client.put(f"/api/venue/projects/{project_id}", json={"style": "voxel"}).status_code == 422
         assert client.put("/api/venue/projects/ven-missing", json={"title": "X"}).status_code == 404
 
         edited_spot = client.put(
@@ -188,16 +176,8 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/venue/projects/ven-missing").status_code == 404
         assert client.post("/api/venue/projects", json={"title": " "}).status_code == 422
-        assert (
-            client.post("/api/venue/projects", json={"title": "X", "style": "voxel"}).status_code
-            == 422
-        )
-        assert (
-            client.delete(
-                f"/api/venue/projects/{project_id}/spots/{spot_body['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.post("/api/venue/projects", json={"title": "X", "style": "voxel"}).status_code == 422
+        assert client.delete(f"/api/venue/projects/{project_id}/spots/{spot_body['id']}").status_code == 204
         after = client.get(f"/api/venue/projects/{project_id}").json()
         assert [item["order"] for item in after["spots"]] == [1]
         assert client.delete(f"/api/venue/projects/{project_id}").status_code == 204
@@ -241,10 +221,7 @@ def test_venue_spot_synthetic_narration_is_embedded_and_labelled(tmp_path: Path)
             json={"title": "Entrance", "caption": "Paper lanterns hang above the doorway."},
         ).json()
         assert spot["narration_ready"] is False
-        assert (
-            client.get(f"/api/venue/projects/{project['id']}/spots/{spot['id']}/narration").status_code
-            == 404
-        )
+        assert client.get(f"/api/venue/projects/{project['id']}/spots/{spot['id']}/narration").status_code == 404
         narrated = client.post(
             f"/api/venue/projects/{project['id']}/spots/{spot['id']}/narration",
             json={"language": "en", "voice_id": "default"},
@@ -258,9 +235,7 @@ def test_venue_spot_synthetic_narration_is_embedded_and_labelled(tmp_path: Path)
         assert body["narration_url"].endswith(f"/spots/{spot['id']}/narration")
         assert "synthetic" in body["narration_note"].lower()
         assert "not applied" not in body["narration_note"].lower()
-        assert voice.calls == [
-            ("Entrance. Paper lanterns hang above the doorway.", "en", "default")
-        ]
+        assert voice.calls == [("Entrance. Paper lanterns hang above the doorway.", "en", "default")]
 
         audio = client.get(body["narration_url"])
         assert audio.status_code == 200
@@ -290,18 +265,8 @@ def test_venue_spot_synthetic_narration_is_embedded_and_labelled(tmp_path: Path)
         assert edited_spot_body["caption"] == "The lanterns moved inside."
         assert edited_spot_body["narration_ready"] is False
         assert edited_spot_body["narration_url"] == ""
-        assert (
-            client.get(
-                f"/api/venue/projects/{project['id']}/spots/{spot['id']}/narration"
-            ).status_code
-            == 404
-        )
+        assert client.get(f"/api/venue/projects/{project['id']}/spots/{spot['id']}/narration").status_code == 404
 
-        assert (
-            client.delete(
-                f"/api/venue/projects/{project['id']}/spots/{spot['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.delete(f"/api/venue/projects/{project['id']}/spots/{spot['id']}").status_code == 204
         assert client.get(body["narration_url"]).status_code == 404
     app.dependency_overrides.clear()

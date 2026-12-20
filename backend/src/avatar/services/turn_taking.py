@@ -92,10 +92,7 @@ def turn_taking_config() -> dict[str, Any]:
         "stop_words": sorted(STOP_WORDS),
         "interrupted_marker": "[Interrupted by user]",
         "stop_to_speech_target_ms": TARGET_STOP_TO_SPEECH_MS,
-        "note": (
-            "Server fallback controller; optional ONNX turn models can be plugged in "
-            "behind the same API."
-        ),
+        "note": ("Server fallback controller; optional ONNX turn models can be plugged in behind the same API."),
     }
 
 

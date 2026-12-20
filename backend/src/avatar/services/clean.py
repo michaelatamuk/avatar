@@ -43,16 +43,12 @@ MODES: list[dict[str, str]] = [
     {
         "id": "vocals",
         "title": "Keep vocals (basic)",
-        "description": (
-            "Mid-channel extraction from a stereo recording; a rough vocal-focused pass."
-        ),
+        "description": ("Mid-channel extraction from a stereo recording; a rough vocal-focused pass."),
     },
     {
         "id": "instrumental",
         "title": "Remove center vocal (basic)",
-        "description": (
-            "Center-channel cancellation for a karaoke-style instrumental from stereo audio."
-        ),
+        "description": ("Center-channel cancellation for a karaoke-style instrumental from stereo audio."),
     },
 ]
 MODE_IDS = {item["id"] for item in MODES}
@@ -70,8 +66,7 @@ ALLOWED_TYPES = {
 }
 AI_LABEL = "Local edit"
 NOTE = (
-    "Basic local filter: built-in determinism, no neural separation. WAV input works offline; "
-    "other audio formats need ffmpeg on this machine for conversion."
+    "Basic local filter: built-in determinism, no neural separation. WAV input works offline; other audio formats need ffmpeg on this machine for conversion."
 )
 
 
@@ -126,9 +121,7 @@ def list_modes() -> list[dict[str, str]]:
 
 
 def list_clips(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def audio_path(settings: Settings, clip_id: str, original: bool = False) -> Path:
@@ -219,9 +212,7 @@ def _decode_wav(data: bytes) -> tuple[int, int, int, array.array]:
 
 
 def _wav_bytes(channels: int, rate: int, samples: array.array) -> bytes:
-    pcm = array.array(
-        "h", (max(-32768, min(32767, int(value))) for value in samples)
-    )
+    pcm = array.array("h", (max(-32768, min(32767, int(value))) for value in samples))
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as writer:
         writer.setnchannels(channels)
@@ -259,10 +250,7 @@ def _process(mode: str, channels: int, samples: array.array) -> list[int]:
             out.extend((l_value, r_value))
         return out
     if channels != 2:
-        raise ValueError(
-            "Basic vocal/instrumental separation needs a stereo WAV recording; upload stereo "
-            "audio or use the denoise mode."
-        )
+        raise ValueError("Basic vocal/instrumental separation needs a stereo WAV recording; upload stereo audio or use the denoise mode.")
     out = []
     for index in range(0, len(values) - 1, 2):
         left = values[index]
@@ -281,10 +269,7 @@ def _convert_to_wav(settings: Settings, data: bytes, suffix: str) -> bytes:
         return data
     ffmpeg = _ffmpeg_binary(settings)
     if not ffmpeg:
-        raise ValueError(
-            "The built-in Clean filter reads WAV offline. Convert this file to WAV or make "
-            "ffmpeg available on this machine."
-        )
+        raise ValueError("The built-in Clean filter reads WAV offline. Convert this file to WAV or make ffmpeg available on this machine.")
     with tempfile.TemporaryDirectory(prefix="avatar-clean-") as folder:
         root = Path(folder)
         source = root / f"input.{suffix or 'bin'}"

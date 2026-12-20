@@ -10,11 +10,11 @@ import hashlib
 import importlib.util
 import io
 import json
-import tempfile
 import os
 import re
 import shutil
 import sys
+import tempfile
 import time
 import uuid
 import wave
@@ -80,26 +80,32 @@ from avatar.models import (
 )
 from avatar.modes import MODES
 from avatar.schemas import (
-    PresenterProjectCreate,
-    PresenterProjectUpdate,
-    PresenterProjectRead,
-    PresenterProjectClipRead,
-    PresenterShowCreate,
-    PresenterShowUpdate,
-    PresenterShowRead,
-    PresenterVariantsCreate,
+    AccessLineCreate,
+    AccessProjectCreate,
+    AccessProjectUpdate,
     AguiRunInput,
     AnalyticsSettingUpdate,
     ApprovalRequest,
     ApprovalResponse,
+    ArchiveEntryUpdate,
+    ArchiveRestoreRequest,
+    AudioDescriptionCueCreate,
+    AudioDescriptionCueUpdate,
+    AudioDescriptionNarrationRequest,
+    AudioDescriptionProjectUpdate,
+    AudioDescriptionSrtImport,
     AuthCredentials,
     AuthStatusRead,
     AuthUserRead,
     AvatarEngineUpdate,
+    BriefingProjectCreate,
+    BriefingProjectUpdate,
     BrowserActionCheck,
     BrowserApprovalCreate,
     BrowserApprovalResolve,
     BrowserSessionCreate,
+    CampaignProjectCreate,
+    CampaignProjectUpdate,
     Capabilities,
     ChannelAbility,
     ChannelCreate,
@@ -108,13 +114,17 @@ from avatar.schemas import (
     ChatResponse,
     ChildCloneCheckRequest,
     ChinaPackPlanRequest,
-    CoachScenarioRead,
-    CoachScorecardRead,
+    ChoreoMoveCreate,
+    ChoreoMoveUpdate,
+    ChoreoProjectCreate,
+    ChoreoProjectUpdate,
     CoachPlanConfidenceUpdate,
     CoachPlanCreate,
     CoachPlanProgressRead,
     CoachPlanRead,
     CoachPlanUpdate,
+    CoachScenarioRead,
+    CoachScorecardRead,
     CoachSessionCreate,
     CoachSessionRead,
     CoachSessionStartRead,
@@ -133,85 +143,15 @@ from avatar.schemas import (
     DocentItemCreate,
     DocentItemUpdate,
     DocentPackUpdate,
-    DubJobCreate,
-    DubJobUpdate,
-    ArchiveEntryUpdate,
-    ArchiveRestoreRequest,
-    AudioDescriptionCueCreate,
-    AudioDescriptionCueUpdate,
-    AudioDescriptionNarrationRequest,
-    AudioDescriptionProjectUpdate,
-    AudioDescriptionSrtImport,
-    ExhibitNarrationRequest,
-    ExhibitObjectUpdate,
-    ExhibitProjectCreate,
     DocumentaryChapterCreate,
     DocumentaryChapterUpdate,
-    DocumentarySourceUpdate,
     DocumentaryProjectCreate,
     DocumentaryProjectUpdate,
     DocumentarySourceCreate,
-    ExhibitProjectUpdate,
-    KaraokeProjectUpdate,
-    AccessLineCreate,
-    AccessProjectCreate,
-    AccessProjectUpdate,
-    CampaignProjectCreate,
-    CampaignProjectUpdate,
-    LiveShowCueCreate,
-    LiveShowCueUpdate,
-    ChoreoMoveCreate,
-    ChoreoMoveUpdate,
-    ChoreoProjectCreate,
-    ChoreoProjectUpdate,
-    LiveShowProjectCreate,
-    LiveShowProjectUpdate,
-    PuppetNarrationRequest,
-    PuppetProjectCreate,
-    PuppetProjectUpdate,
-    PuppetSceneCreate,
-    PuppetSceneUpdate,
-    VenueNarrationRequest,
-    VenueProjectCreate,
-    VenueProjectUpdate,
-    VenueSpotCreate,
-    VenueSpotUpdate,
-    LookbookLookCreate,
-    LookbookLookUpdate,
-    LookbookProjectCreate,
-    LookbookProjectUpdate,
-    BriefingProjectCreate,
-    BriefingProjectUpdate,
-    LanguageDeckCreate,
-    ProvenanceRecordUpdate,
-    LanguageCsvImport,
-    LanguageDeckUpdate,
-    LanguagePhraseCreate,
-    LanguagePhraseNarrationRequest,
-    LanguagePhraseUpdate,
-    LanguagePronunciationRequest,
-    LanguageRoleplayTurnRequest,
-    ShortsClipCreate,
-    ShortsSrtImport,
-    ShortsClipUpdate,
-    VisualNovelProjectCreate,
-    VisualNovelProjectUpdate,
-    VisualNovelSceneCreate,
-    VisualNovelSceneUpdate,
-    LessonCreate,
-    MusicVideoProjectCreate,
-    MusicVideoProjectUpdate,
-    MusicVideoSceneCreate,
-    MusicVideoSceneUpdate,
-    StoryboardPanelCreate,
-    StoryboardPanelUpdate,
-    StoryboardProjectCreate,
-    StoryboardProjectUpdate,
-    PodcastEpisodeCreate,
-    PodcastTurnCreate,
-    SingSongCreate,
-    SoundClipCreate,
+    DocumentarySourceUpdate,
     DramaEpisodesRequest,
+    DubJobCreate,
+    DubJobUpdate,
     EmbedAbilityCallRead,
     EmbedAbilityRead,
     EmbedChannelInfo,
@@ -223,18 +163,40 @@ from avatar.schemas import (
     EmbedSpeechRequest,
     EstateAccessRequest,
     EstateSettingsUpdate,
+    ExhibitNarrationRequest,
+    ExhibitObjectUpdate,
+    ExhibitProjectCreate,
+    ExhibitProjectUpdate,
     ForgetReceiptRead,
     ForgetRequest,
     HealthClaimCheckRequest,
     HealthRead,
     IdleLoopRequest,
+    KaraokeProjectUpdate,
     KioskSessionCreate,
     KnowledgeChunkRead,
     KnowledgeDocumentRead,
     KnowledgeSearchRead,
     KnowledgeSearchRequest,
+    LanguageCsvImport,
+    LanguageDeckCreate,
+    LanguageDeckUpdate,
     LanguageMixRequest,
+    LanguagePhraseCreate,
+    LanguagePhraseNarrationRequest,
+    LanguagePhraseUpdate,
+    LanguagePronunciationRequest,
+    LanguageRoleplayTurnRequest,
+    LessonCreate,
     LipsyncPlanRequest,
+    LiveShowCueCreate,
+    LiveShowCueUpdate,
+    LiveShowProjectCreate,
+    LiveShowProjectUpdate,
+    LookbookLookCreate,
+    LookbookLookUpdate,
+    LookbookProjectCreate,
+    LookbookProjectUpdate,
     MasteryRecordRequest,
     McpApprovalRead,
     McpApprovalResolve,
@@ -258,6 +220,10 @@ from avatar.schemas import (
     MessageRead,
     MetaRead,
     ModeInfo,
+    MusicVideoProjectCreate,
+    MusicVideoProjectUpdate,
+    MusicVideoSceneCreate,
+    MusicVideoSceneUpdate,
     NoteCreate,
     NoteRead,
     NoteUpdate,
@@ -270,6 +236,8 @@ from avatar.schemas import (
     PersonaCreate,
     PersonaRead,
     PersonaUpdate,
+    PodcastEpisodeCreate,
+    PodcastTurnCreate,
     PresenterBatchCreate,
     PresenterBrandUpdate,
     PresenterChaptersRequest,
@@ -278,6 +246,10 @@ from avatar.schemas import (
     PresenterExportRequest,
     PresenterJobCreate,
     PresenterPreviewRequest,
+    PresenterProjectClipRead,
+    PresenterProjectCreate,
+    PresenterProjectRead,
+    PresenterProjectUpdate,
     PresenterScriptCreate,
     PresenterScriptRead,
     PresenterSegmentRead,
@@ -285,6 +257,9 @@ from avatar.schemas import (
     PresenterSegmentsRequest,
     PresenterSegmentsTranslateRead,
     PresenterSegmentsTranslateRequest,
+    PresenterShowCreate,
+    PresenterShowRead,
+    PresenterShowUpdate,
     PresenterSourceRead,
     PresenterSourceRequest,
     PresenterStyleRead,
@@ -292,8 +267,15 @@ from avatar.schemas import (
     PresenterSubtitlesRequest,
     PresenterTranslateRead,
     PresenterTranslateRequest,
+    PresenterVariantsCreate,
+    ProvenanceRecordUpdate,
     ProviderInfo,
     PuppetChatRequest,
+    PuppetNarrationRequest,
+    PuppetProjectCreate,
+    PuppetProjectUpdate,
+    PuppetSceneCreate,
+    PuppetSceneUpdate,
     PuppetSessionCreate,
     PuppetTrackingUpdate,
     RealtimeSessionCreate,
@@ -310,6 +292,15 @@ from avatar.schemas import (
     ShareLinkRead,
     ShareMemoirRead,
     ShareRenderRead,
+    ShortsClipCreate,
+    ShortsClipUpdate,
+    ShortsSrtImport,
+    SingSongCreate,
+    SoundClipCreate,
+    StoryboardPanelCreate,
+    StoryboardPanelUpdate,
+    StoryboardProjectCreate,
+    StoryboardProjectUpdate,
     StorybookSettingsUpdate,
     StoryCreateRequest,
     StoryNarrateRequest,
@@ -337,7 +328,16 @@ from avatar.schemas import (
     TtsStreamRequest,
     TurnCredentialRequest,
     TurnMetricsRequest,
+    VenueNarrationRequest,
+    VenueProjectCreate,
+    VenueProjectUpdate,
+    VenueSpotCreate,
+    VenueSpotUpdate,
     VideoRequest,
+    VisualNovelProjectCreate,
+    VisualNovelProjectUpdate,
+    VisualNovelSceneCreate,
+    VisualNovelSceneUpdate,
     VoiceOption,
     VoicesRead,
     VoiceStatus,
@@ -356,6 +356,26 @@ from avatar.schemas import (
     WhepSettingsUpdate,
     WhipConfigRequest,
 )
+from avatar.services import capture as capture_service
+from avatar.services import dress as dress_service
+from avatar.services import gesture as gesture_service
+from avatar.services import mirror as mirror_service
+from avatar.services import restyle as restyle_service
+from avatar.services.access import add_line as access_add_line
+from avatar.services.access import create_project as access_create_project
+from avatar.services.access import delete_line as access_delete_line
+from avatar.services.access import delete_project as access_delete_project
+from avatar.services.access import export_html as access_export_html
+from avatar.services.access import export_json as access_export_json
+from avatar.services.access import export_pdf as access_export_pdf
+from avatar.services.access import get_project as access_get_project
+from avatar.services.access import info as access_info
+from avatar.services.access import list_projects as access_list_projects
+from avatar.services.access import scan_into_project as access_scan_into_project
+from avatar.services.access import scribe_project as access_scribe_project
+from avatar.services.access import sign_info as access_sign_info
+from avatar.services.access import update_line as access_update_line
+from avatar.services.access import update_project as access_update_project
 from avatar.services.accessibility import (
     conformance_statement as accessibility_conformance_statement,
 )
@@ -395,17 +415,51 @@ from avatar.services.analytics import (
 from avatar.services.analytics import (
     summary as analytics_summary,
 )
-from avatar.services.animate import (
-    DEFAULT_FPS as ANIMATE_FPS,
-    DEFAULT_SECONDS as ANIMATE_SECONDS,
-    delete_video as delete_animate_video,
-    generate_video as generate_animate_video,
-    list_aspects as animate_list_aspects,
-    list_motions as animate_list_motions,
-    list_videos as animate_list_videos,
-    video_path as animate_video_path,
-    worker_status as animate_worker_status,
+from avatar.services.animate import DEFAULT_FPS as ANIMATE_FPS
+from avatar.services.animate import DEFAULT_SECONDS as ANIMATE_SECONDS
+from avatar.services.animate import delete_video as delete_animate_video
+from avatar.services.animate import generate_video as generate_animate_video
+from avatar.services.animate import list_aspects as animate_list_aspects
+from avatar.services.animate import list_motions as animate_list_motions
+from avatar.services.animate import list_videos as animate_list_videos
+from avatar.services.animate import video_path as animate_video_path
+from avatar.services.animate import worker_status as animate_worker_status
+from avatar.services.archive import create_entry as archive_create_entry
+from avatar.services.archive import delete_entry as archive_delete_entry
+from avatar.services.archive import entry_image_path as archive_image_path
+from avatar.services.archive import export_csv as archive_export_csv
+from avatar.services.archive import export_html as archive_export_html
+from avatar.services.archive import export_json as archive_export_json
+from avatar.services.archive import export_pdf as archive_export_pdf
+from avatar.services.archive import get_entry as archive_get_entry
+from avatar.services.archive import list_entries as archive_list_entries
+from avatar.services.archive import list_modes as archive_list_modes
+from avatar.services.archive import restore_entry as archive_restore_entry
+from avatar.services.archive import update_entry as archive_update_entry
+from avatar.services.audio_description import VIDEO_TYPES as AUDIO_DESCRIPTION_VIDEO_TYPES
+from avatar.services.audio_description import add_cue as audio_description_add_cue
+from avatar.services.audio_description import create_project as audio_description_create_project
+from avatar.services.audio_description import delete_cue as audio_description_delete_cue
+from avatar.services.audio_description import delete_project as audio_description_delete_project
+from avatar.services.audio_description import export_csv as audio_description_export_csv
+from avatar.services.audio_description import export_json as audio_description_export_json
+from avatar.services.audio_description import export_pdf as audio_description_export_pdf
+from avatar.services.audio_description import export_srt as audio_description_export_srt
+from avatar.services.audio_description import ffmpeg_available as audio_description_ffmpeg_available
+from avatar.services.audio_description import get_project as audio_description_get_project
+from avatar.services.audio_description import import_srt as audio_description_import_srt
+from avatar.services.audio_description import list_projects as audio_description_list_projects
+from avatar.services.audio_description import mux_narration as audio_description_mux_narration
+from avatar.services.audio_description import muxed_path as audio_description_muxed_path
+from avatar.services.audio_description import narration_path as audio_description_narration_path
+from avatar.services.audio_description import render_narration as audio_description_render_narration
+from avatar.services.audio_description import (
+    scan_into_project as audio_description_scan_into_project,
 )
+from avatar.services.audio_description import scribe_project as audio_description_scribe_project
+from avatar.services.audio_description import update_cue as audio_description_update_cue
+from avatar.services.audio_description import update_project as audio_description_update_project
+from avatar.services.audio_description import video_path as audio_description_video_path
 from avatar.services.audit import AuditLog
 from avatar.services.auth import (
     SESSION_COOKIE,
@@ -418,12 +472,30 @@ from avatar.services.auth import (
 )
 from avatar.services.avatar_engines import list_engines as list_avatar_engines
 from avatar.services.avatar_engines import update_settings as update_avatar_engine_settings
+from avatar.services.backup import (
+    BackupError,
+    create_backup,
+    restore_backup,
+)
 from avatar.services.brand_kit import (
     apply_brand_overlay,
     load_brand_kit,
     overlay_available,
     save_brand_kit,
 )
+from avatar.services.briefing import create_project as briefing_create_project
+from avatar.services.briefing import delete_project as briefing_delete_project
+from avatar.services.briefing import export_html as briefing_export_html
+from avatar.services.briefing import export_markdown as briefing_export_markdown
+from avatar.services.briefing import export_pdf as briefing_export_pdf
+from avatar.services.briefing import get_project as briefing_get_project
+from avatar.services.briefing import info as briefing_info
+from avatar.services.briefing import list_projects as briefing_list_projects
+from avatar.services.briefing import run_analysis as briefing_run_analysis
+from avatar.services.briefing import scan_into_project as briefing_scan_into_project
+from avatar.services.briefing import scribe_project as briefing_scribe_project
+from avatar.services.briefing import transcribe_into_project as briefing_transcribe_into_project
+from avatar.services.briefing import update_project as briefing_update_project
 from avatar.services.browser_automation import add_screenshot as add_browser_screenshot
 from avatar.services.browser_automation import check_action as check_browser_action
 from avatar.services.browser_automation import create_session as create_browser_session
@@ -434,6 +506,28 @@ from avatar.services.browser_automation import playwright_available as browser_r
 from avatar.services.browser_automation import request_approval as request_browser_approval
 from avatar.services.browser_automation import resolve_approval as resolve_browser_approval
 from avatar.services.browser_automation import set_status as set_browser_status
+from avatar.services.campaign import create_project as campaign_create_project
+from avatar.services.campaign import delete_project as campaign_delete_project
+from avatar.services.campaign import export_html as campaign_export_html
+from avatar.services.campaign import export_pdf as campaign_export_pdf
+from avatar.services.campaign import generate_copy as campaign_generate_copy
+from avatar.services.campaign import get_project as campaign_get_project
+from avatar.services.campaign import info as campaign_info
+from avatar.services.campaign import list_projects as campaign_list_projects
+from avatar.services.campaign import scan_into_project as campaign_scan_into_project
+from avatar.services.campaign import set_sound as campaign_set_sound
+from avatar.services.campaign import update_project as campaign_update_project
+from avatar.services.capabilities import (
+    JOB_IDS,
+    capability_label,
+    default_jobs_for_mode,
+    has_capability,
+    normalize_jobs,
+    persona_capabilities,
+    persona_templates,
+    workspace_job,
+    workspace_mode,
+)
 from avatar.services.channel_limits import (
     ChannelLimiter,
     client_ip_allowed,
@@ -453,26 +547,32 @@ from avatar.services.chat import (
 from avatar.services.child_safety import check_clone_request as check_child_clone_request
 from avatar.services.child_safety import guardian_dashboard as child_guardian_dashboard
 from avatar.services.child_safety import policy as child_safety_policy
-from avatar.services.backup import (
-    BackupError,
-    create_backup,
-    restore_backup,
-)
-from avatar.services.capabilities import (
-    JOB_IDS,
-    capability_label,
-    default_jobs_for_mode,
-    has_capability,
-    normalize_jobs,
-    persona_capabilities,
-    persona_templates,
-    workspace_job,
-    workspace_mode,
-)
 from avatar.services.china_packs import AI_LABEL as CHINA_PACK_AI_LABEL
 from avatar.services.china_packs import SPOKEN_NOTICE as CHINA_PACK_SPOKEN_NOTICE
 from avatar.services.china_packs import build_pack_plan as build_china_pack_plan
 from avatar.services.china_packs import list_packs as list_china_packs
+from avatar.services.choreo import add_move as choreo_add_move
+from avatar.services.choreo import analyze_mirror as choreo_analyze_mirror
+from avatar.services.choreo import create_project as choreo_create_project
+from avatar.services.choreo import delete_move as choreo_delete_move
+from avatar.services.choreo import delete_project as choreo_delete_project
+from avatar.services.choreo import export_html as choreo_export_html
+from avatar.services.choreo import export_pdf as choreo_export_pdf
+from avatar.services.choreo import get_project as choreo_get_project
+from avatar.services.choreo import info as choreo_info
+from avatar.services.choreo import list_projects as choreo_list_projects
+from avatar.services.choreo import scan_into_project as choreo_scan_into_project
+from avatar.services.choreo import scribe_project as choreo_scribe_project
+from avatar.services.choreo import timeline as choreo_timeline
+from avatar.services.choreo import update_move as choreo_update_move
+from avatar.services.choreo import update_project as choreo_update_project
+from avatar.services.clean import ALLOWED_TYPES as CLEAN_ALLOWED_TYPES
+from avatar.services.clean import audio_path as clean_audio_path
+from avatar.services.clean import create_clip as clean_create_clip
+from avatar.services.clean import delete_clip as clean_delete_clip
+from avatar.services.clean import list_clips as clean_list_clips
+from avatar.services.clean import list_modes as clean_list_modes
+from avatar.services.clean import worker_status as clean_worker_status
 from avatar.services.coach import (
     SCENARIOS,
     CoachError,
@@ -491,6 +591,35 @@ from avatar.services.compliance import (
     save_compliance,
     spoken_notice_text,
 )
+from avatar.services.creator_studios import (
+    add_podcast_turn,
+    create_dub_job,
+    create_lesson,
+    create_podcast_episode,
+    delete_dub_job,
+    delete_lesson,
+    delete_podcast_episode,
+    dub_languages,
+    export_dub_json,
+    export_dub_pdf,
+    export_lesson_json,
+    export_lesson_pdf,
+    export_podcast_json,
+    export_podcast_pdf,
+    finish_podcast_episode,
+    get_lesson,
+    get_podcast_episode,
+    list_dub_jobs,
+    list_lessons,
+    list_podcast_episodes,
+    update_dub_job,
+)
+from avatar.services.cutout import delete_image as delete_cutout_image
+from avatar.services.cutout import generate_image as generate_cutout_image
+from avatar.services.cutout import image_path as cutout_image_path
+from avatar.services.cutout import list_images as cutout_list_images
+from avatar.services.cutout import list_modes as cutout_list_modes
+from avatar.services.cutout import worker_status as cutout_worker_status
 from avatar.services.data_archive import build_data_archive, build_deletion_report
 from avatar.services.device_bridge import (
     DeviceAuthError,
@@ -520,490 +649,66 @@ from avatar.services.docent import report as docent_top_report
 from avatar.services.docent import transparency_record as docent_transparency_record
 from avatar.services.docent import update_item as update_docent_item
 from avatar.services.docent import update_pack as update_docent_pack
-from avatar.services.creator_studios import (
-    add_podcast_turn,
-    create_dub_job,
-    create_lesson,
-    create_podcast_episode,
-    delete_dub_job,
-    delete_lesson,
-    delete_podcast_episode,
-    dub_languages,
-    export_dub_json,
-    export_dub_pdf,
-    export_lesson_json,
-    export_lesson_pdf,
-    export_podcast_json,
-    export_podcast_pdf,
-    finish_podcast_episode,
-    get_lesson,
-    get_podcast_episode,
-    list_dub_jobs,
-    list_lessons,
-    list_podcast_episodes,
-    update_dub_job,
-)
-from avatar.services.imagine import (
-    delete_image as delete_imagine_image,
-    edit_image as edit_imagine_image,
-    generate_image as generate_imagine_image,
-    image_path as imagine_image_path,
-    list_aspects as imagine_list_aspects,
-    list_images as imagine_list_images,
-    list_styles as imagine_list_styles,
-    worker_status as imagine_worker_status,
-)
-from avatar.services.look import (
-    VIDEO_TYPES as LOOK_VIDEO_TYPES,
-    ask_look,
-    ask_look_video,
-    delete_session as delete_look_session,
-    image_path as look_image_path,
-    list_sessions as list_look_sessions,
-    look_info,
-    video_path as look_video_path,
-)
-from avatar.services.cutout import (
-    delete_image as delete_cutout_image,
-    generate_image as generate_cutout_image,
-    image_path as cutout_image_path,
-    list_images as cutout_list_images,
-    list_modes as cutout_list_modes,
-    worker_status as cutout_worker_status,
-)
-from avatar.services.enhance import (
-    delete_image as delete_enhance_image,
-    generate_image as generate_enhance_image,
-    image_path as enhance_image_path,
-    list_images as enhance_list_images,
-    list_modes as enhance_list_modes,
-    worker_status as enhance_worker_status,
-)
-from avatar.services.audio_description import (
-    VIDEO_TYPES as AUDIO_DESCRIPTION_VIDEO_TYPES,
-    add_cue as audio_description_add_cue,
-    create_project as audio_description_create_project,
-    delete_cue as audio_description_delete_cue,
-    delete_project as audio_description_delete_project,
-    export_csv as audio_description_export_csv,
-    export_json as audio_description_export_json,
-    export_pdf as audio_description_export_pdf,
-    export_srt as audio_description_export_srt,
-    ffmpeg_available as audio_description_ffmpeg_available,
-    get_project as audio_description_get_project,
-    import_srt as audio_description_import_srt,
-    list_projects as audio_description_list_projects,
-    mux_narration as audio_description_mux_narration,
-    muxed_path as audio_description_muxed_path,
-    narration_path as audio_description_narration_path,
-    render_narration as audio_description_render_narration,
-    scan_into_project as audio_description_scan_into_project,
-    scribe_project as audio_description_scribe_project,
-    update_cue as audio_description_update_cue,
-    update_project as audio_description_update_project,
-    video_path as audio_description_video_path,
-)
-from avatar.services.choreo import (
-    add_move as choreo_add_move,
-    create_project as choreo_create_project,
-    delete_move as choreo_delete_move,
-    delete_project as choreo_delete_project,
-    export_html as choreo_export_html,
-    export_pdf as choreo_export_pdf,
-    get_project as choreo_get_project,
-    info as choreo_info,
-    list_projects as choreo_list_projects,
-    analyze_mirror as choreo_analyze_mirror,
-    scan_into_project as choreo_scan_into_project,
-    scribe_project as choreo_scribe_project,
-    timeline as choreo_timeline,
-    update_move as choreo_update_move,
-    update_project as choreo_update_project,
-)
-from avatar.services.puppet import (
-    add_scene as puppet_add_scene,
-    create_project as puppet_create_project,
-    delete_project as puppet_delete_project,
-    delete_scene as puppet_delete_scene,
-    update_project as puppet_update_project,
-    update_scene as puppet_update_scene,
-    export_html as puppet_export_html,
-    export_json as puppet_export_json,
-    export_pdf as puppet_export_pdf,
-    get_project as puppet_get_project,
-    info as puppet_info,
-    list_projects as puppet_list_projects,
-    narration_path as puppet_narration_path,
-    render_scene_narration as puppet_render_scene_narration,
-    scan_into_project as puppet_scan_into_project,
-    scribe_project as puppet_scribe_project,
-    animate_project as puppet_animate_project,
-)
-from avatar.services.venue import (
-    add_spot as venue_add_spot,
-    create_project as venue_create_project,
-    delete_project as venue_delete_project,
-    delete_spot as venue_delete_spot,
-    export_html as venue_export_html,
-    export_csv as venue_export_csv,
-    export_json as venue_export_json,
-    export_pdf as venue_export_pdf,
-    generate_spot_image as venue_generate_spot_image,
-    get_project as venue_get_project,
-    info as venue_info,
-    list_projects as venue_list_projects,
-    narration_path as venue_narration_path,
-    render_spot_narration as venue_render_spot_narration,
-    scan_into_project as venue_scan_into_project,
-    set_ambience as venue_set_ambience,
-    update_project as venue_update_project,
-    update_spot as venue_update_spot,
-)
-from avatar.services.live_show import (
-    add_cue as live_show_add_cue,
-    create_project as live_show_create_project,
-    delete_cue as live_show_delete_cue,
-    delete_project as live_show_delete_project,
-    export_html as live_show_export_html,
-    export_pdf as live_show_export_pdf,
-    get_project as live_show_get_project,
-    info as live_show_info,
-    list_projects as live_show_list_projects,
-    scan_into_project as live_show_scan_into_project,
-    scribe_project as live_show_scribe_project,
-    set_sound as live_show_set_sound,
-    update_cue as live_show_update_cue,
-    update_project as live_show_update_project,
-)
-from avatar.services.campaign import (
-    create_project as campaign_create_project,
-    delete_project as campaign_delete_project,
-    export_html as campaign_export_html,
-    export_pdf as campaign_export_pdf,
-    generate_copy as campaign_generate_copy,
-    get_project as campaign_get_project,
-    info as campaign_info,
-    list_projects as campaign_list_projects,
-    scan_into_project as campaign_scan_into_project,
-    set_sound as campaign_set_sound,
-    update_project as campaign_update_project,
-)
-from avatar.services.lookbook import (
-    add_look as lookbook_add_look,
-    create_project as lookbook_create_project,
-    delete_look as lookbook_delete_look,
-    delete_project as lookbook_delete_project,
-    export_html as lookbook_export_html,
-    export_json as lookbook_export_json,
-    export_pdf as lookbook_export_pdf,
-    generate_look_image as lookbook_generate_look_image,
-    get_project as lookbook_get_project,
-    info as lookbook_info,
-    list_projects as lookbook_list_projects,
-    cutout_look as lookbook_cutout_look,
-    tryon_look as lookbook_tryon_look,
-    scan_into_project as lookbook_scan_into_project,
-    update_look as lookbook_update_look,
-    update_project as lookbook_update_project,
-)
-from avatar.services.access import (
-    add_line as access_add_line,
-    create_project as access_create_project,
-    delete_line as access_delete_line,
-    delete_project as access_delete_project,
-    export_html as access_export_html,
-    export_json as access_export_json,
-    export_pdf as access_export_pdf,
-    get_project as access_get_project,
-    info as access_info,
-    list_projects as access_list_projects,
-    scan_into_project as access_scan_into_project,
-    scribe_project as access_scribe_project,
-    sign_info as access_sign_info,
-    update_line as access_update_line,
-    update_project as access_update_project,
-)
-from avatar.services.media_desk import (
-    create_record as provenance_create_record,
-    create_record_from_scan as provenance_create_record_from_scan,
-    delete_record as provenance_delete_record,
-    export_html as provenance_export_html,
-    export_json as provenance_export_json,
-    export_ledger_csv as provenance_export_ledger_csv,
-    export_pdf as provenance_export_pdf,
-    file_path as provenance_file_path,
-    get_record as provenance_get_record,
-    info as provenance_info,
-    list_records as provenance_list_records,
-    scan_for_record as provenance_scan_for_record,
-    update_record as provenance_update_record,
-    verify_integrity as provenance_verify_integrity,
-)
-from avatar.services.briefing import (
-    create_project as briefing_create_project,
-    delete_project as briefing_delete_project,
-    export_html as briefing_export_html,
-    export_markdown as briefing_export_markdown,
-    export_pdf as briefing_export_pdf,
-    get_project as briefing_get_project,
-    info as briefing_info,
-    list_projects as briefing_list_projects,
-    run_analysis as briefing_run_analysis,
-    scan_into_project as briefing_scan_into_project,
-    scribe_project as briefing_scribe_project,
-    transcribe_into_project as briefing_transcribe_into_project,
-    update_project as briefing_update_project,
-)
-from avatar.services import capture as capture_service
-from avatar.services import dress as dress_service
-from avatar.services import gesture as gesture_service
-from avatar.services import mirror as mirror_service
-from avatar.services import restyle as restyle_service
-from avatar.services.language import (
-    add_phrase as language_add_phrase,
-    check_pronunciation as language_check_pronunciation,
-    check_pronunciation_audio as language_check_pronunciation_audio,
-    roleplay_start as language_roleplay_start,
-    roleplay_turn as language_roleplay_turn,
-    create_deck as language_create_deck,
-    delete_deck as language_delete_deck,
-    delete_phrase as language_delete_phrase,
-    import_phrases_csv as language_import_phrases_csv,
-    update_deck as language_update_deck,
-    update_phrase as language_update_phrase,
-    export_csv as language_export_csv,
-    export_html as language_export_html,
-    export_json as language_export_json,
-    export_pdf as language_export_pdf,
-    get_deck as language_get_deck,
-    info as language_info,
-    list_decks as language_list_decks,
-    phrase_audio_path as language_phrase_audio_path,
-    render_phrase_audio as language_render_phrase_audio,
-    build_lesson as language_build_lesson,
-    lesson_audio_path as language_lesson_audio_path,
-)
-from avatar.services.visual_novel import (
-    add_scene as visual_novel_add_scene,
-    create_project as visual_novel_create_project,
-    delete_project as visual_novel_delete_project,
-    delete_scene as visual_novel_delete_scene,
-    export_html as visual_novel_export_html,
-    export_json as visual_novel_export_json,
-    export_pdf as visual_novel_export_pdf,
-    generate_scene_image as visual_novel_generate_scene_image,
-    get_project as visual_novel_get_project,
-    list_projects as visual_novel_list_projects,
-    scan_into_project as visual_novel_scan_into_project,
-    scribe_project as visual_novel_scribe_project,
-    styles as visual_novel_styles,
-    update_project as visual_novel_update_project,
-    update_scene as visual_novel_update_scene,
-)
-from avatar.services.documentary import (
-    add_chapter as documentary_add_chapter,
-    add_source as documentary_add_source,
-    create_project as documentary_create_project,
-    delete_chapter as documentary_delete_chapter,
-    update_chapter as documentary_update_chapter,
-    delete_project as documentary_delete_project,
-    delete_source as documentary_delete_source,
-    update_source as documentary_update_source,
-    export_html as documentary_export_html,
-    export_json as documentary_export_json,
-    export_pdf as documentary_export_pdf,
-    get_project as documentary_get_project,
-    list_projects as documentary_list_projects,
-    scan_into_project as documentary_scan_into_project,
-    scribe_project as documentary_scribe_project,
-    update_project as documentary_update_project,
-)
-from avatar.services.shorts import (
-    MEDIA_TYPES as SHORTS_MEDIA_TYPES,
-    add_clip as shorts_add_clip,
-    clear_suggestions as shorts_clear_suggestions,
-    create_project as shorts_create_project,
-    delete_clip as shorts_delete_clip,
-    delete_project as shorts_delete_project,
-    export_csv as shorts_export_csv,
-    export_plan as shorts_export_plan,
-    export_srt as shorts_export_srt,
-    ffmpeg_available as shorts_ffmpeg_available,
-    get_project as shorts_get_project,
-    import_srt_suggestions as shorts_import_srt_suggestions,
-    list_projects as shorts_list_projects,
-    media_path as shorts_media_path,
-    render_clip as shorts_render_clip,
-    render_path as shorts_render_path,
-    create_dub_from_project as shorts_create_dub_from_project,
-    scribe_project as shorts_scribe_project,
-    transcribe_project as shorts_transcribe_project,
-    update_clip as shorts_update_clip,
-)
-from avatar.services.exhibit import (
-    add_object as exhibit_add_object,
-    create_project as exhibit_create_project,
-    delete_object as exhibit_delete_object,
-    delete_project as exhibit_delete_project,
-    export_csv as exhibit_export_csv,
-    export_html as exhibit_export_html,
-    export_json as exhibit_export_json,
-    export_pdf as exhibit_export_pdf,
-    get_project as exhibit_get_project,
-    list_projects as exhibit_list_projects,
-    object_image_path as exhibit_image_path,
-    object_narration_path as exhibit_narration_path,
-    render_narration as exhibit_render_narration,
-    update_object as exhibit_update_object,
-    update_project as exhibit_update_project,
-)
-from avatar.services.karaoke import (
-    AUDIO_TYPES as KARAOKE_AUDIO_TYPES,
-    audio_path as karaoke_audio_path,
-    cover_audio_path as karaoke_cover_audio_path,
-    create_project as karaoke_create_project,
-    delete_project as karaoke_delete_project,
-    generate_cover as karaoke_generate_cover,
-    export_lrc as karaoke_export_lrc,
-    export_json as karaoke_export_json,
-    export_pdf as karaoke_export_pdf,
-    export_srt as karaoke_export_srt,
-    get_project as karaoke_get_project,
-    list_projects as karaoke_list_projects,
-    update_project as karaoke_update_project,
-    worker_status as karaoke_worker_status,
-)
-from avatar.services.sculpt import (
-    create_model as sculpt_create_model,
-    delete_model as sculpt_delete_model,
-    list_modes as sculpt_list_modes,
-    list_models as sculpt_list_models,
-    model_path as sculpt_model_path,
-    model_record as sculpt_model_record,
-    worker_status as sculpt_worker_status,
-)
-from avatar.services.archive import (
-    create_entry as archive_create_entry,
-    delete_entry as archive_delete_entry,
-    entry_image_path as archive_image_path,
-    export_csv as archive_export_csv,
-    export_html as archive_export_html,
-    export_json as archive_export_json,
-    export_pdf as archive_export_pdf,
-    get_entry as archive_get_entry,
-    list_entries as archive_list_entries,
-    update_entry as archive_update_entry,
-    list_modes as archive_list_modes,
-    restore_entry as archive_restore_entry,
-)
-from avatar.services.storyboard import (
-    add_panel as storyboard_add_panel,
-    create_project as storyboard_create_project,
-    delete_panel as storyboard_delete_panel,
-    delete_project as storyboard_delete_project,
-    export_html as storyboard_export_html,
-    export_csv as storyboard_export_csv,
-    export_json as storyboard_export_json,
-    export_pdf as storyboard_export_pdf,
-    generate_panel_image as storyboard_generate_panel_image,
-    get_project as storyboard_get_project,
-    list_projects as storyboard_list_projects,
-    styles as storyboard_styles,
-    update_panel as storyboard_update_panel,
-    update_project as storyboard_update_project,
-)
-from avatar.services.clean import (
-    ALLOWED_TYPES as CLEAN_ALLOWED_TYPES,
-    audio_path as clean_audio_path,
-    create_clip as clean_create_clip,
-    delete_clip as clean_delete_clip,
-    list_clips as clean_list_clips,
-    list_modes as clean_list_modes,
-    worker_status as clean_worker_status,
-)
-from avatar.services.music_video import (
-    add_scene as music_video_add_scene,
-)
-from avatar.services.music_video import (
-    create_project as music_video_create_project,
-)
-from avatar.services.music_video import (
-    delete_project as music_video_delete_project,
-)
-from avatar.services.music_video import (
-    delete_render as music_video_delete_render,
-)
-from avatar.services.music_video import (
-    list_renders as music_video_list_renders,
-)
-from avatar.services.music_video import (
-    render_path as music_video_render_path,
-)
-from avatar.services.music_video import (
-    render_project as music_video_render_project,
-)
-from avatar.services.music_video import (
-    delete_scene as music_video_delete_scene,
-)
-from avatar.services.music_video import (
-    export_bundle as music_video_export_bundle,
-)
-from avatar.services.music_video import (
-    generate_scene_image as music_video_generate_scene_image,
-)
-from avatar.services.music_video import (
-    get_project as music_video_get_project,
-)
-from avatar.services.music_video import (
-    list_projects as music_video_list_projects,
-)
-from avatar.services.music_video import (
-    motions as music_video_motions,
-)
-from avatar.services.music_video import (
-    styles as music_video_styles,
-)
-from avatar.services.music_video import (
-    update_project as music_video_update_project,
-)
-from avatar.services.music_video import (
-    update_scene as music_video_update_scene,
-)
-from avatar.services.sound import (
-    ALLOWED_DURATIONS as SOUND_DURATIONS,
-    audio_path as sound_audio_path,
-    create_clip as sound_create_clip,
-    delete_clip as delete_sound_clip,
-    list_clips as sound_list_clips,
-    list_presets as sound_list_presets,
-    worker_status as sound_worker_status,
-)
-from avatar.services.sing import (
-    audio_path as sing_audio_path,
-    create_song as sing_create_song,
-    delete_song as delete_sing_song,
-    list_songs as sing_list_songs,
-    list_styles as sing_list_styles,
-    list_voices as sing_list_voices,
-    worker_status as sing_worker_status,
-)
 from avatar.services.doctor import run_doctor
+from avatar.services.documentary import add_chapter as documentary_add_chapter
+from avatar.services.documentary import add_source as documentary_add_source
+from avatar.services.documentary import create_project as documentary_create_project
+from avatar.services.documentary import delete_chapter as documentary_delete_chapter
+from avatar.services.documentary import delete_project as documentary_delete_project
+from avatar.services.documentary import delete_source as documentary_delete_source
+from avatar.services.documentary import export_html as documentary_export_html
+from avatar.services.documentary import export_json as documentary_export_json
+from avatar.services.documentary import export_pdf as documentary_export_pdf
+from avatar.services.documentary import get_project as documentary_get_project
+from avatar.services.documentary import list_projects as documentary_list_projects
+from avatar.services.documentary import scan_into_project as documentary_scan_into_project
+from avatar.services.documentary import scribe_project as documentary_scribe_project
+from avatar.services.documentary import update_chapter as documentary_update_chapter
+from avatar.services.documentary import update_project as documentary_update_project
+from avatar.services.documentary import update_source as documentary_update_source
 from avatar.services.drama import build_episodes as build_drama_episodes
 from avatar.services.drama import list_templates as list_drama_templates
-from avatar.services.egress import (
-    policy_snapshot,
-    summary_snapshot as egress_summary_snapshot,
-)
+from avatar.services.egress import policy_snapshot
+from avatar.services.egress import summary_snapshot as egress_summary_snapshot
 from avatar.services.embeddings import embedding_status
+from avatar.services.enhance import delete_image as delete_enhance_image
+from avatar.services.enhance import generate_image as generate_enhance_image
+from avatar.services.enhance import image_path as enhance_image_path
+from avatar.services.enhance import list_images as enhance_list_images
+from avatar.services.enhance import list_modes as enhance_list_modes
+from avatar.services.enhance import worker_status as enhance_worker_status
 from avatar.services.estate import evaluate_access as evaluate_estate_access
 from avatar.services.estate import get_settings as get_estate_settings
 from avatar.services.estate import update_settings as update_estate_settings
+from avatar.services.exhibit import add_object as exhibit_add_object
+from avatar.services.exhibit import create_project as exhibit_create_project
+from avatar.services.exhibit import delete_object as exhibit_delete_object
+from avatar.services.exhibit import delete_project as exhibit_delete_project
+from avatar.services.exhibit import export_csv as exhibit_export_csv
+from avatar.services.exhibit import export_html as exhibit_export_html
+from avatar.services.exhibit import export_json as exhibit_export_json
+from avatar.services.exhibit import export_pdf as exhibit_export_pdf
+from avatar.services.exhibit import get_project as exhibit_get_project
+from avatar.services.exhibit import list_projects as exhibit_list_projects
+from avatar.services.exhibit import object_image_path as exhibit_image_path
+from avatar.services.exhibit import object_narration_path as exhibit_narration_path
+from avatar.services.exhibit import render_narration as exhibit_render_narration
+from avatar.services.exhibit import update_object as exhibit_update_object
+from avatar.services.exhibit import update_project as exhibit_update_project
 from avatar.services.guardrails import (
     crisis_addendum,
     crisis_card,
     detect_crisis,
     real_talk_addendum,
 )
+from avatar.services.imagine import delete_image as delete_imagine_image
+from avatar.services.imagine import edit_image as edit_imagine_image
+from avatar.services.imagine import generate_image as generate_imagine_image
+from avatar.services.imagine import image_path as imagine_image_path
+from avatar.services.imagine import list_aspects as imagine_list_aspects
+from avatar.services.imagine import list_images as imagine_list_images
+from avatar.services.imagine import list_styles as imagine_list_styles
+from avatar.services.imagine import worker_status as imagine_worker_status
 from avatar.services.injection_guard import (
     EMBED_SAFETY_ADDENDUM,
     INJECTION_ADDENDUM,
@@ -1011,6 +716,20 @@ from avatar.services.injection_guard import (
     text_digest,
 )
 from avatar.services.journal import create_journal_entry, daily_recap
+from avatar.services.karaoke import AUDIO_TYPES as KARAOKE_AUDIO_TYPES
+from avatar.services.karaoke import audio_path as karaoke_audio_path
+from avatar.services.karaoke import cover_audio_path as karaoke_cover_audio_path
+from avatar.services.karaoke import create_project as karaoke_create_project
+from avatar.services.karaoke import delete_project as karaoke_delete_project
+from avatar.services.karaoke import export_json as karaoke_export_json
+from avatar.services.karaoke import export_lrc as karaoke_export_lrc
+from avatar.services.karaoke import export_pdf as karaoke_export_pdf
+from avatar.services.karaoke import export_srt as karaoke_export_srt
+from avatar.services.karaoke import generate_cover as karaoke_generate_cover
+from avatar.services.karaoke import get_project as karaoke_get_project
+from avatar.services.karaoke import list_projects as karaoke_list_projects
+from avatar.services.karaoke import update_project as karaoke_update_project
+from avatar.services.karaoke import worker_status as karaoke_worker_status
 from avatar.services.kiosk import create_session as create_kiosk_session
 from avatar.services.kiosk import end_session as end_kiosk_session
 from avatar.services.kiosk import get_session as get_kiosk_session
@@ -1023,12 +742,33 @@ from avatar.services.knowledge import (
     delete_persona_knowledge,
     ingest_document,
     knowledge_kind,
+    replace_document,
     search_knowledge,
     suggested_questions,
-    replace_document,
-    retrieve_for_answer,
 )
 from avatar.services.knowledge import delete_document as delete_knowledge_document
+from avatar.services.language import add_phrase as language_add_phrase
+from avatar.services.language import build_lesson as language_build_lesson
+from avatar.services.language import check_pronunciation as language_check_pronunciation
+from avatar.services.language import check_pronunciation_audio as language_check_pronunciation_audio
+from avatar.services.language import create_deck as language_create_deck
+from avatar.services.language import delete_deck as language_delete_deck
+from avatar.services.language import delete_phrase as language_delete_phrase
+from avatar.services.language import export_csv as language_export_csv
+from avatar.services.language import export_html as language_export_html
+from avatar.services.language import export_json as language_export_json
+from avatar.services.language import export_pdf as language_export_pdf
+from avatar.services.language import get_deck as language_get_deck
+from avatar.services.language import import_phrases_csv as language_import_phrases_csv
+from avatar.services.language import info as language_info
+from avatar.services.language import lesson_audio_path as language_lesson_audio_path
+from avatar.services.language import list_decks as language_list_decks
+from avatar.services.language import phrase_audio_path as language_phrase_audio_path
+from avatar.services.language import render_phrase_audio as language_render_phrase_audio
+from avatar.services.language import roleplay_start as language_roleplay_start
+from avatar.services.language import roleplay_turn as language_roleplay_turn
+from avatar.services.language import update_deck as language_update_deck
+from avatar.services.language import update_phrase as language_update_phrase
 from avatar.services.language_mix import (
     analyze_language_mix,
     build_chapters,
@@ -1039,7 +779,47 @@ from avatar.services.learning import (
     read_along_feedback,
     record_mastery,
 )
+from avatar.services.live_show import add_cue as live_show_add_cue
+from avatar.services.live_show import create_project as live_show_create_project
+from avatar.services.live_show import delete_cue as live_show_delete_cue
+from avatar.services.live_show import delete_project as live_show_delete_project
+from avatar.services.live_show import export_html as live_show_export_html
+from avatar.services.live_show import export_pdf as live_show_export_pdf
+from avatar.services.live_show import get_project as live_show_get_project
+from avatar.services.live_show import info as live_show_info
+from avatar.services.live_show import list_projects as live_show_list_projects
+from avatar.services.live_show import scan_into_project as live_show_scan_into_project
+from avatar.services.live_show import scribe_project as live_show_scribe_project
+from avatar.services.live_show import set_sound as live_show_set_sound
+from avatar.services.live_show import update_cue as live_show_update_cue
+from avatar.services.live_show import update_project as live_show_update_project
 from avatar.services.llm import ChatMessage, LLMError, LLMProvider
+from avatar.services.look import VIDEO_TYPES as LOOK_VIDEO_TYPES
+from avatar.services.look import (
+    ask_look,
+    ask_look_video,
+    look_info,
+)
+from avatar.services.look import delete_session as delete_look_session
+from avatar.services.look import image_path as look_image_path
+from avatar.services.look import list_sessions as list_look_sessions
+from avatar.services.look import video_path as look_video_path
+from avatar.services.lookbook import add_look as lookbook_add_look
+from avatar.services.lookbook import create_project as lookbook_create_project
+from avatar.services.lookbook import cutout_look as lookbook_cutout_look
+from avatar.services.lookbook import delete_look as lookbook_delete_look
+from avatar.services.lookbook import delete_project as lookbook_delete_project
+from avatar.services.lookbook import export_html as lookbook_export_html
+from avatar.services.lookbook import export_json as lookbook_export_json
+from avatar.services.lookbook import export_pdf as lookbook_export_pdf
+from avatar.services.lookbook import generate_look_image as lookbook_generate_look_image
+from avatar.services.lookbook import get_project as lookbook_get_project
+from avatar.services.lookbook import info as lookbook_info
+from avatar.services.lookbook import list_projects as lookbook_list_projects
+from avatar.services.lookbook import scan_into_project as lookbook_scan_into_project
+from avatar.services.lookbook import tryon_look as lookbook_tryon_look
+from avatar.services.lookbook import update_look as lookbook_update_look
+from avatar.services.lookbook import update_project as lookbook_update_project
 from avatar.services.mcp import (
     MAX_ARGUMENTS_CHARS as MCP_MAX_ARGUMENTS_CHARS,
 )
@@ -1079,6 +859,20 @@ from avatar.services.media import (
     save_persona_photo,
     save_persona_voice,
 )
+from avatar.services.media_desk import create_record as provenance_create_record
+from avatar.services.media_desk import create_record_from_scan as provenance_create_record_from_scan
+from avatar.services.media_desk import delete_record as provenance_delete_record
+from avatar.services.media_desk import export_html as provenance_export_html
+from avatar.services.media_desk import export_json as provenance_export_json
+from avatar.services.media_desk import export_ledger_csv as provenance_export_ledger_csv
+from avatar.services.media_desk import export_pdf as provenance_export_pdf
+from avatar.services.media_desk import file_path as provenance_file_path
+from avatar.services.media_desk import get_record as provenance_get_record
+from avatar.services.media_desk import info as provenance_info
+from avatar.services.media_desk import list_records as provenance_list_records
+from avatar.services.media_desk import scan_for_record as provenance_scan_for_record
+from avatar.services.media_desk import update_record as provenance_update_record
+from avatar.services.media_desk import verify_integrity as provenance_verify_integrity
 from avatar.services.media_gateway import (
     MediaEngineUnavailable,
     gateway_config,
@@ -1124,6 +918,54 @@ from avatar.services.multi_roleplay import delete_session as delete_roleplay_ses
 from avatar.services.multi_roleplay import get_session as get_roleplay_session
 from avatar.services.multi_roleplay import list_scenarios as list_roleplay_scenarios
 from avatar.services.multi_roleplay import list_sessions as list_roleplay_sessions
+from avatar.services.music_video import (
+    add_scene as music_video_add_scene,
+)
+from avatar.services.music_video import (
+    create_project as music_video_create_project,
+)
+from avatar.services.music_video import (
+    delete_project as music_video_delete_project,
+)
+from avatar.services.music_video import (
+    delete_render as music_video_delete_render,
+)
+from avatar.services.music_video import (
+    delete_scene as music_video_delete_scene,
+)
+from avatar.services.music_video import (
+    export_bundle as music_video_export_bundle,
+)
+from avatar.services.music_video import (
+    generate_scene_image as music_video_generate_scene_image,
+)
+from avatar.services.music_video import (
+    get_project as music_video_get_project,
+)
+from avatar.services.music_video import (
+    list_projects as music_video_list_projects,
+)
+from avatar.services.music_video import (
+    list_renders as music_video_list_renders,
+)
+from avatar.services.music_video import (
+    motions as music_video_motions,
+)
+from avatar.services.music_video import (
+    render_path as music_video_render_path,
+)
+from avatar.services.music_video import (
+    render_project as music_video_render_project,
+)
+from avatar.services.music_video import (
+    styles as music_video_styles,
+)
+from avatar.services.music_video import (
+    update_project as music_video_update_project,
+)
+from avatar.services.music_video import (
+    update_scene as music_video_update_scene,
+)
 from avatar.services.obs_control import (
     OBSUnavailable,
     build_whip_config,
@@ -1170,6 +1012,23 @@ from avatar.services.provenance import (
     embed_manifest_in_mp4,
     verify_mp4_provenance,
 )
+from avatar.services.puppet import add_scene as puppet_add_scene
+from avatar.services.puppet import animate_project as puppet_animate_project
+from avatar.services.puppet import create_project as puppet_create_project
+from avatar.services.puppet import delete_project as puppet_delete_project
+from avatar.services.puppet import delete_scene as puppet_delete_scene
+from avatar.services.puppet import export_html as puppet_export_html
+from avatar.services.puppet import export_json as puppet_export_json
+from avatar.services.puppet import export_pdf as puppet_export_pdf
+from avatar.services.puppet import get_project as puppet_get_project
+from avatar.services.puppet import info as puppet_info
+from avatar.services.puppet import list_projects as puppet_list_projects
+from avatar.services.puppet import narration_path as puppet_narration_path
+from avatar.services.puppet import render_scene_narration as puppet_render_scene_narration
+from avatar.services.puppet import scan_into_project as puppet_scan_into_project
+from avatar.services.puppet import scribe_project as puppet_scribe_project
+from avatar.services.puppet import update_project as puppet_update_project
+from avatar.services.puppet import update_scene as puppet_update_scene
 from avatar.services.puppet_mode import create_session as create_puppet_session
 from avatar.services.puppet_mode import end_session as end_puppet_session
 from avatar.services.puppet_mode import get_session as get_puppet_session
@@ -1190,6 +1049,13 @@ from avatar.services.sandbox import get_settings as get_sandbox_policy_settings
 from avatar.services.sandbox import sandbox_status as sandbox_policy_status
 from avatar.services.sandbox import update_settings as update_sandbox_policy_settings
 from avatar.services.sandbox import verify_approval_token as verify_sandbox_approval
+from avatar.services.sculpt import create_model as sculpt_create_model
+from avatar.services.sculpt import delete_model as sculpt_delete_model
+from avatar.services.sculpt import list_models as sculpt_list_models
+from avatar.services.sculpt import list_modes as sculpt_list_modes
+from avatar.services.sculpt import model_path as sculpt_model_path
+from avatar.services.sculpt import model_record as sculpt_model_record
+from avatar.services.sculpt import worker_status as sculpt_worker_status
 from avatar.services.shares import (
     hash_password,
     new_channel_token,
@@ -1197,7 +1063,55 @@ from avatar.services.shares import (
     verify_password,
 )
 from avatar.services.shells import shell_config as desktop_mobile_shell_config
+from avatar.services.shorts import MEDIA_TYPES as SHORTS_MEDIA_TYPES
+from avatar.services.shorts import add_clip as shorts_add_clip
+from avatar.services.shorts import clear_suggestions as shorts_clear_suggestions
+from avatar.services.shorts import create_dub_from_project as shorts_create_dub_from_project
+from avatar.services.shorts import create_project as shorts_create_project
+from avatar.services.shorts import delete_clip as shorts_delete_clip
+from avatar.services.shorts import delete_project as shorts_delete_project
+from avatar.services.shorts import export_csv as shorts_export_csv
+from avatar.services.shorts import export_plan as shorts_export_plan
+from avatar.services.shorts import export_srt as shorts_export_srt
+from avatar.services.shorts import ffmpeg_available as shorts_ffmpeg_available
+from avatar.services.shorts import get_project as shorts_get_project
+from avatar.services.shorts import import_srt_suggestions as shorts_import_srt_suggestions
+from avatar.services.shorts import list_projects as shorts_list_projects
+from avatar.services.shorts import media_path as shorts_media_path
+from avatar.services.shorts import render_clip as shorts_render_clip
+from avatar.services.shorts import render_path as shorts_render_path
+from avatar.services.shorts import scribe_project as shorts_scribe_project
+from avatar.services.shorts import transcribe_project as shorts_transcribe_project
+from avatar.services.shorts import update_clip as shorts_update_clip
 from avatar.services.sidechannel import parse_sidechannel, style_instruction
+from avatar.services.sing import audio_path as sing_audio_path
+from avatar.services.sing import create_song as sing_create_song
+from avatar.services.sing import delete_song as delete_sing_song
+from avatar.services.sing import list_songs as sing_list_songs
+from avatar.services.sing import list_styles as sing_list_styles
+from avatar.services.sing import list_voices as sing_list_voices
+from avatar.services.sing import worker_status as sing_worker_status
+from avatar.services.sound import ALLOWED_DURATIONS as SOUND_DURATIONS
+from avatar.services.sound import audio_path as sound_audio_path
+from avatar.services.sound import create_clip as sound_create_clip
+from avatar.services.sound import delete_clip as delete_sound_clip
+from avatar.services.sound import list_clips as sound_list_clips
+from avatar.services.sound import list_presets as sound_list_presets
+from avatar.services.sound import worker_status as sound_worker_status
+from avatar.services.storyboard import add_panel as storyboard_add_panel
+from avatar.services.storyboard import create_project as storyboard_create_project
+from avatar.services.storyboard import delete_panel as storyboard_delete_panel
+from avatar.services.storyboard import delete_project as storyboard_delete_project
+from avatar.services.storyboard import export_csv as storyboard_export_csv
+from avatar.services.storyboard import export_html as storyboard_export_html
+from avatar.services.storyboard import export_json as storyboard_export_json
+from avatar.services.storyboard import export_pdf as storyboard_export_pdf
+from avatar.services.storyboard import generate_panel_image as storyboard_generate_panel_image
+from avatar.services.storyboard import get_project as storyboard_get_project
+from avatar.services.storyboard import list_projects as storyboard_list_projects
+from avatar.services.storyboard import styles as storyboard_styles
+from avatar.services.storyboard import update_panel as storyboard_update_panel
+from avatar.services.storyboard import update_project as storyboard_update_project
 from avatar.services.storybook import create_story as create_storybook_story
 from avatar.services.storybook import (
     delete_parent_voice,
@@ -1222,7 +1136,8 @@ from avatar.services.streaming_lipsync import streaming_config as streaming_lips
 from avatar.services.streaming_tts import chunk_metrics, split_streaming_chunks
 from avatar.services.swarm_bridge import SwarmBridge, SwarmError
 from avatar.services.tabletop import add_note as add_tabletop_note
-from avatar.services.tabletop import campaign_roll, campaign_turn as tabletop_campaign_turn
+from avatar.services.tabletop import campaign_roll
+from avatar.services.tabletop import campaign_turn as tabletop_campaign_turn
 from avatar.services.tabletop import create_campaign as create_tabletop_campaign
 from avatar.services.tabletop import delete_campaign as delete_tabletop_campaign
 from avatar.services.tabletop import delete_note as delete_tabletop_note
@@ -1255,11 +1170,44 @@ from avatar.services.turn_spans import update_settings as update_trace_settings
 from avatar.services.turn_taking import published_metrics as published_turn_metrics
 from avatar.services.turn_taking import record_latencies as record_turn_latencies
 from avatar.services.turn_taking import turn_taking_config
+from avatar.services.venue import add_spot as venue_add_spot
+from avatar.services.venue import create_project as venue_create_project
+from avatar.services.venue import delete_project as venue_delete_project
+from avatar.services.venue import delete_spot as venue_delete_spot
+from avatar.services.venue import export_csv as venue_export_csv
+from avatar.services.venue import export_html as venue_export_html
+from avatar.services.venue import export_json as venue_export_json
+from avatar.services.venue import export_pdf as venue_export_pdf
+from avatar.services.venue import generate_spot_image as venue_generate_spot_image
+from avatar.services.venue import get_project as venue_get_project
+from avatar.services.venue import info as venue_info
+from avatar.services.venue import list_projects as venue_list_projects
+from avatar.services.venue import narration_path as venue_narration_path
+from avatar.services.venue import render_spot_narration as venue_render_spot_narration
+from avatar.services.venue import scan_into_project as venue_scan_into_project
+from avatar.services.venue import set_ambience as venue_set_ambience
+from avatar.services.venue import update_project as venue_update_project
+from avatar.services.venue import update_spot as venue_update_spot
 from avatar.services.vision import (
     ALLOWED_IMAGE_TYPES,
     VisionClient,
     VisionUnavailable,
 )
+from avatar.services.visual_novel import add_scene as visual_novel_add_scene
+from avatar.services.visual_novel import create_project as visual_novel_create_project
+from avatar.services.visual_novel import delete_project as visual_novel_delete_project
+from avatar.services.visual_novel import delete_scene as visual_novel_delete_scene
+from avatar.services.visual_novel import export_html as visual_novel_export_html
+from avatar.services.visual_novel import export_json as visual_novel_export_json
+from avatar.services.visual_novel import export_pdf as visual_novel_export_pdf
+from avatar.services.visual_novel import generate_scene_image as visual_novel_generate_scene_image
+from avatar.services.visual_novel import get_project as visual_novel_get_project
+from avatar.services.visual_novel import list_projects as visual_novel_list_projects
+from avatar.services.visual_novel import scan_into_project as visual_novel_scan_into_project
+from avatar.services.visual_novel import scribe_project as visual_novel_scribe_project
+from avatar.services.visual_novel import styles as visual_novel_styles
+from avatar.services.visual_novel import update_project as visual_novel_update_project
+from avatar.services.visual_novel import update_scene as visual_novel_update_scene
 from avatar.services.voice import VoiceClient, VoiceUnavailable
 from avatar.services.voice_qa import analyze_wav, check_voice_style
 from avatar.services.watermark import (
@@ -1343,9 +1291,7 @@ def get_voice(request: Request) -> VoiceClient:
 def get_agent_manager(request: Request) -> OpenJiuwenManager:
     manager: OpenJiuwenManager | None = getattr(request.app.state, "agent_manager", None)
     if manager is None:
-        manager = OpenJiuwenManager(
-            request.app.state.settings, getattr(request.app.state, "session_factory", None)
-        )
+        manager = OpenJiuwenManager(request.app.state.settings, getattr(request.app.state, "session_factory", None))
         request.app.state.agent_manager = manager
     return manager
 
@@ -1491,9 +1437,7 @@ def health_ready(
         checks["disk_free_mb"] = None
         checks["disk_total_mb"] = None
     free_mb = checks["disk_free_mb"]
-    ready = bool(
-        checks["database"] and checks["home_writable"] and (free_mb is None or float(free_mb) > 0)
-    )
+    ready = bool(checks["database"] and checks["home_writable"] and (free_mb is None or float(free_mb) > 0))
     payload = {
         "status": "ready" if ready else "not_ready",
         "app": APP_NAME,
@@ -1515,9 +1459,7 @@ def _auth_user_read(user: User) -> AuthUserRead:
     return AuthUserRead(id=user.id, username=user.username, role=user.role)
 
 
-def _set_session_cookie(
-    response: Response, request: Request, settings: Settings, token: str
-) -> None:
+def _set_session_cookie(response: Response, request: Request, settings: Settings, token: str) -> None:
     forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
     secure = request.url.scheme == "https" or forwarded == "https"
     response.set_cookie(
@@ -1540,9 +1482,7 @@ def auth_status(
     accounts = _accounts_enabled(settings)
     user = None
     if accounts:
-        user = user_for_token(
-            request.app.state.session_factory, request.cookies.get(SESSION_COOKIE)
-        )
+        user = user_for_token(request.app.state.session_factory, request.cookies.get(SESSION_COOKIE))
     user_count = session.scalar(select(func.count()).select_from(User)) or 0
     return AuthStatusRead(
         auth_mode="accounts" if accounts else "local",
@@ -1618,9 +1558,7 @@ def auth_me(
     settings: Settings = Depends(get_settings),
 ) -> AuthUserRead:
     if not _accounts_enabled(settings):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Accounts are disabled in local mode"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Accounts are disabled in local mode")
     user = user_for_token(request.app.state.session_factory, request.cookies.get(SESSION_COOKIE))
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not signed in")
@@ -1689,9 +1627,7 @@ def rename_task(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     title = " ".join(payload.title.split())
     if not title:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Title cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Title cannot be empty")
     task.title = title[:300]
     session.commit()
     session.refresh(task)
@@ -1717,9 +1653,7 @@ def create_task(
 ) -> TaskRead:
     title = " ".join(payload.title.split())
     if not title:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Reminder text cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Reminder text cannot be empty")
     if payload.persona_id:
         _get_persona(session, payload.persona_id)
     if payload.conversation_id:
@@ -1792,9 +1726,7 @@ def cancel_task(
 def _webhook_endpoint_or_404(session: Session, endpoint_id: str) -> WebhookEndpoint:
     endpoint = session.get(WebhookEndpoint, endpoint_id)
     if endpoint is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Webhook endpoint not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Webhook endpoint not found")
     return endpoint
 
 
@@ -1823,9 +1755,7 @@ def list_webhooks(session: Session = Depends(get_session)) -> list[WebhookEndpoi
     return [_webhook_read(endpoint) for endpoint in session.scalars(stmt)]
 
 
-@router.post(
-    "/webhooks", response_model=WebhookEndpointCreated, status_code=status.HTTP_201_CREATED
-)
+@router.post("/webhooks", response_model=WebhookEndpointCreated, status_code=status.HTTP_201_CREATED)
 def create_webhook(
     payload: WebhookEndpointCreate,
     session: Session = Depends(get_session),
@@ -1930,12 +1860,7 @@ def list_webhook_deliveries(
     session: Session = Depends(get_session),
 ) -> list[WebhookDelivery]:
     _webhook_endpoint_or_404(session, endpoint_id)
-    stmt = (
-        select(WebhookDelivery)
-        .where(WebhookDelivery.endpoint_id == endpoint_id)
-        .order_by(WebhookDelivery.created_at.desc())
-        .limit(limit)
-    )
+    stmt = select(WebhookDelivery).where(WebhookDelivery.endpoint_id == endpoint_id).order_by(WebhookDelivery.created_at.desc()).limit(limit)
     return list(session.scalars(stmt).all())
 
 
@@ -1954,8 +1879,7 @@ def test_webhook(
 # --- Wellbeing settings and minor-mode safeguards (F5) --------------------------
 
 MINOR_COMPANION_DETAIL = (
-    "Companion mode is turned off in minor mode. Try Practice & feedback or Presenter, "
-    "or ask a guardian to change this in Wellbeing settings."
+    "Companion mode is turned off in minor mode. Try Practice & feedback or Presenter, or ask a guardian to change this in Wellbeing settings."
 )
 MINOR_VOICE_DETAIL = "Voice cloning is disabled in minor mode."
 
@@ -1970,9 +1894,7 @@ def _block_minor_mode(
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MINOR_COMPANION_DETAIL)
 
 
-def _reject_minor_companion(
-    session: Session, settings: Settings, persona: Persona, action: str
-) -> None:
+def _reject_minor_companion(session: Session, settings: Settings, persona: Persona, action: str) -> None:
     if persona.mode == "companion" and minor_mode_enabled(session):
         _block_minor_mode(session, settings, action, persona.id)
 
@@ -1988,9 +1910,7 @@ def update_wellbeing_settings(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
-    update_quiet = (
-        "quiet_start" in payload.model_fields_set or "quiet_end" in payload.model_fields_set
-    )
+    update_quiet = "quiet_start" in payload.model_fields_set or "quiet_end" in payload.model_fields_set
     guardian_fields = {
         "guardian_name",
         "guardian_contact",
@@ -2014,9 +1934,7 @@ def update_wellbeing_settings(
             clear_speech_mode=payload.clear_speech_mode,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "wellbeing_settings_updated",
         minor_mode=saved.minor_mode,
@@ -2056,10 +1974,7 @@ def agui_run(
     run_id = payload.runId.strip()[:100] or str(uuid.uuid4())
     persona_id = str(payload.forwardedProps.get("persona_id") or "").strip()
     persona: Persona | None
-    if persona_id:
-        persona = _get_persona(session, persona_id)
-    else:
-        persona = session.scalars(select(Persona).order_by(Persona.created_at)).first()
+    persona = _get_persona(session, persona_id) if persona_id else session.scalars(select(Persona).order_by(Persona.created_at)).first()
     if persona is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No persona available")
     user_text = extract_user_text(payload.messages)
@@ -2069,20 +1984,14 @@ def agui_run(
             detail="An AG-UI run needs a non-empty user message",
         )
     if len(user_text) > settings.max_message_chars:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message is too long"
-        )
-    conversation = Conversation(
-        persona_id=persona.id, mode=persona.mode, title="AG-UI session"[:120]
-    )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message is too long")
+    conversation = Conversation(persona_id=persona.id, mode=persona.mode, title="AG-UI session"[:120])
     session.add(conversation)
     session.commit()
     session.refresh(conversation)
     message_id = str(uuid.uuid4())
     try:
-        _user_message, assistant_message = send_message(
-            session, settings, llm, conversation, persona, user_text
-        )
+        _user_message, assistant_message = send_message(session, settings, llm, conversation, persona, user_text)
     except (LLMError, ChatError):
         session.delete(conversation)
         session.commit()
@@ -2094,9 +2003,7 @@ def agui_run(
             )
         )
     reply_text, _ability_call = _extract_ability_call(assistant_message.content, [])
-    return _agui_stream(
-        agui_run_events(thread_id=thread_id, run_id=run_id, message_id=message_id, text=reply_text)
-    )
+    return _agui_stream(agui_run_events(thread_id=thread_id, run_id=run_id, message_id=message_id, text=reply_text))
 
 
 # --- China GB 45438-2025 labelling profile (F9) ---------------------------------
@@ -2115,9 +2022,7 @@ def update_compliance_settings(
     try:
         saved = save_compliance(settings, payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("compliance_profile_updated", profile=saved["profile"])
     return compliance_snapshot(settings)
 
@@ -2180,12 +2085,7 @@ def _mcp_connector_read(connector: McpConnector) -> McpConnectorRead:
         enabled=connector.enabled,
         trusted=connector.trusted,
         allowed_tools=mcp_load_allowed_tools(connector),
-        tool_policies={
-            name: McpToolPolicy(
-                scope=policy["scope"], approval_required=policy["approval_required"]
-            )
-            for name, policy in policies.items()
-        },
+        tool_policies={name: McpToolPolicy(scope=policy["scope"], approval_required=policy["approval_required"]) for name, policy in policies.items()},
         server_name=connector.server_name,
         protocol_version=connector.protocol_version,
         status=connector.status,
@@ -2214,11 +2114,7 @@ def _mcp_connector_or_404(session: Session, connector_id: str) -> McpConnector:
 
 
 def _mcp_args_sha256(arguments: dict[str, Any]) -> str:
-    return hashlib.sha256(
-        json.dumps(arguments, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
-            "utf-8"
-        )
-    ).hexdigest()
+    return hashlib.sha256(json.dumps(arguments, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def _mcp_transport(request: Request) -> Any:
@@ -2232,15 +2128,11 @@ def list_mcp_connectors(session: Session = Depends(get_session)) -> list[McpConn
 
 
 @router.get("/mcp/connectors/{connector_id}", response_model=McpConnectorRead)
-def get_mcp_connector(
-    connector_id: str, session: Session = Depends(get_session)
-) -> McpConnectorRead:
+def get_mcp_connector(connector_id: str, session: Session = Depends(get_session)) -> McpConnectorRead:
     return _mcp_connector_read(_mcp_connector_or_404(session, connector_id))
 
 
-@router.post(
-    "/mcp/connectors", response_model=McpConnectorRead, status_code=status.HTTP_201_CREATED
-)
+@router.post("/mcp/connectors", response_model=McpConnectorRead, status_code=status.HTTP_201_CREATED)
 def create_mcp_connector(
     payload: McpConnectorCreate,
     session: Session = Depends(get_session),
@@ -2299,10 +2191,7 @@ def update_mcp_connector(
         if key in updates and updates[key] is not None:
             value = updates[key]
             if key == "tool_policies":
-                value = {
-                    name: (policy if isinstance(policy, dict) else policy.model_dump())
-                    for name, policy in value.items()
-                }
+                value = {name: (policy if isinstance(policy, dict) else policy.model_dump()) for name, policy in value.items()}
             updates[key] = json.dumps(value, ensure_ascii=False)
     for key, value in updates.items():
         if value is None:
@@ -2378,9 +2267,7 @@ def call_mcp_connector_tool(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Connector is disabled")
     tool_name = payload.tool_name.strip()
     try:
-        arguments_chars = len(
-            json.dumps(payload.arguments, ensure_ascii=False, separators=(",", ":"))
-        )
+        arguments_chars = len(json.dumps(payload.arguments, ensure_ascii=False, separators=(",", ":")))
     except (TypeError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -2444,9 +2331,7 @@ def call_mcp_connector_tool(
         approval_required=False,
     )
     try:
-        result = mcp_call_tool(
-            connector, tool_name, payload.arguments, settings, _mcp_transport(request)
-        )
+        result = mcp_call_tool(connector, tool_name, payload.arguments, settings, _mcp_transport(request))
     except McpError as exc:
         audit.record(
             "mcp_call_failed",
@@ -2504,14 +2389,8 @@ def list_mcp_approvals(
     audit = AuditLog(settings.home)
     changed = False
     pending: list[McpApprovalRead] = []
-    stmt = (
-        select(McpToolApproval)
-        .where(McpToolApproval.status == "pending")
-        .order_by(McpToolApproval.created_at, McpToolApproval.id)
-    )
-    connectors = {
-        connector.id: connector.name for connector in session.scalars(select(McpConnector)).all()
-    }
+    stmt = select(McpToolApproval).where(McpToolApproval.status == "pending").order_by(McpToolApproval.created_at, McpToolApproval.id)
+    connectors = {connector.id: connector.name for connector in session.scalars(select(McpConnector)).all()}
     for approval in session.scalars(stmt).all():
         expires = approval.expires_at
         if expires.tzinfo is None:
@@ -2543,13 +2422,9 @@ def resolve_mcp_approval(
 ) -> McpCallRead:
     approval = session.get(McpToolApproval, approval_id)
     if approval is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Approval request not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Approval request not found")
     if approval.status != "pending":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="Approval was already resolved"
-        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Approval was already resolved")
     now = _now()
     audit = AuditLog(settings.home)
     expires = approval.expires_at
@@ -2631,9 +2506,7 @@ def resolve_mcp_approval(
         args_sha256=_mcp_args_sha256(arguments),
     )
     try:
-        result = mcp_call_tool(
-            connector, approval.tool_name, arguments, settings, _mcp_transport(request)
-        )
+        result = mcp_call_tool(connector, approval.tool_name, arguments, settings, _mcp_transport(request))
     except McpError as exc:
         approval.status = "failed"
         approval.resolved_at = now
@@ -2709,28 +2582,36 @@ def system_availability(
             "id": "voice",
             "label": "Voice worker (STT + TTS)",
             "status": "available" if settings.worker_configured else "needs_setup",
-            "detail": "Hear replies aloud, use Hold to speak and take live calls." if settings.worker_configured else "Add the optional voice worker on port 8793.",
+            "detail": "Hear replies aloud, use Hold to speak and take live calls."
+            if settings.worker_configured
+            else "Add the optional voice worker on port 8793.",
             "setup": "/settings/models",
         },
         {
             "id": "lipsync",
             "label": "MuseTalk lip-sync renderer",
             "status": "available" if settings.worker_configured else "needs_setup",
-            "detail": "Renders lip-synced video replies and Presenter clips." if settings.worker_configured else "Connect the MuseTalk renderer through the worker.",
+            "detail": "Renders lip-synced video replies and Presenter clips."
+            if settings.worker_configured
+            else "Connect the MuseTalk renderer through the worker.",
             "setup": "/settings/models",
         },
         {
             "id": "vision",
             "label": "One-shot vision",
             "status": "available" if vision_configured else "needs_setup",
-            "detail": "Describe one image per request after on-screen consent." if vision_configured else "Set a vision model endpoint and key to look at one image.",
+            "detail": "Describe one image per request after on-screen consent."
+            if vision_configured
+            else "Set a vision model endpoint and key to look at one image.",
             "setup": "/settings/models",
         },
         {
             "id": "tools",
             "label": "Approved assistant tools",
             "status": "available" if tools_ready else "needs_setup",
-            "detail": "openJiuwen tools for notes and reminders with on-screen approval." if tools_ready else "Install the agent extra and connect a real model.",
+            "detail": "openJiuwen tools for notes and reminders with on-screen approval."
+            if tools_ready
+            else "Install the agent extra and connect a real model.",
             "setup": "/settings/models",
         },
         {
@@ -2744,7 +2625,9 @@ def system_availability(
             "id": "embeddings",
             "label": "Local embeddings",
             "status": "available" if settings.embedding_url else "needs_setup",
-            "detail": "Hybrid FTS5 + vector retrieval for your documents." if settings.embedding_url else "Set AVATAR_EMBEDDING_URL for vector search; keyword search works out of the box.",
+            "detail": "Hybrid FTS5 + vector retrieval for your documents."
+            if settings.embedding_url
+            else "Set AVATAR_EMBEDDING_URL for vector search; keyword search works out of the box.",
             "setup": "/settings/models",
         },
     ]
@@ -2796,16 +2679,10 @@ def swarm_chat(
 def _capability_reasons(settings: Settings, llm: LLMProvider, vision_ready: bool) -> dict[str, str]:
     reasons: dict[str, str] = {}
     if not settings.worker_configured:
-        reasons["voice"] = (
-            "Add the optional voice worker to hear replies aloud, use a microphone and take live calls."
-        )
-        reasons["renderer"] = (
-            "Connect the voice worker and MuseTalk renderer to preview and render talking-head clips."
-        )
+        reasons["voice"] = "Add the optional voice worker to hear replies aloud, use a microphone and take live calls."
+        reasons["renderer"] = "Connect the voice worker and MuseTalk renderer to preview and render talking-head clips."
     if not _agent_runtime_ready(settings, llm):
-        reasons["tools"] = (
-            "Install the agent extra and connect a real model to use approved notes and reminder tools."
-        )
+        reasons["tools"] = "Install the agent extra and connect a real model to use approved notes and reminder tools."
     if not vision_ready:
         reasons["vision"] = "Connect a vision model to look at one image per request."
     return reasons
@@ -2957,9 +2834,7 @@ def update_note(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
     content = payload.content.strip()
     if not content:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Note content cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Note content cannot be empty")
     temp = candidate.with_name(f".{candidate.name}.{uuid.uuid4().hex}.tmp")
     try:
         temp.write_text(content + "\n", encoding="utf-8")
@@ -2979,9 +2854,7 @@ def create_note(
     """Create a saved note file (note-*.md) atomically."""
     content = payload.content.strip()
     if not content:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Note content cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Note content cannot be empty")
     now = _now()
     note_id = f"note-{now.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}.md"
     notes_dir = settings.home / "notes"
@@ -3174,9 +3047,7 @@ def text_to_speech(
 ) -> Response:
     text = payload.text.strip()
     if not text:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty")
     moderation = moderate_output_text(text, settings)
     if not moderation.allowed:
         record_moderation_blocked(
@@ -3186,9 +3057,7 @@ def text_to_speech(
             text=text,
             persona_id=payload.persona_id,
         )
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail)
     reference_audio: tuple[str, bytes, str] | None = None
     reference_text = ""
     effective_voice = payload.voice_id
@@ -3212,9 +3081,7 @@ def text_to_speech(
             instruct=style_instruction(payload.emotion, payload.intensity),
         )
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     speech_id = str(uuid.uuid4())
     audio = watermark_wav_audio(
         session,
@@ -3240,12 +3107,7 @@ def text_to_speech(
 
 @router.get("/presenter/styles", response_model=PresenterStylesRead)
 def presenter_styles() -> PresenterStylesRead:
-    return PresenterStylesRead(
-        styles=[
-            PresenterStyleRead(id=item["id"], name=item["name"], description=item["description"])
-            for item in PRESENTER_STYLES
-        ]
-    )
+    return PresenterStylesRead(styles=[PresenterStyleRead(id=item["id"], name=item["name"], description=item["description"]) for item in PRESENTER_STYLES])
 
 
 def _presenter_script_title(script: str) -> str:
@@ -3277,9 +3139,7 @@ def save_presenter_script(
     persona = _get_persona(session, payload.persona_id)
     cleaned = payload.script.strip()
     if not cleaned:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty")
     record = PresenterScript(
         persona_id=persona.id,
         title=(payload.title.strip() or _presenter_script_title(cleaned))[:120],
@@ -3302,9 +3162,7 @@ def save_presenter_script(
 
 
 @router.get("/presenter/scripts/{script_id}", response_model=PresenterScriptRead)
-def get_presenter_script(
-    script_id: str, session: Session = Depends(get_session)
-) -> PresenterScript:
+def get_presenter_script(script_id: str, session: Session = Depends(get_session)) -> PresenterScript:
     """Read one saved Presenter script."""
     record = session.get(PresenterScript, script_id)
     if record is None:
@@ -3324,9 +3182,7 @@ def delete_presenter_script(
     persona_id = record.persona_id
     session.delete(record)
     session.commit()
-    AuditLog(settings.home).record(
-        "presenter_script_deleted", persona_id=persona_id, script_id=script_id
-    )
+    AuditLog(settings.home).record("presenter_script_deleted", persona_id=persona_id, script_id=script_id)
 
 
 def _draft_presenter_script(
@@ -3354,11 +3210,7 @@ def _draft_presenter_script(
             patterns=guard.matches,
             text_sha256=text_digest(source_text),
         )
-    tone = (
-        f" Persona guidance: {persona.system_prompt.strip()[:600]}"
-        if persona.system_prompt.strip()
-        else ""
-    )
+    tone = f" Persona guidance: {persona.system_prompt.strip()[:600]}" if persona.system_prompt.strip() else ""
     system_prompt = (
         "You are an editor preparing a short spoken presenter script from source material. "
         f"The presenter's name is {persona.name}.{tone} "
@@ -3380,9 +3232,7 @@ def _draft_presenter_script(
             ]
         )
     except LLMError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail="Presenter drafting failed"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Presenter drafting failed") from exc
     cleaned = " ".join(script.split())[:1200]
     if not cleaned:
         raise HTTPException(
@@ -3428,9 +3278,7 @@ def presenter_from_source(
         source_text = (payload.text or "").strip()[:6000]
         kind = "text"
     if not source_text.strip():
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Source text is empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Source text is empty")
     return _draft_presenter_script(
         settings,
         llm,
@@ -3458,9 +3306,7 @@ async def presenter_from_file(
     try:
         detect_kind(filename, file.content_type or "")
     except DocExtractError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=str(exc)) from exc
     data = await file.read(MAX_DOC_BYTES + 1)
     if len(data) > MAX_DOC_BYTES:
         raise HTTPException(
@@ -3474,9 +3320,7 @@ async def presenter_from_file(
     except DocExtractError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     if not source_text.strip():
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Source text is empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Source text is empty")
     return _draft_presenter_script(
         settings,
         llm,
@@ -3535,9 +3379,7 @@ async def presenter_from_audio(
     try:
         result = voice.transcribe(data, filename=filename, content_type=content_type)
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     transcript = " ".join(str(result.get("text") or "").split())
     if not transcript:
         raise HTTPException(
@@ -3596,9 +3438,7 @@ def presenter_translate(
         )
     text = payload.text.strip()
     if not text:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty")
     system_prompt, glossary_prefix = translate_instruction(target, payload.glossary)
     if persona.system_prompt.strip():
         system_prompt += f" Presenter guidance: {persona.system_prompt.strip()[:600]}"
@@ -3635,11 +3475,7 @@ def presenter_subtitles(payload: PresenterSubtitlesRequest) -> Response:
         body = generate_subtitles(payload.script, payload.format, payload.words_per_minute)
     except PresenterError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    media_type = (
-        "application/x-subrip; charset=utf-8"
-        if payload.format == "srt"
-        else "text/vtt; charset=utf-8"
-    )
+    media_type = "application/x-subrip; charset=utf-8" if payload.format == "srt" else "text/vtt; charset=utf-8"
     return Response(
         content=body,
         media_type=media_type,
@@ -3660,9 +3496,7 @@ def update_presenter_brand(
     try:
         saved = save_brand_kit(settings, payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "presenter_brand_updated",
         enabled=saved["enabled"],
@@ -3678,9 +3512,7 @@ def presenter_segments(payload: PresenterSegmentsRequest) -> PresenterSegmentsRe
     """Split a script into up to 12 proofreading segments with speaking-time estimates."""
     segments = split_segments(payload.script)
     if not segments:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty")
     total = round(sum(float(item["est_seconds"]) for item in segments), 2)
     return PresenterSegmentsRead(
         segments=[PresenterSegmentRead(**item) for item in segments],
@@ -3765,14 +3597,9 @@ def presenter_preview(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Add a photo to this persona to enable lip-synced video replies",
         )
-    if payload.full:
-        excerpt = " ".join(payload.script.split())[:1200]
-    else:
-        excerpt = preview_excerpt(payload.script)
+    excerpt = " ".join(payload.script.split())[:1200] if payload.full else preview_excerpt(payload.script)
     if not excerpt:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty")
     moderation = moderate_output_text(excerpt, settings)
     if not moderation.allowed:
         record_moderation_blocked(
@@ -3782,9 +3609,7 @@ def presenter_preview(
             text=excerpt,
             persona_id=persona.id,
         )
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail)
     content_id = f"preview-{uuid.uuid4()}"
     compliance_profile = load_compliance(settings)["profile"]
     notice = spoken_notice_text(compliance_profile)
@@ -3805,9 +3630,7 @@ def presenter_preview(
         message = str(exc)
         if "photo" in message.lower() or "spoken" in message.lower():
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message) from exc
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message) from exc
     video, brand_applied = apply_brand_overlay(settings, video)
     banner_applied = False
     if compliance_profile == "cn_gb45438":
@@ -3847,14 +3670,8 @@ def presenter_draft(
     persona = _get_persona(session, payload.persona_id)
     brief = payload.brief.strip()
     if not brief:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Brief cannot be empty"
-        )
-    tone = (
-        f" Persona guidance: {persona.system_prompt.strip()}"
-        if persona.system_prompt.strip()
-        else ""
-    )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Brief cannot be empty")
+    tone = f" Persona guidance: {persona.system_prompt.strip()}" if persona.system_prompt.strip() else ""
     style_line = style_instructions(payload.style)
     system_prompt = (
         "You are an editor preparing a short spoken script for a talking avatar video. "
@@ -3931,9 +3748,7 @@ def persona_video(
         message = str(exc)
         if "photo" in message.lower() or "spoken" in message.lower():
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message) from exc
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=message) from exc
     if compliance_profile == "cn_gb45438":
         video, _banner_applied = apply_opening_banner(settings, video)
     video_sha256 = hashlib.sha256(video).hexdigest()
@@ -3980,9 +3795,7 @@ async def speech_to_text(
             content_type=content_type or "application/octet-stream",
         )
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     return TranscriptionRead(
         text=result.get("text", ""),
         language=result.get("language"),
@@ -4001,9 +3814,7 @@ async def coach_pronunciation(
     """Compare a spoken attempt with expected text and return word-level feedback."""
     content_type = (audio.content_type or "").split(";")[0].strip().lower()
     if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type"
-        )
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type")
     data = await audio.read(settings.max_audio_upload_bytes + 1)
     if len(data) > settings.max_audio_upload_bytes:
         raise HTTPException(
@@ -4025,9 +3836,7 @@ async def coach_pronunciation(
             content_type=content_type or "application/octet-stream",
         )
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     from difflib import SequenceMatcher
 
     transcript = " ".join(str(result.get("text") or "").split())
@@ -4036,16 +3845,8 @@ async def coach_pronunciation(
     matcher = SequenceMatcher(None, exp_words, got_words)
     blocks = matcher.get_matching_blocks()
     matched = sum(block.size for block in blocks)
-    missing = [
-        exp_words[index]
-        for index in range(len(exp_words))
-        if not any(block.a <= index < block.a + block.size for block in blocks)
-    ]
-    extra = [
-        got_words[index]
-        for index in range(len(got_words))
-        if not any(block.b <= index < block.b + block.size for block in blocks)
-    ]
+    missing = [exp_words[index] for index in range(len(exp_words)) if not any(block.a <= index < block.a + block.size for block in blocks)]
+    extra = [got_words[index] for index in range(len(got_words)) if not any(block.b <= index < block.b + block.size for block in blocks)]
     score = round(100.0 * matched / max(1, len(exp_words)), 1)
     return {
         "expected": expected,
@@ -4093,9 +3894,7 @@ async def journal_check_in(
                 content_type=content_type or "application/octet-stream",
             )
         except VoiceUnavailable as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         transcript = " ".join(str(result.get("text") or "").split())
         content = f"{content}\n{transcript}".strip() if content else transcript
         source = "voice" if transcript else source
@@ -4105,9 +3904,7 @@ async def journal_check_in(
             detail="Journal entry cannot be empty",
         )
     entry = create_journal_entry(settings, content=content, mood=mood, source=source)
-    AuditLog(settings.home).record(
-        "journal_checkin", note_id=entry["id"], source=source, characters=len(entry["content"])
-    )
+    AuditLog(settings.home).record("journal_checkin", note_id=entry["id"], source=source, characters=len(entry["content"]))
     return entry
 
 
@@ -4137,9 +3934,7 @@ async def coach_read_along(
     """Compare a child's read-aloud attempt with the passage and give gentle coaching."""
     content_type = (audio.content_type or "").split(";")[0].strip().lower()
     if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type"
-        )
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type")
     data = await audio.read(settings.max_audio_upload_bytes + 1)
     if len(data) > settings.max_audio_upload_bytes:
         raise HTTPException(
@@ -4150,9 +3945,7 @@ async def coach_read_along(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio upload is empty")
     expected = " ".join(passage.split())
     if not expected:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Passage cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Passage cannot be empty")
     try:
         result = voice.transcribe(
             data,
@@ -4160,9 +3953,7 @@ async def coach_read_along(
             content_type=content_type or "application/octet-stream",
         )
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     transcript = " ".join(str(result.get("text") or "").split())
     return read_along_feedback(expected, transcript)
 
@@ -4180,13 +3971,9 @@ def coach_mastery_record(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        snapshot = record_mastery(
-            session, payload.skill, correct=payload.correct, error=payload.error
-        )
+        snapshot = record_mastery(session, payload.skill, correct=payload.correct, error=payload.error)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("mastery_recorded", skill=payload.skill, correct=payload.correct)
     return snapshot
 
@@ -4202,9 +3989,7 @@ def coach_warmup(
     persona = _get_persona(session, payload.persona_id)
     context_text = payload.context.strip()[:4000]
     if not context_text:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Context cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Context cannot be empty")
     system_prompt = (
         f"You are a communication coach preparing {persona.name} for an upcoming call. "
         "From the agenda, email or prior mistake provided, write a concise warm-up brief: "
@@ -4220,18 +4005,14 @@ def coach_warmup(
             ]
         )
     except LLMError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail="Warm-up brief generation failed"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Warm-up brief generation failed") from exc
     cleaned = " ".join(brief.split())[:1200]
     if not cleaned:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The language model returned an empty brief",
         )
-    AuditLog(settings.home).record(
-        "coach_warmup_generated", persona_id=persona.id, characters=len(cleaned)
-    )
+    AuditLog(settings.home).record("coach_warmup_generated", persona_id=persona.id, characters=len(cleaned))
     return {"persona_id": persona.id, "brief": cleaned, "characters": len(cleaned)}
 
 
@@ -4241,9 +4022,7 @@ def language_mix(payload: LanguageMixRequest) -> dict[str, Any]:
     try:
         return analyze_language_mix(payload.text)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.post("/presenter/chapters")
@@ -4252,9 +4031,7 @@ def presenter_chapters(payload: PresenterChaptersRequest) -> dict[str, Any]:
     try:
         return build_chapters(payload.script, payload.max_chapters)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.post("/presenter/sync-check")
@@ -4301,9 +4078,7 @@ async def coach_visual_assist(
     try:
         answer = vision.describe(data, content_type, prompt)
     except VisionUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     AuditLog(settings.home).record("visual_assist", bytes=len(data), prompt_chars=len(prompt))
     return {"question": prompt, "answer": answer}
 
@@ -4335,9 +4110,7 @@ async def voice_qa(
     try:
         report = analyze_wav(data, transcript=transcript, rtf=rtf, first_audio_ms=first_audio_ms)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "voice_qa",
         duration_seconds=report["duration_seconds"],
@@ -4356,9 +4129,7 @@ def voice_style_check(payload: VoiceStyleCheckRequest) -> dict[str, Any]:
     try:
         return check_voice_style(payload.text, payload.style)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/memoir/prompts")
@@ -4369,9 +4140,7 @@ def memoir_prompts(
     try:
         return memoir_weekly_prompts(week)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/memoir/settings")
@@ -4406,27 +4175,13 @@ def memoir_settings_update(
     if mapped["retention_years"] is not None:
         update_payload["retention_years"] = mapped["retention_years"]
     if any(value is not None for value in mapped["executor"].values()):
-        update_payload.update(
-            {
-                f"executor_{key}": value
-                for key, value in mapped["executor"].items()
-                if value is not None
-            }
-        )
+        update_payload.update({f"executor_{key}": value for key, value in mapped["executor"].items() if value is not None})
     if any(value is not None for value in mapped["next_of_kin"].values()):
-        update_payload.update(
-            {
-                f"next_of_kin_{key}": value
-                for key, value in mapped["next_of_kin"].items()
-                if value is not None
-            }
-        )
+        update_payload.update({f"next_of_kin_{key}": value for key, value in mapped["next_of_kin"].items() if value is not None})
     try:
         updated = update_memoir_settings(settings, update_payload)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "memoir_settings",
         synthetic_answers_consent=updated["synthetic_answers_consent"],
@@ -4498,9 +4253,7 @@ async def memoir_session_create(
             photo_captions=photo_captions or [],
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "memoir_session",
         session_id=record["id"],
@@ -4518,38 +4271,28 @@ def memoir_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str
 
 
 @router.put("/memoir/sessions/order")
-def memoir_sessions_order(
-    payload: MemoirSessionOrderRequest, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def memoir_sessions_order(payload: MemoirSessionOrderRequest, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     """Persist explicit chapter ordering for the table of contents and exports."""
     try:
         sessions = reorder_memoir_sessions(settings, payload.ids)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("memoir_reordered", chapters=len(sessions))
     return {"sessions": sessions}
 
 
 @router.get("/memoir/sessions/{session_id}")
-def memoir_session_read(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def memoir_session_read(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     record = get_memoir_session(settings, session_id)
     if record is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found")
     return record
 
 
 @router.delete("/memoir/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 def memoir_session_delete(session_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_memoir_session(settings, session_id):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found")
     AuditLog(settings.home).record("memoir_session_deleted", session_id=session_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -4562,9 +4305,7 @@ def memoir_session_audio(
 ) -> Response:
     record = get_memoir_session(settings, session_id)
     if record is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found")
     if synthetic:
         profile = get_memoir_settings(settings)
         if not profile["synthetic_answers_consent"]:
@@ -4581,9 +4322,7 @@ def memoir_session_audio(
         )
     path = memoir_audio_path(settings, record)
     if path is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="This session has no real recording"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This session has no real recording")
     return FileResponse(
         path,
         media_type=record.get("audio_content_type") or "audio/wav",
@@ -4601,9 +4340,7 @@ def memoir_session_photo(
     """Serve one chapter photo from the local memoir folder."""
     record = get_memoir_session(settings, session_id)
     if record is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memoir session not found")
     photos = record.get("photos") or []
     if index < 0 or index >= len(photos):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
@@ -4627,9 +4364,7 @@ def memoir_export(
     try:
         content, media_type, filename = export_memoir_book(settings, format)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("memoir_export", format=format.lower(), bytes=len(content))
     return Response(
         content=content,
@@ -4640,9 +4375,7 @@ def memoir_export(
 
 def _memoir_export_job_read(job: dict[str, Any]) -> dict[str, Any]:
     payload = dict(job)
-    payload["download_url"] = (
-        f"/api/memoir/export/jobs/{job['id']}/download" if job.get("status") == "ready" else None
-    )
+    payload["download_url"] = f"/api/memoir/export/jobs/{job['id']}/download" if job.get("status") == "ready" else None
     return payload
 
 
@@ -4656,9 +4389,7 @@ def memoir_export_job_create(
     try:
         job = create_memoir_export_job(settings, payload.format)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     background_tasks.add_task(run_memoir_export_job, settings, job["id"])
     AuditLog(settings.home).record("memoir_export_queued", job_id=job["id"], format=job["format"])
     return _memoir_export_job_read(job)
@@ -4670,9 +4401,7 @@ def memoir_export_jobs_list(settings: Settings = Depends(get_settings)) -> dict[
 
 
 @router.get("/memoir/export/jobs/{job_id}")
-def memoir_export_job_read(
-    job_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def memoir_export_job_read(job_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     job = get_memoir_export_job(settings, job_id)
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Export job not found")
@@ -4680,9 +4409,7 @@ def memoir_export_job_read(
 
 
 @router.get("/memoir/export/jobs/{job_id}/download")
-def memoir_export_job_download(
-    job_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def memoir_export_job_download(job_id: str, settings: Settings = Depends(get_settings)) -> Response:
     job = get_memoir_export_job(settings, job_id)
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Export job not found")
@@ -4694,15 +4421,11 @@ def memoir_export_job_download(
     target = memoir_export_job_path(settings, job)
     if target is None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Export is not ready yet")
-    AuditLog(settings.home).record(
-        "memoir_export_download", job_id=job_id, bytes=int(job.get("bytes", 0))
-    )
+    AuditLog(settings.home).record("memoir_export_download", job_id=job_id, bytes=int(job.get("bytes", 0)))
     return Response(
         content=target.read_bytes(),
         media_type=str(job.get("media_type") or "application/octet-stream"),
-        headers={
-            "Content-Disposition": f'attachment; filename="{job.get("filename") or "memoir.zip"}"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="{job.get("filename") or "memoir.zip"}"'},
     )
 
 
@@ -4774,9 +4497,7 @@ async def reminiscence_session_create(
             photo=photo_payload,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "reminiscence_session",
         session_id=result["id"],
@@ -4819,9 +4540,7 @@ def presenter_drama_episodes(
             series_title=payload.series_title,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "drama_plan",
         template=plan["template"],
@@ -4851,12 +4570,8 @@ def presenter_overlay_scene(
             height=height,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
-    AuditLog(settings.home).record(
-        "overlay_scene", width=width, height=height, label=result["ai_label"]
-    )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    AuditLog(settings.home).record("overlay_scene", width=width, height=height, label=result["ai_label"])
     return result
 
 
@@ -4886,9 +4601,7 @@ def presenter_meeting_kit(
             height=height,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("meeting_kit", platform=kit["platform"], label=kit["ai_label"])
     return kit
 
@@ -4928,9 +4641,7 @@ def temporal_facts_create(
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "temporal_fact_added",
         fact_id=fact["id"],
@@ -4964,9 +4675,7 @@ def temporal_facts_query(
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.delete("/temporal-facts/{fact_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -4988,11 +4697,7 @@ def roleplay_session_create(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     """Start a two- or three-role-card roleplay session with optional shared slide notes."""
-    custom = (
-        [role.model_dump() for role in payload.custom_roles]
-        if payload.custom_roles is not None
-        else None
-    )
+    custom = [role.model_dump() for role in payload.custom_roles] if payload.custom_roles is not None else None
     try:
         session = create_roleplay_session(
             settings,
@@ -5001,9 +4706,7 @@ def roleplay_session_create(
             custom_roles=custom,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "roleplay_session",
         session_id=session["id"],
@@ -5020,14 +4723,10 @@ def roleplay_sessions_list(settings: Settings = Depends(get_settings)) -> dict[s
 
 
 @router.get("/roleplay/sessions/{session_id}")
-def roleplay_session_read(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def roleplay_session_read(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     session = get_roleplay_session(settings, session_id)
     if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found")
     return session
 
 
@@ -5038,17 +4737,11 @@ def roleplay_session_turn(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        session = add_roleplay_turn(
-            settings, session_id, speaker=payload.speaker, text=payload.text
-        )
+        session = add_roleplay_turn(settings, session_id, speaker=payload.speaker, text=payload.text)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found")
     AuditLog(settings.home).record(
         "roleplay_turn",
         session_id=session_id,
@@ -5059,26 +4752,18 @@ def roleplay_session_turn(
 
 
 @router.post("/roleplay/sessions/{session_id}/close")
-def roleplay_session_close(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def roleplay_session_close(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     session = close_roleplay_session(settings, session_id)
     if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found")
     AuditLog(settings.home).record("roleplay_closed", session_id=session_id)
     return session
 
 
 @router.delete("/roleplay/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
-def roleplay_session_delete(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def roleplay_session_delete(session_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_roleplay_session(settings, session_id):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Roleplay session not found")
     AuditLog(settings.home).record("roleplay_deleted", session_id=session_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -5096,9 +4781,7 @@ def tabletop_campaign_create(
     try:
         campaign = create_tabletop_campaign(settings, name=payload.name, npcs=payload.npcs)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record("tabletop_campaign", campaign_id=campaign["id"], npcs=len(campaign["npcs"]))
@@ -5111,9 +4794,7 @@ def tabletop_campaigns_list(settings: Settings = Depends(get_settings)) -> dict[
 
 
 @router.get("/tabletop/campaigns/{campaign_id}")
-def tabletop_campaign_read(
-    campaign_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def tabletop_campaign_read(campaign_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     campaign = get_tabletop_campaign(settings, campaign_id)
     if campaign is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
@@ -5121,15 +4802,11 @@ def tabletop_campaign_read(
 
 
 @router.post("/tabletop/campaigns/{campaign_id}/scribe")
-def tabletop_campaign_scribe(
-    campaign_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def tabletop_campaign_scribe(campaign_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         campaign = tabletop_scribe_campaign(settings, campaign_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if campaign is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     return campaign
@@ -5173,22 +4850,16 @@ def tabletop_campaign_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        campaign = update_tabletop_campaign(
-            settings, campaign_id, **payload.model_dump(exclude_none=True)
-        )
+        campaign = update_tabletop_campaign(settings, campaign_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if campaign is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     return campaign
 
 
 @router.delete("/tabletop/campaigns/{campaign_id}", status_code=status.HTTP_204_NO_CONTENT)
-def tabletop_campaign_delete(
-    campaign_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def tabletop_campaign_delete(campaign_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_tabletop_campaign(settings, campaign_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     AuditLog(settings.home).record("tabletop_campaign_deleted", campaign_id=campaign_id)
@@ -5204,9 +4875,7 @@ def tabletop_campaign_roll(
     try:
         entry = campaign_roll(settings, campaign_id, notation=payload.notation, label=payload.label)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     AuditLog(
@@ -5237,9 +4906,7 @@ def tabletop_campaign_inventory(
             note=payload.note,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     AuditLog(
@@ -5269,9 +4936,7 @@ def tabletop_campaign_turn_create(
             llm=llm,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     return entry
@@ -5286,18 +4951,14 @@ def tabletop_campaign_note(
     try:
         note = add_tabletop_note(settings, campaign_id, text=payload.text, title=payload.title)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if note is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
     AuditLog(settings.home).record("tabletop_note", campaign_id=campaign_id, note_id=note["id"])
     return note
 
 
-@router.delete(
-    "/tabletop/campaigns/{campaign_id}/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT
-)
+@router.delete("/tabletop/campaigns/{campaign_id}/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
 def tabletop_campaign_note_delete(
     campaign_id: str,
     note_id: str,
@@ -5353,16 +5014,11 @@ async def storybook_voice_upload(
     if subject_is_child or (subject_age is not None and subject_age < 18) or not narrator_is_parent:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "Child voices and child faces are never cloned. Record a parent or guardian's "
-                "voice instead; the child avatar stays an illustration."
-            ),
+            detail=("Child voices and child faces are never cloned. Record a parent or guardian's voice instead; the child avatar stays an illustration."),
         )
     content_type = (audio.content_type or "").split(";")[0].strip().lower()
     if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type"
-        )
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type")
     data = await audio.read(settings.max_audio_upload_bytes + 1)
     if len(data) > settings.max_audio_upload_bytes:
         raise HTTPException(
@@ -5383,12 +5039,8 @@ async def storybook_voice_upload(
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
-    AuditLog(settings.home).record(
-        "storybook_voice", bytes=voice_info.get("bytes", 0), consent=True
-    )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    AuditLog(settings.home).record("storybook_voice", bytes=voice_info.get("bytes", 0), consent=True)
     return voice_info
 
 
@@ -5418,9 +5070,7 @@ def storybook_voice_from_persona(
             persona_id=persona.id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "storybook_voice_from_persona",
         persona_id=persona.id,
@@ -5451,9 +5101,7 @@ def storybook_story_create(
             lesson=payload.lesson,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -5472,9 +5120,7 @@ def storybook_stories_list(settings: Settings = Depends(get_settings)) -> dict[s
 
 
 @router.get("/storybook/stories/{story_id}")
-def storybook_story_read(
-    story_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def storybook_story_read(story_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     story = get_storybook_story(settings, story_id)
     if story is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
@@ -5489,18 +5135,12 @@ def storybook_story_update(
 ) -> dict[str, Any]:
     """Edit a story draft; edited stories need a fresh narration for word highlighting."""
     try:
-        story = update_storybook_story(
-            settings, story_id, title=payload.title, lines=payload.lines
-        )
+        story = update_storybook_story(settings, story_id, title=payload.title, lines=payload.lines)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if story is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
-    AuditLog(settings.home).record(
-        "storybook_story_edited", story_id=story_id, lines=len(story["lines"])
-    )
+    AuditLog(settings.home).record("storybook_story_edited", story_id=story_id, lines=len(story["lines"]))
     return story
 
 
@@ -5518,13 +5158,9 @@ def storybook_story_narrate(
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -5537,9 +5173,7 @@ def storybook_story_narrate(
 
 
 @router.get("/storybook/stories/{story_id}/illustration")
-def storybook_story_illustration(
-    story_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def storybook_story_illustration(story_id: str, settings: Settings = Depends(get_settings)) -> Response:
     story = get_storybook_story(settings, story_id)
     if story is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
@@ -5547,14 +5181,10 @@ def storybook_story_illustration(
 
 
 @router.get("/storybook/narrations/{narration_id}/audio")
-def storybook_narration_audio(
-    narration_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def storybook_narration_audio(narration_id: str, settings: Settings = Depends(get_settings)) -> Response:
     path = storybook_narration_path(settings, narration_id)
     if path is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Narration audio not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Narration audio not found")
     return FileResponse(
         path,
         media_type="audio/wav",
@@ -5572,16 +5202,10 @@ def storybook_story_export(
     try:
         content, media_type, filename = export_storybook_story(settings, story_id, format)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Story not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found") from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
-    AuditLog(settings.home).record(
-        "storybook_export", story_id=story_id, format=format.lower(), bytes=len(content)
-    )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    AuditLog(settings.home).record("storybook_export", story_id=story_id, format=format.lower(), bytes=len(content))
     return Response(
         content=content,
         media_type=media_type,
@@ -5597,17 +5221,11 @@ def tts_stream(
 ) -> StreamingResponse:
     """Stream sentence-sized WAV chunks as NDJSON so first audio can start sooner."""
     try:
-        chunks = split_streaming_chunks(
-            payload.text, max_chars=payload.max_chars, first_chars=payload.first_chars
-        )
+        chunks = split_streaming_chunks(payload.text, max_chars=payload.max_chars, first_chars=payload.first_chars)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if not voice.configured:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Voice worker is not configured"
-        )
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Voice worker is not configured")
     metrics = chunk_metrics(chunks, max_chars=payload.max_chars)
 
     def generate() -> Iterator[str]:
@@ -5727,9 +5345,7 @@ def traces_turn_create(
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "trace_turn_recorded",
         turn_id=record["turn_id"],
@@ -5791,9 +5407,7 @@ def devices_pair(
             blocked_words=payload.blocked_words,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -5819,13 +5433,9 @@ def devices_guardian_update(
     try:
         device = update_device_guardian(settings, device_id, payload.model_dump(exclude_none=True))
     except DeviceNotFound as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Device not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found") from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("device_guardian_updated", device_id=device_id)
     return device
 
@@ -5843,9 +5453,7 @@ def devices_diary(device_id: str, settings: Settings = Depends(get_settings)) ->
     try:
         return get_device_diary(settings, device_id)
     except DeviceNotFound as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Device not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found") from exc
 
 
 @router.post("/devices/{device_id}/bridge")
@@ -5868,17 +5476,13 @@ def devices_bridge_message(
             voice=voice,
         )
     except DeviceNotFound as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Device not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found") from exc
     except DeviceAuthError as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
     except DeviceLimitError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -5902,9 +5506,7 @@ async def devices_bridge_voice(
     """Local ASR + offline bridge reply for a paired device."""
     content_type = (audio.content_type or "").split(";")[0].strip().lower()
     if content_type and content_type not in ALLOWED_AUDIO_UPLOAD_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type"
-        )
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported audio type")
     data = await audio.read(settings.max_audio_upload_bytes + 1)
     if len(data) > settings.max_audio_upload_bytes:
         raise HTTPException(
@@ -5925,17 +5527,13 @@ async def devices_bridge_voice(
             want_audio=want_audio,
         )
     except DeviceNotFound as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Device not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found") from exc
     except DeviceAuthError as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
     except DeviceLimitError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record("device_bridge_voice", device_id=device_id, bytes=len(data))
@@ -5955,9 +5553,7 @@ def docent_pack_update(
     try:
         pack = update_docent_pack(settings, payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("docent_pack_updated", title=pack["title"])
     return pack
 
@@ -5986,9 +5582,7 @@ def docent_corpus_add(
             approved=payload.approved,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record("docent_item_added", item_id=item["id"], approved=item["approved"])
@@ -6012,9 +5606,7 @@ def docent_corpus_update(
             source_url=payload.source_url,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if item is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Corpus item not found")
     AuditLog(settings.home).record("docent_item_edited", item_id=item_id, approved=False)
@@ -6030,14 +5622,10 @@ def docent_corpus_approve(
     try:
         item = approve_docent_item(settings, item_id, payload.curator_name)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if item is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Corpus item not found")
-    AuditLog(settings.home).record(
-        "docent_item_approved", item_id=item_id, approved_by=item["approved_by"]
-    )
+    AuditLog(settings.home).record("docent_item_approved", item_id=item_id, approved_by=item["approved_by"])
     return item
 
 
@@ -6058,9 +5646,7 @@ def docent_ask(
     try:
         answer = ask_docent(settings, question=payload.question)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record("docent_question", answered=answer["answered"], citations=len(answer["citations"]))
@@ -6131,9 +5717,7 @@ def china_pack_plan(
             language=payload.language,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -6164,17 +5748,11 @@ def webrtc_turn_credentials(
 ) -> dict[str, Any]:
     """Mint short-lived HMAC TURN credentials for one viewer session."""
     try:
-        credentials = mint_turn_credentials(
-            user_id=payload.user_id, ttl_seconds=payload.ttl_seconds
-        )
+        credentials = mint_turn_credentials(user_id=payload.user_id, ttl_seconds=payload.ttl_seconds)
     except RuntimeError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "turn_credentials_issued",
         username=credentials["username"],
@@ -6218,9 +5796,7 @@ def realtime_session_create(
         modalities=payload.modalities,
     )
     session_id = created["session"]["id"]
-    AuditLog(settings.home).record(
-        "realtime_session", session_id=session_id, modalities=created["session"]["modalities"]
-    )
+    AuditLog(settings.home).record("realtime_session", session_id=session_id, modalities=created["session"]["modalities"])
     return {"session": created["session"], "event": created}
 
 
@@ -6237,13 +5813,9 @@ def realtime_session_event(
     try:
         result = adapter.handle_event(session_id, event, voice=voice)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Realtime session not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Realtime session not found") from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if str(event.get("type") or "") == "response.create":
         events = result.get("events") or []
         audio = any(item.get("type") == "response.audio.delta" for item in events)
@@ -6258,14 +5830,10 @@ def realtime_session_event(
 
 
 @router.delete("/realtime/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
-def realtime_session_delete(
-    session_id: str, request: Request, settings: Settings = Depends(get_settings)
-) -> Response:
+def realtime_session_delete(session_id: str, request: Request, settings: Settings = Depends(get_settings)) -> Response:
     adapter = request.app.state.realtime_adapter
     if not adapter.delete_session(session_id):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Realtime session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Realtime session not found")
     AuditLog(settings.home).record("realtime_session_closed", session_id=session_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -6283,9 +5851,7 @@ def presenter_whep_settings_update(
     try:
         updated = update_whep_settings(settings, payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("whep_settings_updated", whep_base_url=updated["whep_base_url"])
     return updated
 
@@ -6305,9 +5871,7 @@ def presenter_whep_lane_create(
             expires_minutes=payload.expires_minutes,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -6325,9 +5889,7 @@ def presenter_whep_lanes_list(settings: Settings = Depends(get_settings)) -> dic
 
 
 @router.delete("/presenter/whep/lanes/{lane_id}", status_code=status.HTTP_204_NO_CONTENT)
-def presenter_whep_lane_delete(
-    lane_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def presenter_whep_lane_delete(lane_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_whep_lane(settings, lane_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="WHEP lane not found")
     AuditLog(settings.home).record("whep_lane_deleted", lane_id=lane_id)
@@ -6348,10 +5910,7 @@ def presenter_whep_config(settings: Settings = Depends(get_settings)) -> dict[st
         "active_lanes": sum(1 for lane in lanes if lane.get("active")),
         "interactive_calls_stay_on_gateway": True,
         "applied_automatically": False,
-        "note": (
-            "Apply this path configuration to your local WHEP relay; "
-            "interactive calls stay on the WebSocket gateway."
-        ),
+        "note": ("Apply this path configuration to your local WHEP relay; interactive calls stay on the WebSocket gateway."),
     }
 
 
@@ -6368,9 +5927,7 @@ def presenter_obs_settings_update(
     try:
         updated = update_obs_settings(settings, payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "obs_settings_updated",
         url=updated["url"],
@@ -6392,9 +5949,7 @@ def presenter_obs_scenes(settings: Settings = Depends(get_settings)) -> dict[str
     try:
         result = list_obs_scenes(settings)
     except OBSUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     AuditLog(settings.home).record("obs_scenes", scenes=len(result["scenes"]))
     return result
 
@@ -6407,13 +5962,9 @@ def presenter_obs_scene(
     try:
         result = set_obs_scene(settings, payload.scene)
     except OBSUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("obs_scene", scene=result["scene"])
     return result
 
@@ -6426,9 +5977,7 @@ def presenter_obs_virtual_camera(
     try:
         result = set_obs_virtual_camera(settings, payload.enabled)
     except OBSUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     AuditLog(settings.home).record("obs_virtual_camera", enabled=payload.enabled)
     return result
 
@@ -6442,9 +5991,7 @@ def presenter_whip_config(
     try:
         config = build_whip_config(settings, stream_name=payload.stream_name)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record("whip_config_created", stream_name=config["stream_name"], server=config["server"])
@@ -6462,13 +6009,9 @@ def presenter_avatar_engines_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        update_avatar_engine_settings(
-            settings, selected=payload.selected, fallback_to_musetalk=payload.fallback_to_musetalk
-        )
+        update_avatar_engine_settings(settings, selected=payload.selected, fallback_to_musetalk=payload.fallback_to_musetalk)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     state = list_avatar_engines(settings)
     AuditLog(
         settings.home,
@@ -6494,9 +6037,7 @@ def live_turn_metrics_record(
     try:
         summary = record_turn_latencies(settings, payload.latencies_ms)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record(
         "turn_metrics_recorded",
         added=summary["samples_added"],
@@ -6520,10 +6061,7 @@ def browser_status() -> dict[str, Any]:
             "commitment_approvals",
             "screenshot_evidence",
         ],
-        "note": (
-            "Policy/session layer is always available; "
-            "interactive browser execution needs the optional runtime."
-        ),
+        "note": ("Policy/session layer is always available; interactive browser execution needs the optional runtime."),
     }
 
 
@@ -6535,9 +6073,7 @@ def browser_session_create(
     try:
         session = create_browser_session(settings, goal=payload.goal, domains=payload.domains)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -6555,14 +6091,10 @@ def browser_sessions_list(settings: Settings = Depends(get_settings)) -> dict[st
 
 
 @router.get("/browser/sessions/{session_id}")
-def browser_session_read(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def browser_session_read(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     session = get_browser_session(settings, session_id)
     if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found")
     return session
 
 
@@ -6573,17 +6105,11 @@ def browser_session_action(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        decision = check_browser_action(
-            settings, session_id, action=payload.action, url=payload.url
-        )
+        decision = check_browser_action(settings, session_id, action=payload.action, url=payload.url)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if decision is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found")
     AuditLog(
         settings.home,
     ).record(
@@ -6611,13 +6137,9 @@ def browser_approval_create(
             details=payload.details,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if approval is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found")
     AuditLog(
         settings.home,
     ).record(
@@ -6637,13 +6159,9 @@ def browser_approval_resolve(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        approval = resolve_browser_approval(
-            settings, session_id, approval_id, approved=payload.approved
-        )
+        approval = resolve_browser_approval(settings, session_id, approval_id, approved=payload.approved)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if approval is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Approval not found")
     AuditLog(
@@ -6668,9 +6186,7 @@ def browser_session_status_change(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown browser action")
     session = set_browser_status(settings, session_id, mapping[status_change])
     if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found")
     AuditLog(
         settings.home,
     ).record("browser_session_status", session_id=session_id, status=session["status"])
@@ -6698,13 +6214,9 @@ async def browser_screenshot_upload(
     try:
         record = add_browser_screenshot(settings, session_id, data=data, content_type=content_type)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if record is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found")
     AuditLog(
         settings.home,
     ).record(
@@ -6719,9 +6231,7 @@ async def browser_screenshot_upload(
 @router.delete("/browser/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 def browser_session_delete(session_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_browser_session(settings, session_id):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Browser session not found")
     AuditLog(settings.home).record("browser_session_deleted", session_id=session_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -6744,9 +6254,7 @@ def mcp_sandbox_settings_update(
     try:
         updated = update_sandbox_policy_settings(settings, payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -6764,18 +6272,13 @@ def mcp_sandbox_approve(
 ) -> dict[str, Any]:
     server_id = " ".join(payload.server_id.split())[:120]
     executable = payload.executable.strip().lower()
-    if (
-        not executable
-        or not executable.replace("-", "").replace("_", "").replace(".", "").isalnum()
-    ):
+    if not executable or not executable.replace("-", "").replace("_", "").replace(".", "").isalnum():
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="executable must be a plain executable name",
         )
     token = issue_sandbox_approval(settings, server_id=server_id, executable=executable)
-    AuditLog(settings.home).record(
-        "sandbox_approval_issued", server_id=server_id, executable=executable
-    )
+    AuditLog(settings.home).record("sandbox_approval_issued", server_id=server_id, executable=executable)
     return {
         "approval_token": token,
         "server_id": server_id,
@@ -6798,9 +6301,7 @@ def mcp_sandbox_check(
             action=payload.action,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if payload.approval_token:
         valid = verify_sandbox_approval(
             settings,
@@ -6812,9 +6313,7 @@ def mcp_sandbox_check(
         if valid and decision.get("requires_approval"):
             decision["allowed"] = True
             decision["requires_approval"] = False
-            decision["reason"] = (
-                "Untrusted tool/server approved by short-lived human approval token"
-            )
+            decision["reason"] = "Untrusted tool/server approved by short-lived human approval token"
     AuditLog(
         settings.home,
     ).record(
@@ -6848,9 +6347,7 @@ def kiosk_session_create(
             studio_url=payload.studio_url,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -6867,9 +6364,7 @@ def kiosk_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str,
 
 
 @router.get("/kiosk/sessions/{session_id}")
-def kiosk_session_read(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def kiosk_session_read(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     session = get_kiosk_session(settings, session_id)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kiosk session not found")
@@ -6877,9 +6372,7 @@ def kiosk_session_read(
 
 
 @router.post("/kiosk/sessions/{session_id}/heartbeat")
-def kiosk_session_heartbeat(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def kiosk_session_heartbeat(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     session = kiosk_heartbeat(settings, session_id)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kiosk session not found")
@@ -6887,9 +6380,7 @@ def kiosk_session_heartbeat(
 
 
 @router.post("/kiosk/sessions/{session_id}/end")
-def kiosk_session_end(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def kiosk_session_end(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     if not end_kiosk_session(settings, session_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kiosk session not found")
     AuditLog(settings.home).record("kiosk_session_ended", session_id=session_id)
@@ -6911,9 +6402,7 @@ def wechat_bridge_login_url(
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("wechat_login_url_built", state_chars=len(result["state"]))
     return result
 
@@ -6941,9 +6430,7 @@ def webrtc_media_engine_update(
             pacing_ms=payload.pacing_ms,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     status_payload = media_engine_status(settings)
     AuditLog(
         settings.home,
@@ -6965,9 +6452,7 @@ def webrtc_media_engine_quality(
     try:
         report = evaluate_pacing_quality([sample.model_dump() for sample in payload.samples])
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -6999,13 +6484,9 @@ def webrtc_offer(
             ice_servers=payload.ice_servers,
         )
     except MediaEngineUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -7018,16 +6499,12 @@ def webrtc_offer(
 
 
 @router.get("/webrtc/sessions/{session_id}")
-def webrtc_session_read(
-    session_id: str, request: Request, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def webrtc_session_read(session_id: str, request: Request, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     del settings
     try:
         return request.app.state.media_gateway.get_session(session_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found") from exc
 
 
 @router.post("/webrtc/sessions/{session_id}/datachannel")
@@ -7041,13 +6518,9 @@ def webrtc_datachannel(
     try:
         result = gateway.handle_datachannel(session_id, message)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found") from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -7069,13 +6542,9 @@ def webrtc_switch_persona(
     try:
         result = request.app.state.media_gateway.switch_persona(session_id, payload.persona_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found") from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -7096,13 +6565,9 @@ def webrtc_audio_plan(
     try:
         packets = request.app.state.media_gateway.plan_audio(session_id, duration_ms)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found") from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     return {"session_id": session_id, "packets": packets, "packet_count": len(packets)}
 
 
@@ -7115,19 +6580,13 @@ def webrtc_pli(
     try:
         return request.app.state.media_gateway.note_pli(session_id, request_time_ms)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found") from exc
 
 
 @router.delete("/webrtc/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
-def webrtc_session_delete(
-    session_id: str, request: Request, settings: Settings = Depends(get_settings)
-) -> Response:
+def webrtc_session_delete(session_id: str, request: Request, settings: Settings = Depends(get_settings)) -> Response:
     if not request.app.state.media_gateway.delete_session(session_id):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="WebRTC session not found")
     AuditLog(settings.home).record("webrtc_session_deleted", session_id=session_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -7151,14 +6610,10 @@ def live_lipsync_acquire(
     try:
         result = request.app.state.lipsync_pool.acquire(session_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
-    ).record(
-        "lipsync_acquire", session_id=session_id, status=result["status"], worker=result["worker"]
-    )
+    ).record("lipsync_acquire", session_id=session_id, status=result["status"], worker=result["worker"])
     return result
 
 
@@ -7187,9 +6642,7 @@ def live_lipsync_idle_spec(
             noise_amplitude=payload.noise_amplitude,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(settings.home).record("lipsync_idle_spec", canvas_width=payload.canvas_width)
     return spec
 
@@ -7207,9 +6660,7 @@ def live_lipsync_plan(
             partial_batch_frames=payload.partial_batch_frames,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record("lipsync_plan", emit_partial=plan["emit_partial"], batches=len(plan["batches"]))
@@ -7244,14 +6695,10 @@ def puppet_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str
 
 
 @router.get("/puppet/sessions/{session_id}")
-def puppet_session_read(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def puppet_session_read(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     session = get_puppet_session(settings, session_id)
     if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found")
     return session
 
 
@@ -7264,13 +6711,9 @@ def puppet_session_tracking(
     try:
         session = update_puppet_tracking(settings, session_id, payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found")
     return {
         "session_id": session_id,
         "tracking": session["tracking"],
@@ -7287,13 +6730,9 @@ def puppet_session_hotkey(
     try:
         result = trigger_puppet_hotkey(settings, session_id, hotkey_id, source="button")
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found")
     AuditLog(
         settings.home,
     ).record(
@@ -7314,13 +6753,9 @@ def puppet_session_chat(
     try:
         result = trigger_puppet_chat(settings, session_id, payload.text)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found")
     AuditLog(
         settings.home,
     ).record(
@@ -7333,13 +6768,9 @@ def puppet_session_chat(
 
 
 @router.post("/puppet/sessions/{session_id}/end")
-def puppet_session_end(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def puppet_session_end(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     if not end_puppet_session(settings, session_id):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Puppet session not found")
     AuditLog(settings.home).record("puppet_session_ended", session_id=session_id)
     return {"ended": True, "session_id": session_id}
 
@@ -7357,9 +6788,7 @@ def wellness_claim_check(
     try:
         result = check_wellness_claim(payload.text, state=payload.state)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -7393,9 +6822,7 @@ def outcomes_record_create(
             target_id=payload.target_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -7414,11 +6841,7 @@ def outcomes_records_list(
     kind: str | None = Query(default=None, max_length=40),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
-    return {
-        "records": list_learning_outcomes(
-            settings, persona_id=persona_id, learner_id=learner_id, kind=kind
-        )
-    }
+    return {"records": list_learning_outcomes(settings, persona_id=persona_id, learner_id=learner_id, kind=kind)}
 
 
 @router.get("/outcomes/summary")
@@ -7457,9 +6880,7 @@ def child_safety_check_clone(
             guardian_consent=payload.guardian_consent,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -7484,9 +6905,7 @@ def memoir_estate_settings_update(
     try:
         updated = update_estate_settings(settings, payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -7510,9 +6929,7 @@ def memoir_estate_access(
             playback=payload.playback,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     AuditLog(
         settings.home,
     ).record(
@@ -7577,14 +6994,10 @@ def _channel_read(channel: Channel) -> ChannelRead:
     )
 
 
-ABILITY_DIRECTIVE = re.compile(
-    r"\[\[\s*avatar_ability\s*:\s*(\{.*?\})\s*\]\]", re.DOTALL | re.IGNORECASE
-)
+ABILITY_DIRECTIVE = re.compile(r"\[\[\s*avatar_ability\s*:\s*(\{.*?\})\s*\]\]", re.DOTALL | re.IGNORECASE)
 
 
-def _extract_ability_call(
-    reply: str, abilities: list[dict[str, Any]]
-) -> tuple[str, dict[str, Any] | None]:
+def _extract_ability_call(reply: str, abilities: list[dict[str, Any]]) -> tuple[str, dict[str, Any] | None]:
     """Strip page-ability directives from a reply; return (cleaned_text, validated_call)."""
     allowed = {ability["name"] for ability in abilities}
     call: dict[str, Any] | None = None
@@ -7658,13 +7071,9 @@ def _get_channel_by_token(session: Session, token: str) -> Channel:
 def _delete_conversations(session: Session, conversation_ids: list[str]) -> None:
     if not conversation_ids:
         return
-    session.execute(
-        delete(ApprovalRecord).where(ApprovalRecord.conversation_id.in_(conversation_ids))
-    )
+    session.execute(delete(ApprovalRecord).where(ApprovalRecord.conversation_id.in_(conversation_ids)))
     session.execute(delete(CoachSession).where(CoachSession.conversation_id.in_(conversation_ids)))
-    session.execute(
-        delete(ConversationSummary).where(ConversationSummary.conversation_id.in_(conversation_ids))
-    )
+    session.execute(delete(ConversationSummary).where(ConversationSummary.conversation_id.in_(conversation_ids)))
     session.execute(
         delete(ShareLink).where(
             ShareLink.resource_type == "conversation",
@@ -7673,9 +7082,7 @@ def _delete_conversations(session: Session, conversation_ids: list[str]) -> None
     )
     session.execute(delete(Message).where(Message.conversation_id.in_(conversation_ids)))
     session.execute(delete(EmbedSession).where(EmbedSession.conversation_id.in_(conversation_ids)))
-    session.execute(
-        delete(MemoryCandidate).where(MemoryCandidate.conversation_id.in_(conversation_ids))
-    )
+    session.execute(delete(MemoryCandidate).where(MemoryCandidate.conversation_id.in_(conversation_ids)))
     session.execute(
         delete(WatermarkRecord).where(
             WatermarkRecord.content_type == "live_reply",
@@ -7715,9 +7122,7 @@ def create_channel(
     try:
         allowed_cidrs = normalize_cidrs(payload.allowed_cidrs)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     channel = Channel(
         persona_id=persona.id,
         name=name[:80],
@@ -7728,9 +7133,7 @@ def create_channel(
         rate_limit_per_minute=payload.rate_limit_per_minute,
         max_concurrent=payload.max_concurrent,
         voice_enabled=payload.voice_enabled,
-        abilities=json.dumps(
-            [ability.model_dump() for ability in payload.abilities], ensure_ascii=False
-        ),
+        abilities=json.dumps([ability.model_dump() for ability in payload.abilities], ensure_ascii=False),
         token=new_channel_token(),
     )
     session.add(channel)
@@ -7763,9 +7166,7 @@ def update_channel(
         try:
             updates["allowed_cidrs"] = normalize_cidrs(updates["allowed_cidrs"] or "")
         except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     for key, value in updates.items():
         if key in {"rate_limit_per_minute", "max_concurrent"} and value is None:
             continue
@@ -7807,19 +7208,11 @@ def delete_channel(
     channel = session.get(Channel, channel_id)
     if channel is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found")
-    conversation_ids = list(
-        session.scalars(
-            select(EmbedSession.conversation_id).where(EmbedSession.channel_id == channel.id)
-        )
-    )
+    conversation_ids = list(session.scalars(select(EmbedSession.conversation_id).where(EmbedSession.channel_id == channel.id)))
     session.execute(delete(EmbedSession).where(EmbedSession.channel_id == channel.id))
     session.execute(
         delete(AnalyticsEvent).where(
-            (AnalyticsEvent.channel_id == channel.id)
-            | (
-                (AnalyticsEvent.resource_type == "channel")
-                & (AnalyticsEvent.resource_id == channel.id)
-            )
+            (AnalyticsEvent.channel_id == channel.id) | ((AnalyticsEvent.resource_type == "channel") & (AnalyticsEvent.resource_id == channel.id))
         )
     )
     _delete_conversations(session, conversation_ids)
@@ -7908,9 +7301,7 @@ def _embed_chat_turn(
 ) -> EmbedChatRead:
     text = payload.message.strip()
     if not text:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message cannot be empty")
     persona = _get_persona(session, channel.persona_id)
     _reject_minor_companion(session, settings, persona, "embed_chat")
     embed_row: EmbedSession | None = None
@@ -7923,9 +7314,7 @@ def _embed_chat_turn(
             )
         conversation = _get_conversation(session, embed_row.conversation_id)
     else:
-        conversation = Conversation(
-            persona_id=persona.id, mode=persona.mode, title=f"Visitor · {channel.name}"[:120]
-        )
+        conversation = Conversation(persona_id=persona.id, mode=persona.mode, title=f"Visitor · {channel.name}"[:120])
         session.add(conversation)
         session.flush()
         embed_row = EmbedSession(channel_id=channel.id, conversation_id=conversation.id)
@@ -7969,9 +7358,7 @@ def _embed_chat_turn(
     except ChatError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except LLMError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail="The chat provider is unavailable"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="The chat provider is unavailable") from exc
     reply_text, ability_call = _extract_ability_call(assistant_message.content, abilities)
     if reply_text != assistant_message.content:
         assistant_message.content = reply_text
@@ -8025,9 +7412,7 @@ def embed_speech(
         )
     text = payload.text.strip()
     if not text:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty")
     persona = _get_persona(session, channel.persona_id)
     moderation = moderate_output_text(text, settings)
     if not moderation.allowed:
@@ -8038,9 +7423,7 @@ def embed_speech(
             text=text,
             persona_id=persona.id,
         )
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail)
     reference_audio: tuple[str, bytes, str] | None = None
     reference_text = ""
     effective_voice = persona.voice_id.strip() if persona.voice_id.strip() else "default"
@@ -8060,9 +7443,7 @@ def embed_speech(
             reference_text=reference_text,
         )
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     audio = watermark_wav_audio(
         session,
         audio,
@@ -8147,9 +7528,7 @@ def _queue_job(
         )
     cleaned = script.strip()
     if not cleaned:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Script cannot be empty")
     moderation = moderate_output_text(cleaned, settings)
     if not moderation.allowed:
         record_moderation_blocked(
@@ -8159,9 +7538,7 @@ def _queue_job(
             text=cleaned,
             persona_id=persona.id,
         )
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=moderation.detail)
     job = RenderJob(
         persona_id=persona.id,
         title=(title.strip() or "Presenter clip")[:120],
@@ -8339,9 +7716,7 @@ def _add_project_clip(session: Session, project: PresenterProject, job_id: str) 
         return
     rows = _presenter_project_clips(session, project.id)
     next_order = (rows[-1].order_index + 1) if rows else 0
-    session.add(
-        PresenterProjectClip(project_id=project.id, job_id=job_id, order_index=next_order)
-    )
+    session.add(PresenterProjectClip(project_id=project.id, job_id=job_id, order_index=next_order))
     project.updated_at = _now()
 
 
@@ -8356,9 +7731,7 @@ def list_presenter_projects(
     return [_presenter_project_read(session, project) for project in session.scalars(stmt)]
 
 
-@router.post(
-    "/presenter/projects", response_model=PresenterProjectRead, status_code=status.HTTP_201_CREATED
-)
+@router.post("/presenter/projects", response_model=PresenterProjectRead, status_code=status.HTTP_201_CREATED)
 def create_presenter_project(
     payload: PresenterProjectCreate,
     session: Session = Depends(get_session),
@@ -8379,9 +7752,7 @@ def create_presenter_project(
 
 
 @router.get("/presenter/projects/{project_id}", response_model=PresenterProjectRead)
-def get_presenter_project(
-    project_id: str, session: Session = Depends(get_session)
-) -> PresenterProjectRead:
+def get_presenter_project(project_id: str, session: Session = Depends(get_session)) -> PresenterProjectRead:
     return _presenter_project_read(session, _get_presenter_project(session, project_id))
 
 
@@ -8584,17 +7955,13 @@ def retry_presenter_job(
             detail="This clip is rendering right now; try again when it finishes",
         )
     if job.status == "queued":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="This clip is already queued"
-        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This clip is already queued")
     job.status = "queued"
     job.error = None
     job.updated_at = _now()
     session.commit()
     session.refresh(job)
-    AuditLog(settings.home).record(
-        "presenter_job_retried", job_id=job.id, persona_id=job.persona_id
-    )
+    AuditLog(settings.home).record("presenter_job_retried", job_id=job.id, persona_id=job.persona_id)
     queue: RenderQueue = request.app.state.render_queue
     queue.notify()
     return _job_read(job)
@@ -8617,11 +7984,7 @@ def delete_presenter_job(
     render_job_path(settings, job.id).unlink(missing_ok=True)
     thumbnail_path(settings, job.id).unlink(missing_ok=True)
     thumbnail_path(settings, job.id, "png").unlink(missing_ok=True)
-    session.execute(
-        delete(ShareLink).where(
-            ShareLink.resource_type == "render", ShareLink.resource_id == job.id
-        )
-    )
+    session.execute(delete(ShareLink).where(ShareLink.resource_type == "render", ShareLink.resource_id == job.id))
     session.execute(
         delete(WatermarkRecord).where(
             WatermarkRecord.content_type == "presenter_render",
@@ -8654,9 +8017,7 @@ def presenter_job_video(
         )
     path = render_job_path(settings, job.id)
     if not path.is_file():
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Rendered video not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rendered video not found")
     return FileResponse(path, media_type="video/mp4", filename=f"{job.id}.mp4")
 
 
@@ -8697,9 +8058,7 @@ def presenter_job_subtitles(
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
     body = generate_subtitles(job.script, format)
-    media_type = (
-        "application/x-subrip; charset=utf-8" if format == "srt" else "text/vtt; charset=utf-8"
-    )
+    media_type = "application/x-subrip; charset=utf-8" if format == "srt" else "text/vtt; charset=utf-8"
     filename = f"{safe_export_name(job.title)}-{job.id[:6]}.{format}"
     return Response(
         content=body,
@@ -8786,9 +8145,7 @@ def create_share(
     if payload.resource_type == "memoir":
         chapter = get_memoir_session(settings, payload.resource_id)
         if chapter is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Memoir chapter not found"
-            )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memoir chapter not found")
         title = str(chapter.get("title") or chapter.get("prompt") or "Memoir chapter")
     elif payload.resource_type == "conversation":
         conversation = _get_conversation(session, payload.resource_id)
@@ -8796,9 +8153,7 @@ def create_share(
     else:
         job = session.get(RenderJob, payload.resource_id)
         if job is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found"
-            )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render job not found")
         title = job.title
     expires_at = _now() + timedelta(hours=payload.expires_hours) if payload.expires_hours else None
     share = ShareLink(
@@ -8859,22 +8214,16 @@ def _get_valid_share(session: Session, token: str, password: str | None) -> Shar
         if _now() > expires_at:
             raise HTTPException(status_code=status.HTTP_410_GONE, detail="Share link has expired")
     if share.max_views is not None and share.views >= share.max_views:
-        raise HTTPException(
-            status_code=status.HTTP_410_GONE, detail="Share link view limit reached"
-        )
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="Share link view limit reached")
     if share.password_hash:
         if not password:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Password required"
-            )
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Password required")
         if not verify_password(password, share.password_hash):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid password")
     return share
 
 
-@router.get(
-    "/share/{token}", response_model=ShareConversationRead | ShareRenderRead | ShareMemoirRead
-)
+@router.get("/share/{token}", response_model=ShareConversationRead | ShareRenderRead | ShareMemoirRead)
 def read_share(
     token: str,
     request: Request,
@@ -8886,9 +8235,7 @@ def read_share(
     if share.resource_type == "memoir":
         chapter = get_memoir_session(settings, share.resource_id)
         if chapter is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found"
-            )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found")
         share.views += 1
         record_analytics_event(
             session,
@@ -8916,17 +8263,13 @@ def read_share(
             has_audio=bool(chapter.get("has_audio")),
             has_photos=bool(photos),
             photo_captions=[photo["caption"] for photo in photos],
-            audio_url=(
-                f"/api/share/{token}/audio{query}" if chapter.get("has_audio") else None
-            ),
+            audio_url=(f"/api/share/{token}/audio{query}" if chapter.get("has_audio") else None),
             photos=photos,
         )
     if share.resource_type == "conversation":
         conversation = session.get(Conversation, share.resource_id)
         if conversation is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found"
-            )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shared item not found")
         persona = session.get(Persona, conversation.persona_id)
         share.views += 1
         record_analytics_event(
@@ -8954,10 +8297,7 @@ def read_share(
             persona_tagline=persona.tagline if persona else "",
             mode=conversation.mode,
             created_at=conversation.created_at,
-            messages=[
-                MessageRead.model_validate(message)
-                for message in list_messages(session, conversation.id)
-            ],
+            messages=[MessageRead.model_validate(message) for message in list_messages(session, conversation.id)],
         )
     job = session.get(RenderJob, share.resource_id)
     if job is None:
@@ -9085,9 +8425,7 @@ def _export_timestamp(seconds: float, *, vtt: bool = False) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d}{separator}{millis:03d}"
 
 
-def _conversation_subtitles(
-    messages: list[Message], persona: Persona, fmt: Literal["srt", "vtt"]
-) -> str:
+def _conversation_subtitles(messages: list[Message], persona: Persona, fmt: Literal["srt", "vtt"]) -> str:
     relevant = [message for message in messages if message.role in {"user", "assistant"}]
     lines: list[str] = ["WEBVTT", ""] if fmt == "vtt" else []
     if not relevant:
@@ -9107,9 +8445,7 @@ def _conversation_subtitles(
             lines.append(f"{_export_timestamp(start)} --> {_export_timestamp(end)}")
             lines.append(f"{speaker}: {text_value}")
         else:
-            lines.append(
-                f"{_export_timestamp(start, vtt=True)} --> {_export_timestamp(end, vtt=True)}"
-            )
+            lines.append(f"{_export_timestamp(start, vtt=True)} --> {_export_timestamp(end, vtt=True)}")
             lines.append(f"<v {speaker}>{text_value}")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
@@ -9281,10 +8617,7 @@ def export_conversation(
     else:
         body = md_body
         media_type = "text/markdown; charset=utf-8"
-    safe_name = (
-        re.sub(r"[^A-Za-z0-9._-]+", "-", conversation.title).strip("-.")[:50].strip("-.")
-        or "conversation"
-    )
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "-", conversation.title).strip("-.")[:50].strip("-.") or "conversation"
     return Response(
         content=body,
         media_type=media_type,
@@ -9323,13 +8656,7 @@ def _plan_json_list(raw: str | None) -> list[str]:
 
 
 def _coach_plan_sessions(session: Session, plan_id: str) -> list[CoachSession]:
-    return list(
-        session.scalars(
-            select(CoachSession)
-            .where(CoachSession.plan_id == plan_id)
-            .order_by(CoachSession.completed_at, CoachSession.created_at)
-        )
-    )
+    return list(session.scalars(select(CoachSession).where(CoachSession.plan_id == plan_id).order_by(CoachSession.completed_at, CoachSession.created_at)))
 
 
 def _latest_plan_drill(sessions: list[CoachSession]) -> str | None:
@@ -9434,9 +8761,7 @@ def create_coach_plan(
     persona = _get_persona(session, payload.persona_id)
     _require_job_capability(persona, "practice")
     latest = session.scalars(
-        select(CoachPlan)
-        .where(CoachPlan.persona_id == persona.id, CoachPlan.status == "active")
-        .order_by(CoachPlan.updated_at.desc())
+        select(CoachPlan).where(CoachPlan.persona_id == persona.id, CoachPlan.status == "active").order_by(CoachPlan.updated_at.desc())
     ).first()
     if latest is not None:
         latest.status = "archived"
@@ -9476,9 +8801,7 @@ def update_coach_plan(
     for key, value in updates.items():
         if key == "focus_areas":
             setattr(plan, key, json.dumps([str(item) for item in (value or [])], ensure_ascii=False))
-        elif key == "topic" and isinstance(value, str):
-            setattr(plan, key, value.strip())
-        elif isinstance(value, str):
+        elif key == "topic" and isinstance(value, str) or isinstance(value, str):
             setattr(plan, key, value.strip())
         else:
             setattr(plan, key, value)
@@ -9522,9 +8845,7 @@ def coach_scenarios() -> list[CoachScenarioRead]:
     return [CoachScenarioRead(**item) for item in list_scenarios()]
 
 
-@router.post(
-    "/coach/sessions", response_model=CoachSessionStartRead, status_code=status.HTTP_201_CREATED
-)
+@router.post("/coach/sessions", response_model=CoachSessionStartRead, status_code=status.HTTP_201_CREATED)
 def start_coach_session(
     payload: CoachSessionCreate,
     session: Session = Depends(get_session),
@@ -9550,13 +8871,9 @@ def start_coach_session(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Conversation belongs to another persona",
             )
-        coach_row = session.scalars(
-            select(CoachSession).where(CoachSession.conversation_id == conversation.id)
-        ).first()
+        coach_row = session.scalars(select(CoachSession).where(CoachSession.conversation_id == conversation.id)).first()
         if coach_row is None:
-            coach_row = CoachSession(
-                persona_id=persona.id, conversation_id=conversation.id, scenario_id=scenario.id
-            )
+            coach_row = CoachSession(persona_id=persona.id, conversation_id=conversation.id, scenario_id=scenario.id)
             session.add(coach_row)
         else:
             coach_row.scenario_id = scenario.id
@@ -9565,9 +8882,7 @@ def start_coach_session(
         coach_row.scorecard_json = None
         coach_row.completed_at = None
     else:
-        conversation = Conversation(
-            persona_id=persona.id, mode=persona.mode, title=f"{scenario.title}"[:120]
-        )
+        conversation = Conversation(persona_id=persona.id, mode=persona.mode, title=f"{scenario.title}"[:120])
         session.add(conversation)
         session.flush()
         coach_row = CoachSession(
@@ -9577,9 +8892,7 @@ def start_coach_session(
             plan_id=plan.id if plan is not None else None,
         )
         session.add(coach_row)
-    assistant_message = Message(
-        conversation_id=conversation.id, role="assistant", content=scenario.opening
-    )
+    assistant_message = Message(conversation_id=conversation.id, role="assistant", content=scenario.opening)
     conversation.messages.append(assistant_message)
     touch_conversation(conversation)
     session.commit()
@@ -9611,9 +8924,7 @@ def coach_feedback(
     llm: LLMProvider = Depends(get_llm),
 ) -> CoachScorecardRead:
     conversation = _get_conversation(session, conversation_id)
-    coach_row = session.scalars(
-        select(CoachSession).where(CoachSession.conversation_id == conversation.id)
-    ).first()
+    coach_row = session.scalars(select(CoachSession).where(CoachSession.conversation_id == conversation.id)).first()
     if coach_row is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -9632,9 +8943,7 @@ def coach_feedback(
     system, user = build_feedback_prompt(scenario, persona.name, history)
     data: dict[str, Any] | None = None
     try:
-        raw = llm.complete(
-            [ChatMessage(role="system", content=system), ChatMessage(role="user", content=user)]
-        )
+        raw = llm.complete([ChatMessage(role="system", content=system), ChatMessage(role="user", content=user)])
         data = parse_scorecard(raw, scenario)
     except LLMError:
         data = None
@@ -9673,13 +8982,7 @@ def export_persona(
 ) -> Response:
     """Download a portable persona card (configuration + optional memories; no media binaries)."""
     persona = _get_persona(session, persona_id)
-    memories = list(
-        session.scalars(
-            select(Memory)
-            .where(Memory.persona_id == persona_id)
-            .order_by(Memory.created_at, Memory.id)
-        )
-    )
+    memories = list(session.scalars(select(Memory).where(Memory.persona_id == persona_id).order_by(Memory.created_at, Memory.id)))
     provenance = provenance_for(session, [memory.id for memory in memories])
     card = export_persona_card(persona, memories, provenance, include_memories)
     slug = re.sub(r"[^a-z0-9]+", "-", persona.name.lower()).strip("-")[:40] or "persona"
@@ -9700,9 +9003,7 @@ def import_persona(
     try:
         data = parse_import_card(payload)
     except PersonaCardError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     persona = Persona(
         name=data["name"],
         tagline=data["tagline"],
@@ -9789,16 +9090,10 @@ def update_persona(
 ) -> PersonaRead:
     persona = _get_persona(session, persona_id)
     updates = payload.model_dump(exclude_unset=True)
-    if (
-        updates.get("mode") == "companion"
-        and persona.mode != "companion"
-        and minor_mode_enabled(session)
-    ):
+    if updates.get("mode") == "companion" and persona.mode != "companion" and minor_mode_enabled(session):
         _block_minor_mode(session, settings, "persona_mode_update", persona.id)
     if "enabled_jobs" in updates:
-        jobs = normalize_jobs(updates.get("enabled_jobs")) or default_jobs_for_mode(
-            updates.get("mode") or persona.mode
-        )
+        jobs = normalize_jobs(updates.get("enabled_jobs")) or default_jobs_for_mode(updates.get("mode") or persona.mode)
         updates["enabled_jobs"] = json.dumps(jobs)
         if "tools" in jobs:
             updates["tools_enabled"] = True
@@ -9819,27 +9114,17 @@ def delete_persona(
     settings: Settings = Depends(get_settings),
 ) -> None:
     persona = _get_persona(session, persona_id)
-    conversation_ids = list(
-        session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id))
-    )
+    conversation_ids = list(session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id)))
     job_ids = list(session.scalars(select(RenderJob.id).where(RenderJob.persona_id == persona_id)))
     channel_ids = list(session.scalars(select(Channel.id).where(Channel.persona_id == persona_id)))
     if channel_ids:
-        embed_conversation_ids = list(
-            session.scalars(
-                select(EmbedSession.conversation_id).where(EmbedSession.channel_id.in_(channel_ids))
-            )
-        )
+        embed_conversation_ids = list(session.scalars(select(EmbedSession.conversation_id).where(EmbedSession.channel_id.in_(channel_ids))))
         conversation_ids = list(dict.fromkeys([*conversation_ids, *embed_conversation_ids]))
         session.execute(delete(EmbedSession).where(EmbedSession.channel_id.in_(channel_ids)))
         session.execute(delete(Channel).where(Channel.id.in_(channel_ids)))
     if conversation_ids:
-        session.execute(
-            delete(ApprovalRecord).where(ApprovalRecord.conversation_id.in_(conversation_ids))
-        )
-        session.execute(
-            delete(CoachSession).where(CoachSession.conversation_id.in_(conversation_ids))
-        )
+        session.execute(delete(ApprovalRecord).where(ApprovalRecord.conversation_id.in_(conversation_ids)))
+        session.execute(delete(CoachSession).where(CoachSession.conversation_id.in_(conversation_ids)))
         session.execute(
             delete(ShareLink).where(
                 ShareLink.resource_type == "conversation",
@@ -9847,11 +9132,7 @@ def delete_persona(
             )
         )
     if job_ids:
-        session.execute(
-            delete(ShareLink).where(
-                ShareLink.resource_type == "render", ShareLink.resource_id.in_(job_ids)
-            )
-        )
+        session.execute(delete(ShareLink).where(ShareLink.resource_type == "render", ShareLink.resource_id.in_(job_ids)))
         for job_id in job_ids:
             render_job_path(settings, job_id).unlink(missing_ok=True)
     session.execute(delete(RenderJob).where(RenderJob.persona_id == persona_id))
@@ -9863,11 +9144,7 @@ def delete_persona(
     session.execute(delete(WatermarkRecord).where(WatermarkRecord.persona_id == persona_id))
     session.execute(delete(AnalyticsEvent).where(AnalyticsEvent.persona_id == persona_id))
     session.execute(delete(ConsentRecord).where(ConsentRecord.persona_id == persona_id))
-    session.execute(
-        delete(ConversationSummary).where(
-            ConversationSummary.conversation_id.in_(conversation_ids or ["__none__"])
-        )
-    )
+    session.execute(delete(ConversationSummary).where(ConversationSummary.conversation_id.in_(conversation_ids or ["__none__"])))
     session.delete(persona)
     session.commit()
     remove_persona_media(settings.media_root, persona_id)
@@ -9889,9 +9166,7 @@ async def upload_persona_photo(
 ) -> PersonaRead:
     persona = _get_persona(session, persona_id)
     try:
-        relative = await save_persona_photo(
-            photo, settings.media_root, persona.id, settings.max_upload_bytes
-        )
+        relative = await save_persona_photo(photo, settings.media_root, persona.id, settings.max_upload_bytes)
     except MediaError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     warning: str | None = None
@@ -9901,17 +9176,14 @@ async def upload_persona_photo(
     except OSError:
         fingerprint = None
     if fingerprint:
-        others = session.scalars(
-            select(Persona).where(Persona.id != persona.id, Persona.photo_fingerprint.is_not(None))
-        ).all()
+        others = session.scalars(select(Persona).where(Persona.id != persona.id, Persona.photo_fingerprint.is_not(None))).all()
         for other in others:
             if not other.photo_fingerprint:
                 continue
             distance = fingerprint_distance(fingerprint, other.photo_fingerprint)
             if distance <= 6:
                 warning = (
-                    f"This photo looks very similar to the portrait used by {other.name}. "
-                    "Please make sure you have the right to use this person's likeness."
+                    f"This photo looks very similar to the portrait used by {other.name}. Please make sure you have the right to use this person's likeness."
                 )
                 AuditLog(settings.home).record(
                     "photo_likeness_warning",
@@ -9936,10 +9208,8 @@ def delete_persona_photo(
 ) -> PersonaRead:
     persona = _get_persona(session, persona_id)
     if persona.photo_path:
-        try:
+        with contextlib.suppress(OSError):
             (settings.media_root / persona.photo_path).unlink(missing_ok=True)
-        except OSError:
-            pass
     persona.photo_path = None
     persona.photo_fingerprint = None
     persona.updated_at = _now()
@@ -9959,9 +9229,7 @@ async def upload_persona_voice(
 ) -> PersonaRead:
     persona = _get_persona(session, persona_id)
     if minor_mode_enabled(session):
-        AuditLog(settings.home).record(
-            "wellbeing_blocked", action="voice_clone", persona_id=persona.id
-        )
+        AuditLog(settings.home).record("wellbeing_blocked", action="voice_clone", persona_id=persona.id)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MINOR_VOICE_DETAIL)
     if not consent:
         raise HTTPException(
@@ -9969,17 +9237,13 @@ async def upload_persona_voice(
             detail="Explicit consent is required to clone a voice sample",
         )
     try:
-        data, extension, content_type = await read_voice_upload(
-            voice_sample, settings.max_audio_upload_bytes
-        )
+        data, extension, content_type = await read_voice_upload(voice_sample, settings.max_audio_upload_bytes)
     except MediaError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     try:
         result = voice.transcribe(data, f"voice_sample{extension}", content_type)
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     transcript = str(result.get("text", "")).strip()
     if not transcript:
         raise HTTPException(
@@ -10075,26 +9339,12 @@ def persona_data_summary(
 ) -> dict[str, Any]:
     """Counts and byte sizes for each deletable data scope of one persona (no content)."""
     persona = _get_persona(session, persona_id)
-    conversation_ids = list(
-        session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id))
-    )
+    conversation_ids = list(session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id)))
     job_ids = list(session.scalars(select(RenderJob.id).where(RenderJob.persona_id == persona_id)))
     message_count = 0
     if conversation_ids:
-        message_count = int(
-            session.scalar(
-                select(func.count())
-                .select_from(Message)
-                .where(Message.conversation_id.in_(conversation_ids))
-            )
-            or 0
-        )
-    memory_count = int(
-        session.scalar(
-            select(func.count()).select_from(Memory).where(Memory.persona_id == persona_id)
-        )
-        or 0
-    )
+        message_count = int(session.scalar(select(func.count()).select_from(Message).where(Message.conversation_id.in_(conversation_ids))) or 0)
+    memory_count = int(session.scalar(select(func.count()).select_from(Memory).where(Memory.persona_id == persona_id)) or 0)
     candidate_count = int(
         session.scalar(
             select(func.count())
@@ -10106,14 +9356,7 @@ def persona_data_summary(
         )
         or 0
     )
-    knowledge_count = int(
-        session.scalar(
-            select(func.count())
-            .select_from(KnowledgeDocument)
-            .where(KnowledgeDocument.persona_id == persona_id)
-        )
-        or 0
-    )
+    knowledge_count = int(session.scalar(select(func.count()).select_from(KnowledgeDocument).where(KnowledgeDocument.persona_id == persona_id)) or 0)
     render_bytes = 0
     for job_id in job_ids:
         path = render_job_path(settings, job_id)
@@ -10144,24 +9387,10 @@ def persona_data_summary(
     conversation_set, job_set = set(conversation_ids), set(job_ids)
     share_count = 0
     for link in session.scalars(select(ShareLink).where(ShareLink.revoked.is_(False))):
-        if (link.resource_type == "conversation" and link.resource_id in conversation_set) or (
-            link.resource_type == "render" and link.resource_id in job_set
-        ):
+        if (link.resource_type == "conversation" and link.resource_id in conversation_set) or (link.resource_type == "render" and link.resource_id in job_set):
             share_count += 1
-    channel_count = int(
-        session.scalar(
-            select(func.count()).select_from(Channel).where(Channel.persona_id == persona_id)
-        )
-        or 0
-    )
-    coach_count = int(
-        session.scalar(
-            select(func.count())
-            .select_from(CoachSession)
-            .where(CoachSession.persona_id == persona_id)
-        )
-        or 0
-    )
+    channel_count = int(session.scalar(select(func.count()).select_from(Channel).where(Channel.persona_id == persona_id)) or 0)
+    coach_count = int(session.scalar(select(func.count()).select_from(CoachSession).where(CoachSession.persona_id == persona_id)) or 0)
     pending_approvals = 0
     if conversation_ids:
         pending_approvals = int(
@@ -10220,9 +9449,7 @@ def forget_persona_data(
     persona = _get_persona(session, persona_id)
     scopes: list[str] = list(dict.fromkeys(payload.scopes))
     now = _now()
-    conversation_ids = list(
-        session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id))
-    )
+    conversation_ids = list(session.scalars(select(Conversation.id).where(Conversation.persona_id == persona_id)))
     job_ids = list(session.scalars(select(RenderJob.id).where(RenderJob.persona_id == persona_id)))
     conversation_set, job_set = set(conversation_ids), set(job_ids)
     deleted: dict[str, int] = {}
@@ -10264,10 +9491,8 @@ def forget_persona_data(
     if "photos" in scopes:
         had_photo = bool(persona.photo_path)
         if persona.photo_path:
-            try:
+            with contextlib.suppress(OSError):
                 (settings.media_root / persona.photo_path).unlink(missing_ok=True)
-            except OSError:
-                pass
         persona.photo_path = None
         persona.photo_fingerprint = None
         persona.updated_at = now
@@ -10281,15 +9506,9 @@ def forget_persona_data(
 
     if "memories" in scopes:
         memory_ids = list(session.scalars(select(Memory.id).where(Memory.persona_id == persona.id)))
-        candidate_ids = list(
-            session.scalars(
-                select(MemoryCandidate.id).where(MemoryCandidate.persona_id == persona.id)
-            )
-        )
+        candidate_ids = list(session.scalars(select(MemoryCandidate.id).where(MemoryCandidate.persona_id == persona.id)))
         if memory_ids:
-            session.execute(
-                delete(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids))
-            )
+            session.execute(delete(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids)))
             session.execute(delete(Memory).where(Memory.id.in_(memory_ids)))
         if candidate_ids:
             session.execute(delete(MemoryCandidate).where(MemoryCandidate.id.in_(candidate_ids)))
@@ -10299,21 +9518,9 @@ def forget_persona_data(
     if "conversations" in scopes:
         message_count = 0
         if conversation_ids:
-            message_count = int(
-                session.scalar(
-                    select(func.count())
-                    .select_from(Message)
-                    .where(Message.conversation_id.in_(conversation_ids))
-                )
-                or 0
-            )
+            message_count = int(session.scalar(select(func.count()).select_from(Message).where(Message.conversation_id.in_(conversation_ids))) or 0)
             candidate_count = int(
-                session.scalar(
-                    select(func.count())
-                    .select_from(MemoryCandidate)
-                    .where(MemoryCandidate.conversation_id.in_(conversation_ids))
-                )
-                or 0
+                session.scalar(select(func.count()).select_from(MemoryCandidate).where(MemoryCandidate.conversation_id.in_(conversation_ids))) or 0
             )
             _delete_conversations(session, conversation_ids)
             if candidate_count:
@@ -10406,14 +9613,12 @@ async def restore_data_backup(
             result = restore_backup(settings, path, force=force)
         except BackupError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    try:
+    with contextlib.suppress(OSError):
         AuditLog(settings.home).record(
             "data_restore_completed",
             restored_files=result.get("restored_files", 0),
             previous_home=bool(result.get("previous_home")),
         )
-    except OSError:
-        pass
     return result
 
 
@@ -10509,9 +9714,7 @@ async def verify_artifact(
             return {
                 "verified": False,
                 "kind": "audio",
-                "reasons": [
-                    "An audio watermark was found but it is not registered in this Avatar instance."
-                ],
+                "reasons": ["An audio watermark was found but it is not registered in this Avatar instance."],
                 "aigc": aigc,
             }
         if aigc is not None:
@@ -10531,19 +9734,12 @@ async def verify_artifact(
             "kind": "audio",
             "reasons": ["No Avatar audio watermark was detected in this file."],
         }
-    if (
-        (len(data) >= 12 and data[4:8] == b"ftyp")
-        or content_type in VIDEO_CONTENT_TYPES
-        or b"avatar-prov-v1" in data
-    ):
+    if (len(data) >= 12 and data[4:8] == b"ftyp") or content_type in VIDEO_CONTENT_TYPES or b"avatar-prov-v1" in data:
         return verify_mp4_provenance(data, settings)
     return {
         "verified": False,
         "kind": "unknown",
-        "reasons": [
-            "Unsupported file type. Upload an MP4 rendered by Avatar, a WAV from Avatar "
-            "or an Avatar PNG."
-        ],
+        "reasons": ["Unsupported file type. Upload an MP4 rendered by Avatar, a WAV from Avatar or an Avatar PNG."],
     }
 
 
@@ -10567,16 +9763,9 @@ def get_persona_photo(
 
 
 @router.get("/personas/{persona_id}/knowledge", response_model=list[KnowledgeDocumentRead])
-def list_knowledge_documents(
-    persona_id: str, session: Session = Depends(get_session)
-) -> list[KnowledgeDocument]:
+def list_knowledge_documents(persona_id: str, session: Session = Depends(get_session)) -> list[KnowledgeDocument]:
     _get_persona(session, persona_id)
-    stmt = (
-        select(KnowledgeDocument)
-        .where(KnowledgeDocument.persona_id == persona_id)
-        .order_by(KnowledgeDocument.created_at.desc())
-        .limit(100)
-    )
+    stmt = select(KnowledgeDocument).where(KnowledgeDocument.persona_id == persona_id).order_by(KnowledgeDocument.created_at.desc()).limit(100)
     return list(session.scalars(stmt).all())
 
 
@@ -10598,9 +9787,7 @@ async def upload_knowledge_document(
     try:
         knowledge_kind(filename, file.content_type or "")
     except KnowledgeError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=str(exc)) from exc
     data = await file.read(MAX_DOC_BYTES + 1)
     if len(data) > MAX_DOC_BYTES:
         raise HTTPException(
@@ -10621,11 +9808,7 @@ async def upload_knowledge_document(
         )
     except KnowledgeError as exc:
         message = str(exc)
-        code = (
-            status.HTTP_409_CONFLICT
-            if ("already" in message.lower() or "maximum" in message.lower())
-            else status.HTTP_400_BAD_REQUEST
-        )
+        code = status.HTTP_409_CONFLICT if ("already" in message.lower() or "maximum" in message.lower()) else status.HTTP_400_BAD_REQUEST
         raise HTTPException(status_code=code, detail=message) from exc
     AuditLog(settings.home).record(
         "knowledge_document_added",
@@ -10652,9 +9835,7 @@ def remove_knowledge_document(
     persona = _get_persona(session, persona_id)
     document = session.get(KnowledgeDocument, document_id)
     if document is None or document.persona_id != persona.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge document not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge document not found")
     kind = document.kind
     chunk_count = document.chunk_count
     delete_knowledge_document(session, document)
@@ -10683,9 +9864,7 @@ def get_knowledge_document(
     _get_persona(session, persona_id)
     document = session.get(KnowledgeDocument, document_id)
     if document is None or document.persona_id != persona_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge document not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge document not found")
     return document
 
 
@@ -10728,9 +9907,7 @@ async def replace_knowledge_document(
     if not data:
         raise HTTPException(status_code=400, detail="File is empty")
     try:
-        updated = replace_document(
-            session, settings, document, filename, file.content_type or "", data, title=title
-        )
+        updated = replace_document(session, settings, document, filename, file.content_type or "", data, title=title)
     except KnowledgeError as exc:
         message = str(exc)
         code = 409 if ("already" in message.lower()) else 400
@@ -10756,9 +9933,7 @@ def search_persona_knowledge(
     _get_persona(session, persona_id)
     query = payload.query.strip()
     if not query:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Query cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Query cannot be empty")
     results = search_knowledge(session, persona_id, query, payload.limit, settings=settings)
     return KnowledgeSearchRead(
         query=query,
@@ -10798,18 +9973,14 @@ def _memory_read(memory: Memory, provenance: MemoryProvenance | None) -> MemoryR
 @router.get("/personas/{persona_id}/memories", response_model=list[MemoryRead])
 def list_memories(persona_id: str, session: Session = Depends(get_session)) -> list[MemoryRead]:
     _get_persona(session, persona_id)
-    stmt = (
-        select(Memory).where(Memory.persona_id == persona_id).order_by(Memory.created_at, Memory.id)
-    )
+    stmt = select(Memory).where(Memory.persona_id == persona_id).order_by(Memory.created_at, Memory.id)
     memories = list(session.scalars(stmt))
     provenance = provenance_for(session, [memory.id for memory in memories])
     return [_memory_read(memory, provenance.get(memory.id)) for memory in memories]
 
 
 @router.get("/personas/{persona_id}/memory-candidates", response_model=list[MemoryCandidateRead])
-def list_memory_candidates(
-    persona_id: str, session: Session = Depends(get_session)
-) -> list[MemoryCandidate]:
+def list_memory_candidates(persona_id: str, session: Session = Depends(get_session)) -> list[MemoryCandidate]:
     """Pending facts proposed by automatic extraction; nothing is saved until accepted."""
     _get_persona(session, persona_id)
     stmt = (
@@ -10840,15 +10011,11 @@ def accept_memory_candidate(
     if candidate is None or candidate.persona_id != persona_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Candidate not found")
     if candidate.status != "pending":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="Candidate was already resolved"
-        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Candidate was already resolved")
     try:
         memory, edited = accept_candidate(session, candidate, payload.content if payload else None)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     provenance = provenance_for(session, [memory.id]).get(memory.id)
     AuditLog(settings.home).record(
         "memory_candidate_accepted",
@@ -10877,9 +10044,7 @@ def dismiss_memory_candidate(
     if candidate is None or candidate.persona_id != persona_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Candidate not found")
     if candidate.status != "pending":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="Candidate was already resolved"
-        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Candidate was already resolved")
     candidate.status = "dismissed"
     candidate.resolved_at = _now()
     session.commit()
@@ -10952,9 +10117,7 @@ def update_memory(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found")
     cleaned = payload.content.strip()
     if not cleaned:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Memory cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Memory cannot be empty")
     memory.content = cleaned
     session.commit()
     session.refresh(memory)
@@ -10968,9 +10131,7 @@ def update_memory(
     return _memory_read(memory, provenance)
 
 
-@router.delete(
-    "/personas/{persona_id}/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT
-)
+@router.delete("/personas/{persona_id}/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_memory(
     persona_id: str,
     memory_id: str,
@@ -11002,14 +10163,7 @@ def clear_memories(
     """Forget everything this persona remembers (notes, provenance rows and candidates)."""
     _get_persona(session, persona_id)
     memory_ids = list(session.scalars(select(Memory.id).where(Memory.persona_id == persona_id)))
-    candidate_count = int(
-        session.scalar(
-            select(func.count())
-            .select_from(MemoryCandidate)
-            .where(MemoryCandidate.persona_id == persona_id)
-        )
-        or 0
-    )
+    candidate_count = int(session.scalar(select(func.count()).select_from(MemoryCandidate).where(MemoryCandidate.persona_id == persona_id)) or 0)
     if memory_ids:
         session.execute(delete(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids)))
         session.execute(delete(Memory).where(Memory.persona_id == persona_id))
@@ -11034,9 +10188,7 @@ def list_conversations(session: Session = Depends(get_session)) -> list[Conversa
 
 
 @router.post("/conversations", response_model=ConversationRead, status_code=status.HTTP_201_CREATED)
-def create_conversation(
-    payload: ConversationCreate, session: Session = Depends(get_session)
-) -> Conversation:
+def create_conversation(payload: ConversationCreate, session: Session = Depends(get_session)) -> Conversation:
     persona = _get_persona(session, payload.persona_id)
     title = (payload.title or "New conversation").strip() or "New conversation"
     conversation = Conversation(persona_id=persona.id, mode=persona.mode, title=title)
@@ -11057,16 +10209,12 @@ def rename_conversation(
     conversation = _get_conversation(session, conversation_id)
     title = " ".join(payload.title.split())
     if not title:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Title cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Title cannot be empty")
     conversation.title = title[:120]
     conversation.updated_at = _now()
     session.commit()
     session.refresh(conversation)
-    AuditLog(settings.home).record(
-        "conversation_renamed", conversation_id=conversation.id, characters=len(conversation.title)
-    )
+    AuditLog(settings.home).record("conversation_renamed", conversation_id=conversation.id, characters=len(conversation.title))
     return conversation
 
 
@@ -11079,9 +10227,7 @@ def search_conversations(
     """Search conversation messages by keyword (case-insensitive substring)."""
     query = q.strip()
     if not query:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Query cannot be empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Query cannot be empty")
     pattern = f"%{query.lower()}%"
     stmt = (
         select(Message, Conversation)
@@ -11107,9 +10253,7 @@ def search_conversations(
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationDetail)
-def get_conversation(
-    conversation_id: str, session: Session = Depends(get_session)
-) -> ConversationDetail:
+def get_conversation(conversation_id: str, session: Session = Depends(get_session)) -> ConversationDetail:
     conversation = _get_conversation(session, conversation_id)
     return ConversationDetail(
         id=conversation.id,
@@ -11123,9 +10267,7 @@ def get_conversation(
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageRead])
-def list_conversation_messages(
-    conversation_id: str, session: Session = Depends(get_session)
-) -> list[Message]:
+def list_conversation_messages(conversation_id: str, session: Session = Depends(get_session)) -> list[Message]:
     """List all messages of one conversation in chronological order."""
     _get_conversation(session, conversation_id)
     return list_messages(session, conversation_id)
@@ -11146,9 +10288,7 @@ def get_conversation_message(
 
 
 @router.get("/conversations/{conversation_id}/summary")
-def get_conversation_summary(
-    conversation_id: str, session: Session = Depends(get_session)
-) -> dict[str, Any]:
+def get_conversation_summary(conversation_id: str, session: Session = Depends(get_session)) -> dict[str, Any]:
     """Return the rolling summary stored for a conversation (empty when none yet)."""
     _get_conversation(session, conversation_id)
     row = session.get(ConversationSummary, conversation_id)
@@ -11168,19 +10308,10 @@ def delete_conversation(
 ) -> None:
     conversation = _get_conversation(session, conversation_id)
     persona_id = conversation.persona_id
-    message_count = int(
-        session.scalar(
-            select(func.count())
-            .select_from(Message)
-            .where(Message.conversation_id == conversation_id)
-        )
-        or 0
-    )
+    message_count = int(session.scalar(select(func.count()).select_from(Message).where(Message.conversation_id == conversation_id)) or 0)
     session.execute(delete(ApprovalRecord).where(ApprovalRecord.conversation_id == conversation_id))
     session.execute(delete(CoachSession).where(CoachSession.conversation_id == conversation_id))
-    session.execute(
-        delete(ConversationSummary).where(ConversationSummary.conversation_id == conversation_id)
-    )
+    session.execute(delete(ConversationSummary).where(ConversationSummary.conversation_id == conversation_id))
     session.execute(delete(EmbedSession).where(EmbedSession.conversation_id == conversation_id))
     session.execute(
         delete(ShareLink).where(
@@ -11265,18 +10396,14 @@ def remember_message(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
     content = message.content.strip()
     if not content:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message is empty"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Message is empty")
     if len(content) > 1000:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Message is longer than 1000 characters — edit it in a note instead",
         )
     persona = _get_persona(session, conversation.persona_id)
-    existing = session.scalars(
-        select(Memory).where(Memory.persona_id == persona.id, Memory.content == content)
-    ).first()
+    existing = session.scalars(select(Memory).where(Memory.persona_id == persona.id, Memory.content == content)).first()
     if existing is not None:
         response.status_code = status.HTTP_200_OK
         provenance = provenance_for(session, [existing.id]).get(existing.id)
@@ -11341,11 +10468,7 @@ def post_message(
         addenda.append(real_talk_addendum())
     extra_addendum = "\n\n".join(addenda)
     workspace_uses_tools = workspace in {"ask", "tools"} and has_capability(persona, "tools")
-    use_agent = (
-        (workspace_uses_tools or (workspace is None and persona.mode == "assistant"))
-        and _agent_runtime_ready(settings, llm)
-        and not crisis
-    )
+    use_agent = (workspace_uses_tools or (workspace is None and persona.mode == "assistant")) and _agent_runtime_ready(settings, llm) and not crisis
     mode_override = effective_mode if workspace else None
     try:
         if use_agent:
@@ -11377,14 +10500,7 @@ def post_message(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except AgentError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
-    if (
-        not use_agent
-        and settings.auto_memory
-        and not llm.is_mock
-        and not crisis
-        and effective_mode in {"companion", "coach"}
-        and not pending
-    ):
+    if not use_agent and settings.auto_memory and not llm.is_mock and not crisis and effective_mode in {"companion", "coach"} and not pending:
         background_tasks.add_task(
             _extract_memories_task,
             request.app.state.session_factory,
@@ -11481,10 +10597,7 @@ async def look_at_image(
     if not consent:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                "Explicit consent is required to send this image to the configured vision model "
-                "for this request"
-            ),
+            detail=("Explicit consent is required to send this image to the configured vision model for this request"),
         )
     persona = _get_persona(session, conversation.persona_id)
     _reject_minor_companion(session, settings, persona, "look")
@@ -11493,9 +10606,7 @@ async def look_at_image(
     try:
         description = await run_in_threadpool(vision.describe, data, content_type, prompt_text)
     except VisionUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     guard = scan_text(description)
     audit = AuditLog(settings.home)
     if guard.flagged:
@@ -11520,18 +10631,12 @@ async def look_at_image(
         addendum = crisis_addendum() + "\n\n" + addendum
     user_content = f"[Image shared] {prompt_text}"
     try:
-        user_message, assistant_message = send_message(
-            session, settings, llm, conversation, persona, user_content, extra_addendum=addendum
-        )
+        user_message, assistant_message = send_message(session, settings, llm, conversation, persona, user_content, extra_addendum=addendum)
     except ChatError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except LLMError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail="The chat provider is unavailable"
-        ) from exc
-    vision_model = (
-        "mock" if settings.llm_provider.strip().lower() == "mock" else settings.vision_model.strip()
-    )
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="The chat provider is unavailable") from exc
+    vision_model = "mock" if settings.llm_provider.strip().lower() == "mock" else settings.vision_model.strip()
     audit.record(
         "image_shared",
         conversation_id=conversation.id,
@@ -11644,13 +10749,9 @@ def approve_action(
             if payload.arguments:
                 merged.update(payload.arguments)
             try:
-                tool_result = manager.execute_recovered_tool(
-                    record.tool_name, merged, conversation_id=conversation.id
-                )
+                tool_result = manager.execute_recovered_tool(record.tool_name, merged, conversation_id=conversation.id)
             except AgentError as exc:
-                raise HTTPException(
-                    status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
-                ) from exc
+                raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
             edited = payload.arguments is not None and merged != stored
             record.status = "approved"
             record.tool_args = json.dumps(merged, ensure_ascii=False)
@@ -11665,10 +10766,7 @@ def approve_action(
                 edited=edited,
             )
             if record.tool_name == "save_note" and tool_result.get("success"):
-                text = (
-                    "Approved after restart — I saved the note to your local notes folder "
-                    f"({tool_result.get('file')})."
-                )
+                text = f"Approved after restart — I saved the note to your local notes folder ({tool_result.get('file')})."
             else:
                 text = "Approved after restart — the action ran."
     delivery = parse_sidechannel(text)
@@ -11781,9 +10879,7 @@ def _live_generate(
         history = list_messages(session, conversation.id)
         history.append(Message(conversation_id=conversation.id, role="user", content=text))
         extra_addendum = ""
-        coach_row = session.scalars(
-            select(CoachSession).where(CoachSession.conversation_id == conversation.id)
-        ).first()
+        coach_row = session.scalars(select(CoachSession).where(CoachSession.conversation_id == conversation.id)).first()
         if coach_row is not None:
             scenario = SCENARIOS.get(coach_row.scenario_id)
             if scenario is not None:
@@ -11848,9 +10944,7 @@ def _live_persist(
         session.refresh(assistant_message)
         return {
             "user_message": MessageRead.model_validate(user_message).model_dump(mode="json"),
-            "assistant_message": MessageRead.model_validate(assistant_message).model_dump(
-                mode="json"
-            ),
+            "assistant_message": MessageRead.model_validate(assistant_message).model_dump(mode="json"),
         }
     finally:
         session.close()
@@ -11883,9 +10977,7 @@ def choreo_studio_info() -> dict[str, Any]:
 
 
 @router.post("/choreo/projects", status_code=status.HTTP_201_CREATED)
-def choreo_project_create(
-    payload: ChoreoProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def choreo_project_create(payload: ChoreoProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return choreo_create_project(
             settings,
@@ -11895,9 +10987,7 @@ def choreo_project_create(
             style=payload.style,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/choreo/projects")
@@ -11906,9 +10996,7 @@ def choreo_projects_list(settings: Settings = Depends(get_settings)) -> dict[str
 
 
 @router.get("/choreo/projects/{project_id}")
-def choreo_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def choreo_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = choreo_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -11925,37 +11013,27 @@ def choreo_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = choreo_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = choreo_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/choreo/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def choreo_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def choreo_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not choreo_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/choreo/projects/{project_id}/scribe")
-def choreo_project_scribe(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def choreo_project_scribe(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = choreo_scribe_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -11986,9 +11064,7 @@ async def choreo_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -12010,9 +11086,7 @@ def choreo_move_add(
             formation=payload.formation,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if move is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return move
@@ -12026,33 +11100,23 @@ def choreo_move_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        move = choreo_update_move(
-            settings, project_id, move_id, **payload.model_dump(exclude_none=True)
-        )
+        move = choreo_update_move(settings, project_id, move_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if move is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Move not found")
     return move
 
 
-@router.delete(
-    "/choreo/projects/{project_id}/moves/{move_id}", status_code=status.HTTP_204_NO_CONTENT
-)
-def choreo_move_delete(
-    project_id: str, move_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+@router.delete("/choreo/projects/{project_id}/moves/{move_id}", status_code=status.HTTP_204_NO_CONTENT)
+def choreo_move_delete(project_id: str, move_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not choreo_delete_move(settings, project_id, move_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Move not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/choreo/projects/{project_id}/page")
-def choreo_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def choreo_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = choreo_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -12071,9 +11135,7 @@ def choreo_project_export(
     cleaned = format.strip().lower()
     if cleaned == "json":
         return Response(
-            content=json.dumps(
-                {**project, "timeline": choreo_timeline(project)}, ensure_ascii=False, indent=2
-            ),
+            content=json.dumps({**project, "timeline": choreo_timeline(project)}, ensure_ascii=False, indent=2),
             media_type="application/json",
             headers={"Content-Disposition": f'attachment; filename="{project_id}-routine.json"'},
         )
@@ -12106,17 +11168,11 @@ def puppet_studio_info() -> dict[str, Any]:
 
 
 @router.post("/puppet/projects", status_code=status.HTTP_201_CREATED)
-def puppet_project_create(
-    payload: PuppetProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def puppet_project_create(payload: PuppetProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
-        return puppet_create_project(
-            settings, title=payload.title, moral=payload.moral, cast=payload.cast
-        )
+        return puppet_create_project(settings, title=payload.title, moral=payload.moral, cast=payload.cast)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/puppet/projects")
@@ -12125,9 +11181,7 @@ def puppet_projects_list(settings: Settings = Depends(get_settings)) -> dict[str
 
 
 @router.get("/puppet/projects/{project_id}")
-def puppet_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def puppet_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = puppet_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -12141,37 +11195,27 @@ def puppet_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = puppet_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = puppet_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/puppet/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def puppet_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def puppet_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not puppet_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/puppet/projects/{project_id}/scribe")
-def puppet_project_scribe(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def puppet_project_scribe(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = puppet_scribe_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -12202,9 +11246,7 @@ async def puppet_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -12226,9 +11268,7 @@ def puppet_scene_add(
             sound_effect=payload.sound_effect,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return scene
@@ -12242,13 +11282,9 @@ def puppet_scene_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        scene = puppet_update_scene(
-            settings, project_id, scene_id, **payload.model_dump(exclude_none=True)
-        )
+        scene = puppet_update_scene(settings, project_id, scene_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return scene
@@ -12258,9 +11294,7 @@ def puppet_scene_update(
     "/puppet/projects/{project_id}/scenes/{scene_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def puppet_scene_delete(
-    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def puppet_scene_delete(project_id: str, scene_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not puppet_delete_scene(settings, project_id, scene_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -12284,28 +11318,20 @@ def puppet_scene_narration(
             voice_id=payload.voice_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return scene
 
 
 @router.get("/puppet/projects/{project_id}/scenes/{scene_id}/narration")
-def puppet_scene_narration_file(
-    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def puppet_scene_narration_file(project_id: str, scene_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = puppet_narration_path(settings, project_id, scene_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found") from exc
     return FileResponse(
         path,
         media_type="audio/wav",
@@ -12315,9 +11341,7 @@ def puppet_scene_narration_file(
 
 
 @router.get("/puppet/projects/{project_id}/page")
-def puppet_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def puppet_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = puppet_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -12370,9 +11394,7 @@ def venue_studio_info() -> dict[str, Any]:
 
 
 @router.post("/venue/projects", status_code=status.HTTP_201_CREATED)
-def venue_project_create(
-    payload: VenueProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def venue_project_create(payload: VenueProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return venue_create_project(
             settings,
@@ -12383,9 +11405,7 @@ def venue_project_create(
             style=payload.style,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/venue/projects")
@@ -12394,9 +11414,7 @@ def venue_projects_list(settings: Settings = Depends(get_settings)) -> dict[str,
 
 
 @router.get("/venue/projects/{project_id}")
-def venue_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def venue_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = venue_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -12410,22 +11428,16 @@ def venue_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = venue_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = venue_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/venue/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def venue_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def venue_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not venue_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -12456,9 +11468,7 @@ async def venue_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -12479,9 +11489,7 @@ def venue_spot_add(
             prompt=payload.prompt,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if spot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return spot
@@ -12495,37 +11503,27 @@ def venue_spot_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        spot = venue_update_spot(
-            settings, project_id, spot_id, **payload.model_dump(exclude_none=True)
-        )
+        spot = venue_update_spot(settings, project_id, spot_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if spot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
     return spot
 
 
 @router.delete("/venue/projects/{project_id}/spots/{spot_id}", status_code=status.HTTP_204_NO_CONTENT)
-def venue_spot_delete(
-    project_id: str, spot_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def venue_spot_delete(project_id: str, spot_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not venue_delete_spot(settings, project_id, spot_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/venue/projects/{project_id}/spots/{spot_id}/image")
-def venue_spot_image(
-    project_id: str, spot_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def venue_spot_image(project_id: str, spot_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         spot = venue_generate_spot_image(settings, project_id, spot_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if spot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
     return spot
@@ -12549,28 +11547,20 @@ def venue_spot_narration(
             voice_id=payload.voice_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if spot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
     return spot
 
 
 @router.get("/venue/projects/{project_id}/spots/{spot_id}/narration")
-def venue_spot_narration_file(
-    project_id: str, spot_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def venue_spot_narration_file(project_id: str, spot_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = venue_narration_path(settings, project_id, spot_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found") from exc
     return FileResponse(
         path,
         media_type="audio/wav",
@@ -12580,9 +11570,7 @@ def venue_spot_narration_file(
 
 
 @router.get("/venue/projects/{project_id}/page")
-def venue_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def venue_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = venue_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -12644,17 +11632,11 @@ def live_show_studio_info() -> dict[str, Any]:
 
 
 @router.post("/live-show/projects", status_code=status.HTTP_201_CREATED)
-def live_show_project_create(
-    payload: LiveShowProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def live_show_project_create(payload: LiveShowProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
-        return live_show_create_project(
-            settings, title=payload.title, host=payload.host, intro=payload.intro
-        )
+        return live_show_create_project(settings, title=payload.title, host=payload.host, intro=payload.intro)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/live-show/projects")
@@ -12663,9 +11645,7 @@ def live_show_projects_list(settings: Settings = Depends(get_settings)) -> dict[
 
 
 @router.get("/live-show/projects/{project_id}")
-def live_show_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def live_show_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = live_show_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -12679,37 +11659,27 @@ def live_show_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = live_show_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = live_show_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/live-show/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def live_show_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def live_show_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not live_show_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/live-show/projects/{project_id}/scribe")
-def live_show_project_scribe(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def live_show_project_scribe(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = live_show_scribe_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -12740,9 +11710,7 @@ async def live_show_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -12766,9 +11734,7 @@ def live_show_cue_add(
             notes=payload.notes,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if cue is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return cue
@@ -12782,31 +11748,23 @@ def live_show_cue_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        cue = live_show_update_cue(
-            settings, project_id, cue_id, **payload.model_dump(exclude_none=True)
-        )
+        cue = live_show_update_cue(settings, project_id, cue_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if cue is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cue not found")
     return cue
 
 
 @router.delete("/live-show/projects/{project_id}/cues/{cue_id}", status_code=status.HTTP_204_NO_CONTENT)
-def live_show_cue_delete(
-    project_id: str, cue_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def live_show_cue_delete(project_id: str, cue_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not live_show_delete_cue(settings, project_id, cue_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cue not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/live-show/projects/{project_id}/page")
-def live_show_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def live_show_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = live_show_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -12858,9 +11816,7 @@ def campaign_studio_info() -> dict[str, Any]:
 
 
 @router.post("/campaign/projects", status_code=status.HTTP_201_CREATED)
-def campaign_project_create(
-    payload: CampaignProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def campaign_project_create(payload: CampaignProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return campaign_create_project(
             settings,
@@ -12872,9 +11828,7 @@ def campaign_project_create(
             channels=payload.channels,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/campaign/projects")
@@ -12883,9 +11837,7 @@ def campaign_projects_list(settings: Settings = Depends(get_settings)) -> dict[s
 
 
 @router.get("/campaign/projects/{project_id}")
-def campaign_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def campaign_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = campaign_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -12899,31 +11851,23 @@ def campaign_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = campaign_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = campaign_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/campaign/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def campaign_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def campaign_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not campaign_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/campaign/projects/{project_id}/generate")
-def campaign_project_generate(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def campaign_project_generate(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = campaign_generate_copy(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -12955,18 +11899,14 @@ async def campaign_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.get("/campaign/projects/{project_id}/page")
-def campaign_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def campaign_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = campaign_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -13018,9 +11958,7 @@ def lookbook_studio_info() -> dict[str, Any]:
 
 
 @router.post("/lookbook/projects", status_code=status.HTTP_201_CREATED)
-def lookbook_project_create(
-    payload: LookbookProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def lookbook_project_create(payload: LookbookProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return lookbook_create_project(
             settings,
@@ -13030,9 +11968,7 @@ def lookbook_project_create(
             style=payload.style,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/lookbook/projects")
@@ -13041,9 +11977,7 @@ def lookbook_projects_list(settings: Settings = Depends(get_settings)) -> dict[s
 
 
 @router.get("/lookbook/projects/{project_id}")
-def lookbook_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def lookbook_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = lookbook_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -13057,22 +11991,16 @@ def lookbook_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = lookbook_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = lookbook_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/lookbook/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def lookbook_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def lookbook_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not lookbook_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -13103,9 +12031,7 @@ async def lookbook_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -13127,9 +12053,7 @@ def lookbook_look_add(
             prompt=payload.prompt,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if look is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return look
@@ -13143,13 +12067,9 @@ def lookbook_look_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        look = lookbook_update_look(
-            settings, project_id, look_id, **payload.model_dump(exclude_none=True)
-        )
+        look = lookbook_update_look(settings, project_id, look_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if look is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
     return look
@@ -13159,24 +12079,18 @@ def lookbook_look_update(
     "/lookbook/projects/{project_id}/looks/{look_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def lookbook_look_delete(
-    project_id: str, look_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def lookbook_look_delete(project_id: str, look_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not lookbook_delete_look(settings, project_id, look_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/lookbook/projects/{project_id}/looks/{look_id}/image")
-def lookbook_look_image(
-    project_id: str, look_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def lookbook_look_image(project_id: str, look_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         look = lookbook_generate_look_image(settings, project_id, look_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if look is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
     return look
@@ -13212,18 +12126,14 @@ async def lookbook_look_cutout(
             media_type=media_type,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if look is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
     return look
 
 
 @router.get("/lookbook/projects/{project_id}/page")
-def lookbook_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def lookbook_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = lookbook_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -13276,15 +12186,11 @@ def access_studio_info() -> dict[str, Any]:
 
 
 @router.post("/access/projects", status_code=status.HTTP_201_CREATED)
-def access_project_create(
-    payload: AccessProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def access_project_create(payload: AccessProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return access_create_project(settings, title=payload.title, source_text=payload.source_text)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/access/projects")
@@ -13293,9 +12199,7 @@ def access_projects_list(settings: Settings = Depends(get_settings)) -> dict[str
 
 
 @router.get("/access/projects/{project_id}")
-def access_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def access_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = access_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -13309,22 +12213,16 @@ def access_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = access_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = access_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/access/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def access_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def access_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not access_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -13339,9 +12237,7 @@ def access_line_add(
     try:
         line = access_add_line(settings, project_id, text=payload.text)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if line is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return line
@@ -13357,18 +12253,14 @@ def access_line_update(
     try:
         line = access_update_line(settings, project_id, line_id, text=payload.text)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if line is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Line not found")
     return line
 
 
 @router.delete("/access/projects/{project_id}/lines/{line_id}", status_code=status.HTTP_204_NO_CONTENT)
-def access_line_delete(
-    project_id: str, line_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def access_line_delete(project_id: str, line_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not access_delete_line(settings, project_id, line_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Line not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -13399,33 +12291,25 @@ async def access_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.post("/access/projects/{project_id}/scribe")
-def access_project_scribe(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def access_project_scribe(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = access_scribe_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.get("/access/projects/{project_id}/page")
-def access_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def access_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = access_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -13494,9 +12378,7 @@ async def provenance_scan_document(file: UploadFile = File(...)) -> dict[str, An
             file.content_type or "",
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.post("/provenance/records/from-scan", status_code=status.HTTP_201_CREATED)
@@ -13520,9 +12402,7 @@ async def provenance_record_from_scan(
             media_type=file.content_type or "",
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.post("/provenance/records", status_code=status.HTTP_201_CREATED)
@@ -13560,9 +12440,7 @@ async def provenance_record_create(
             notes=notes,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/provenance/records")
@@ -13571,9 +12449,7 @@ def provenance_records_list(settings: Settings = Depends(get_settings)) -> dict[
 
 
 @router.get("/provenance/records/{record_id}")
-def provenance_record_read(
-    record_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def provenance_record_read(record_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     record = provenance_get_record(settings, record_id)
     if record is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
@@ -13587,44 +12463,32 @@ def provenance_record_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        record = provenance_update_record(
-            settings, record_id, **payload.model_dump(exclude_none=True)
-        )
+        record = provenance_update_record(settings, record_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if record is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
     return record
 
 
 @router.delete("/provenance/records/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
-def provenance_record_delete(
-    record_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def provenance_record_delete(record_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not provenance_delete_record(settings, record_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/provenance/records/{record_id}/file")
-def provenance_record_file(
-    record_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def provenance_record_file(record_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path, media_type = provenance_file_path(settings, record_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found") from exc
-    return FileResponse(
-        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
-    )
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/provenance/records/{record_id}/page")
-def provenance_record_page(
-    record_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def provenance_record_page(record_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = provenance_export_html(settings, record_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
@@ -13671,9 +12535,7 @@ def provenance_record_export(
         return Response(
             content=document,
             media_type="application/json; charset=utf-8",
-            headers={
-                "Content-Disposition": f'attachment; filename="{record_id}-disclosure.json"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="{record_id}-disclosure.json"'},
         )
     if cleaned == "pdf":
         pdf = provenance_export_pdf(settings, record_id)
@@ -13700,9 +12562,7 @@ def briefing_studio_info() -> dict[str, Any]:
 
 
 @router.post("/briefing/projects", status_code=status.HTTP_201_CREATED)
-def briefing_project_create(
-    payload: BriefingProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def briefing_project_create(payload: BriefingProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return briefing_create_project(
             settings,
@@ -13711,9 +12571,7 @@ def briefing_project_create(
             source_label=payload.source_label,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/briefing/projects")
@@ -13722,9 +12580,7 @@ def briefing_projects_list(settings: Settings = Depends(get_settings)) -> dict[s
 
 
 @router.get("/briefing/projects/{project_id}")
-def briefing_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def briefing_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = briefing_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -13738,22 +12594,16 @@ def briefing_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = briefing_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = briefing_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/briefing/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def briefing_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def briefing_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not briefing_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -13797,43 +12647,31 @@ async def briefing_project_transcribe(
             voice=voice,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.post("/briefing/projects/{project_id}/analyze")
-def briefing_project_analyze(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def briefing_project_analyze(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = briefing_run_analysis(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.post("/briefing/projects/{project_id}/scribe")
-def briefing_project_scribe(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def briefing_project_scribe(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = briefing_scribe_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -13864,18 +12702,14 @@ async def briefing_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.get("/briefing/projects/{project_id}/page")
-def briefing_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def briefing_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = briefing_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -13936,17 +12770,11 @@ def language_studio_info() -> dict[str, Any]:
 
 
 @router.post("/language/decks", status_code=status.HTTP_201_CREATED)
-def language_deck_create(
-    payload: LanguageDeckCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def language_deck_create(payload: LanguageDeckCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
-        return language_create_deck(
-            settings, title=payload.title, language=payload.language, level=payload.level
-        )
+        return language_create_deck(settings, title=payload.title, language=payload.language, level=payload.level)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/language/decks")
@@ -13969,13 +12797,9 @@ def language_deck_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        deck = language_update_deck(
-            settings, deck_id, **payload.model_dump(exclude_none=True)
-        )
+        deck = language_update_deck(settings, deck_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if deck is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
     return deck
@@ -13995,13 +12819,9 @@ def language_phrase_add(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        phrase = language_add_phrase(
-            settings, deck_id, source=payload.source, target=payload.target, note=payload.note
-        )
+        phrase = language_add_phrase(settings, deck_id, source=payload.source, target=payload.target, note=payload.note)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if phrase is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
     return phrase
@@ -14016,9 +12836,7 @@ def language_phrase_import_csv(
     try:
         deck = language_import_phrases_csv(settings, deck_id, payload.csv_text)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if deck is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
     return deck
@@ -14032,22 +12850,16 @@ def language_phrase_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        phrase = language_update_phrase(
-            settings, deck_id, phrase_id, **payload.model_dump(exclude_none=True)
-        )
+        phrase = language_update_phrase(settings, deck_id, phrase_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if phrase is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
     return phrase
 
 
 @router.delete("/language/decks/{deck_id}/phrases/{phrase_id}", status_code=status.HTTP_204_NO_CONTENT)
-def language_phrase_delete(
-    deck_id: str, phrase_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def language_phrase_delete(deck_id: str, phrase_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not language_delete_phrase(settings, deck_id, phrase_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -14062,26 +12874,18 @@ def language_phrase_narration(
     voice: VoiceClient = Depends(get_voice),
 ) -> dict[str, Any]:
     try:
-        phrase = language_render_phrase_audio(
-            settings, deck_id, phrase_id, voice=voice, voice_id=payload.voice_id
-        )
+        phrase = language_render_phrase_audio(settings, deck_id, phrase_id, voice=voice, voice_id=payload.voice_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if phrase is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
     return phrase
 
 
 @router.get("/language/decks/{deck_id}/phrases/{phrase_id}/narration")
-def language_phrase_narration_file(
-    deck_id: str, phrase_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def language_phrase_narration_file(deck_id: str, phrase_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = language_phrase_audio_path(settings, deck_id, phrase_id)
     except KeyError as exc:
@@ -14109,9 +12913,7 @@ def language_phrase_pronunciation(
             spoken_text=payload.spoken_text or payload.text,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
     return result
@@ -14143,13 +12945,9 @@ async def language_phrase_pronunciation_audio(
             voice=voice,
         )
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
     return result
@@ -14175,13 +12973,9 @@ def language_deck_roleplay_turn(
     llm: LLMProvider = Depends(get_llm),
 ) -> dict[str, Any]:
     try:
-        result = language_roleplay_turn(
-            settings, deck_id, user_text=payload.user_text, llm=llm
-        )
+        result = language_roleplay_turn(settings, deck_id, user_text=payload.user_text, llm=llm)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
     return result
@@ -14261,17 +13055,11 @@ def visual_novel_info() -> dict[str, Any]:
 
 
 @router.post("/visual-novel/projects", status_code=status.HTTP_201_CREATED)
-def visual_novel_project_create(
-    payload: VisualNovelProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def visual_novel_project_create(payload: VisualNovelProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
-        return visual_novel_create_project(
-            settings, title=payload.title, premise=payload.premise, style=payload.style
-        )
+        return visual_novel_create_project(settings, title=payload.title, premise=payload.premise, style=payload.style)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/visual-novel/projects")
@@ -14280,9 +13068,7 @@ def visual_novel_projects_list(settings: Settings = Depends(get_settings)) -> di
 
 
 @router.get("/visual-novel/projects/{project_id}")
-def visual_novel_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def visual_novel_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = visual_novel_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -14296,37 +13082,27 @@ def visual_novel_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = visual_novel_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = visual_novel_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/visual-novel/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def visual_novel_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def visual_novel_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not visual_novel_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/visual-novel/projects/{project_id}/scribe")
-def visual_novel_project_scribe(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def visual_novel_project_scribe(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = visual_novel_scribe_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -14357,9 +13133,7 @@ async def visual_novel_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -14382,9 +13156,7 @@ def visual_novel_scene_add(
             style=payload.style,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return scene
@@ -14398,13 +13170,9 @@ def visual_novel_scene_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        scene = visual_novel_update_scene(
-            settings, project_id, scene_id, **payload.model_dump(exclude_none=True)
-        )
+        scene = visual_novel_update_scene(settings, project_id, scene_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return scene
@@ -14414,33 +13182,25 @@ def visual_novel_scene_update(
     "/visual-novel/projects/{project_id}/scenes/{scene_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def visual_novel_scene_delete(
-    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def visual_novel_scene_delete(project_id: str, scene_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not visual_novel_delete_scene(settings, project_id, scene_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/visual-novel/projects/{project_id}/scenes/{scene_id}/image")
-def visual_novel_scene_image(
-    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def visual_novel_scene_image(project_id: str, scene_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         scene = visual_novel_generate_scene_image(settings, project_id, scene_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return scene
 
 
 @router.get("/visual-novel/projects/{project_id}/page")
-def visual_novel_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def visual_novel_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = visual_novel_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -14503,17 +13263,11 @@ def documentary_info() -> dict[str, Any]:
 
 
 @router.post("/documentary/projects", status_code=status.HTTP_201_CREATED)
-def documentary_project_create(
-    payload: DocumentaryProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def documentary_project_create(payload: DocumentaryProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
-        return documentary_create_project(
-            settings, title=payload.title, subject=payload.subject, intro=payload.intro
-        )
+        return documentary_create_project(settings, title=payload.title, subject=payload.subject, intro=payload.intro)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/documentary/projects")
@@ -14522,9 +13276,7 @@ def documentary_projects_list(settings: Settings = Depends(get_settings)) -> dic
 
 
 @router.get("/documentary/projects/{project_id}")
-def documentary_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def documentary_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = documentary_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -14538,22 +13290,16 @@ def documentary_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = documentary_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = documentary_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/documentary/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def documentary_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def documentary_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not documentary_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -14575,9 +13321,7 @@ def documentary_source_add(
             transcript=payload.transcript,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if source is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return source
@@ -14591,13 +13335,9 @@ def documentary_source_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        source = documentary_update_source(
-            settings, project_id, source_id, **payload.model_dump(exclude_none=True)
-        )
+        source = documentary_update_source(settings, project_id, source_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if source is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
     return source
@@ -14607,9 +13347,7 @@ def documentary_source_update(
     "/documentary/projects/{project_id}/sources/{source_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def documentary_source_delete(
-    project_id: str, source_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def documentary_source_delete(project_id: str, source_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not documentary_delete_source(settings, project_id, source_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -14631,9 +13369,7 @@ def documentary_chapter_add(
             source_id=payload.source_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if chapter is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return chapter
@@ -14647,13 +13383,9 @@ def documentary_chapter_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        chapter = documentary_update_chapter(
-            settings, project_id, chapter_id, **payload.model_dump(exclude_none=True)
-        )
+        chapter = documentary_update_chapter(settings, project_id, chapter_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if chapter is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found")
     return chapter
@@ -14663,24 +13395,18 @@ def documentary_chapter_update(
     "/documentary/projects/{project_id}/chapters/{chapter_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def documentary_chapter_delete(
-    project_id: str, chapter_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def documentary_chapter_delete(project_id: str, chapter_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not documentary_delete_chapter(settings, project_id, chapter_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/documentary/projects/{project_id}/scribe")
-def documentary_project_scribe(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def documentary_project_scribe(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = documentary_scribe_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -14711,18 +13437,14 @@ async def documentary_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.get("/documentary/projects/{project_id}/page")
-def documentary_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def documentary_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = documentary_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -14748,9 +13470,7 @@ def documentary_project_export(
         return Response(
             content=document,
             media_type="application/json; charset=utf-8",
-            headers={
-                "Content-Disposition": f'attachment; filename="{project_id}-documentary.json"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-documentary.json"'},
         )
     if cleaned == "pdf":
         pdf = documentary_export_pdf(settings, project_id)
@@ -14759,9 +13479,7 @@ def documentary_project_export(
         return Response(
             content=pdf,
             media_type="application/pdf",
-            headers={
-                "Content-Disposition": f'attachment; filename="{project_id}-documentary.pdf"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-documentary.pdf"'},
         )
     document = documentary_export_html(settings, project_id)
     if document is None:
@@ -14784,8 +13502,7 @@ def shorts_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
         "note": (
             "Shorts Studio stores a local media copy and lets you mark clips, export a JSON plan "
             "and caption SRT offline, or transcribe with the local speech helper for estimated "
-            "clip suggestions. Rendering a 9:16 MP4 needs local ffmpeg."
-            + ("" if available else " Local ffmpeg was not found, so rendering is disabled.")
+            "clip suggestions. Rendering a 9:16 MP4 needs local ffmpeg." + ("" if available else " Local ffmpeg was not found, so rendering is disabled.")
         ),
     }
 
@@ -14823,9 +13540,7 @@ async def shorts_project_create(
             duration_seconds=duration_seconds,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/shorts/projects")
@@ -14834,9 +13549,7 @@ def shorts_projects_list(settings: Settings = Depends(get_settings)) -> dict[str
 
 
 @router.get("/shorts/projects/{project_id}")
-def shorts_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def shorts_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = shorts_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -14844,25 +13557,19 @@ def shorts_project_read(
 
 
 @router.delete("/shorts/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def shorts_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def shorts_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not shorts_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/shorts/projects/{project_id}/media")
-def shorts_project_media(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def shorts_project_media(project_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path, media_type = shorts_media_path(settings, project_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media not found") from exc
-    return FileResponse(
-        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
-    )
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.post("/shorts/projects/{project_id}/transcribe")
@@ -14874,28 +13581,20 @@ def shorts_project_transcribe(
     try:
         project = shorts_transcribe_project(settings, project_id, voice=voice)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.post("/shorts/projects/{project_id}/scribe")
-def shorts_project_scribe(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def shorts_project_scribe(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = shorts_scribe_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -14910,9 +13609,7 @@ def shorts_project_import_srt(
     try:
         project = shorts_import_srt_suggestions(settings, project_id, payload.srt)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -14946,9 +13643,7 @@ def shorts_clip_add(
             suggestion_id=payload.suggestion_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if clip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return clip
@@ -14962,46 +13657,34 @@ def shorts_clip_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        clip = shorts_update_clip(
-            settings, project_id, clip_id, **payload.model_dump(exclude_none=True)
-        )
+        clip = shorts_update_clip(settings, project_id, clip_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if clip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found")
     return clip
 
 
 @router.delete("/shorts/projects/{project_id}/clips/{clip_id}", status_code=status.HTTP_204_NO_CONTENT)
-def shorts_clip_delete(
-    project_id: str, clip_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def shorts_clip_delete(project_id: str, clip_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not shorts_delete_clip(settings, project_id, clip_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/shorts/projects/{project_id}/clips/{clip_id}/render")
-def shorts_clip_render(
-    project_id: str, clip_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def shorts_clip_render(project_id: str, clip_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         clip = shorts_render_clip(settings, project_id, clip_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if clip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clip not found")
     return clip
 
 
 @router.get("/shorts/projects/{project_id}/clips/{clip_id}/render")
-def shorts_clip_render_file(
-    project_id: str, clip_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def shorts_clip_render_file(project_id: str, clip_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = shorts_render_path(settings, project_id, clip_id)
     except KeyError as exc:
@@ -15070,9 +13753,7 @@ def exhibit_info() -> dict[str, Any]:
 
 
 @router.post("/exhibit/projects", status_code=status.HTTP_201_CREATED)
-def exhibit_project_create(
-    payload: ExhibitProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def exhibit_project_create(payload: ExhibitProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return exhibit_create_project(
             settings,
@@ -15081,9 +13762,7 @@ def exhibit_project_create(
             guide_name=payload.guide_name,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/exhibit/projects")
@@ -15092,9 +13771,7 @@ def exhibit_projects_list(settings: Settings = Depends(get_settings)) -> dict[st
 
 
 @router.get("/exhibit/projects/{project_id}")
-def exhibit_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def exhibit_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = exhibit_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -15108,22 +13785,16 @@ def exhibit_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = exhibit_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = exhibit_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/exhibit/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def exhibit_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def exhibit_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not exhibit_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -15167,9 +13838,7 @@ async def exhibit_object_create(
             approved=approved,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if obj is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return obj
@@ -15183,13 +13852,9 @@ def exhibit_object_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        obj = exhibit_update_object(
-            settings, project_id, object_id, **payload.model_dump(exclude_none=True)
-        )
+        obj = exhibit_update_object(settings, project_id, object_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if obj is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Object not found")
     return obj
@@ -15199,25 +13864,19 @@ def exhibit_object_update(
     "/exhibit/projects/{project_id}/objects/{object_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def exhibit_object_delete(
-    project_id: str, object_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def exhibit_object_delete(project_id: str, object_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not exhibit_delete_object(settings, project_id, object_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Object not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/exhibit/projects/{project_id}/objects/{object_id}/image")
-def exhibit_object_image(
-    project_id: str, object_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def exhibit_object_image(project_id: str, object_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = exhibit_image_path(settings, project_id, object_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
-    return FileResponse(
-        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
-    )
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.post("/exhibit/projects/{project_id}/objects/{object_id}/narration")
@@ -15238,28 +13897,20 @@ def exhibit_object_narration(
             voice_id=payload.voice_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if obj is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Object not found")
     return obj
 
 
 @router.get("/exhibit/projects/{project_id}/objects/{object_id}/narration")
-def exhibit_object_narration_file(
-    project_id: str, object_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def exhibit_object_narration_file(project_id: str, object_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = exhibit_narration_path(settings, project_id, object_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found") from exc
     return FileResponse(
         path,
         media_type="audio/wav",
@@ -15269,9 +13920,7 @@ def exhibit_object_narration_file(
 
 
 @router.get("/exhibit/projects/{project_id}/page")
-def exhibit_project_page(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def exhibit_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = exhibit_export_html(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -15386,9 +14035,7 @@ async def karaoke_project_create(
             audio_media_type=audio_media_type,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/karaoke/projects")
@@ -15397,9 +14044,7 @@ def karaoke_projects_list(settings: Settings = Depends(get_settings)) -> dict[st
 
 
 @router.get("/karaoke/projects/{project_id}")
-def karaoke_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def karaoke_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = karaoke_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -15413,68 +14058,46 @@ def karaoke_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = karaoke_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = karaoke_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/karaoke/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def karaoke_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def karaoke_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not karaoke_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/karaoke/projects/{project_id}/audio")
-def karaoke_project_audio(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def karaoke_project_audio(project_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path, media_type = karaoke_audio_path(settings, project_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio not found") from exc
-    return FileResponse(
-        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
-    )
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/karaoke/projects/{project_id}/instrumental")
-def karaoke_project_instrumental(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def karaoke_project_instrumental(project_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path, media_type = karaoke_audio_path(settings, project_id, instrumental=True)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Instrumental not found"
-        ) from exc
-    return FileResponse(
-        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
-    )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Instrumental not found") from exc
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/karaoke/projects/{project_id}/cover")
-def karaoke_project_cover_audio(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def karaoke_project_cover_audio(project_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path, media_type = karaoke_cover_audio_path(settings, project_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Cover audio not found"
-        ) from exc
-    return FileResponse(
-        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
-    )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cover audio not found") from exc
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.post("/karaoke/projects/{project_id}/cover", status_code=status.HTTP_201_CREATED)
@@ -15484,13 +14107,9 @@ async def karaoke_project_cover_create(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = await run_in_threadpool(
-            karaoke_generate_cover, settings, project_id, voice_id=voice_id
-        )
+        project = await run_in_threadpool(karaoke_generate_cover, settings, project_id, voice_id=voice_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -15526,20 +14145,14 @@ def karaoke_project_export(
             media_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="{project_id}-lyrics.pdf"'},
         )
-    document = (
-        karaoke_export_lrc(settings, project_id)
-        if cleaned == "lrc"
-        else karaoke_export_srt(settings, project_id)
-    )
+    document = karaoke_export_lrc(settings, project_id) if cleaned == "lrc" else karaoke_export_srt(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     media = "application/x-lrc; charset=utf-8" if cleaned == "lrc" else "text/plain; charset=utf-8"
     return Response(
         content=document,
         media_type=media,
-        headers={
-            "Content-Disposition": f'attachment; filename="{project_id}-lyrics.{cleaned}"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-lyrics.{cleaned}"'},
     )
 
 
@@ -15597,9 +14210,7 @@ async def audio_description_project_create(
             duration_seconds=duration_seconds,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/audio-description/projects")
@@ -15608,9 +14219,7 @@ def audio_description_projects_list(settings: Settings = Depends(get_settings)) 
 
 
 @router.get("/audio-description/projects/{project_id}")
-def audio_description_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def audio_description_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = audio_description_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -15624,22 +14233,16 @@ def audio_description_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = audio_description_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = audio_description_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/audio-description/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def audio_description_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def audio_description_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not audio_description_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -15670,9 +14273,7 @@ async def audio_description_project_scan(
             replace=replace,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -15685,21 +14286,15 @@ def audio_description_import_srt_endpoint(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = audio_description_import_srt(
-            settings, project_id, payload.srt, append=payload.append
-        )
+        project = audio_description_import_srt(settings, project_id, payload.srt, append=payload.append)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
-@router.post(
-    "/audio-description/projects/{project_id}/cues", status_code=status.HTTP_201_CREATED
-)
+@router.post("/audio-description/projects/{project_id}/cues", status_code=status.HTTP_201_CREATED)
 def audio_description_cue_add(
     project_id: str,
     payload: AudioDescriptionCueCreate,
@@ -15714,9 +14309,7 @@ def audio_description_cue_add(
             text=payload.text,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if cue is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return cue
@@ -15730,13 +14323,9 @@ def audio_description_cue_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        cue = audio_description_update_cue(
-            settings, project_id, cue_id, **payload.model_dump(exclude_none=True)
-        )
+        cue = audio_description_update_cue(settings, project_id, cue_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if cue is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cue not found")
     return cue
@@ -15746,9 +14335,7 @@ def audio_description_cue_update(
     "/audio-description/projects/{project_id}/cues/{cue_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def audio_description_cue_delete(
-    project_id: str, cue_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def audio_description_cue_delete(project_id: str, cue_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not audio_description_delete_cue(settings, project_id, cue_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cue not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -15770,43 +14357,31 @@ def audio_description_narration(
             voice_id=payload.voice_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.post("/audio-description/projects/{project_id}/mux")
-def audio_description_mux(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def audio_description_mux(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = audio_description_mux_narration(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.get("/audio-description/projects/{project_id}/muxed")
-def audio_description_muxed(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def audio_description_muxed(project_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = audio_description_muxed_path(settings, project_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Muxed video not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Muxed video not found") from exc
     return FileResponse(
         path,
         media_type="video/mp4",
@@ -15816,28 +14391,20 @@ def audio_description_muxed(
 
 
 @router.get("/audio-description/projects/{project_id}/video")
-def audio_description_video(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def audio_description_video(project_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path, media_type = audio_description_video_path(settings, project_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found") from exc
-    return FileResponse(
-        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
-    )
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/audio-description/projects/{project_id}/narration")
-def audio_description_narration_file(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def audio_description_narration_file(project_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = audio_description_narration_path(settings, project_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found") from exc
     return FileResponse(
         path,
         media_type="audio/wav",
@@ -15874,9 +14441,7 @@ def audio_description_export(
         return Response(
             content=document,
             media_type="application/json; charset=utf-8",
-            headers={
-                "Content-Disposition": f'attachment; filename="{project_id}-description.json"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-description.json"'},
         )
     pdf = audio_description_export_pdf(settings, project_id)
     if pdf is None:
@@ -15889,18 +14454,14 @@ def audio_description_export(
 
 
 @router.get("/audio-description/projects/{project_id}/srt")
-def audio_description_srt(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def audio_description_srt(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = audio_description_export_srt(settings, project_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(
         content=document,
         media_type="text/plain; charset=utf-8",
-        headers={
-            "Content-Disposition": f'attachment; filename="{project_id}-descriptions.srt"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-descriptions.srt"'},
     )
 
 
@@ -15942,13 +14503,9 @@ async def sculpt_model_create(
     if not data:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Photo is empty")
     try:
-        return await run_in_threadpool(
-            sculpt_create_model, settings, image_bytes=data, mode=mode
-        )
+        return await run_in_threadpool(sculpt_create_model, settings, image_bytes=data, mode=mode)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/sculpt/models")
@@ -15957,9 +14514,7 @@ def sculpt_models_list(settings: Settings = Depends(get_settings)) -> dict[str, 
 
 
 @router.get("/sculpt/models/{model_id}")
-def sculpt_model_read(
-    model_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def sculpt_model_read(model_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     record = sculpt_model_record(settings, model_id)
     if record is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found")
@@ -15974,9 +14529,7 @@ def sculpt_model_file(model_id: str, settings: Settings = Depends(get_settings))
     try:
         path = sculpt_model_path(settings, model_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found") from exc
     return FileResponse(
         path,
         media_type=str(record.get("media_type") or "application/octet-stream"),
@@ -15990,12 +14543,8 @@ def sculpt_model_original(model_id: str, settings: Settings = Depends(get_settin
     try:
         path = sculpt_model_path(settings, model_id, original=True)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found"
-        ) from exc
-    return FileResponse(
-        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
-    )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sculpt item not found") from exc
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.delete("/sculpt/models/{model_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -16054,9 +14603,7 @@ async def archive_entry_create(
             memory=memory,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/archive/entries")
@@ -16089,9 +14636,7 @@ def archive_export(
 
 
 @router.get("/archive/entries/{entry_id}")
-def archive_entry_read(
-    entry_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def archive_entry_read(entry_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     entry = archive_get_entry(settings, entry_id)
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entry not found")
@@ -16107,18 +14652,14 @@ def archive_entry_restore(
     try:
         entry = archive_restore_entry(settings, entry_id, mode=payload.mode)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entry not found")
     return entry
 
 
 @router.get("/archive/entries/{entry_id}/original")
-def archive_entry_original(
-    entry_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def archive_entry_original(entry_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = archive_image_path(settings, entry_id, restored=False)
     except KeyError as exc:
@@ -16127,9 +14668,7 @@ def archive_entry_original(
 
 
 @router.get("/archive/entries/{entry_id}/restored")
-def archive_entry_restored(
-    entry_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def archive_entry_restored(entry_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = archive_image_path(settings, entry_id, restored=True)
     except KeyError as exc:
@@ -16143,9 +14682,7 @@ def archive_entry_update(
     payload: ArchiveEntryUpdate,
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
-    entry = archive_update_entry(
-        settings, entry_id, **payload.model_dump(exclude_none=True)
-    )
+    entry = archive_update_entry(settings, entry_id, **payload.model_dump(exclude_none=True))
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entry not found")
     return entry
@@ -16197,9 +14734,7 @@ def storyboard_info() -> dict[str, Any]:
 
 
 @router.post("/storyboard/projects", status_code=status.HTTP_201_CREATED)
-def storyboard_project_create(
-    payload: StoryboardProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def storyboard_project_create(payload: StoryboardProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return storyboard_create_project(
             settings,
@@ -16209,9 +14744,7 @@ def storyboard_project_create(
             persona_id=payload.persona_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/storyboard/projects")
@@ -16220,9 +14753,7 @@ def storyboard_projects_list(settings: Settings = Depends(get_settings)) -> dict
 
 
 @router.get("/storyboard/projects/{project_id}")
-def storyboard_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def storyboard_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = storyboard_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -16236,22 +14767,16 @@ def storyboard_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = storyboard_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = storyboard_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/storyboard/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def storyboard_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def storyboard_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not storyboard_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -16273,9 +14798,7 @@ def storyboard_panel_add(
             duration=payload.duration,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if panel is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return panel
@@ -16289,13 +14812,9 @@ def storyboard_panel_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        panel = storyboard_update_panel(
-            settings, project_id, panel_id, **payload.model_dump(exclude_none=True)
-        )
+        panel = storyboard_update_panel(settings, project_id, panel_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if panel is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Panel not found")
     return panel
@@ -16305,24 +14824,18 @@ def storyboard_panel_update(
     "/storyboard/projects/{project_id}/panels/{panel_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def storyboard_panel_delete(
-    project_id: str, panel_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def storyboard_panel_delete(project_id: str, panel_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not storyboard_delete_panel(settings, project_id, panel_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Panel not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/storyboard/projects/{project_id}/panels/{panel_id}/image")
-def storyboard_panel_image(
-    project_id: str, panel_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def storyboard_panel_image(project_id: str, panel_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         panel = storyboard_generate_panel_image(settings, project_id, panel_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if panel is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Panel not found")
     return panel
@@ -16356,9 +14869,7 @@ def storyboard_project_export(
         return Response(
             content=document,
             media_type="application/json; charset=utf-8",
-            headers={
-                "Content-Disposition": f'attachment; filename="{project_id}-storyboard.json"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-storyboard.json"'},
         )
     if cleaned == "html":
         document = storyboard_export_html(settings, project_id)
@@ -16367,9 +14878,7 @@ def storyboard_project_export(
         return Response(
             content=document,
             media_type="text/html; charset=utf-8",
-            headers={
-                "Content-Disposition": f'attachment; filename="{project_id}-storyboard.html"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-storyboard.html"'},
         )
     pdf = storyboard_export_pdf(settings, project_id)
     if pdf is None:
@@ -16428,9 +14937,7 @@ async def clean_clip_create(
             mode=mode,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/clean/clips")
@@ -16486,9 +14993,7 @@ def music_video_presets() -> dict[str, Any]:
 
 
 @router.post("/music-video/projects", status_code=status.HTTP_201_CREATED)
-def music_video_project_create(
-    payload: MusicVideoProjectCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def music_video_project_create(payload: MusicVideoProjectCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return music_video_create_project(
             settings,
@@ -16499,9 +15004,7 @@ def music_video_project_create(
             style=payload.style,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/music-video/projects")
@@ -16510,9 +15013,7 @@ def music_video_projects_list(settings: Settings = Depends(get_settings)) -> dic
 
 
 @router.get("/music-video/projects/{project_id}")
-def music_video_project_read(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def music_video_project_read(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = music_video_get_project(settings, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -16526,22 +15027,16 @@ def music_video_project_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = music_video_update_project(
-            settings, project_id, **payload.model_dump(exclude_none=True)
-        )
+        project = music_video_update_project(settings, project_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/music-video/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def music_video_project_delete(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def music_video_project_delete(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not music_video_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -16564,9 +15059,7 @@ def music_video_scene_add(
             duration=payload.duration,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return scene
@@ -16580,13 +15073,9 @@ def music_video_scene_update(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        scene = music_video_update_scene(
-            settings, project_id, scene_id, **payload.model_dump(exclude_none=True)
-        )
+        scene = music_video_update_scene(settings, project_id, scene_id, **payload.model_dump(exclude_none=True))
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return scene
@@ -16596,33 +15085,25 @@ def music_video_scene_update(
     "/music-video/projects/{project_id}/scenes/{scene_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def music_video_scene_delete(
-    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def music_video_scene_delete(project_id: str, scene_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not music_video_delete_scene(settings, project_id, scene_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/music-video/projects/{project_id}/scenes/{scene_id}/image")
-def music_video_scene_image(
-    project_id: str, scene_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def music_video_scene_image(project_id: str, scene_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         scene = music_video_generate_scene_image(settings, project_id, scene_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return scene
 
 
 @router.get("/music-video/projects/{project_id}/bundle")
-def music_video_project_bundle(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> JSONResponse:
+def music_video_project_bundle(project_id: str, settings: Settings = Depends(get_settings)) -> JSONResponse:
     bundle = music_video_export_bundle(settings, project_id)
     if bundle is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -16635,39 +15116,29 @@ def music_video_project_bundle(
 
 
 @router.post("/music-video/projects/{project_id}/render", status_code=status.HTTP_201_CREATED)
-def music_video_project_render(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def music_video_project_render(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         record = music_video_render_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if record is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return record
 
 
 @router.get("/music-video/projects/{project_id}/renders")
-def music_video_project_renders(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def music_video_project_renders(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     if music_video_get_project(settings, project_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return {"renders": music_video_list_renders(settings, project_id)}
 
 
 @router.get("/music-video/renders/{render_id}/download")
-def music_video_render_download(
-    render_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def music_video_render_download(render_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path, media_type, filename = music_video_render_path(settings, render_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Render not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Render not found") from exc
     return FileResponse(
         path,
         media_type=media_type,
@@ -16692,8 +15163,7 @@ def sound_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
         "local_only": True,
         "worker": sound_worker_status(settings),
         "note": (
-            "Sound runs only on this machine: a local audio worker when available, otherwise "
-            "the built-in local synthesizer. No cloud audio service is called."
+            "Sound runs only on this machine: a local audio worker when available, otherwise the built-in local synthesizer. No cloud audio service is called."
         ),
     }
 
@@ -16704,9 +15174,7 @@ def sound_clips(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
 
 
 @router.post("/sound/clips", status_code=status.HTTP_201_CREATED)
-def sound_clip_create(
-    payload: SoundClipCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def sound_clip_create(payload: SoundClipCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return sound_create_clip(
             settings,
@@ -16716,9 +15184,7 @@ def sound_clip_create(
             duration=payload.duration,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/sound/clips/{clip_id}")
@@ -16726,9 +15192,7 @@ def sound_clip_file(clip_id: str, settings: Settings = Depends(get_settings)) ->
     try:
         path = sound_audio_path(settings, clip_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Sound clip not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sound clip not found") from exc
     return FileResponse(
         path,
         media_type="audio/wav",
@@ -16739,9 +15203,7 @@ def sound_clip_file(clip_id: str, settings: Settings = Depends(get_settings)) ->
 @router.delete("/sound/clips/{clip_id}", status_code=status.HTTP_204_NO_CONTENT)
 def sound_clip_delete(clip_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_sound_clip(settings, clip_id):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Sound clip not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sound clip not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -16788,13 +15250,9 @@ async def enhance_image_create(
     if not data:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
     try:
-        return await run_in_threadpool(
-            generate_enhance_image, settings, image_bytes=data, mode=mode
-        )
+        return await run_in_threadpool(generate_enhance_image, settings, image_bytes=data, mode=mode)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/enhance/images/{image_id}")
@@ -16803,22 +15261,16 @@ def enhance_image_file(image_id: str, settings: Settings = Depends(get_settings)
         path = enhance_image_path(settings, image_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
-    return FileResponse(
-        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
-    )
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/enhance/images/{image_id}/original")
-def enhance_image_original(
-    image_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def enhance_image_original(image_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = enhance_image_path(settings, image_id, original=True)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
-    return FileResponse(
-        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
-    )
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.delete("/enhance/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -16873,9 +15325,7 @@ async def cutout_image_create(
     try:
         return await run_in_threadpool(generate_cutout_image, settings, image_bytes=data)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/cutout/images/{image_id}")
@@ -16884,22 +15334,16 @@ def cutout_image_file(image_id: str, settings: Settings = Depends(get_settings))
         path = cutout_image_path(settings, image_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
-    return FileResponse(
-        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
-    )
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/cutout/images/{image_id}/original")
-def cutout_image_original(
-    image_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def cutout_image_original(image_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = cutout_image_path(settings, image_id, original=True)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
-    return FileResponse(
-        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
-    )
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.delete("/cutout/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -16921,8 +15365,7 @@ def sing_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
         "local_only": True,
         "worker": sing_worker_status(settings),
         "note": (
-            "Sing runs only on this machine: a local music worker when available, otherwise "
-            "the built-in local synth melody. No cloud music service is called."
+            "Sing runs only on this machine: a local music worker when available, otherwise the built-in local synth melody. No cloud music service is called."
         ),
     }
 
@@ -16933,9 +15376,7 @@ def sing_songs(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
 
 
 @router.post("/sing/songs", status_code=status.HTTP_201_CREATED)
-def sing_song_create(
-    payload: SingSongCreate, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def sing_song_create(payload: SingSongCreate, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return sing_create_song(
             settings,
@@ -16946,9 +15387,7 @@ def sing_song_create(
             persona_id=payload.persona_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/sing/songs/{song_id}")
@@ -16956,9 +15395,7 @@ def sing_song_file(song_id: str, settings: Settings = Depends(get_settings)) -> 
     try:
         path = sing_audio_path(settings, song_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Song not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Song not found") from exc
     return FileResponse(
         path,
         media_type="audio/wav",
@@ -16984,9 +15421,7 @@ def sing_song_clip(
     try:
         audio_file = sing_audio_path(settings, song_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Song not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Song not found") from exc
     persona = _get_persona(session, persona_id.strip())
     if not persona.photo_path:
         raise HTTPException(
@@ -17014,9 +15449,7 @@ def sing_song_clip(
             "audio/wav",
         )
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if not video:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -17100,21 +15533,15 @@ async def animate_video_create(
             sound_id=sound_id,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/animate/videos/{video_id}")
-def animate_video_file(
-    video_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def animate_video_file(video_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path, media_type = animate_video_path(settings, video_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Animation not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Animation not found") from exc
     return FileResponse(
         path,
         media_type=media_type,
@@ -17123,9 +15550,7 @@ def animate_video_file(
 
 
 @router.delete("/animate/videos/{video_id}", status_code=status.HTTP_204_NO_CONTENT)
-def animate_video_delete(
-    video_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def animate_video_delete(video_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_animate_video(settings, video_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Animation not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -17207,9 +15632,7 @@ async def look_session_create(
             persona=persona_context,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.post("/look/videos", status_code=status.HTTP_201_CREATED)
@@ -17259,21 +15682,15 @@ async def look_video_create(
             persona=persona_context,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/look/sessions/{session_id}/video")
-def look_session_video(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def look_session_video(session_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path, media_type = look_video_path(settings, session_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Session not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found") from exc
     return FileResponse(
         path,
         media_type=media_type,
@@ -17282,15 +15699,11 @@ def look_session_video(
 
 
 @router.get("/look/sessions/{session_id}/image")
-def look_session_image(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def look_session_image(session_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = look_image_path(settings, session_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Session not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found") from exc
     return FileResponse(
         path,
         media_type="image/png",
@@ -17299,9 +15712,7 @@ def look_session_image(
 
 
 @router.delete("/look/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
-def look_session_delete(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def look_session_delete(session_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_look_session(settings, session_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -17320,10 +15731,7 @@ def imagine_styles(settings: Settings = Depends(get_settings)) -> dict[str, Any]
         "local_only": True,
         "worker": worker,
         "edit_available": worker["worker_image_available"],
-        "edit_note": (
-            "Image editing runs only with the local image worker on this machine; the "
-            "built-in Pillow renderer cannot edit photos."
-        ),
+        "edit_note": ("Image editing runs only with the local image worker on this machine; the built-in Pillow renderer cannot edit photos."),
         "note": (
             "Imagine runs only on this machine: a local diffusers worker when available, "
             "otherwise the built-in local renderer. No cloud image service is called."
@@ -17383,9 +15791,7 @@ async def imagine_image_create(
             seed=seed,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.post("/imagine/images/edit", status_code=status.HTTP_201_CREATED)
@@ -17418,21 +15824,15 @@ async def imagine_image_edit(
             strength=strength,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/imagine/images/{image_id}")
-def imagine_image_file(
-    image_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def imagine_image_file(image_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = imagine_image_path(settings, image_id)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Image not found"
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
     return FileResponse(
         path,
         media_type="image/png",
@@ -17441,9 +15841,7 @@ def imagine_image_file(
 
 
 @router.delete("/imagine/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
-def imagine_image_delete(
-    image_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def imagine_image_delete(image_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_imagine_image(settings, image_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -17484,13 +15882,9 @@ async def dub_transcribe(
     if not data:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Upload is empty")
     try:
-        result = await run_in_threadpool(
-            voice.transcribe, data, filename=filename, content_type=content_type
-        )
+        result = await run_in_threadpool(voice.transcribe, data, filename=filename, content_type=content_type)
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     script = " ".join(str(result.get("text") or "").split())
     if not script:
         raise HTTPException(
@@ -17526,9 +15920,7 @@ def dub_job_create(
             llm=llm,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.put("/dub/jobs/{job_id}")
@@ -17548,9 +15940,7 @@ def dub_job_update(
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dub job not found") from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/dub/jobs/{job_id}/export")
@@ -17611,9 +16001,7 @@ def lesson_create(
             llm=llm,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/lessons/{lesson_id}")
@@ -17683,15 +16071,11 @@ def podcast_episode_create(
             llm=llm,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/podcast/episodes/{episode_id}")
-def podcast_episode_detail(
-    episode_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def podcast_episode_detail(episode_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         return get_podcast_episode(settings, episode_id)
     except KeyError as exc:
@@ -17710,9 +16094,7 @@ def podcast_episode_turn(
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found") from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.post("/podcast/episodes/{episode_id}/finish")
@@ -17759,9 +16141,7 @@ def podcast_episode_export(
 
 
 @router.delete("/podcast/episodes/{episode_id}", status_code=status.HTTP_204_NO_CONTENT)
-def podcast_episode_delete(
-    episode_id: str, settings: Settings = Depends(get_settings)
-) -> Response:
+def podcast_episode_delete(episode_id: str, settings: Settings = Depends(get_settings)) -> Response:
     if not delete_podcast_episode(settings, episode_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -17825,9 +16205,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
             await websocket.close(code=1008)
             return
         if persona.mode == "companion" and minor_mode_enabled(session):
-            AuditLog(settings.home).record(
-                "wellbeing_blocked", action="live_call", persona_id=persona.id
-            )
+            AuditLog(settings.home).record("wellbeing_blocked", action="live_call", persona_id=persona.id)
             await websocket.send_json({"type": "error", "detail": MINOR_COMPANION_DETAIL})
             await websocket.close(code=1008)
             return
@@ -17879,9 +16257,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                     }
                 )
                 return
-            result = await run_in_threadpool(
-                _live_generate, session_factory, settings, llm, conversation_id, transcript
-            )
+            result = await run_in_threadpool(_live_generate, session_factory, settings, llm, conversation_id, transcript)
             if turn["cancelled"] or state["turn"] is not turn:
                 return
             reply_text = str(result["reply"])
@@ -17921,9 +16297,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                     audio_b64 = None
             if turn["cancelled"] or state["turn"] is not turn:
                 return
-            persisted = await run_in_threadpool(
-                _live_persist, session_factory, conversation_id, transcript, result
-            )
+            persisted = await run_in_threadpool(_live_persist, session_factory, conversation_id, transcript, result)
             if turn["cancelled"] or state["turn"] is not turn:
                 return
             await set_state("speaking")
@@ -18022,10 +16396,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                     preroll.extend(data)
                     if len(preroll) > max_preroll_bytes:
                         del preroll[: len(preroll) - max_preroll_bytes]
-                if speech_started and (
-                    silence_ms >= settings.live_silence_ms
-                    or speech_ms >= settings.live_max_utterance_ms
-                ):
+                if speech_started and (silence_ms >= settings.live_silence_ms or speech_ms >= settings.live_max_utterance_ms):
                     await finalize_utterance()
                 continue
             text = message.get("text")
@@ -18042,11 +16413,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
                 await cancel_current_turn()
             elif kind == "playback_done":
                 turn = state["turn"]
-                if (
-                    turn is not None
-                    and turn["id"] == payload.get("turn_id")
-                    and not turn["cancelled"]
-                ):
+                if turn is not None and turn["id"] == payload.get("turn_id") and not turn["cancelled"]:
                     state["turn"] = None
                     await set_state("listening")
             elif kind == "ping":
@@ -18069,7 +16436,7 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
 
 # ------------------------------------------------- Wave 1 leftovers: local studio integrations
 
-from avatar.schemas import (
+from avatar.schemas import (  # noqa: E402
     ArchiveVoiceRequest,
     StoryboardNarrationRequest,
     TabletopAmbienceRequest,
@@ -18089,8 +16456,12 @@ def storyboard_panel_narration(
 
     try:
         panel = render_panel_narration(
-            settings, project_id, panel_id, voice=voice,
-            language=data.language, voice_id=data.voice_id,
+            settings,
+            project_id,
+            panel_id,
+            voice=voice,
+            language=data.language,
+            voice_id=data.voice_id,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -18102,9 +16473,7 @@ def storyboard_panel_narration(
 
 
 @router.get("/storyboard/projects/{project_id}/panels/{panel_id}/narration")
-def storyboard_panel_narration_file(
-    project_id: str, panel_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def storyboard_panel_narration_file(project_id: str, panel_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     from avatar.services.storyboard import panel_narration_path
 
     try:
@@ -18125,9 +16494,7 @@ def tabletop_campaign_illustration(
     from avatar.services.tabletop import illustrate_campaign
 
     try:
-        campaign = illustrate_campaign(
-            settings, campaign_id, prompt=data.prompt, kind=data.kind, npc_id=data.npc_id
-        )
+        campaign = illustrate_campaign(settings, campaign_id, prompt=data.prompt, kind=data.kind, npc_id=data.npc_id)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if campaign is None:
@@ -18144,9 +16511,7 @@ def tabletop_campaign_ambience(
     from avatar.services.tabletop import add_campaign_ambience
 
     try:
-        campaign = add_campaign_ambience(
-            settings, campaign_id, prompt=data.prompt, preset=data.preset, duration=data.duration
-        )
+        campaign = add_campaign_ambience(settings, campaign_id, prompt=data.prompt, preset=data.preset, duration=data.duration)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if campaign is None:
@@ -18165,8 +16530,12 @@ def archive_entry_voice(
 
     try:
         entry = render_voice_memory(
-            settings, entry_id, voice=voice, text=data.text,
-            language=data.language, voice_id=data.voice_id,
+            settings,
+            entry_id,
+            voice=voice,
+            text=data.text,
+            language=data.language,
+            voice_id=data.voice_id,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -18178,9 +16547,7 @@ def archive_entry_voice(
 
 
 @router.get("/archive/entries/{entry_id}/voice")
-def archive_entry_voice_file(
-    entry_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def archive_entry_voice_file(entry_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     from avatar.services.archive import voice_memory_path
 
     try:
@@ -18193,9 +16560,7 @@ def archive_entry_voice_file(
 
 
 @router.post("/archive/entries/{entry_id}/living-portrait")
-def archive_entry_living_portrait(
-    entry_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def archive_entry_living_portrait(entry_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     from avatar.services.archive import render_living_portrait
 
     try:
@@ -18226,9 +16591,7 @@ def exhibit_object_sculpt(
 
 
 @router.post("/shorts/projects/{project_id}/analyze")
-def shorts_project_analyze(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def shorts_project_analyze(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     from avatar.services.shorts import analyze_visual_suggestions
 
     try:
@@ -18241,9 +16604,7 @@ def shorts_project_analyze(
 
 
 @router.get("/shorts/projects/{project_id}/pack")
-def shorts_project_pack(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> JSONResponse:
+def shorts_project_pack(project_id: str, settings: Settings = Depends(get_settings)) -> JSONResponse:
     from avatar.services.shorts import export_pack
 
     pack = export_pack(settings, project_id)
@@ -18256,9 +16617,7 @@ def shorts_project_pack(
 
 
 @router.post("/audio-description/projects/{project_id}/draft-cues")
-def audio_description_draft_cues(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def audio_description_draft_cues(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     from avatar.services.audio_description import draft_cues_from_look
 
     try:
@@ -18282,7 +16641,10 @@ def karaoke_project_lipsync(
 
     persona = _get_persona(session, persona_id.strip())
     if not persona.photo_path:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Add a photo to this persona to make a lip-sync clip")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a photo to this persona to make a lip-sync clip",
+        )
     media_root = settings.media_root.resolve()
     photo_path = (settings.media_root / persona.photo_path).resolve()
     if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
@@ -18291,8 +16653,12 @@ def karaoke_project_lipsync(
     photo_type = "image/png" if suffix == ".png" else ("image/webp" if suffix == ".webp" else "image/jpeg")
     try:
         project = render_lipsync_clip(
-            settings, project_id, voice=voice, persona_id=persona.id,
-            photo_bytes=photo_path.read_bytes(), photo_filename=f"avatar{suffix or '.png'}",
+            settings,
+            project_id,
+            voice=voice,
+            persona_id=persona.id,
+            photo_bytes=photo_path.read_bytes(),
+            photo_filename=f"avatar{suffix or '.png'}",
             photo_content_type=photo_type,
         )
     except ValueError as exc:
@@ -18304,14 +16670,13 @@ def karaoke_project_lipsync(
     if persona.name:
         project["clip_persona_name"] = persona.name
         from avatar.services.karaoke import _replace as karaoke_replace
+
         karaoke_replace(settings, project)
     return project
 
 
 @router.get("/karaoke/projects/{project_id}/clip")
-def karaoke_project_clip_file(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def karaoke_project_clip_file(project_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     from avatar.services.karaoke import clip_video_path
 
     try:
@@ -18335,7 +16700,10 @@ def music_video_project_render_unified(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     persona = _get_persona(session, persona_id.strip())
     if not persona.photo_path:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Add a photo to this persona to make a lip-sync clip")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a photo to this persona to make a lip-sync clip",
+        )
     media_root = settings.media_root.resolve()
     photo_path = (settings.media_root / persona.photo_path).resolve()
     if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
@@ -18344,8 +16712,12 @@ def music_video_project_render_unified(
     photo_type = "image/png" if suffix == ".png" else ("image/webp" if suffix == ".webp" else "image/jpeg")
     try:
         record = render_unified_project(
-            settings, project_id, voice=voice, photo_bytes=photo_path.read_bytes(),
-            photo_filename=f"avatar{suffix or '.png'}", photo_content_type=photo_type,
+            settings,
+            project_id,
+            voice=voice,
+            photo_bytes=photo_path.read_bytes(),
+            photo_filename=f"avatar{suffix or '.png'}",
+            photo_content_type=photo_type,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -18357,9 +16729,7 @@ def music_video_project_render_unified(
 
 
 @router.post("/imagine/images/{image_id}/enhance", status_code=status.HTTP_201_CREATED)
-def imagine_image_enhance(
-    image_id: str, mode: str = "upscale2", settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def imagine_image_enhance(image_id: str, mode: str = "upscale2", settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     from avatar.services import imagine as imagine_service
 
     try:
@@ -18372,9 +16742,7 @@ def imagine_image_enhance(
 
 
 @router.post("/memoir/sessions/{session_id}/photos/{index}/enhance")
-def memoir_photo_enhance(
-    session_id: str, index: int, mode: str = "restore", settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def memoir_photo_enhance(session_id: str, index: int, mode: str = "restore", settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     from avatar.services import memoir as memoir_service
 
     try:
@@ -18387,9 +16755,7 @@ def memoir_photo_enhance(
 
 
 @router.get("/memoir/sessions/{session_id}/photos/{index}/enhanced")
-def memoir_photo_enhanced_file(
-    session_id: str, index: int, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def memoir_photo_enhanced_file(session_id: str, index: int, settings: Settings = Depends(get_settings)) -> FileResponse:
     from avatar.services import memoir as memoir_service
 
     try:
@@ -18400,9 +16766,7 @@ def memoir_photo_enhanced_file(
 
 
 @router.post("/memoir/sessions/{session_id}/clean")
-def memoir_session_clean(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def memoir_session_clean(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     from avatar.services import memoir as memoir_service
 
     try:
@@ -18415,9 +16779,7 @@ def memoir_session_clean(
 
 
 @router.get("/memoir/sessions/{session_id}/audio/cleaned")
-def memoir_session_cleaned_audio(
-    session_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def memoir_session_cleaned_audio(session_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     from avatar.services import memoir as memoir_service
 
     try:
@@ -18438,7 +16800,10 @@ def persona_figurine(
 
     persona = _get_persona(session, persona_id.strip())
     if not persona.photo_path:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Add a photo to this persona before making a figurine")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a photo to this persona before making a figurine",
+        )
     media_root = settings.media_root.resolve()
     photo_path = (settings.media_root / persona.photo_path).resolve()
     if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
@@ -18452,12 +16817,14 @@ def persona_figurine(
     record["persona_name"] = persona.name
     return record
 
-from avatar.schemas import ScribeAnalyzeRequest
+
+from avatar.schemas import ScribeAnalyzeRequest  # noqa: E402
 
 
 @router.post("/scribe/analyze")
 def scribe_analyze_endpoint(payload: ScribeAnalyzeRequest) -> dict[str, Any]:
     from avatar.services.wave2_light import scribe_analyze
+
     try:
         return scribe_analyze(payload.text)
     except ValueError as exc:
@@ -18467,6 +16834,7 @@ def scribe_analyze_endpoint(payload: ScribeAnalyzeRequest) -> dict[str, Any]:
 @router.post("/verify/media")
 async def verify_media_endpoint(file: UploadFile = File(...)) -> dict[str, Any]:
     from avatar.services.wave2_light import verify_media
+
     data = await file.read(25 * 1024 * 1024 + 1)
     if len(data) > 25 * 1024 * 1024:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File is too large")
@@ -18479,6 +16847,7 @@ async def verify_media_endpoint(file: UploadFile = File(...)) -> dict[str, Any]:
 @router.post("/scan/document")
 async def scan_document_endpoint(file: UploadFile = File(...)) -> dict[str, Any]:
     from avatar.services.wave2_light import scan_document
+
     data = await file.read(15 * 1024 * 1024 + 1)
     if len(data) > 15 * 1024 * 1024:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Document is too large")
@@ -18496,11 +16865,15 @@ async def revoice_clip_create(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     from avatar.services.wave2_light import revoice_speech
+
     data = await audio.read(settings.max_audio_upload_bytes + 1)
     try:
         return revoice_speech(
-            settings, audio_bytes=data, filename=audio.filename or "speech.wav",
-            media_type=audio.content_type or "audio/wav", voice_id=voice_id,
+            settings,
+            audio_bytes=data,
+            filename=audio.filename or "speech.wav",
+            media_type=audio.content_type or "audio/wav",
+            voice_id=voice_id,
             consent_confirmed=consent_confirmed,
         )
     except ValueError as exc:
@@ -18512,6 +16885,7 @@ async def revoice_clip_create(
 @router.get("/revoice/clips/{clip_id}")
 def revoice_clip_file(clip_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     from avatar.services.wave2_light import revoice_path
+
     try:
         path = revoice_path(settings, clip_id)
     except KeyError as exc:
@@ -18547,9 +16921,7 @@ async def mirror_analyze(
             media_type=file.content_type or "",
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/gesture/info")
@@ -18565,9 +16937,7 @@ async def gesture_clip_create(
 ) -> dict[str, Any]:
     photo_data = await photo.read(settings.max_upload_bytes + 1)
     if len(photo_data) > settings.max_upload_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Photo is too large"
-        )
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Photo is too large")
     audio_data = b""
     audio_filename = ""
     audio_type = ""
@@ -18592,13 +16962,9 @@ async def gesture_clip_create(
             audio_type=audio_type,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except RuntimeError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
 
 @router.get("/gesture/clips/{clip_id}")
@@ -18636,13 +17002,9 @@ async def capture_space_create(
             )
         payload.append((data, photo.filename or f"photo-{index + 1}", photo.content_type or ""))
     try:
-        return await run_in_threadpool(
-            capture_service.create_space, settings, title=title, photos=payload
-        )
+        return await run_in_threadpool(capture_service.create_space, settings, title=title, photos=payload)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/capture/spaces")
@@ -18660,9 +17022,7 @@ def capture_space_page(space_id: str, settings: Settings = Depends(get_settings)
 
 
 @router.get("/capture/spaces/{space_id}/photos/{index}")
-def capture_space_photo(
-    space_id: str, index: int, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def capture_space_photo(space_id: str, index: int, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = capture_service.photo_path(settings, space_id, index)
     except KeyError as exc:
@@ -18683,9 +17043,7 @@ async def restyle_clip_create(
 ) -> dict[str, Any]:
     data = await file.read(settings.max_audio_upload_bytes + 1)
     if len(data) > settings.max_audio_upload_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large"
-        )
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large")
     try:
         return await run_in_threadpool(
             restyle_service.create_clip,
@@ -18696,9 +17054,7 @@ async def restyle_clip_create(
             preset=preset,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/restyle/clips/{clip_id}")
@@ -18730,9 +17086,7 @@ async def dress_tryon_create(
     person_data = await person.read(settings.max_upload_bytes + 1)
     garment_data = await garment.read(settings.max_upload_bytes + 1)
     if len(person_data) > settings.max_upload_bytes or len(garment_data) > settings.max_upload_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Image is too large"
-        )
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Image is too large")
     try:
         return await run_in_threadpool(
             dress_service.create_tryon,
@@ -18743,18 +17097,15 @@ async def dress_tryon_create(
             garment_filename=garment.filename or "garment.png",
         )
     except dress_service.TryOnUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.post("/podcast/episodes/{episode_id}/scribe")
 def podcast_episode_scribe(episode_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     from avatar.services.creator_studios import scribe_podcast_episode
+
     try:
         return scribe_podcast_episode(settings, episode_id)
     except KeyError as exc:
@@ -18766,7 +17117,7 @@ def podcast_episode_scribe(episode_id: str, settings: Settings = Depends(get_set
 # ---------------------------------------------------------------- Wave 2 batch 6
 
 
-from avatar.schemas import ShortsDubRequest, SoundAttachRequest, VenueAmbienceRequest
+from avatar.schemas import ShortsDubRequest, SoundAttachRequest, VenueAmbienceRequest  # noqa: E402
 
 
 @router.post("/language/decks/{deck_id}/lessons")
@@ -18778,18 +17129,14 @@ def language_lesson_build(
     try:
         lesson = language_build_lesson(settings, deck_id, voice=voice)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if lesson is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
     return lesson
 
 
 @router.get("/language/decks/{deck_id}/lessons/{lesson_id}/audio")
-def language_lesson_audio_file(
-    deck_id: str, lesson_id: str, settings: Settings = Depends(get_settings)
-) -> FileResponse:
+def language_lesson_audio_file(deck_id: str, lesson_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         path = language_lesson_audio_path(settings, deck_id, lesson_id)
     except KeyError as exc:
@@ -18808,7 +17155,8 @@ async def lookbook_look_tryon(
     garment_data = await garment.read(settings.max_upload_bytes + 1)
     if len(garment_data) > settings.max_upload_bytes:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Garment image is too large"
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Garment image is too large",
         )
     person_data: bytes | None = None
     person_filename = ""
@@ -18816,7 +17164,8 @@ async def lookbook_look_tryon(
         person_data = await person.read(settings.max_upload_bytes + 1)
         if len(person_data) > settings.max_upload_bytes:
             raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Person image is too large"
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Person image is too large",
             )
         person_filename = person.filename or "person.png"
     try:
@@ -18831,13 +17180,9 @@ async def lookbook_look_tryon(
             person_filename=person_filename,
         )
     except dress_service.TryOnUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if look is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
     return look
@@ -18852,24 +17197,18 @@ def campaign_project_sound(
     try:
         project = campaign_set_sound(settings, project_id, sound_id=payload.sound_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/campaign/projects/{project_id}/sound")
-def campaign_project_sound_clear(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def campaign_project_sound_clear(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = campaign_set_sound(settings, project_id, sound_id="")
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -18882,15 +17221,11 @@ def venue_project_ambience(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     try:
-        project = venue_set_ambience(
-            settings, project_id, sound_id=payload.sound_id, spot_id=payload.spot_id
-        )
+        project = venue_set_ambience(settings, project_id, sound_id=payload.sound_id, spot_id=payload.spot_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -18907,9 +17242,7 @@ def venue_project_ambience_clear(
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -18937,24 +17270,18 @@ async def choreo_project_mirror(
             media_type=file.content_type or "",
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.post("/puppet/projects/{project_id}/animate")
-def puppet_project_animate(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def puppet_project_animate(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = puppet_animate_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -18968,13 +17295,9 @@ def shorts_project_dub(
     llm: LLMProvider = Depends(get_llm),
 ) -> dict[str, Any]:
     try:
-        job = shorts_create_dub_from_project(
-            settings, project_id, target_language=payload.target_language, llm=llm
-        )
+        job = shorts_create_dub_from_project(settings, project_id, target_language=payload.target_language, llm=llm)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return job
@@ -18994,24 +17317,18 @@ def live_show_project_sound(
     try:
         project = live_show_set_sound(settings, project_id, sound_id=payload.sound_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
 
 
 @router.delete("/live-show/projects/{project_id}/sound")
-def live_show_project_sound_clear(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def live_show_project_sound_clear(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = live_show_set_sound(settings, project_id, sound_id="")
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -19026,39 +17343,191 @@ def storybook_story_ambience(
     try:
         story = storybook_set_story_ambience(settings, story_id, sound_id=payload.sound_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if story is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
     return story
 
 
 @router.delete("/storybook/stories/{story_id}/ambience")
-def storybook_story_ambience_clear(
-    story_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def storybook_story_ambience_clear(story_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         story = storybook_set_story_ambience(settings, story_id, sound_id="")
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if story is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
     return story
 
 
 @router.post("/audio-description/projects/{project_id}/scribe")
-def audio_description_project_scribe(
-    project_id: str, settings: Settings = Depends(get_settings)
-) -> dict[str, Any]:
+def audio_description_project_scribe(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     try:
         project = audio_description_scribe_project(settings, project_id)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
+
+
+# ---------------------------------------------------------------- Wave 3 batch 1 (local-only)
+
+
+from avatar.schemas import (  # noqa: E402
+    DiagramExportRequest,
+    DiagramRenderRequest,
+    VectorRenderRequest,
+)
+
+
+@router.get("/wave3/info")
+def wave3_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import wave3 as wave3_service
+
+    return wave3_service.info(settings)
+
+
+@router.get("/diagram/presets")
+def diagram_presets() -> dict[str, Any]:
+    from avatar.services import diagram as diagram_service
+
+    palettes = diagram_service.list_palettes()
+    return {
+        "presets": palettes,
+        "styles": palettes,
+        "default": diagram_service.DEFAULT_STYLE,
+        "kinds": ["flowchart", "mindmap"],
+        "formats": list(diagram_service.EXPORT_FORMATS),
+        "label": diagram_service.LABEL,
+        "local_only": True,
+        "worker_required": False,
+        "note": diagram_service.NOTE,
+    }
+
+
+@router.post("/diagram/render")
+def diagram_render(payload: DiagramRenderRequest) -> dict[str, Any]:
+    from avatar.services import diagram as diagram_service
+
+    try:
+        return diagram_service.render_diagram(title=payload.title, outline=payload.outline, style=payload.style)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/diagram/export")
+def diagram_export(payload: DiagramExportRequest) -> Response:
+    from avatar.services import diagram as diagram_service
+
+    try:
+        exported = diagram_service.export_diagram(
+            title=payload.title,
+            outline=payload.outline,
+            style=payload.style,
+            format=payload.format,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    filename = exported["filename"]
+    return Response(
+        content=exported["content"],
+        media_type=exported["media_type"],
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/vector/icons")
+def vector_icons() -> dict[str, Any]:
+    from avatar.services import vector as vector_service
+
+    return vector_service.info()
+
+
+@router.post("/vector/render")
+def vector_render(payload: VectorRenderRequest) -> dict[str, Any]:
+    from avatar.services import vector as vector_service
+
+    try:
+        return vector_service.render_vector(
+            prompt=payload.prompt,
+            style=payload.style,
+            palette=payload.palette,
+            size=payload.size,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/mix-master/presets")
+def mix_master_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import mix_master as mix_master_service
+
+    return mix_master_service.info(settings)
+
+
+@router.get("/mix-master/clips")
+def mix_master_clips(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import mix_master as mix_master_service
+
+    return {"clips": mix_master_service.list_clips(settings)}
+
+
+@router.post("/mix-master/clips", status_code=status.HTTP_201_CREATED)
+async def mix_master_clip_create(
+    audio: UploadFile = File(...),
+    preset: str = Form(default="podcast"),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import mix_master as mix_master_service
+
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio upload is too large",
+        )
+    try:
+        return await run_in_threadpool(
+            mix_master_service.create_clip,
+            settings,
+            audio_bytes=data,
+            filename=audio.filename or "audio.wav",
+            media_type=audio.content_type or "",
+            preset=preset,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/mix-master/clips/{clip_id}")
+def mix_master_clip_audio(clip_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import mix_master as mix_master_service
+
+    try:
+        path = mix_master_service.clip_path(settings, clip_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mastered clip not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{clip_id}.wav",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/mix-master/clips/{clip_id}/download")
+def mix_master_clip_download(clip_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import mix_master as mix_master_service
+
+    try:
+        path = mix_master_service.clip_path(settings, clip_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mastered clip not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{clip_id}.wav",
+        content_disposition_type="attachment",
+    )

@@ -31,13 +31,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Check configuration, storage, worker connectivity and GPU/VRAM readiness",
     )
     doctor.add_argument("--json", action="store_true", help="Print the report as JSON")
-    doctor.add_argument(
-        "--no-probe", action="store_true", help="Skip network probes for worker/JiuwenSwarm"
-    )
+    doctor.add_argument("--no-probe", action="store_true", help="Skip network probes for worker/JiuwenSwarm")
 
-    backup = sub.add_parser(
-        "backup", help="Create a consistent local ZIP backup of the Avatar home"
-    )
+    backup = sub.add_parser("backup", help="Create a consistent local ZIP backup of the Avatar home")
     backup.add_argument("--output", type=Path, default=None, help="Backup ZIP path")
     backup.add_argument("--home", type=Path, default=None, help="Avatar home directory")
 
@@ -72,10 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             if args.command == "backup":
                 summary = create_backup(settings, args.output)
-                print(
-                    f"Backup written: {summary['output']} "
-                    f"({summary['file_count']} files, {summary['bytes']} bytes)"
-                )
+                print(f"Backup written: {summary['output']} ({summary['file_count']} files, {summary['bytes']} bytes)")
             else:
                 summary = restore_backup(settings, args.source, force=args.force)
                 previous = summary.get("previous_home")

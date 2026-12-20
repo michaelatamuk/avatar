@@ -200,13 +200,9 @@ def fetch_url_text(
                     continue
                 if response.status_code >= 400:
                     raise WebExtractError(f"Source page returned HTTP {response.status_code}")
-                content_type = (
-                    (response.headers.get("content-type") or "").split(";")[0].strip().lower()
-                )
+                content_type = (response.headers.get("content-type") or "").split(";")[0].strip().lower()
                 if content_type and content_type not in ALLOWED_CONTENT_TYPES:
-                    raise WebExtractError(
-                        "Unsupported source content type — use a public HTML or plain-text page"
-                    )
+                    raise WebExtractError("Unsupported source content type — use a public HTML or plain-text page")
                 declared = response.headers.get("content-length")
                 if declared and declared.isdigit() and int(declared) > MAX_SOURCE_BYTES:
                     raise WebExtractError("Source page is larger than 1.5 MB")
@@ -223,10 +219,7 @@ def fetch_url_text(
                     purpose="presenter_source",
                 )
                 body = response.text
-                if (
-                    content_type in {"text/html", "application/xhtml+xml"}
-                    or "<html" in body[:500].lower()
-                ):
+                if content_type in {"text/html", "application/xhtml+xml"} or "<html" in body[:500].lower():
                     title, text = extract_html_text(body)
                 else:
                     title, text = "", _normalize_text(body)
@@ -237,6 +230,4 @@ def fetch_url_text(
     except WebExtractError:
         raise
     except httpx.HTTPError as exc:
-        raise WebExtractError(
-            f"Could not fetch the source page ({exc.__class__.__name__})"
-        ) from exc
+        raise WebExtractError(f"Could not fetch the source page ({exc.__class__.__name__})") from exc

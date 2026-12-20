@@ -91,9 +91,7 @@ def test_sound_custom_prompt_and_validation(tmp_path: Path) -> None:
 
         empty = client.post("/api/sound/clips", json={"duration": 3})
         assert empty.status_code == 422
-        bad_preset = client.post(
-            "/api/sound/clips", json={"preset": "explosion", "duration": 3}
-        )
+        bad_preset = client.post("/api/sound/clips", json={"preset": "explosion", "duration": 3})
         assert bad_preset.status_code == 422
         too_short = client.post("/api/sound/clips", json={"preset": "rain", "duration": 0})
         assert too_short.status_code == 422
@@ -118,8 +116,6 @@ def test_sound_ignores_non_local_worker_url(tmp_path: Path, monkeypatch) -> None
         assert body["worker"]["worker_sound_available"] is False
         assert body["worker"]["worker_error"]
 
-        created = client.post(
-            "/api/sound/clips", json={"preset": "chime", "duration": 3}
-        )
+        created = client.post("/api/sound/clips", json={"preset": "chime", "duration": 3})
         assert created.status_code == 201
         assert created.json()["generator"] == "local-demo"

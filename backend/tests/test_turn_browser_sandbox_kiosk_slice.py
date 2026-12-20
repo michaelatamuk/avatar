@@ -104,9 +104,7 @@ def test_turn_taking_state_machine_barge_in_and_latency_target(tmp_path: Path) -
         assert "stop" in config["stop_words"] and "mm-hmm" in config["backchannels"]
         initial = client.get("/api/live/turn-metrics").json()
         assert initial["count"] == 0 and initial["meets_target"] is None
-        recorded = client.post(
-            "/api/live/turn-metrics", json={"latencies_ms": [800, 1000, 1100, 1400]}
-        )
+        recorded = client.post("/api/live/turn-metrics", json={"latencies_ms": [800, 1000, 1100, 1400]})
         assert recorded.status_code == 200
         summary = recorded.json()
         assert summary["count"] == 4 and summary["samples_added"] == 4
@@ -140,45 +138,23 @@ def test_isolated_browser_sessions_policy_approvals_and_evidence(tmp_path: Path)
         assert session["domains"] == ["example.com"] and session["isolated_profile"] is True
         assert session["status"] == "active"
         token = session["live_view_token"]
-        assert (
-            token
-            and session["live_view_url"] == f"/api/browser/sessions/{session_id}/live?token={token}"
-        )
+        assert token and session["live_view_url"] == f"/api/browser/sessions/{session_id}/live?token={token}"
         assert Path(session["profile_dir"]).is_dir()
         stored = (settings.home / "browser_sessions" / "sessions.json").read_text(encoding="utf-8")
         assert token not in stored
         assert "live_view_token" not in client.get(f"/api/browser/sessions/{session_id}").json()
         assert "live_view_token" not in json.dumps(client.get("/api/browser/sessions").json())
-        assert (
-            client.post(
-                "/api/browser/sessions", json={"goal": "Bad", "domains": ["not a domain!"]}
-            ).status_code
-            == 422
-        )
-        assert (
-            client.post("/api/browser/sessions", json={"goal": "Bad", "domains": []}).status_code
-            == 422
-        )
+        assert client.post("/api/browser/sessions", json={"goal": "Bad", "domains": ["not a domain!"]}).status_code == 422
+        assert client.post("/api/browser/sessions", json={"goal": "Bad", "domains": []}).status_code == 422
 
         action_url = f"/api/browser/sessions/{session_id}/actions"
-        allowed = client.post(
-            action_url, json={"action": "navigate", "url": "https://sub.example.com/trains"}
-        ).json()
+        allowed = client.post(action_url, json={"action": "navigate", "url": "https://sub.example.com/trains"}).json()
         assert allowed["allowed"] is True and allowed["requires_approval"] is False
-        denied = client.post(
-            action_url, json={"action": "navigate", "url": "https://evil.test/phish"}
-        ).json()
+        denied = client.post(action_url, json={"action": "navigate", "url": "https://evil.test/phish"}).json()
         assert denied["allowed"] is False and "allowlist" in denied["reason"].lower()
-        creds = client.post(
-            action_url, json={"action": "navigate", "url": "https://user:pw@example.com"}
-        ).json()
+        creds = client.post(action_url, json={"action": "navigate", "url": "https://user:pw@example.com"}).json()
         assert creds["allowed"] is False and "Credentials" in creds["reason"]
-        assert (
-            client.post(
-                action_url, json={"action": "navigate", "url": "https://example.com", "extra": 1}
-            ).status_code
-            == 200
-        )
+        assert client.post(action_url, json={"action": "navigate", "url": "https://example.com", "extra": 1}).status_code == 200
         assert client.post(action_url, json={"action": "launch_missiles"}).status_code == 422
 
         commitment = client.post(action_url, json={"action": "submit_form"}).json()
@@ -198,10 +174,7 @@ def test_isolated_browser_sessions_policy_approvals_and_evidence(tmp_path: Path)
             ).json()["status"]
             == "denied"
         )
-        assert (
-            client.post(action_url, json={"action": "submit_form"}).json()["requires_approval"]
-            is True
-        )
+        assert client.post(action_url, json={"action": "submit_form"}).json()["requires_approval"] is True
         second = client.post(
             f"/api/browser/sessions/{session_id}/approvals",
             json={"action": "submit_form", "summary": "Submit booking again"},
@@ -230,30 +203,11 @@ def test_isolated_browser_sessions_policy_approvals_and_evidence(tmp_path: Path)
         )
 
         # Pause, human takeover and resume block/restore agent actions.
-        assert (
-            client.post(f"/api/browser/sessions/{session_id}/state/pause").json()["status"]
-            == "paused"
-        )
-        assert (
-            client.post(
-                action_url, json={"action": "navigate", "url": "https://example.com"}
-            ).json()["allowed"]
-            is False
-        )
-        assert (
-            client.post(f"/api/browser/sessions/{session_id}/state/takeover").json()["status"]
-            == "taken_over"
-        )
-        assert (
-            client.post(f"/api/browser/sessions/{session_id}/state/resume").json()["status"]
-            == "active"
-        )
-        assert (
-            client.post(
-                action_url, json={"action": "navigate", "url": "https://example.com"}
-            ).json()["allowed"]
-            is True
-        )
+        assert client.post(f"/api/browser/sessions/{session_id}/state/pause").json()["status"] == "paused"
+        assert client.post(action_url, json={"action": "navigate", "url": "https://example.com"}).json()["allowed"] is False
+        assert client.post(f"/api/browser/sessions/{session_id}/state/takeover").json()["status"] == "taken_over"
+        assert client.post(f"/api/browser/sessions/{session_id}/state/resume").json()["status"] == "active"
+        assert client.post(action_url, json={"action": "navigate", "url": "https://example.com"}).json()["allowed"] is True
         assert client.post(f"/api/browser/sessions/{session_id}/state/bogus").status_code == 404
 
         shot = client.post(
@@ -264,9 +218,7 @@ def test_isolated_browser_sessions_policy_approvals_and_evidence(tmp_path: Path)
         evidence = shot.json()
         assert evidence["sha256"] == hashlib.sha256(PNG_BYTES).hexdigest()
         assert evidence["bytes"] == len(PNG_BYTES)
-        evidence_file = (
-            settings.home / "browser_sessions" / "screenshots" / session_id / evidence["filename"]
-        )
+        evidence_file = settings.home / "browser_sessions" / "screenshots" / session_id / evidence["filename"]
         assert evidence_file.is_file() and evidence_file.read_bytes() == PNG_BYTES
         assert (
             client.post(
@@ -277,9 +229,7 @@ def test_isolated_browser_sessions_policy_approvals_and_evidence(tmp_path: Path)
         )
 
         with pytest.raises(BrowserUnavailable):
-            run_playwright_action(
-                settings, session_id, action="navigate", url="https://example.com"
-            )
+            run_playwright_action(settings, session_id, action="navigate", url="https://example.com")
 
         assert client.delete(f"/api/browser/sessions/{session_id}").status_code == 204
         assert client.get(f"/api/browser/sessions/{session_id}").status_code == 404
@@ -295,14 +245,10 @@ def test_isolated_browser_sessions_policy_approvals_and_evidence(tmp_path: Path)
         } <= session_events
 
 
-def test_sandbox_policy_limits_and_short_lived_approvals(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_sandbox_policy_limits_and_short_lived_approvals(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("AVATAR_SANDBOX_MICROVM_URL", raising=False)
     monkeypatch.delenv("AVATAR_SANDBOX_CONTAINER_GATEWAY_URL", raising=False)
-    tracker = SandboxSessionTracker(
-        {"wall_timeout_seconds": 1, "max_output_bytes": 100, "max_requests": 2}
-    )
+    tracker = SandboxSessionTracker({"wall_timeout_seconds": 1, "max_output_bytes": 100, "max_requests": 2})
     assert tracker.spend("s1", output_bytes=40, elapsed_ms=100)["allowed"] is True
     assert tracker.spend("s1", output_bytes=60, elapsed_ms=200)["allowed"] is True
     assert tracker.spend("s1", output_bytes=1, elapsed_ms=10)["reason"] == "max_requests"
@@ -315,29 +261,15 @@ def test_sandbox_policy_limits_and_short_lived_approvals(
         status = client.get("/api/mcp/sandbox/status").json()
         assert status["backend"] == "windows-stdio-allowlist"
         assert status["backend_configured"] is True
-        assert {"container-gateway", "microvm", "windows-stdio-allowlist"} == {
-            item["id"] for item in status["backends"]
-        }
+        assert {"container-gateway", "microvm", "windows-stdio-allowlist"} == {item["id"] for item in status["backends"]}
         assert status["limits"]["max_requests"] == 20
         assert "windows-stdio-allowlist" in {item["id"] for item in status["backends"]}
         prefs = client.get("/api/mcp/sandbox/settings").json()
         assert prefs["windows_stdio_allowlist"] == ["python", "python3", "node", "uv"]
 
-        assert (
-            client.put("/api/mcp/sandbox/settings", json={"backend": "unknown"}).status_code == 422
-        )
-        assert (
-            client.put(
-                "/api/mcp/sandbox/settings", json={"limits": {"max_requests": 0}}
-            ).status_code
-            == 422
-        )
-        assert (
-            client.put(
-                "/api/mcp/sandbox/settings", json={"windows_stdio_allowlist": ["../evil"]}
-            ).status_code
-            == 422
-        )
+        assert client.put("/api/mcp/sandbox/settings", json={"backend": "unknown"}).status_code == 422
+        assert client.put("/api/mcp/sandbox/settings", json={"limits": {"max_requests": 0}}).status_code == 422
+        assert client.put("/api/mcp/sandbox/settings", json={"windows_stdio_allowlist": ["../evil"]}).status_code == 422
         updated = client.put(
             "/api/mcp/sandbox/settings",
             json={
@@ -351,25 +283,14 @@ def test_sandbox_policy_limits_and_short_lived_approvals(
         assert updated.json()["limits"]["max_requests"] == 2
 
         check_url = "/api/mcp/sandbox/check"
-        pending = client.post(
-            check_url, json={"server_id": "untrusted-mcp", "command": ["python", "-m", "server.py"]}
-        )
+        pending = client.post(check_url, json={"server_id": "untrusted-mcp", "command": ["python", "-m", "server.py"]})
         assert pending.status_code == 200
         decision = pending.json()
         assert decision["allowed"] is False and decision["requires_approval"] is True
-        assert (
-            decision["backend"] == "windows-stdio-allowlist" and decision["executable"] == "python"
-        )
+        assert decision["backend"] == "windows-stdio-allowlist" and decision["executable"] == "python"
         assert decision["limits"]["max_requests"] == 2
-        assert (
-            client.post(
-                check_url, json={"server_id": "x", "command": "python; rm -rf /"}
-            ).status_code
-            == 422
-        )
-        denied_exec = client.post(
-            check_url, json={"server_id": "x", "command": ["evil.exe", "arg"]}
-        ).json()
+        assert client.post(check_url, json={"server_id": "x", "command": "python; rm -rf /"}).status_code == 422
+        denied_exec = client.post(check_url, json={"server_id": "x", "command": ["evil.exe", "arg"]}).json()
         assert denied_exec["allowed"] is False and denied_exec["requires_approval"] is False
         assert "allowlist" in denied_exec["reason"]
         trusted = client.post(
@@ -378,9 +299,7 @@ def test_sandbox_policy_limits_and_short_lived_approvals(
         ).json()
         assert trusted["allowed"] is True and trusted["requires_approval"] is False
 
-        issued = client.post(
-            "/api/mcp/sandbox/approve", json={"server_id": "untrusted-mcp", "executable": "python"}
-        )
+        issued = client.post("/api/mcp/sandbox/approve", json={"server_id": "untrusted-mcp", "executable": "python"})
         assert issued.status_code == 201
         token = issued.json()["approval_token"]
         approved = client.post(
@@ -404,27 +323,19 @@ def test_sandbox_policy_limits_and_short_lived_approvals(
         assert bad_token["approval_token_valid"] is False and bad_token["allowed"] is False
 
         monkeypatch.setenv("AVATAR_SANDBOX_MICROVM_URL", "http://microvm.local")
-        assert (
-            client.put("/api/mcp/sandbox/settings", json={"backend": "microvm"}).status_code == 200
-        )
+        assert client.put("/api/mcp/sandbox/settings", json={"backend": "microvm"}).status_code == 200
         assert client.get("/api/mcp/sandbox/status").json()["backend_configured"] is True
-        micro = client.post(
-            check_url, json={"server_id": "untrusted-mcp", "command": ["python", "-c", "code"]}
-        ).json()
+        micro = client.post(check_url, json={"server_id": "untrusted-mcp", "command": ["python", "-c", "code"]}).json()
         assert micro["backend"] == "microvm" and micro["requires_approval"] is True
         monkeypatch.delenv("AVATAR_SANDBOX_MICROVM_URL", raising=False)
-        down = client.post(
-            check_url, json={"server_id": "untrusted-mcp", "command": ["python", "-c", "code"]}
-        ).json()
+        down = client.post(check_url, json={"server_id": "untrusted-mcp", "command": ["python", "-c", "code"]}).json()
         assert down["allowed"] is False and "not configured" in down["reason"]
 
         audit = {item["event"] for item in client.get("/api/audit?limit=100").json()}
         assert {"sandbox_settings_updated", "sandbox_approval_issued", "sandbox_check"} <= audit
 
 
-def test_kiosk_flows_pwa_entry_and_legal_gated_wechat_bridge(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_kiosk_flows_pwa_entry_and_legal_gated_wechat_bridge(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         "AVATAR_WECHAT_APP_ID",
         "AVATAR_WECHAT_APP_SECRET",
@@ -459,16 +370,10 @@ def test_kiosk_flows_pwa_entry_and_legal_gated_wechat_bridge(
         assert session["nfc_ndef_record"]["payload"] == session["entry_url"]
         assert len(session["pair_code"]) == 6 and session["pair_code"].isdigit()
         assert session["ai_label"] == "AI-generated" and session["offline_intranet"] is True
-        assert (
-            client.post("/api/kiosk/sessions", json={"idle_timeout_seconds": 5}).status_code == 422
-        )
-        assert (
-            client.post("/api/kiosk/sessions", json={"max_session_minutes": 0}).status_code == 422
-        )
+        assert client.post("/api/kiosk/sessions", json={"idle_timeout_seconds": 5}).status_code == 422
+        assert client.post("/api/kiosk/sessions", json={"max_session_minutes": 0}).status_code == 422
         assert client.post("/api/kiosk/sessions", json={"persona_id": "bad id"}).status_code == 422
-        assert (
-            client.post("/api/kiosk/sessions", json={"studio_url": "ftp://bad"}).status_code == 422
-        )
+        assert client.post("/api/kiosk/sessions", json={"studio_url": "ftp://bad"}).status_code == 422
 
         assert client.get(f"/api/kiosk/sessions/{session_id}").json()["status"] == "active"
         beat = client.post(f"/api/kiosk/sessions/{session_id}/heartbeat").json()
@@ -485,9 +390,7 @@ def test_kiosk_flows_pwa_entry_and_legal_gated_wechat_bridge(
         sessions_path.write_text(json.dumps(payload), encoding="utf-8")
         idle = client.get(f"/api/kiosk/sessions/{session_id}").json()
         assert idle["status"] == "idle" and idle["status_reason"] == "idle timeout reached"
-        assert (
-            client.post(f"/api/kiosk/sessions/{session_id}/heartbeat").json()["status"] == "active"
-        )
+        assert client.post(f"/api/kiosk/sessions/{session_id}/heartbeat").json()["status"] == "active"
 
         # Expired max-duration sessions cannot be revived by heartbeats.
         payload = json.loads(sessions_path.read_text(encoding="utf-8"))
@@ -498,9 +401,7 @@ def test_kiosk_flows_pwa_entry_and_legal_gated_wechat_bridge(
         sessions_path.write_text(json.dumps(payload), encoding="utf-8")
         expired = client.get(f"/api/kiosk/sessions/{session_id}").json()
         assert expired["status"] == "expired"
-        assert (
-            client.post(f"/api/kiosk/sessions/{session_id}/heartbeat").json()["status"] == "expired"
-        )
+        assert client.post(f"/api/kiosk/sessions/{session_id}/heartbeat").json()["status"] == "expired"
         assert client.post(f"/api/kiosk/sessions/{session_id}/end").json() == {
             "ended": True,
             "session_id": session_id,
@@ -520,49 +421,29 @@ def test_kiosk_flows_pwa_entry_and_legal_gated_wechat_bridge(
         assert client.get("/api/wechat/bridge/login-url").status_code == 403
         monkeypatch.setenv("AVATAR_WECHAT_APP_ID", "wx-test-app")
         monkeypatch.setenv("AVATAR_WECHAT_APP_SECRET", "wechat-super-secret")
-        monkeypatch.setenv(
-            "AVATAR_WECHAT_REDIRECT_URI", "https://avatar.example.test/api/wechat/callback"
-        )
+        monkeypatch.setenv("AVATAR_WECHAT_REDIRECT_URI", "https://avatar.example.test/api/wechat/callback")
         status = client.get("/api/wechat/bridge/status").json()
         assert status["configured"] is True and status["enabled"] is False
         assert client.get("/api/wechat/bridge/login-url").status_code == 403
         monkeypatch.setenv("AVATAR_WECHAT_LEGAL_CONFIRMED", "1")
         status = client.get("/api/wechat/bridge/status").json()
         assert status["enabled"] is True and status["legal_confirmed"] is True
-        login = client.get(
-            "/api/wechat/bridge/login-url", params={"studio_url": "https://kiosk.example.test"}
-        )
+        login = client.get("/api/wechat/bridge/login-url", params={"studio_url": "https://kiosk.example.test"})
         assert login.status_code == 200
         body = login.json()
-        assert body["login_url"].startswith(
-            "https://open.weixin.qq.com/connect/qrconnect?appid=wx-test-app"
-        )
-        assert (
-            "redirect_uri=https%3A%2F%2Favatar.example.test%2Fapi%2Fwechat%2Fcallback"
-            in body["login_url"]
-        )
+        assert body["login_url"].startswith("https://open.weixin.qq.com/connect/qrconnect?appid=wx-test-app")
+        assert "redirect_uri=https%3A%2F%2Favatar.example.test%2Fapi%2Fwechat%2Fcallback" in body["login_url"]
         assert body["state"] in body["login_url"] and body["secret_in_response"] is False
         assert body["legal_notice"].startswith("WeChat login and mini-program bridges")
         assert "wechat-super-secret" not in login.text
-        assert client.post(
-            "/api/wechat/bridge/verify-state", json={"state": body["state"]}
-        ).json() == {"valid": True}
-        assert client.post(
-            "/api/wechat/bridge/verify-state", json={"state": body["state"] + "x"}
-        ).json() == {"valid": False}
-        assert (
-            client.get(
-                "/api/wechat/bridge/login-url", params={"studio_url": "ftp://bad"}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/wechat/bridge/verify-state", json={"state": body["state"]}).json() == {"valid": True}
+        assert client.post("/api/wechat/bridge/verify-state", json={"state": body["state"] + "x"}).json() == {"valid": False}
+        assert client.get("/api/wechat/bridge/login-url", params={"studio_url": "ftp://bad"}).status_code == 422
         audit = {item["event"] for item in client.get("/api/audit?limit=100").json()}
         assert {"kiosk_session_created", "kiosk_session_ended", "wechat_login_url_built"} <= audit
 
 
-def test_wrtc_media_engine_option_and_pacing_quality(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_wrtc_media_engine_option_and_pacing_quality(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("AVATAR_WRTC_BINARY", raising=False)
     binary = tmp_path / "wrtc-engine.bin"
     binary.write_bytes(b"stub")
@@ -575,19 +456,11 @@ def test_wrtc_media_engine_option_and_pacing_quality(
         by_id = {item["id"]: item for item in initial["backends"]}
         assert by_id["wrtc-option"]["beta"] is True
         assert any("OpenH264" in caveat for caveat in by_id["wrtc-option"]["caveats"])
-        assert (
-            by_id["aiortc-fallback"]["selected"] is True
-            and by_id["aiortc-fallback"]["effective"] is True
-        )
+        assert by_id["aiortc-fallback"]["selected"] is True and by_id["aiortc-fallback"]["effective"] is True
         assert "create_offer" in initial["transport_interface"]
 
-        assert (
-            client.put("/api/webrtc/media-engine", json={"selected": "wrtc-option"}).status_code
-            == 422
-        )
-        assert (
-            client.put("/api/webrtc/media-engine", json={"selected": "unknown"}).status_code == 422
-        )
+        assert client.put("/api/webrtc/media-engine", json={"selected": "wrtc-option"}).status_code == 422
+        assert client.put("/api/webrtc/media-engine", json={"selected": "unknown"}).status_code == 422
         assert (
             client.put(
                 "/api/webrtc/media-engine",
@@ -608,9 +481,7 @@ def test_wrtc_media_engine_option_and_pacing_quality(
         assert body["jitter_buffer_ms"] == 80 and body["pacing_ms"] == 25
         assert body["wrtc_binary_configured"] is True
         by_id = {item["id"]: item for item in body["backends"]}
-        assert (
-            by_id["wrtc-option"]["available"] is True and by_id["wrtc-option"]["effective"] is True
-        )
+        assert by_id["wrtc-option"]["available"] is True and by_id["wrtc-option"]["effective"] is True
 
         good = client.post(
             "/api/webrtc/media-engine/quality",
@@ -664,11 +535,7 @@ def test_wrtc_media_engine_option_and_pacing_quality(
         assert (
             client.post(
                 "/api/webrtc/media-engine/quality",
-                json={
-                    "samples": [
-                        {"packets": 0, "jitter_ms": 1, "buffer_ms": 1, "pacing_interval_ms": 20}
-                    ]
-                },
+                json={"samples": [{"packets": 0, "jitter_ms": 1, "buffer_ms": 1, "pacing_interval_ms": 20}]},
             ).status_code
             == 422
         )

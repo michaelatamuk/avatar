@@ -116,15 +116,11 @@ def list_styles() -> list[dict[str, str]]:
 
 
 def list_aspects() -> list[dict[str, Any]]:
-    return [
-        {"id": aspect, "width": size[0], "height": size[1]} for aspect, size in ASPECTS.items()
-    ]
+    return [{"id": aspect, "width": size[0], "height": size[1]} for aspect, size in ASPECTS.items()]
 
 
 def list_images(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def image_path(settings: Settings, image_id: str) -> Path:
@@ -203,9 +199,7 @@ def worker_status(settings: Settings) -> dict[str, Any]:
     models = body.get("models", {}) if isinstance(body, dict) else {}
     image_info = models.get("image", {}) if isinstance(models, dict) else {}
     result["worker_image_available"] = bool(capabilities.get("image", False))
-    result["worker_model"] = (
-        str(image_info.get("model", "")) if isinstance(image_info, dict) else ""
-    )
+    result["worker_model"] = str(image_info.get("model", "")) if isinstance(image_info, dict) else ""
     return result
 
 
@@ -282,9 +276,7 @@ def _linear_overlay(
     span = width if horizontal else height
     for index in range(span):
         ratio = index / max(1, span - 1)
-        color = tuple(
-            int(top[channel] * (1 - ratio) + bottom[channel] * ratio) for channel in range(3)
-        )
+        color = tuple(int(top[channel] * (1 - ratio) + bottom[channel] * ratio) for channel in range(3))
         if horizontal:
             draw.line([(index, 0), (index, height)], fill=color)
         else:
@@ -393,9 +385,7 @@ def _illustration(width: int, height: int, style_id: str, seed: int) -> Image.Im
     )
     head_r = int(min(width, height) * 0.15)
     head_cy = int(height * 0.44)
-    draw.ellipse(
-        (cx - head_r, head_cy - head_r, cx + head_r, head_cy + head_r), fill=(255, 224, 196)
-    )
+    draw.ellipse((cx - head_r, head_cy - head_r, cx + head_r, head_cy + head_r), fill=(255, 224, 196))
     draw.pieslice(
         (
             cx - int(head_r * 1.08),
@@ -716,10 +706,7 @@ def edit_image(
             seed=effective_seed,
         )
     if not result_png:
-        raise ValueError(
-            "Image editing needs the local image worker on this machine; the built-in "
-            "Pillow renderer cannot edit photos."
-        )
+        raise ValueError("Image editing needs the local image worker on this machine; the built-in Pillow renderer cannot edit photos.")
 
     try:
         with Image.open(io.BytesIO(result_png)) as rendered:
@@ -772,9 +759,7 @@ def edit_image(
     return record
 
 
-def enhance_existing_image(
-    settings: Settings, image_id: str, *, mode: str = "upscale2"
-) -> dict[str, Any] | None:
+def enhance_existing_image(settings: Settings, image_id: str, *, mode: str = "upscale2") -> dict[str, Any] | None:
     from avatar.services import enhance as enhance_service
 
     items = _read_gallery(settings)
@@ -801,19 +786,21 @@ def enhance_existing_image(
     finally:
         temp.unlink(missing_ok=True)
     record = dict(source)
-    record.update({
-        "id": new_id,
-        "prompt": f"{source.get('prompt', 'Image')} (enhanced)",
-        "mode": "enhance",
-        "width": int(result.get("width") or source.get("width") or 0),
-        "height": int(result.get("height") or source.get("height") or 0),
-        "generator": result.get("generator", "local-demo"),
-        "model": result.get("model", "local-demo"),
-        "label": AI_LABEL,
-        "note": result.get("note", ""),
-        "created_at": _now_iso(),
-        "image_url": f"/api/imagine/images/{new_id}",
-    })
+    record.update(
+        {
+            "id": new_id,
+            "prompt": f"{source.get('prompt', 'Image')} (enhanced)",
+            "mode": "enhance",
+            "width": int(result.get("width") or source.get("width") or 0),
+            "height": int(result.get("height") or source.get("height") or 0),
+            "generator": result.get("generator", "local-demo"),
+            "model": result.get("model", "local-demo"),
+            "label": AI_LABEL,
+            "note": result.get("note", ""),
+            "created_at": _now_iso(),
+            "image_url": f"/api/imagine/images/{new_id}",
+        }
+    )
     items.insert(0, record)
     _write_gallery(settings, items)
     return record

@@ -27,15 +27,11 @@ def test_export_persona_excludes_media_and_includes_memories(client: TestClient)
     assert persona["name"] == "Nova"
     assert persona["mode"] == "companion"
     assert persona["has_photo"] is False and persona["has_custom_voice"] is False
-    assert persona["memories"] == [
-        {"content": "Loves green tea", "source_type": "manual", "source_quote": "I drink tea daily"}
-    ]
+    assert persona["memories"] == [{"content": "Loves green tea", "source_type": "manual", "source_quote": "I drink tea daily"}]
     assert "photo_path" not in persona and "voice_sample_path" not in persona
     assert "data:image" not in exported.text and "base64" not in exported.text.lower()
 
-    no_memories = json.loads(
-        client.get(f"/api/personas/{nova['id']}/export?include_memories=false").text
-    )
+    no_memories = json.loads(client.get(f"/api/personas/{nova['id']}/export?include_memories=false").text)
     assert no_memories["persona"]["memories"] == []
 
 
@@ -142,12 +138,7 @@ def test_import_rejects_invalid_cards(client: TestClient) -> None:
         ).status_code
         == 422
     )
-    assert (
-        client.post(
-            "/api/personas/import", json={"format": "avatar-persona", "persona": {"name": ""}}
-        ).status_code
-        == 422
-    )
+    assert client.post("/api/personas/import", json={"format": "avatar-persona", "persona": {"name": ""}}).status_code == 422
     too_many = {
         "format": "avatar-persona",
         "persona": {"name": "Big", "memories": [{"content": f"fact {i}"} for i in range(201)]},

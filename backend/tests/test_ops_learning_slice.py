@@ -26,9 +26,7 @@ def _settings(tmp_path: Path) -> Settings:
 
 def test_language_mix_analysis(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        mixed = client.post(
-            "/api/language/mix", json={"text": "\u4f60\u597d hello world \u8fd9\u4e2a demo"}
-        )
+        mixed = client.post("/api/language/mix", json={"text": "\u4f60\u597d hello world \u8fd9\u4e2a demo"})
         assert mixed.status_code == 200
         body = mixed.json()
         assert body["dominant"] == "mixed-zh-en"
@@ -60,16 +58,9 @@ def test_presenter_chapters_timestamps(tmp_path: Path) -> None:
         for index in range(len(chapters) - 1):
             assert chapters[index]["end_seconds"] <= chapters[index + 1]["start_seconds"]
         assert chapters[-1]["end_seconds"] == body["total_seconds"]
-        assert " ".join(c["text"] for c in chapters) == (
-            "Welcome to the show. Today we launch three features. Stay for the demo!"
-        )
+        assert " ".join(c["text"] for c in chapters) == ("Welcome to the show. Today we launch three features. Stay for the demo!")
         assert client.post("/api/presenter/chapters", json={"script": "   "}).status_code == 422
-        assert (
-            client.post(
-                "/api/presenter/chapters", json={"script": "Hello.", "max_chapters": 0}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/presenter/chapters", json={"script": "Hello.", "max_chapters": 0}).status_code == 422
 
 
 def test_sync_slo_and_endpointing_corpus(tmp_path: Path) -> None:
@@ -96,11 +87,7 @@ def test_sync_slo_and_endpointing_corpus(tmp_path: Path) -> None:
     assert frames[-1] == "end" and cap.speech_started is False
     # List-like pauses shorter than silence window keep the utterance open.
     train = EndpointDetector(threshold=450, silence_ms=200, min_speech_ms=60, frame_ms=20)
-    seq = (
-        [train.push(900) for _ in range(3)]
-        + [train.push(0) for _ in range(5)]
-        + [train.push(900) for _ in range(3)]
-    )
+    seq = [train.push(900) for _ in range(3)] + [train.push(0) for _ in range(5)] + [train.push(900) for _ in range(3)]
     assert "end" not in seq and train.speech_started is True
 
 

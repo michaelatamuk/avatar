@@ -76,9 +76,7 @@ def test_doctor_ok_with_worker_health_and_configured_llm(tmp_path: Path) -> None
         worker_url="http://worker.local:8793",
         worker_token="wk",
     )
-    report = run_doctor(
-        settings, probe=True, transport=httpx.MockTransport(handler), include_gpu=False
-    )
+    report = run_doctor(settings, probe=True, transport=httpx.MockTransport(handler), include_gpu=False)
     checks = _by_id(report)
     assert checks["worker"]["status"] == "ok"
     assert "lipsync=True" in checks["worker"]["detail"]
@@ -93,9 +91,7 @@ def test_doctor_worker_unreachable_lipsync_missing_and_egress_blocked(tmp_path: 
         raise httpx.ConnectError("refused")
 
     settings = _settings(tmp_path, worker_url="http://worker.local:8793")
-    report = run_doctor(
-        settings, probe=True, transport=httpx.MockTransport(down), include_gpu=False
-    )
+    report = run_doctor(settings, probe=True, transport=httpx.MockTransport(down), include_gpu=False)
     checks = _by_id(report)
     assert checks["worker"]["status"] == "fail"
     assert "Unreachable" in checks["worker"]["detail"]
@@ -112,9 +108,7 @@ def test_doctor_worker_unreachable_lipsync_missing_and_egress_blocked(tmp_path: 
         )
 
     voice_only = _settings(tmp_path / "v", worker_url="http://worker.local:8793")
-    report2 = run_doctor(
-        voice_only, probe=True, transport=httpx.MockTransport(no_lipsync), include_gpu=False
-    )
+    report2 = run_doctor(voice_only, probe=True, transport=httpx.MockTransport(no_lipsync), include_gpu=False)
     checks2 = _by_id(report2)
     assert checks2["worker"]["status"] == "warn"
     assert "lip-sync is not available" in checks2["worker"]["detail"]

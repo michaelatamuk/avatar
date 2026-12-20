@@ -94,9 +94,7 @@ def list_modes() -> list[dict[str, str]]:
 
 
 def list_models(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def model_path(settings: Settings, model_id: str, original: bool = False) -> Path:
@@ -171,9 +169,7 @@ def _font(size: int) -> Any:
 
 def _turntable_gif(original: Image.Image) -> tuple[bytes, int, int, int]:
     card_w, card_h = 240, 280
-    square = ImageOps.fit(
-        original.convert("RGB"), (card_w, card_h), method=Image.Resampling.LANCZOS
-    )
+    square = ImageOps.fit(original.convert("RGB"), (card_w, card_h), method=Image.Resampling.LANCZOS)
     frames: list[Image.Image] = []
     for index in range(FRAMES):
         angle = 2 * math.pi * index / FRAMES
@@ -270,8 +266,7 @@ def create_model(
     if cleaned_mode == "model":
         if not worker["worker_sculpt_available"]:
             raise ValueError(
-                "3D model generation needs the local sculpt worker (TripoSR) on this machine; "
-                "the built-in renderer only makes a 2.5D turntable preview."
+                "3D model generation needs the local sculpt worker (TripoSR) on this machine; the built-in renderer only makes a 2.5D turntable preview."
             )
         glb = _call_worker_sculpt(settings, original_png)
         if not glb:

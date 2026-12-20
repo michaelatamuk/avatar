@@ -87,9 +87,7 @@ def _write_decks(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"decks": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"decks": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -106,9 +104,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_decks(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_decks(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_decks(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_deck(settings: Settings, deck_id: str) -> dict[str, Any] | None:
@@ -333,9 +329,7 @@ def _normalize_speech_text(value: str) -> str:
     return " ".join(text.split())
 
 
-def check_pronunciation(
-    settings: Settings, deck_id: str, phrase_id: str, *, spoken_text: str
-) -> dict[str, Any] | None:
+def check_pronunciation(settings: Settings, deck_id: str, phrase_id: str, *, spoken_text: str) -> dict[str, Any] | None:
     deck = get_deck(settings, deck_id)
     if deck is None:
         return None
@@ -350,14 +344,7 @@ def check_pronunciation(
     normalized_target = _normalize_speech_text(target)
     normalized_spoken = _normalize_speech_text(spoken)
     if normalized_target and normalized_spoken:
-        score = int(
-            round(
-                100
-                * difflib.SequenceMatcher(
-                    None, normalized_target, normalized_spoken, autojunk=False
-                ).ratio()
-            )
-        )
+        score = int(round(100 * difflib.SequenceMatcher(None, normalized_target, normalized_spoken, autojunk=False).ratio()))
     else:
         score = 0
     score = max(0, min(100, score))
@@ -422,14 +409,7 @@ def check_pronunciation_audio(
     normalized_target = _normalize_speech_text(target)
     normalized_transcript = _normalize_speech_text(transcript)
     if normalized_target and normalized_transcript:
-        score = int(
-            round(
-                100
-                * difflib.SequenceMatcher(
-                    None, normalized_target, normalized_transcript, autojunk=False
-                ).ratio()
-            )
-        )
+        score = int(round(100 * difflib.SequenceMatcher(None, normalized_target, normalized_transcript, autojunk=False).ratio()))
     else:
         score = 0
     score = max(0, min(100, score))
@@ -469,9 +449,7 @@ def check_pronunciation_audio(
     return entry
 
 
-def _fallback_roleplay_reply(
-    deck: dict[str, Any], *, user_text: str = "", opening: bool = False
-) -> str:
+def _fallback_roleplay_reply(deck: dict[str, Any], *, user_text: str = "", opening: bool = False) -> str:
     language_title = str(deck.get("language_title") or deck.get("language") or "the language")
     level = str(deck.get("level") or "beginner")
     phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
@@ -480,29 +458,15 @@ def _fallback_roleplay_reply(
     sample = targets[min(1, len(targets) - 1)] if len(targets) > 1 else (targets[0] if targets else "")
     if opening:
         if targets:
-            return (
-                f"Scripted roleplay practice ({language_title}, {level}): imagine a friendly "
-                f"everyday conversation. Start by trying to say: \"{targets[0]}\""
-            )
-        return (
-            f"Scripted roleplay practice ({language_title}, {level}): imagine meeting someone "
-            f"new. Say hello in {language_title} and introduce yourself."
-        )
+            return f'Scripted roleplay practice ({language_title}, {level}): imagine a friendly everyday conversation. Start by trying to say: "{targets[0]}"'
+        return f"Scripted roleplay practice ({language_title}, {level}): imagine meeting someone new. Say hello in {language_title} and introduce yourself."
     cleaned = " ".join(str(user_text or "").split())[:160]
     if sample:
-        return (
-            f"Scripted practice reply: you wrote \"{cleaned}\". Keep going by trying another "
-            f"phrase from this deck: \"{sample}\""
-        )
-    return (
-        f"Scripted practice reply: you wrote \"{cleaned}\". Add a couple of phrases to this "
-        "deck to get phrase-based practice prompts."
-    )
+        return f'Scripted practice reply: you wrote "{cleaned}". Keep going by trying another phrase from this deck: "{sample}"'
+    return f'Scripted practice reply: you wrote "{cleaned}". Add a couple of phrases to this deck to get phrase-based practice prompts.'
 
 
-def _llm_roleplay(
-    deck: dict[str, Any], *, llm: Any, user_text: str = "", opening: bool = False
-) -> str | None:
+def _llm_roleplay(deck: dict[str, Any], *, llm: Any, user_text: str = "", opening: bool = False) -> str | None:
     if llm is None or getattr(llm, "is_mock", True):
         return None
     from avatar.services.llm import ChatMessage
@@ -510,58 +474,41 @@ def _llm_roleplay(
     language_title = str(deck.get("language_title") or deck.get("language") or "the language")
     level = str(deck.get("level") or "beginner")
     phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
-    phrase_lines = [
-        f"- {item.get('source', '')} / {item.get('target', '')}"
-        for item in phrases[:8]
-        if isinstance(item, dict)
-    ]
+    phrase_lines = [f"- {item.get('source', '')} / {item.get('target', '')}" for item in phrases[:8] if isinstance(item, dict)]
     system = (
         f"You are a friendly language roleplay partner for a learner of {language_title} "
         f"at {level} level. Keep every reply short (1-2 sentences), use {language_title} "
         "when practical, and end with a simple question or prompt. No markdown."
     )
     if opening:
-        user = (
-            "Start a short everyday roleplay scenario for this learner."
-            + (" Useful phrases from the deck:\n" + "\n".join(phrase_lines) if phrase_lines else "")
+        user = "Start a short everyday roleplay scenario for this learner." + (
+            " Useful phrases from the deck:\n" + "\n".join(phrase_lines) if phrase_lines else ""
         )
     else:
-        user = (
-            f"Learner said: {user_text}\n"
-            "Reply in character and keep the roleplay going."
-            + (" Deck phrases:\n" + "\n".join(phrase_lines) if phrase_lines else "")
+        user = f"Learner said: {user_text}\nReply in character and keep the roleplay going." + (
+            " Deck phrases:\n" + "\n".join(phrase_lines) if phrase_lines else ""
         )
     try:
-        reply = llm.complete(
-            [ChatMessage(role="system", content=system), ChatMessage(role="user", content=user)]
-        )
+        reply = llm.complete([ChatMessage(role="system", content=system), ChatMessage(role="user", content=user)])
     except Exception:
         return None
     cleaned = " ".join(str(reply or "").split())[:800]
     return cleaned or None
 
 
-def roleplay_start(
-    settings: Settings, deck_id: str, *, llm: Any = None
-) -> dict[str, Any] | None:
+def roleplay_start(settings: Settings, deck_id: str, *, llm: Any = None) -> dict[str, Any] | None:
     deck = get_deck(settings, deck_id)
     if deck is None:
         return None
     reply = _llm_roleplay(deck, llm=llm, opening=True)
     source = "llm"
     label = "Configured LLM roleplay"
-    note = (
-        "Opening line generated by the configured LLM provider for language practice; check "
-        "important phrases with a teacher or fluent speaker."
-    )
+    note = "Opening line generated by the configured LLM provider for language practice; check important phrases with a teacher or fluent speaker."
     if reply is None:
         reply = _fallback_roleplay_reply(deck, opening=True)
         source = "fallback"
         label = "Scripted local fallback (no LLM)"
-        note = (
-            "No real LLM is configured (mock provider), so this is a deterministic scripted "
-            "practice prompt, not AI-generated output."
-        )
+        note = "No real LLM is configured (mock provider), so this is a deterministic scripted practice prompt, not AI-generated output."
     return {
         "deck_id": deck_id,
         "title": str(deck.get("title") or ""),
@@ -576,9 +523,7 @@ def roleplay_start(
     }
 
 
-def roleplay_turn(
-    settings: Settings, deck_id: str, *, user_text: str, llm: Any = None
-) -> dict[str, Any] | None:
+def roleplay_turn(settings: Settings, deck_id: str, *, user_text: str, llm: Any = None) -> dict[str, Any] | None:
     deck = get_deck(settings, deck_id)
     if deck is None:
         return None
@@ -588,18 +533,12 @@ def roleplay_turn(
     reply = _llm_roleplay(deck, llm=llm, user_text=cleaned, opening=False)
     source = "llm"
     label = "Configured LLM roleplay"
-    note = (
-        "Reply generated by the configured LLM provider for language practice; check "
-        "important phrases with a teacher or fluent speaker."
-    )
+    note = "Reply generated by the configured LLM provider for language practice; check important phrases with a teacher or fluent speaker."
     if reply is None:
         reply = _fallback_roleplay_reply(deck, user_text=cleaned, opening=False)
         source = "fallback"
         label = "Scripted local fallback (no LLM)"
-        note = (
-            "No real LLM is configured (mock provider), so this is a deterministic scripted "
-            "practice reply, not AI-generated output."
-        )
+        note = "No real LLM is configured (mock provider), so this is a deterministic scripted practice reply, not AI-generated output."
     return {
         "deck_id": deck_id,
         "user_text": cleaned,
@@ -656,15 +595,12 @@ def render_phrase_audio(
         {
             "narration_ready": True,
             "narration_filename": filename,
-            "narration_url": (
-                f"/api/language/decks/{deck_id}/phrases/{phrase_id}/narration"
-            ),
+            "narration_url": (f"/api/language/decks/{deck_id}/phrases/{phrase_id}/narration"),
             "narration_bytes": len(wav),
             "narration_duration_seconds": _wav_duration(wav),
             "narration_rendered_at": _now_iso(),
             "narration_note": (
-                "Synthetic speech generated locally with TTS for this translation. "
-                "Check pronunciation with a fluent speaker before relying on it."
+                "Synthetic speech generated locally with TTS for this translation. Check pronunciation with a fluent speaker before relying on it."
             ),
             "narration_label": "Synthetic speech",
         }
@@ -680,9 +616,7 @@ def phrase_audio_path(settings: Settings, deck_id: str, phrase_id: str) -> Path:
     deck = get_deck(settings, deck_id)
     if deck is None:
         raise KeyError("Deck not found")
-    phrase = next(
-        (item for item in deck.get("phrases", []) if item.get("id") == phrase_id), None
-    )
+    phrase = next((item for item in deck.get("phrases", []) if item.get("id") == phrase_id), None)
     if phrase is None or not phrase.get("narration_ready"):
         raise KeyError("Audio not found")
     path = _audio_dir(settings) / str(phrase.get("narration_filename") or "")
@@ -723,11 +657,7 @@ def export_html(settings: Settings, deck_id: str) -> str | None:
             + audio_html
             + "</article>"
         )
-    body = (
-        "".join(cards)
-        if cards
-        else '<p class="hint">No phrases yet. Add phrases in Language Studio.</p>'
-    )
+    body = "".join(cards) if cards else '<p class="hint">No phrases yet. Add phrases in Language Studio.</p>'
     title = html.escape(str(deck.get("title") or "Phrasebook"))
     language = html.escape(str(deck.get("language_title") or ""))
     level = html.escape(str(deck.get("level") or "beginner"))
@@ -890,7 +820,12 @@ def export_pdf(settings: Settings, deck_id: str) -> bytes | None:
             fill=(222, 216, 244),
         )
         y += 12
-        draw.text((margin, y), f"{index + 1}. {str(phrase.get('source') or '')[:70]}", font=_pdf_font(18), fill=(30, 27, 46))
+        draw.text(
+            (margin, y),
+            f"{index + 1}. {str(phrase.get('source') or '')[:70]}",
+            font=_pdf_font(18),
+            fill=(30, 27, 46),
+        )
         y += 28
         lines(str(phrase.get("target") or ""), _pdf_font(22), (79, 59, 184), wrap=50, step=30)
         if phrase.get("note"):
@@ -927,18 +862,10 @@ def import_phrases_csv(settings: Settings, deck_id: str, csv_text: str) -> dict[
     raw = str(csv_text or "").replace("\r\n", "\n").replace("\r", "\n").lstrip("\ufeff").strip()
     if not raw:
         raise ValueError("CSV text is empty")
-    rows = [
-        row
-        for row in csv.reader(io.StringIO(raw))
-        if row and any(str(cell).strip() for cell in row)
-    ]
+    rows = [row for row in csv.reader(io.StringIO(raw)) if row and any(str(cell).strip() for cell in row)]
     if not rows:
         raise ValueError("CSV has no rows")
-    if (
-        len(rows[0]) >= 2
-        and rows[0][0].strip().lower() == "source"
-        and rows[0][1].strip().lower() in {"target", "translation"}
-    ):
+    if len(rows[0]) >= 2 and rows[0][0].strip().lower() == "source" and rows[0][1].strip().lower() in {"target", "translation"}:
         rows = rows[1:]
     if not rows:
         raise ValueError("CSV has no phrases")
@@ -1015,9 +942,7 @@ def build_lesson(
     phrases = [
         item
         for item in (deck.get("phrases") if isinstance(deck.get("phrases"), list) else [])
-        if isinstance(item, dict)
-        and str(item.get("source") or "").strip()
-        and str(item.get("target") or "").strip()
+        if isinstance(item, dict) and str(item.get("source") or "").strip() and str(item.get("target") or "").strip()
     ]
     if not phrases:
         raise ValueError("Add at least one phrase to this deck before building a mini-lesson")
@@ -1048,11 +973,11 @@ def build_lesson(
                 "kind": "quiz",
                 "title": f"Quick check {index + 1}",
                 "phrase_id": str(phrase.get("id") or ""),
-                "question": f"What is the {language_title} for \"{source}\"?",
+                "question": f'What is the {language_title} for "{source}"?',
                 "options": options,
                 "answer_index": answer_index,
                 "answer": target,
-                "explanation": f"\"{source}\" is \"{target}\".",
+                "explanation": f'"{source}" is "{target}".',
             }
         )
     first_target = str(phrases[0].get("target") or "").strip()
@@ -1060,7 +985,7 @@ def build_lesson(
         {
             "kind": "practice",
             "title": "Say it aloud",
-            "prompt": f"Say \"{first_target}\" aloud, then write one new sentence using it.",
+            "prompt": f'Say "{first_target}" aloud, then write one new sentence using it.',
         }
     )
     steps = steps[:5]
@@ -1079,10 +1004,7 @@ def build_lesson(
         "step_count": len(steps),
         "source": "local-deterministic",
         "label": "Local mini-lesson (rule-based)",
-        "note": (
-            "Built deterministically from this deck's phrases and quiz questions; no LLM or "
-            "cloud service was used."
-        ),
+        "note": ("Built deterministically from this deck's phrases and quiz questions; no LLM or cloud service was used."),
         "audio_ready": False,
         "audio_url": "",
         "audio_filename": "",

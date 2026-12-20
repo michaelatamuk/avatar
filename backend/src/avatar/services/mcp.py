@@ -57,9 +57,7 @@ def validate_connector_url(url: str, settings: Settings) -> str:
         address = ipaddress.ip_address(host)
     except ValueError:
         address = None
-    if address is not None and (
-        address.is_link_local or address.is_multicast or address.is_unspecified
-    ):
+    if address is not None and (address.is_link_local or address.is_multicast or address.is_unspecified):
         raise McpError("Refusing link-local, multicast or unspecified connector addresses")
     if host.lower() in {"metadata.google.internal", "metadata"}:
         raise McpError("Refusing cloud metadata connector addresses")
@@ -119,9 +117,7 @@ def load_tools_cache(connector: McpConnector) -> list[dict[str, Any]]:
             {
                 "name": name,
                 "description": str(item.get("description", ""))[:MAX_TOOL_DESCRIPTION_CHARS],
-                "input_schema": (
-                    item.get("input_schema") if isinstance(item.get("input_schema"), dict) else {}
-                ),
+                "input_schema": (item.get("input_schema") if isinstance(item.get("input_schema"), dict) else {}),
             }
         )
         if len(tools) >= MAX_TOOLS:
@@ -209,9 +205,7 @@ class McpClient:
             headers["Mcp-Session-Id"] = self.session_id
         return headers
 
-    def _post(
-        self, payload: dict[str, Any], *, notification: bool = False
-    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+    def _post(self, payload: dict[str, Any], *, notification: bool = False) -> tuple[dict[str, Any] | None, dict[str, str]]:
         try:
             with httpx.Client(timeout=self._timeout, transport=self._transport) as client:
                 response = client.post(self._url, json=payload, headers=self._headers())
@@ -271,9 +265,7 @@ class McpClient:
     def list_tools(self) -> list[dict[str, Any]]:
         request_id = self._next_id
         self._next_id += 1
-        parsed, _headers = self._post(
-            {"jsonrpc": "2.0", "id": request_id, "method": "tools/list", "params": {}}
-        )
+        parsed, _headers = self._post({"jsonrpc": "2.0", "id": request_id, "method": "tools/list", "params": {}})
         result = parsed.get("result") if isinstance(parsed, dict) else None
         raw_tools = result.get("tools") if isinstance(result, dict) else None
         if not isinstance(raw_tools, list):

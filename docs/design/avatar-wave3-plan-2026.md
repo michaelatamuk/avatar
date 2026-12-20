@@ -41,8 +41,8 @@ Status: **plan only — not started.** Start after Wave 2 is 60/60 and deployed.
 | W3-A4 | **Relight** | Portrait/product relighting to match a scene or mood | IC-Light / SwitchLight optional worker | Pillow brightness/colour-grade presets labelled basic | Imagine, Campaign, Lookbook, Present | 3 |
 | W3-A5 | **Sketch** | Sketch/lineart-conditioned image generation inside Imagine | SD + ControlNet Scribble/Lineart via existing Imagine worker | Show cleaned sketch preview; generation disabled with note | Imagine Sketch tab | 3 |
 | W3-A6 | **Erase** | Image/video object removal and inpainting | LaMa/ControlNet inpaint (image); ProPainter/E2FGVI (video) optional worker | Image: honest disabled unless local inpaint worker; no fake erase | Imagine/Edit Remove mode, Shorts, Documentary | 4 |
-| W3-A7 | **Voice Design / Direct** | Described voices, per-line acting/direction, multi-speaker dialogue TTS | Kokoro (CPU), CosyVoice 2 / F5-TTS / Spark-TTS / Dia optional | Existing preset/clone TTS; direction ignored with visible note | Casting Room voice tab, Present, Audio books, Sing | 4 |
-| W3-A8 | **Express** | Audio-driven full-face emotion, micro-expressions, gaze beyond lips | EMO / EchoMimic / JoyVASA / Hallo optional worker | Existing MuseTalk lip-sync only + note | Present, Talk video replies, Music Video | 3 |
+| W3-A7 | **Voice Design / Direct** | Described voices, per-line acting/direction, multi-speaker dialogue TTS | Kokoro (CPU), local multi-speaker TTS / F5-TTS / Spark-TTS / Dia optional | Existing preset/clone TTS; direction ignored with visible note | Casting Room voice tab, Present, Audio books, Sing | 4 |
+| W3-A8 | **Express** | Audio-driven full-face emotion, micro-expressions, gaze beyond lips | EMO / local expression model / JoyVASA / Hallo optional worker | Existing MuseTalk lip-sync only + note | Present, Talk video replies, Music Video | 3 |
 | W3-A9 | **Gaze** | Eye-contact/gaze redirection for presenter clips | DeepVOG-style / gaze-correction optional worker | Disabled with honest note | Present, Talk video replies | 2 |
 | W3-A10 | **Sense** | Voice emotion/prosody + face/posture/eye-contact signals | wav2vec2 emotion, MediaPipe blendshapes optional worker | Transcript heuristics only, marked basic | Practice coach, Care sessions, Podcast insights | 3 |
 | W3-A11 | **Duplex / Omni** | Full-duplex speech-to-speech conversation with interruptions | Qwen2.5-Omni / Qwen3-Omni / MiniCPM-o / Moshi optional | Existing STT + LLM + TTS pipeline with latency note | Talk & Play live calls, Live Show | 4 |
@@ -119,7 +119,7 @@ works offline with the deterministic fallback, and docs/README explain what need
 
 ## Open decisions before Phase 2/3/5
 
-- Model licences: Kokoro, CosyVoice 2, F5-TTS, Qwen-Omni, SeamlessStreaming, IC-Light,
+- Model licences: Kokoro, local multi-speaker TTS, F5-TTS, Qwen-Omni, SeamlessStreaming, IC-Light,
   ProPainter, PIFuHD/ECON/TeCH — record licence notes before recommending weights.
 - Avatar 3D viewer/export target and GB budget for a browser GLB viewer.
 - Where Sense signals appear: avoid clinical claims in Care; label everything as heuristic.

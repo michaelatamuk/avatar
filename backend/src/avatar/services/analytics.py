@@ -78,9 +78,7 @@ def record_event(
     return row
 
 
-def record_event_isolated(
-    session_factory: sessionmaker[Session], **kwargs: Any
-) -> AnalyticsEvent | None:
+def record_event_isolated(session_factory: sessionmaker[Session], **kwargs: Any) -> AnalyticsEvent | None:
     session = session_factory()
     try:
         row = record_event(session, **kwargs)
@@ -102,17 +100,10 @@ def _cutoff(days: int) -> datetime:
 def summary(session: Session, days: int = DEFAULT_DAYS) -> dict[str, Any]:
     cutoff = _cutoff(days)
     base_filter = AnalyticsEvent.ts >= cutoff
-    totals_rows = session.execute(
-        select(AnalyticsEvent.event, func.count()).where(base_filter).group_by(AnalyticsEvent.event)
-    ).all()
+    totals_rows = session.execute(select(AnalyticsEvent.event, func.count()).where(base_filter).group_by(AnalyticsEvent.event)).all()
     counts = {str(event): int(count) for event, count in totals_rows}
     call_seconds = float(
-        session.scalar(
-            select(func.coalesce(func.sum(AnalyticsEvent.duration_seconds), 0.0)).where(
-                base_filter, AnalyticsEvent.event == "live_call"
-            )
-        )
-        or 0.0
+        session.scalar(select(func.coalesce(func.sum(AnalyticsEvent.duration_seconds), 0.0)).where(base_filter, AnalyticsEvent.event == "live_call")) or 0.0
     )
     question_rows = session.execute(
         select(AnalyticsEvent.question, func.count())
@@ -171,9 +162,7 @@ def summary(session: Session, days: int = DEFAULT_DAYS) -> dict[str, Any]:
         "live_calls": counts.get("live_call", 0),
         "call_seconds": round(call_seconds, 2),
         "call_minutes": round(call_seconds / 60.0, 2),
-        "top_questions": [
-            {"question": str(question), "count": int(count)} for question, count in question_rows
-        ],
+        "top_questions": [{"question": str(question), "count": int(count)} for question, count in question_rows],
         "by_persona": sorted(by_persona.values(), key=lambda item: item["persona_name"].lower()),
     }
 
@@ -200,11 +189,7 @@ def export_csv(session: Session, days: int = DEFAULT_DAYS) -> str:
             "question",
         ]
     )
-    stmt = (
-        select(AnalyticsEvent)
-        .where(AnalyticsEvent.ts >= cutoff)
-        .order_by(AnalyticsEvent.ts, AnalyticsEvent.id)
-    )
+    stmt = select(AnalyticsEvent).where(AnalyticsEvent.ts >= cutoff).order_by(AnalyticsEvent.ts, AnalyticsEvent.id)
     for row in session.scalars(stmt):
         ts = row.ts
         if ts.tzinfo is None:

@@ -43,9 +43,7 @@ def test_swarm_bridge_status_and_chat_with_mock_transport(tmp_path: Path) -> Non
             assert request.headers.get("Authorization") == "Bearer swarm-token"
             return httpx.Response(
                 200,
-                json={
-                    "choices": [{"message": {"role": "assistant", "content": "Swarm plan ready."}}]
-                },
+                json={"choices": [{"message": {"role": "assistant", "content": "Swarm plan ready."}}]},
             )
         return httpx.Response(404)
 

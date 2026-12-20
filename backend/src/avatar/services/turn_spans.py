@@ -92,12 +92,7 @@ def normalize_turn(
             raise ValueError(f"Unknown stage: {stage or '(empty)'}")
         start_raw = raw.get("start_ms")
         end_raw = raw.get("end_ms")
-        if (
-            isinstance(start_raw, bool)
-            or isinstance(end_raw, bool)
-            or not isinstance(start_raw, (int, float))
-            or not isinstance(end_raw, (int, float))
-        ):
+        if isinstance(start_raw, bool) or isinstance(end_raw, bool) or not isinstance(start_raw, (int, float)) or not isinstance(end_raw, (int, float)):
             raise ValueError("start_ms and end_ms must be numbers")
         start_ms = float(start_raw)
         end_ms = float(end_raw)
@@ -130,9 +125,7 @@ def normalize_turn(
     stage_durations: dict[str, float] = {}
     gaps: list[dict[str, float]] = []
     for index, span in enumerate(cleaned):
-        stage_durations[span["stage"]] = round(
-            stage_durations.get(span["stage"], 0.0) + span["duration_ms"], 2
-        )
+        stage_durations[span["stage"]] = round(stage_durations.get(span["stage"], 0.0) + span["duration_ms"], 2)
         if index > 0:
             gap = round(span["start_ms"] - cleaned[index - 1]["end_ms"], 2)
             if gap > 0:
@@ -154,13 +147,9 @@ def normalize_turn(
         "recorded_at": now.isoformat(timespec="seconds"),
         "spans": cleaned,
         "total_ms": total_ms,
-        "first_frame_ms": (
-            round(first_frame["start_ms"] - origin, 2) if first_frame is not None else None
-        ),
+        "first_frame_ms": (round(first_frame["start_ms"] - origin, 2) if first_frame is not None else None),
         "first_frame_duration_ms": first_frame["duration_ms"] if first_frame is not None else None,
-        "audio_out_end_ms": (
-            round(audio_out["end_ms"] - origin, 2) if audio_out is not None else None
-        ),
+        "audio_out_end_ms": (round(audio_out["end_ms"] - origin, 2) if audio_out is not None else None),
         "stage_durations_ms": stage_durations,
         "gaps": gaps,
         "gap_total_ms": round(sum(item["gap_ms"] for item in gaps), 2),
@@ -222,11 +211,7 @@ def clear_turns(settings: Settings) -> int:
 def stats(settings: Settings) -> dict[str, Any]:
     turns = list_turns(settings, limit=MAX_TURNS)
     totals = [float(turn.get("total_ms", 0)) for turn in turns]
-    first_frames = [
-        float(turn["first_frame_ms"])
-        for turn in turns
-        if isinstance(turn.get("first_frame_ms"), (int, float))
-    ]
+    first_frames = [float(turn["first_frame_ms"]) for turn in turns if isinstance(turn.get("first_frame_ms"), (int, float))]
     stage_values: dict[str, list[float]] = {stage: [] for stage in CANONICAL_STAGES}
     for turn in turns:
         for stage, value in (turn.get("stage_durations_ms") or {}).items():
@@ -283,9 +268,7 @@ def otlp_export(settings: Settings) -> dict[str, Any]:
                 {"key": "duration_ms", "value": {"doubleValue": span.get("duration_ms", 0)}},
             ]
             if turn.get("turn_id"):
-                attributes.append(
-                    {"key": "turn.id", "value": {"stringValue": str(turn["turn_id"])}}
-                )
+                attributes.append({"key": "turn.id", "value": {"stringValue": str(turn["turn_id"])}})
             spans.append(
                 {
                     "traceId": trace_id,

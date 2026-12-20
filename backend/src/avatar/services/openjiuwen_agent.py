@@ -154,9 +154,7 @@ class OpenJiuwenManager:
         self._settings = settings
         self._session_factory = session_factory
         self._loop = asyncio.new_event_loop()
-        self._thread = threading.Thread(
-            target=self._loop.run_forever, name="avatar-openjiuwen", daemon=True
-        )
+        self._thread = threading.Thread(target=self._loop.run_forever, name="avatar-openjiuwen", daemon=True)
         self._thread.start()
         self._runner_started = False
         self._pending: dict[str, _PendingRun] = {}
@@ -184,10 +182,7 @@ class OpenJiuwenManager:
         text = note[:2000].strip()
         if not text:
             return {"success": False, "error": "Note cannot be empty"}
-        path = (
-            self._notes_dir()
-            / f"note-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}.md"
-        )
+        path = self._notes_dir() / f"note-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}.md"
         path.write_text(text + "\n", encoding="utf-8")
         self.audit.record(
             "tool_executed",
@@ -205,9 +200,7 @@ class OpenJiuwenManager:
             return {"success": False, "error": "Search query cannot be empty"}
         notes_dir = self._notes_dir()
         matches: list[dict[str, Any]] = []
-        for path in sorted(
-            notes_dir.glob("*.md"), key=lambda item: item.stat().st_mtime, reverse=True
-        ):
+        for path in sorted(notes_dir.glob("*.md"), key=lambda item: item.stat().st_mtime, reverse=True):
             if not path.is_file() or not NOTE_FILE_PATTERN.match(path.name):
                 continue
             try:
@@ -242,9 +235,7 @@ class OpenJiuwenManager:
         self.audit.record("tool_executed", tool="delete_note", file=file_name)
         return {"success": True, "file": file_name}
 
-    def _create_reminder(
-        self, conversation_id: str | None, text: str, minutes: float
-    ) -> dict[str, Any]:
+    def _create_reminder(self, conversation_id: str | None, text: str, minutes: float) -> dict[str, Any]:
         if self._session_factory is None:
             return {"success": False, "error": "Task centre is not available"}
         session = self._session_factory()
@@ -287,9 +278,7 @@ class OpenJiuwenManager:
         await Runner.start()
         self._runner_started = True
 
-    async def _build_agent(
-        self, persona_name: str, system_prompt: str, run_suffix: str, conversation_id: str
-    ) -> Any:
+    async def _build_agent(self, persona_name: str, system_prompt: str, run_suffix: str, conversation_id: str) -> Any:
         from openjiuwen.core.foundation.tool import Tool, ToolCard
         from openjiuwen.core.runner import Runner
         from openjiuwen.core.single_agent.agents.react_agent import ReActAgent, ReActAgentConfig
@@ -308,23 +297,14 @@ class OpenJiuwenManager:
                 user_input: Any,
                 auto_confirm_config: dict[str, bool] | None = None,
             ) -> Any:
-                if (
-                    isinstance(user_input, dict)
-                    and user_input.get("approved")
-                    and isinstance(user_input.get("new_args"), dict)
-                    and tool_call is not None
-                ):
+                if isinstance(user_input, dict) and user_input.get("approved") and isinstance(user_input.get("new_args"), dict) and tool_call is not None:
                     try:
-                        clean = validate_tool_arguments(
-                            str(tool_call.name), dict(user_input["new_args"])
-                        )
+                        clean = validate_tool_arguments(str(tool_call.name), dict(user_input["new_args"]))
                     except (PolicyError, TypeError, ValueError):
                         clean = None
                     if clean is not None:
                         return self.approve(new_args=json.dumps(clean))
-                return await super().resolve_interrupt(
-                    ctx, tool_call, user_input, auto_confirm_config
-                )
+                return await super().resolve_interrupt(ctx, tool_call, user_input, auto_confirm_config)
 
         class GetCurrentTimeTool(Tool):
             def __init__(self) -> None:
@@ -337,9 +317,7 @@ class OpenJiuwenManager:
                     )
                 )
 
-            async def invoke(
-                self, inputs: Any, session: Any = None, **kwargs: Any
-            ) -> dict[str, Any]:
+            async def invoke(self, inputs: Any, session: Any = None, **kwargs: Any) -> dict[str, Any]:
                 now = datetime.now().astimezone()
                 return manager.guard_tool_output(
                     "get_current_time",
@@ -359,10 +337,7 @@ class OpenJiuwenManager:
                     ToolCard(
                         id=f"search_notes_{run_suffix}"[:80],
                         name="search_notes",
-                        description=(
-                            "Search the local Avatar notes folder and return matching snippets. "
-                            "Safe and read-only."
-                        ),
+                        description=("Search the local Avatar notes folder and return matching snippets. Safe and read-only."),
                         input_params={
                             "type": "object",
                             "properties": {
@@ -377,9 +352,7 @@ class OpenJiuwenManager:
                     )
                 )
 
-            async def invoke(
-                self, inputs: Any, session: Any = None, **kwargs: Any
-            ) -> dict[str, Any]:
+            async def invoke(self, inputs: Any, session: Any = None, **kwargs: Any) -> dict[str, Any]:
                 raw = inputs if isinstance(inputs, dict) else {}
                 query = str(raw.get("query", ""))
                 raw_limit = raw.get("limit", 5)
@@ -387,9 +360,7 @@ class OpenJiuwenManager:
                     limit = max(1, min(10, int(raw_limit)))
                 except (TypeError, ValueError):
                     limit = 5
-                return manager.guard_tool_output(
-                    "search_notes", manager._search_notes(query, limit)
-                )
+                return manager.guard_tool_output("search_notes", manager._search_notes(query, limit))
 
             async def stream(self, inputs: Any, **kwargs: Any) -> Any:
                 yield await self.invoke(inputs, **kwargs)
@@ -400,10 +371,7 @@ class OpenJiuwenManager:
                     ToolCard(
                         id=f"delete_note_{run_suffix}"[:80],
                         name="delete_note",
-                        description=(
-                            "Permanently delete a local note by file name. Requires the user's "
-                            "explicit approval before it runs."
-                        ),
+                        description=("Permanently delete a local note by file name. Requires the user's explicit approval before it runs."),
                         input_params={
                             "type": "object",
                             "properties": {
@@ -417,13 +385,9 @@ class OpenJiuwenManager:
                     )
                 )
 
-            async def invoke(
-                self, inputs: Any, session: Any = None, **kwargs: Any
-            ) -> dict[str, Any]:
+            async def invoke(self, inputs: Any, session: Any = None, **kwargs: Any) -> dict[str, Any]:
                 file_name = inputs.get("file", "") if isinstance(inputs, dict) else str(inputs)
-                return manager.guard_tool_output(
-                    "delete_note", manager._delete_note(str(file_name))
-                )
+                return manager.guard_tool_output("delete_note", manager._delete_note(str(file_name)))
 
             async def stream(self, inputs: Any, **kwargs: Any) -> Any:
                 yield await self.invoke(inputs, **kwargs)
@@ -434,10 +398,7 @@ class OpenJiuwenManager:
                     ToolCard(
                         id=f"save_note_{run_suffix}"[:80],
                         name="save_note",
-                        description=(
-                            "Save a short note to the local Avatar notes folder. Requires "
-                            "explicit user approval before it runs."
-                        ),
+                        description=("Save a short note to the local Avatar notes folder. Requires explicit user approval before it runs."),
                         input_params={
                             "type": "object",
                             "properties": {
@@ -451,9 +412,7 @@ class OpenJiuwenManager:
                     )
                 )
 
-            async def invoke(
-                self, inputs: Any, session: Any = None, **kwargs: Any
-            ) -> dict[str, Any]:
+            async def invoke(self, inputs: Any, session: Any = None, **kwargs: Any) -> dict[str, Any]:
                 note = inputs.get("note", "") if isinstance(inputs, dict) else str(inputs)
                 return manager.guard_tool_output("save_note", manager._write_note(str(note)))
 
@@ -466,10 +425,7 @@ class OpenJiuwenManager:
                     ToolCard(
                         id=f"set_reminder_{run_suffix}"[:80],
                         name="set_reminder",
-                        description=(
-                            "Schedule a local reminder that will appear in the user's Avatar "
-                            "studio. Requires explicit user approval before it runs."
-                        ),
+                        description=("Schedule a local reminder that will appear in the user's Avatar studio. Requires explicit user approval before it runs."),
                         input_params={
                             "type": "object",
                             "properties": {
@@ -487,16 +443,12 @@ class OpenJiuwenManager:
                     )
                 )
 
-            async def invoke(
-                self, inputs: Any, session: Any = None, **kwargs: Any
-            ) -> dict[str, Any]:
+            async def invoke(self, inputs: Any, session: Any = None, **kwargs: Any) -> dict[str, Any]:
                 raw = inputs if isinstance(inputs, dict) else {}
                 text = str(raw.get("text", ""))
                 raw_minutes = raw.get("minutes", 30)
                 try:
-                    minutes = (
-                        float(raw_minutes) if isinstance(raw_minutes, (int, float, str)) else 30.0
-                    )
+                    minutes = float(raw_minutes) if isinstance(raw_minutes, (int, float, str)) else 30.0
                 except ValueError:
                     minutes = 30.0
                 return manager.guard_tool_output(
@@ -518,9 +470,7 @@ class OpenJiuwenManager:
         model_name = self._settings.llm_model.strip()
         api_key = self._settings.llm_api_key.strip()
         if not base_url or not model_name or not api_key:
-            raise AgentError(
-                "The openJiuwen assistant needs an OpenAI-compatible LLM configuration"
-            )
+            raise AgentError("The openJiuwen assistant needs an OpenAI-compatible LLM configuration")
         config.configure_model_client(
             provider="OpenAI",
             api_key=api_key,
@@ -549,9 +499,7 @@ class OpenJiuwenManager:
         await agent.register_rail(AvatarConfirmRail(tool_names=approval_tools))
         return agent
 
-    def _handle_result(
-        self, conversation_id: str, agent: Any, result: dict[str, Any]
-    ) -> AgentTurnResult:
+    def _handle_result(self, conversation_id: str, agent: Any, result: dict[str, Any]) -> AgentTurnResult:
         if result.get("result_type") == "interrupt":
             interrupts = _extract_interrupts(result)
             tool_name = "tool"
@@ -590,9 +538,7 @@ class OpenJiuwenManager:
                 tool_name=tool_name,
                 risk=policy.risk,
                 interrupt_kind=kind,
-                args_sha256=hashlib.sha256(
-                    json.dumps(arguments, sort_keys=True).encode("utf-8")
-                ).hexdigest(),
+                args_sha256=hashlib.sha256(json.dumps(arguments, sort_keys=True).encode("utf-8")).hexdigest(),
             )
             action = PendingAction(
                 tool_name=tool_name,
@@ -603,10 +549,7 @@ class OpenJiuwenManager:
                 risk=policy.risk,
                 editable_fields=policy.editable_fields,
             )
-            text = (
-                f"Approval needed before I can run {tool_name}: {action.summary}. "
-                "Use Approve or Decline in your Avatar console."
-            )
+            text = f"Approval needed before I can run {tool_name}: {action.summary}. Use Approve or Decline in your Avatar console."
             return AgentTurnResult(kind="approval", text=text, pending_action=action)
         text = _extract_answer_text(result).strip() or "Done."
         return AgentTurnResult(kind="answer", text=text)
@@ -664,9 +607,7 @@ class OpenJiuwenManager:
         if not self.available:
             raise AgentError("openJiuwen runtime is not installed")
         try:
-            return self._submit(
-                self._run_turn(conversation_id, prompt, persona_name, system_prompt)
-            )
+            return self._submit(self._run_turn(conversation_id, prompt, persona_name, system_prompt))
         except AgentError:
             raise
         except Exception as exc:

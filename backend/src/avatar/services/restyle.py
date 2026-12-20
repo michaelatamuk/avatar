@@ -52,10 +52,7 @@ def _now_iso() -> str:
 
 
 def list_presets() -> list[dict[str, str]]:
-    return [
-        {key: preset[key] for key in ("id", "title", "description")}
-        for preset in PRESETS.values()
-    ]
+    return [{key: preset[key] for key in ("id", "title", "description")} for preset in PRESETS.values()]
 
 
 def _ffmpeg(settings: Settings) -> str:
@@ -108,10 +105,7 @@ def _apply_filter(
 ) -> bytes:
     ffmpeg = _ffmpeg(settings)
     if not ffmpeg:
-        raise ValueError(
-            "Restyle needs local ffmpeg to apply the colour filter; ffmpeg was not found on "
-            "this machine."
-        )
+        raise ValueError("Restyle needs local ffmpeg to apply the colour filter; ffmpeg was not found on this machine.")
     with tempfile.TemporaryDirectory(prefix="avatar-restyle-") as folder:
         root = Path(folder)
         source = root / f"input.{suffix}"
@@ -148,10 +142,7 @@ def _apply_filter(
             raise ValueError(f"Local ffmpeg could not run ({exc.__class__.__name__})") from exc
         if result.returncode != 0 or not target.is_file():
             detail = (result.stderr or b"").decode("utf-8", "replace").strip()[:300]
-            raise ValueError(
-                "Local ffmpeg could not apply the colour filter"
-                + (f": {detail}" if detail else "")
-            )
+            raise ValueError("Local ffmpeg could not apply the colour filter" + (f": {detail}" if detail else ""))
         output = target.read_bytes()
         if not output:
             raise ValueError("Local ffmpeg returned an empty video")
@@ -181,10 +172,7 @@ def create_clip(
     if suffix_id not in VIDEO_SUFFIXES.values():
         raise ValueError("Video must be MP4, WebM or MOV")
     if not ffmpeg_available(settings):
-        raise ValueError(
-            "Restyle needs local ffmpeg to apply the colour filter; ffmpeg was not found on "
-            "this machine."
-        )
+        raise ValueError("Restyle needs local ffmpeg to apply the colour filter; ffmpeg was not found on this machine.")
     output = _apply_filter(
         settings,
         video_bytes=video_bytes,
@@ -210,10 +198,7 @@ def create_clip(
         "video_url": f"/api/restyle/clips/{clip_id}",
         "download_url": f"/api/restyle/clips/{clip_id}?download=1",
         "label": "Local filter edit (not AI model restyle)",
-        "note": (
-            "Simple local ffmpeg colour filter applied on this machine - not an AI video "
-            "restyle; no cloud service is called."
-        ),
+        "note": ("Simple local ffmpeg colour filter applied on this machine - not an AI video restyle; no cloud service is called."),
         "created_at": _now_iso(),
     }
     try:
@@ -226,9 +211,7 @@ def create_clip(
             if isinstance(loaded, dict) and isinstance(loaded.get("clips"), list):
                 items = [item for item in loaded["clips"] if isinstance(item, dict)]
         items.insert(0, record)
-        path.write_text(
-            json.dumps({"clips": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        path.write_text(json.dumps({"clips": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     except (OSError, ValueError):
         pass
     return record

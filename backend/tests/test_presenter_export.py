@@ -40,9 +40,7 @@ def _client(tmp_path: Path) -> tuple[TestClient, Settings, FakeVideoVoice]:
     return TestClient(app), settings, voice
 
 
-def _png_bytes(
-    size: tuple[int, int] = (320, 480), color: tuple[int, int, int] = (90, 140, 200)
-) -> bytes:
+def _png_bytes(size: tuple[int, int] = (320, 480), color: tuple[int, int, int] = (90, 140, 200)) -> bytes:
     image = Image.new("RGB", size, color)
     out = io.BytesIO()
     image.save(out, format="PNG")
@@ -94,9 +92,7 @@ def test_thumbnail_poster_fallback_aspects_cache_and_delete(tmp_path: Path) -> N
     try:
         persona_id = _persona_with_photo(client)
 
-        vertical_id = _queue_job(
-            client, persona_id, "Vertical hello.", title="Vertical clip", aspect="9:16"
-        )
+        vertical_id = _queue_job(client, persona_id, "Vertical hello.", title="Vertical clip", aspect="9:16")
         vertical = _wait_job(client, vertical_id)
         assert vertical["thumbnail_url"] == f"/api/presenter/jobs/{vertical_id}/thumbnail"
         thumb_path = settings.home / "renders" / f"{vertical_id}.jpg"
@@ -196,9 +192,7 @@ def test_batch_export_pack_contains_videos_thumbnails_subtitles_and_manifest(
             aspect="9:16",
             captions="burned",
         )
-        second_id = _queue_job(
-            client, persona_id, "Second clip here.", title="Wrap up", aspect="16:9"
-        )
+        second_id = _queue_job(client, persona_id, "Second clip here.", title="Wrap up", aspect="16:9")
         first = _wait_job(client, first_id)
         second = _wait_job(client, second_id)
         first_video = client.get(str(first["video_url"])).content
@@ -241,9 +235,7 @@ def test_batch_export_pack_contains_videos_thumbnails_subtitles_and_manifest(
             vtt = archive.read(f"subtitles/{first_base}.vtt").decode("utf-8")
             assert vtt.startswith("WEBVTT\n\n")
             assert "-->" in vtt
-            assert "Second clip here." in archive.read(f"subtitles/{second_base}.srt").decode(
-                "utf-8"
-            )
+            assert "Second clip here." in archive.read(f"subtitles/{second_base}.srt").decode("utf-8")
 
             provenance = json.loads(archive.read(f"provenance/{first_base}.json").decode("utf-8"))
             assert provenance["label"] == "AI-generated content"

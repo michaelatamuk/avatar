@@ -108,10 +108,7 @@ def dub_languages() -> list[dict[str, str]]:
 
 
 def _dub_demo_translation(script: str, target_title: str) -> str:
-    return (
-        f"[Demo translation to {target_title} — connect a language model for a real "
-        f"translation, or edit this dub script below]\n{script}"
-    )
+    return f"[Demo translation to {target_title} — connect a language model for a real translation, or edit this dub script below]\n{script}"
 
 
 def _translate_dub(
@@ -175,9 +172,7 @@ def create_dub_job(
     original = _clean_multiline(script, 3000)
     if not original:
         raise ValueError("Script cannot be empty")
-    dub_script, mode, note = _translate_dub(
-        llm, original, LANGUAGE_TITLES[source], LANGUAGE_TITLES[target]
-    )
+    dub_script, mode, note = _translate_dub(llm, original, LANGUAGE_TITLES[source], LANGUAGE_TITLES[target])
     now = _now_iso()
     job: dict[str, Any] = {
         "id": _new_id("dub"),
@@ -258,20 +253,14 @@ def _demo_lesson(topic: str, level: str, notes: str) -> dict[str, Any]:
         key_points = key_points[:3]
     practice_task = f"Explain {topic} in three sentences, then compare with the key points above."
     if notes:
-        summary = (
-            f"A short {level} lesson on {topic} built from your notes. "
-            "Connect a language model for fuller explanations."
-        )
+        summary = f"A short {level} lesson on {topic} built from your notes. Connect a language model for fuller explanations."
         sections = [
             {"heading": "Overview", "body": f"This {level} lesson introduces {topic}."},
             {"heading": "From your notes", "body": notes[:1200]},
             {"heading": "Key points", "body": " · ".join(key_points)},
         ]
     else:
-        summary = (
-            f"A starter {level} lesson on {topic}. "
-            "Connect a language model for a richer, tailored explanation."
-        )
+        summary = f"A starter {level} lesson on {topic}. Connect a language model for a richer, tailored explanation."
         sections = [
             {"heading": "What it is", "body": f"{topic} is the subject of this short lesson."},
             {
@@ -286,19 +275,34 @@ def _demo_lesson(topic: str, level: str, notes: str) -> dict[str, Any]:
     quiz = [
         {
             "question": "What is this lesson about?",
-            "options": [topic, "A different subject from your notes", "A shopping list", "A calendar invite"],
+            "options": [
+                topic,
+                "A different subject from your notes",
+                "A shopping list",
+                "A calendar invite",
+            ],
             "answer_index": 0,
             "explanation": f"This lesson introduces {topic}.",
         },
         {
             "question": "Which point comes from the lesson?",
-            "options": [key_points[0], "Ignore the examples", "Memorise without understanding", "Never ask questions"],
+            "options": [
+                key_points[0],
+                "Ignore the examples",
+                "Memorise without understanding",
+                "Never ask questions",
+            ],
             "answer_index": 0,
             "explanation": "That point is one of the key takeaways from the lesson.",
         },
         {
             "question": "What is the suggested next step?",
-            "options": ["Try a short practice task", "Delete the lesson", "Skip the summary", "Turn off feedback"],
+            "options": [
+                "Try a short practice task",
+                "Delete the lesson",
+                "Skip the summary",
+                "Turn off feedback",
+            ],
             "answer_index": 0,
             "explanation": practice_task,
         },
@@ -372,11 +376,7 @@ def _llm_lesson(
                     if heading and body:
                         sections.append({"heading": heading, "body": body})
         key_points_in = parsed.get("key_points")
-        key_points = (
-            [_clean(str(point), 220) for point in key_points_in if str(point).strip()][:3]
-            if isinstance(key_points_in, list)
-            else []
-        )
+        key_points = [_clean(str(point), 220) for point in key_points_in if str(point).strip()][:3] if isinstance(key_points_in, list) else []
         quiz: list[dict[str, Any]] = []
         quiz_in = parsed.get("quiz")
         if isinstance(quiz_in, list):
@@ -407,9 +407,7 @@ def _llm_lesson(
                 )
         if not summary or len(sections) < 2 or not key_points or len(quiz) < 2:
             return None
-        practice_task = _clean(str(parsed.get("practice_task", "")), 300) or (
-            f"Explain {topic} in three sentences in your own words."
-        )
+        practice_task = _clean(str(parsed.get("practice_task", "")), 300) or (f"Explain {topic} in three sentences in your own words.")
         return {
             "title": _clean(str(parsed.get("title", "")), 120) or f"{topic}: a quick lesson",
             "summary": summary,
@@ -541,10 +539,7 @@ def _podcast_next_question(
     if _llm_real(llm):
         try:
             assert llm is not None
-            transcript = "\n".join(
-                f"{host_name if turn.get('role') == 'host' else guest_name}: {turn.get('text', '')}"
-                for turn in turns[-8:]
-            )
+            transcript = "\n".join(f"{host_name if turn.get('role') == 'host' else guest_name}: {turn.get('text', '')}" for turn in turns[-8:])
             reply = llm.complete(
                 [
                     ChatMessage(
@@ -574,18 +569,11 @@ def _podcast_summary(
     guest_name: str,
     turns: list[dict[str, Any]],
 ) -> tuple[str, list[str], list[dict[str, str]]]:
-    guest_answers = [
-        str(turn.get("text", "")).strip()
-        for turn in turns
-        if turn.get("role") == "guest" and str(turn.get("text", "")).strip()
-    ]
+    guest_answers = [str(turn.get("text", "")).strip() for turn in turns if turn.get("role") == "guest" and str(turn.get("text", "")).strip()]
     if _llm_real(llm):
         try:
             assert llm is not None
-            transcript = "\n".join(
-                f"{host_name if turn.get('role') == 'host' else guest_name}: {turn.get('text', '')}"
-                for turn in turns
-            )
+            transcript = "\n".join(f"{host_name if turn.get('role') == 'host' else guest_name}: {turn.get('text', '')}" for turn in turns)
             reply = llm.complete(
                 [
                     ChatMessage(
@@ -604,11 +592,7 @@ def _podcast_summary(
             if parsed:
                 summary = _clean(str(parsed.get("summary", "")), 600)
                 notes_in = parsed.get("show_notes")
-                notes = (
-                    [_clean(str(note), 200) for note in notes_in if str(note).strip()][:5]
-                    if isinstance(notes_in, list)
-                    else []
-                )
+                notes = [_clean(str(note), 200) for note in notes_in if str(note).strip()][:5] if isinstance(notes_in, list) else []
                 clips: list[dict[str, str]] = []
                 clips_in = parsed.get("clips")
                 if isinstance(clips_in, list):
@@ -624,10 +608,9 @@ def _podcast_summary(
             pass
     summary = f"{host_name} and {guest_name} talk about {topic} in {max(0, len(guest_answers))} answers."
     notes = [answer[:180] for answer in guest_answers[:4]] or [f"Topic: {topic}"]
-    clips = [
-        {"quote": answer[:220], "why": "Strong answer from the episode"}
-        for answer in guest_answers[:2]
-    ] or [{"quote": topic, "why": "Opening topic of the episode"}]
+    clips = [{"quote": answer[:220], "why": "Strong answer from the episode"} for answer in guest_answers[:2]] or [
+        {"quote": topic, "why": "Opening topic of the episode"}
+    ]
     return summary, notes, clips
 
 
@@ -877,13 +860,24 @@ def export_lesson_pdf(settings: Settings, lesson_id: str) -> bytes | None:
         write(f"{index + 1}. {quiz.get('question') or ''}", 14, (30, 27, 46), wrap=78, gap=2)
         options = quiz.get("options") or []
         for opt_index, option in enumerate(options):
-            write(f"   {'ABCD'[opt_index] if opt_index < 4 else opt_index + 1}. {option}", 12, (61, 55, 84), wrap=78)
+            write(
+                f"   {'ABCD'[opt_index] if opt_index < 4 else opt_index + 1}. {option}",
+                12,
+                (61, 55, 84),
+                wrap=78,
+            )
         try:
             answer_index = int(quiz.get("answer_index") or 0)
             answer_letter = "ABCD"[answer_index] if 0 <= answer_index < 4 else str(answer_index + 1)
         except (TypeError, ValueError):
             answer_letter = "?"
-        write(f"Answer: {answer_letter} - {quiz.get('explanation') or ''}", 11, (105, 100, 130), wrap=82, gap=10)
+        write(
+            f"Answer: {answer_letter} - {quiz.get('explanation') or ''}",
+            11,
+            (105, 100, 130),
+            wrap=82,
+            gap=10,
+        )
     state["y"] += 6
     heading("PRACTICE TASK", (79, 59, 184))
     write(str(lesson.get("practice_task") or ""), 14, (30, 27, 46), wrap=78, gap=10)
@@ -901,9 +895,7 @@ def export_podcast_pdf(settings: Settings, episode_id: str) -> bytes | None:
     pages: list[Image.Image] = []
     state: dict[str, Any] = {}
     width, height, margin = 900, 1200, 60
-    footer = (
-        "Local podcast notebook - follow-up questions and summary are generated; review before publishing."
-    )
+    footer = "Local podcast notebook - follow-up questions and summary are generated; review before publishing."
     write = _pdf_lines(pages, state, margin, width, height, footer, (250, 249, 246))
     finish = state["finish"]
     heading = state["heading"]
@@ -932,7 +924,7 @@ def export_podcast_pdf(settings: Settings, episode_id: str) -> bytes | None:
         for clip in clips:
             if not isinstance(clip, dict):
                 continue
-            write(f"\"{clip.get('quote') or ''}\"", 13, (43, 33, 24), wrap=78, gap=2)
+            write(f'"{clip.get("quote") or ""}"', 13, (43, 33, 24), wrap=78, gap=2)
             write(f"Why: {clip.get('why') or ''}", 11, (118, 105, 86), wrap=82, gap=8)
         state["y"] += 6
     heading("TRANSCRIPT", (180, 83, 9))
@@ -960,9 +952,7 @@ def export_dub_pdf(settings: Settings, job_id: str) -> bytes | None:
     pages: list[Image.Image] = []
     state: dict[str, Any] = {}
     width, height, margin = 900, 1200, 60
-    footer = (
-        "Local dub script - translation mode is labelled - review the translation and test the audio before publishing."
-    )
+    footer = "Local dub script - translation mode is labelled - review the translation and test the audio before publishing."
     write = _pdf_lines(pages, state, margin, width, height, footer, (246, 250, 255))
     finish = state["finish"]
     heading = state["heading"]
@@ -1016,6 +1006,7 @@ def export_dub_json(settings: Settings, job_id: str) -> str | None:
     if job is None:
         return None
     return json.dumps(job, ensure_ascii=False, indent=2)
+
 
 def scribe_podcast_episode(settings: Settings, episode_id: str) -> dict[str, Any]:
     from avatar.services.wave2_light import scribe_analyze

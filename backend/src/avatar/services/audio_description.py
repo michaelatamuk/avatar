@@ -99,9 +99,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -201,9 +199,7 @@ def create_project(
     return project
 
 
-def update_project(
-    settings: Settings, project_id: str, *, title: str | None = None
-) -> dict[str, Any] | None:
+def update_project(settings: Settings, project_id: str, *, title: str | None = None) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -288,9 +284,7 @@ def _sort_cues(cues: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return ordered
 
 
-def _invalidate_renders(
-    settings: Settings, project: dict[str, Any], *, narration: bool = True
-) -> None:
+def _invalidate_renders(settings: Settings, project: dict[str, Any], *, narration: bool = True) -> None:
     if narration:
         if project.get("narration_ready"):
             (_files_dir(settings) / f"{project.get('id')}-narration.wav").unlink(missing_ok=True)
@@ -371,11 +365,7 @@ def update_cue(
     cue = next((item for item in cues if item.get("id") == cue_id), None)
     if cue is None:
         return None
-    start = (
-        float(cue.get("start_seconds") or 0.0)
-        if start_seconds is None
-        else float(start_seconds)
-    )
+    start = float(cue.get("start_seconds") or 0.0) if start_seconds is None else float(start_seconds)
     end = float(cue.get("end_seconds") or 0.0) if end_seconds is None else float(end_seconds)
     if start < 0 or end <= start or end > 86400:
         raise ValueError("Cue times must satisfy 0 <= start < end <= 86400 seconds")
@@ -424,10 +414,7 @@ def export_srt(settings: Settings, project_id: str) -> str | None:
     blocks: list[str] = []
     for index, cue in enumerate(cues):
         blocks.append(
-            f"{index + 1}\n"
-            f"{_srt_time(float(cue.get('start_seconds') or 0))} --> "
-            f"{_srt_time(float(cue.get('end_seconds') or 0))}\n"
-            f"{cue.get('text', '')}\n"
+            f"{index + 1}\n{_srt_time(float(cue.get('start_seconds') or 0))} --> {_srt_time(float(cue.get('end_seconds') or 0))}\n{cue.get('text', '')}\n"
         )
     return "\n".join(blocks)
 
@@ -465,9 +452,7 @@ def _convert_channels(samples: array.array, source: int, target: int) -> array.a
     return out
 
 
-def _resample(
-    samples: array.array, channels: int, source_rate: int, target_rate: int
-) -> array.array:
+def _resample(samples: array.array, channels: int, source_rate: int, target_rate: int) -> array.array:
     if source_rate == target_rate or source_rate <= 0:
         return samples
     frame_count = len(samples) // channels
@@ -553,10 +538,7 @@ def render_narration(
         os.replace(temp, target)
     finally:
         temp.unlink(missing_ok=True)
-    note = (
-        "Narration track synthesized locally with TTS and timed to cue start times. "
-        "It is not muxed into the video yet."
-    )
+    note = "Narration track synthesized locally with TTS and timed to cue start times. It is not muxed into the video yet."
     if overlap_shifted:
         note += " Some cues overlapped; later cues shifted after the previous narration."
     _invalidate_renders(settings, project, narration=False)
@@ -565,9 +547,7 @@ def render_narration(
             "narration_ready": True,
             "narration_url": f"/api/audio-description/projects/{project_id}/narration",
             "narration_bytes": len(wav_bytes),
-            "narration_duration_seconds": (
-                round(cursor_frames / float(out_rate), 2) if out_rate else 0.0
-            ),
+            "narration_duration_seconds": (round(cursor_frames / float(out_rate), 2) if out_rate else 0.0),
             "narration_rendered_at": _now_iso(),
             "narration_language": language or "en",
             "narration_voice_id": voice_id or "default",
@@ -612,10 +592,7 @@ def mux_narration(settings: Settings, project_id: str) -> dict[str, Any] | None:
         raise ValueError("Generate narration before muxing it into the video")
     ffmpeg = _ffmpeg_binary(settings)
     if not ffmpeg:
-        raise ValueError(
-            "Local ffmpeg is needed to mux narration into an MP4. The narration WAV and SRT "
-            "still work offline."
-        )
+        raise ValueError("Local ffmpeg is needed to mux narration into an MP4. The narration WAV and SRT still work offline.")
     try:
         video_file, _media_type = video_path(settings, project_id)
     except KeyError as exc:
@@ -742,19 +719,28 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
 
     draw.text((margin, y), "AUDIO DESCRIPTION CUE SHEET", font=_pdf_font(12), fill=(37, 99, 235))
     y += 24
-    lines(str(project.get("title") or "Audio description"), _pdf_font(28), (17, 24, 39), wrap=38, step=34)
+    lines(
+        str(project.get("title") or "Audio description"),
+        _pdf_font(28),
+        (17, 24, 39),
+        wrap=38,
+        step=34,
+    )
     y += 4
     cues = project.get("cues") or []
     total = max((float(cue.get("end_seconds") or 0) for cue in cues), default=0.0)
     lines(
-        f"{len(cues)} cue(s) - runtime {_pdf_clock(total)}"
-        + (f" - source: {project.get('source_filename')}" if project.get("source_filename") else ""),
+        f"{len(cues)} cue(s) - runtime {_pdf_clock(total)}" + (f" - source: {project.get('source_filename')}" if project.get("source_filename") else ""),
         _pdf_font(12),
         (95, 100, 115),
     )
     y += 16
     if not cues:
-        lines("No description cues yet. Add cues in Audio Description Studio.", _pdf_font(14), (95, 100, 115))
+        lines(
+            "No description cues yet. Add cues in Audio Description Studio.",
+            _pdf_font(14),
+            (95, 100, 115),
+        )
     for cue in cues:
         start = float(cue.get("start_seconds") or 0)
         end = float(cue.get("end_seconds") or 0)
@@ -779,12 +765,7 @@ def _srt_time_seconds(value: str) -> float:
     if match is None:
         raise ValueError(f"Invalid SRT timestamp: {value.strip()[:40]}")
     hours, minutes, seconds, millis = match.groups()
-    return (
-        int(hours) * 3600
-        + int(minutes) * 60
-        + int(seconds)
-        + int(millis.ljust(3, "0")) / 1000.0
-    )
+    return int(hours) * 3600 + int(minutes) * 60 + int(seconds) + int(millis.ljust(3, "0")) / 1000.0
 
 
 def parse_srt(text: str) -> list[dict[str, Any]]:
@@ -817,9 +798,7 @@ def parse_srt(text: str) -> list[dict[str, Any]]:
     return parsed
 
 
-def import_srt(
-    settings: Settings, project_id: str, srt_text: str, *, append: bool = True
-) -> dict[str, Any] | None:
+def import_srt(settings: Settings, project_id: str, srt_text: str, *, append: bool = True) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -828,10 +807,7 @@ def import_srt(
     base = list(existing) if append else []
     if len(base) + len(imported) > 100:
         raise ValueError("A project can have at most 100 description cues")
-    combined = base + [
-        {"id": _new_id("adc"), "order": 0, **cue}
-        for cue in imported
-    ]
+    combined = base + [{"id": _new_id("adc"), "order": 0, **cue} for cue in imported]
     project["cues"] = _sort_cues(combined)
     _invalidate_renders(settings, project)
     project["updated_at"] = _now_iso()
@@ -849,11 +825,7 @@ def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None
         [item for item in cues if isinstance(item, dict)],
         key=lambda item: (float(item.get("start_seconds") or 0), int(item.get("order") or 0)),
     )
-    lines = [
-        str(cue.get("text") or "").strip()
-        for cue in ordered
-        if str(cue.get("text") or "").strip()
-    ]
+    lines = [str(cue.get("text") or "").strip() for cue in ordered if str(cue.get("text") or "").strip()]
     if not lines:
         notes = str(project.get("notes") or "").strip()
         if notes:
@@ -866,7 +838,7 @@ def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None
 
 
 def export_json(settings: Settings, item_id: str) -> str | None:
-    project = get_project(settings, item_id) if 'get_project' in globals() else get_campaign(settings, item_id)
+    project = get_project(settings, item_id)
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)
@@ -906,10 +878,7 @@ def draft_cues_from_look(settings: Settings, project_id: str) -> dict[str, Any] 
     suffix = source.suffix.lower().lstrip(".")[:6] or "mp4"
     frames = look_service._extract_video_frames(settings, source.read_bytes(), suffix)
     if not frames:
-        raise ValueError(
-            "Automatic cue drafts need local ffmpeg to sample frames from this video; "
-            "you can still add cues manually and import SRT."
-        )
+        raise ValueError("Automatic cue drafts need local ffmpeg to sample frames from this video; you can still add cues manually and import SRT.")
     duration = float(project.get("duration_seconds") or 0)
     if duration <= 0:
         duration = float(len(frames) * 5)

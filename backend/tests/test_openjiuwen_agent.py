@@ -21,9 +21,7 @@ from avatar.config import Settings
 def _tool_call_message(name: str, call_id: str, arguments: dict[str, Any]) -> Any:
     return AssistantMessage(
         content="",
-        tool_calls=[
-            ToolCall(id=call_id, type="function", name=name, arguments=json.dumps(arguments))
-        ],
+        tool_calls=[ToolCall(id=call_id, type="function", name=name, arguments=json.dumps(arguments))],
         usage_metadata=UsageMetadata(model_name="scripted", finish_reason="tool_calls"),
     )
 
@@ -94,18 +92,11 @@ def _assistant_persona_id(client: TestClient) -> str:
 
 
 def test_agent_reply_sidechannel_is_stripped_and_stored(tmp_path: Path) -> None:
-    responses = [
-        _text_message(
-            'Agent hello. [[avatar_state:{"emotion":"warm","intensity":0.7,'
-            '"gesture":"nod","pause":150}]]'
-        )
-    ]
+    responses = [_text_message('Agent hello. [[avatar_state:{"emotion":"warm","intensity":0.7,"gesture":"nod","pause":150}]]')]
     client, _model = _scripted_client(tmp_path, responses)
     try:
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         response = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Hello agent"},
@@ -145,9 +136,7 @@ def test_save_note_requires_approval_then_saves(tmp_path: Path) -> None:
         notes_dir = tmp_path / "home" / "notes"
         assert not list(notes_dir.glob("*.md"))
 
-        approved = client.post(
-            f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
-        )
+        approved = client.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": True})
         assert approved.status_code == 200
         result = approved.json()
         assert result["pending_action"] is None
@@ -167,18 +156,14 @@ def test_declined_note_is_not_saved(tmp_path: Path) -> None:
     client, _model = _scripted_client(tmp_path, responses)
     try:
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Save a note: Do not write"},
         )
         assert first.status_code == 200
         assert first.json()["pending_action"]["tool_name"] == "save_note"
-        declined = client.post(
-            f"/api/conversations/{conversation_id}/approvals", json={"approved": False}
-        )
+        declined = client.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": False})
         assert declined.status_code == 200
         assert declined.json()["pending_action"] is None
         notes_dir = tmp_path / "home" / "notes"
@@ -203,18 +188,14 @@ def test_pending_approval_expires(tmp_path: Path) -> None:
         TestClient(app) as client,
     ):
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Save a note: Too late"},
         )
         assert first.status_code == 200
         assert first.json()["pending_action"]["tool_name"] == "save_note"
-        expired = client.post(
-            f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
-        )
+        expired = client.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": True})
         assert expired.status_code == 502
         assert "expired" in expired.json()["detail"].lower()
         assert not list((tmp_path / "home" / "notes").glob("*.md"))
@@ -230,9 +211,7 @@ def test_approval_arguments_can_be_edited(tmp_path: Path) -> None:
     client, _model = _scripted_client(tmp_path, responses)
     try:
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Save a note: Buy milk"},
@@ -253,9 +232,7 @@ def test_approval_arguments_can_be_edited(tmp_path: Path) -> None:
         assert "Buy oat milk" in files[0].read_text(encoding="utf-8")
         audit = client.get("/api/audit").json()
         assert any(entry["event"] == "approval_arguments_edited" for entry in audit)
-        assert any(
-            entry["event"] == "approval_resolved" and entry.get("edited") is True for entry in audit
-        )
+        assert any(entry["event"] == "approval_resolved" and entry.get("edited") is True for entry in audit)
     finally:
         client.__exit__(None, None, None)
 
@@ -274,9 +251,7 @@ def test_approval_survives_api_restart_via_durable_record(tmp_path: Path) -> Non
     ):
         with TestClient(create_app(settings)) as first_client:
             persona_id = _assistant_persona_id(first_client)
-            conversation_id = first_client.post(
-                "/api/conversations", json={"persona_id": persona_id}
-            ).json()["id"]
+            conversation_id = first_client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
             first = first_client.post(
                 f"/api/conversations/{conversation_id}/messages",
                 json={"content": "Save a note: Before restart"},
@@ -297,22 +272,15 @@ def test_approval_survives_api_restart_via_durable_record(tmp_path: Path) -> Non
             assert len(files) == 1
             assert "Edited after restart" in files[0].read_text(encoding="utf-8")
             audit = second_client.get("/api/audit").json()
-            assert any(
-                entry["event"] == "approval_resolved" and entry.get("recovered") is True
-                for entry in audit
-            )
-            duplicate = second_client.post(
-                f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
-            )
+            assert any(entry["event"] == "approval_resolved" and entry.get("recovered") is True for entry in audit)
+            duplicate = second_client.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": True})
             assert duplicate.status_code == 502
 
 
 def test_search_notes_is_safe_and_returns_snippets(tmp_path: Path) -> None:
     notes_dir = tmp_path / "home" / "notes"
     notes_dir.mkdir(parents=True)
-    (notes_dir / "note-20260101-000000-abcdef.md").write_text(
-        "Mum's birthday is 4 May.\nBuy a card.", encoding="utf-8"
-    )
+    (notes_dir / "note-20260101-000000-abcdef.md").write_text("Mum's birthday is 4 May.\nBuy a card.", encoding="utf-8")
     (notes_dir / "other.txt").write_text("birthday but wrong extension", encoding="utf-8")
 
     from avatar.services.openjiuwen_agent import OpenJiuwenManager
@@ -334,9 +302,7 @@ def test_search_notes_is_safe_and_returns_snippets(tmp_path: Path) -> None:
     client, model = _scripted_client(tmp_path, responses)
     try:
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "When is mum's birthday?"},
@@ -363,9 +329,7 @@ def test_delete_note_requires_approval_and_deletes_only_when_approved(tmp_path: 
     client, _model = _scripted_client(tmp_path, responses)
     try:
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Delete my oldest note"},
@@ -377,9 +341,7 @@ def test_delete_note_requires_approval_and_deletes_only_when_approved(tmp_path: 
         assert pending["arguments"] == {"file": note.name}
         assert pending["editable_fields"] == []
         assert note.exists()
-        declined = client.post(
-            f"/api/conversations/{conversation_id}/approvals", json={"approved": False}
-        )
+        declined = client.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": False})
         assert declined.status_code == 200
         assert declined.json()["pending_action"] is None
         assert note.exists()
@@ -398,27 +360,20 @@ def test_delete_note_requires_approval_and_deletes_only_when_approved(tmp_path: 
     client2, _model2 = _scripted_client(approve_dir, responses_ok)
     try:
         persona_id = _assistant_persona_id(client2)
-        conversation_id = client2.post(
-            "/api/conversations", json={"persona_id": persona_id}
-        ).json()["id"]
+        conversation_id = client2.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         first = client2.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Delete that note"},
         )
         assert first.status_code == 200
         assert approved_note.exists()
-        approved = client2.post(
-            f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
-        )
+        approved = client2.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": True})
         assert approved.status_code == 200
         assert approved.json()["pending_action"] is None
         assert approved.json()["assistant_message"]["content"] == "Deleted your note."
         assert not approved_note.exists()
         audit = client2.get("/api/audit").json()
-        assert any(
-            entry["event"] == "tool_executed" and entry.get("tool") == "delete_note"
-            for entry in audit
-        )
+        assert any(entry["event"] == "tool_executed" and entry.get("tool") == "delete_note" for entry in audit)
     finally:
         client2.__exit__(None, None, None)
 
@@ -440,9 +395,7 @@ def test_delete_note_rejects_path_traversal(tmp_path: Path) -> None:
     client, _model = _scripted_client(tmp_path, responses)
     try:
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         rejected = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Delete ../outside.md"},
@@ -462,9 +415,7 @@ def test_set_reminder_requires_approval_and_creates_task(tmp_path: Path) -> None
     client, _model = _scripted_client(tmp_path, responses)
     try:
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Remind me to call mom in 30 minutes"},
@@ -477,9 +428,7 @@ def test_set_reminder_requires_approval_and_creates_task(tmp_path: Path) -> None
         assert pending["editable_fields"] == []
         assert client.get("/api/tasks").json() == []
 
-        approved = client.post(
-            f"/api/conversations/{conversation_id}/approvals", json={"approved": True}
-        )
+        approved = client.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": True})
         assert approved.status_code == 200
         assert approved.json()["pending_action"] is None
         assert approved.json()["assistant_message"]["content"] == "I have set that reminder."
@@ -496,9 +445,7 @@ def test_set_reminder_requires_approval_and_creates_task(tmp_path: Path) -> None
         delta = (due - datetime.now(UTC)).total_seconds()
         assert 25 * 60 < delta < 31 * 60
         audit = client.get("/api/audit").json()
-        assert any(
-            entry["event"] == "task_created" and entry.get("kind") == "reminder" for entry in audit
-        )
+        assert any(entry["event"] == "task_created" and entry.get("kind") == "reminder" for entry in audit)
         assert not any(entry["event"] == "tool_executed" for entry in audit)
     finally:
         client.__exit__(None, None, None)
@@ -512,17 +459,13 @@ def test_declined_reminder_is_not_created_and_invalid_args_rejected(tmp_path: Pa
     client, _model = _scripted_client(tmp_path, responses)
     try:
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         first = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Remind me later"},
         )
         assert first.status_code == 200
-        declined = client.post(
-            f"/api/conversations/{conversation_id}/approvals", json={"approved": False}
-        )
+        declined = client.post(f"/api/conversations/{conversation_id}/approvals", json={"approved": False})
         assert declined.status_code == 200
         assert client.get("/api/tasks").json() == []
     finally:
@@ -536,9 +479,7 @@ def test_declined_reminder_is_not_created_and_invalid_args_rejected(tmp_path: Pa
     bad_client, _bad_model = _scripted_client(bad_dir, bad_responses)
     try:
         persona_id = _assistant_persona_id(bad_client)
-        conversation_id = bad_client.post(
-            "/api/conversations", json={"persona_id": persona_id}
-        ).json()["id"]
+        conversation_id = bad_client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         rejected = bad_client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "Remind me in zero minutes"},
@@ -558,9 +499,7 @@ def test_safe_time_tool_runs_without_approval(tmp_path: Path) -> None:
     client, _model = _scripted_client(tmp_path, responses)
     try:
         persona_id = _assistant_persona_id(client)
-        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-            "id"
-        ]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
         response = client.post(
             f"/api/conversations/{conversation_id}/messages",
             json={"content": "What time is it?"},

@@ -75,9 +75,7 @@ def test_embed_chat_session_persistence_and_origin_guard(client: TestClient) -> 
     ).json()
     url = f"/api/embed/{channel['token']}/chat"
 
-    blocked = client.post(
-        url, json={"message": "Hello"}, headers={"Origin": "https://evil.example"}
-    )
+    blocked = client.post(url, json={"message": "Hello"}, headers={"Origin": "https://evil.example"})
     assert blocked.status_code == 403
     assert "not allowed" in blocked.json()["detail"]
 
@@ -97,30 +95,14 @@ def test_embed_chat_session_persistence_and_origin_guard(client: TestClient) -> 
         headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
     )
     assert bad_preflight.status_code == 403
-    config_cors = client.get(
-        f"/api/embed/{channel['token']}/config", headers={"Origin": "https://app.docs.example.com"}
-    )
+    config_cors = client.get(f"/api/embed/{channel['token']}/config", headers={"Origin": "https://app.docs.example.com"})
     assert config_cors.headers["access-control-allow-origin"] == "https://app.docs.example.com"
-    blocked_cors = client.get(
-        f"/api/embed/{channel['token']}/config", headers={"Origin": "https://evil.example"}
-    )
+    blocked_cors = client.get(f"/api/embed/{channel['token']}/config", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in blocked_cors.headers
-    assert (
-        client.post(
-            url, json={"message": "Hi"}, headers={"Origin": "https://example.com"}
-        ).status_code
-        == 200
-    )
-    assert (
-        client.post(
-            url, json={"message": "Hi"}, headers={"Origin": "https://app.docs.example.com"}
-        ).status_code
-        == 200
-    )
+    assert client.post(url, json={"message": "Hi"}, headers={"Origin": "https://example.com"}).status_code == 200
+    assert client.post(url, json={"message": "Hi"}, headers={"Origin": "https://app.docs.example.com"}).status_code == 200
 
-    first = client.post(
-        url, json={"message": "Hello there"}, headers={"Origin": "https://example.com"}
-    )
+    first = client.post(url, json={"message": "Hello there"}, headers={"Origin": "https://example.com"})
     assert first.status_code == 200
     first_body = first.json()
     assert first_body["label"] == "AI-generated content"
@@ -136,17 +118,9 @@ def test_embed_chat_session_persistence_and_origin_guard(client: TestClient) -> 
     assert second.json()["session_id"] == session_id
 
     # Each visitor session maps to one visitor-titled conversation; session reuse appends messages.
-    conversations = [
-        c
-        for c in client.get("/api/conversations").json()
-        if c["persona_id"] == persona_id and c["title"].startswith("Visitor")
-    ]
+    conversations = [c for c in client.get("/api/conversations").json() if c["persona_id"] == persona_id and c["title"].startswith("Visitor")]
     details = [client.get(f"/api/conversations/{c['id']}").json() for c in conversations]
-    matching = [
-        detail
-        for detail in details
-        if detail["messages"] and detail["messages"][0]["content"] == "Hello there"
-    ]
+    matching = [detail for detail in details if detail["messages"] and detail["messages"][0]["content"] == "Hello there"]
     assert len(matching) == 1
     detail = matching[0]
     assert len(detail["messages"]) == 4
@@ -163,11 +137,7 @@ def test_embed_chat_session_persistence_and_origin_guard(client: TestClient) -> 
 
     # Deleting the channel removes its visitor conversations too.
     assert client.delete(f"/api/channels/{channel['id']}").status_code == 204
-    remaining = [
-        c
-        for c in client.get("/api/conversations").json()
-        if c["persona_id"] == persona_id and c["title"].startswith("Visitor")
-    ]
+    remaining = [c for c in client.get("/api/conversations").json() if c["persona_id"] == persona_id and c["title"].startswith("Visitor")]
     assert remaining == []
 
 
@@ -189,9 +159,7 @@ def test_embed_voice_replies_are_opt_in(tmp_path: Path) -> None:
     app = create_app(settings, voice=voice)  # type: ignore[arg-type]
     with TestClient(app) as client:
         persona_id = _persona(client)
-        silent = client.post(
-            "/api/channels", json={"persona_id": persona_id, "name": "Text only"}
-        ).json()
+        silent = client.post("/api/channels", json={"persona_id": persona_id, "name": "Text only"}).json()
         assert silent["voice_enabled"] is False
         silent_config = client.get(f"/api/embed/{silent['token']}/config").json()
         assert silent_config["features"]["voice"] is False
@@ -285,9 +253,7 @@ def test_channel_abilities_validation_config_and_directive_parsing(tmp_path: Pat
             ],
             [{"name": f"ability_{i}", "description": "x"} for i in range(11)],
         ):
-            response = client.post(
-                "/api/channels", json={"persona_id": persona_id, "abilities": bad}
-            )
+            response = client.post("/api/channels", json={"persona_id": persona_id, "abilities": bad})
             assert response.status_code == 422, bad
 
         channel = client.post(
@@ -327,9 +293,7 @@ def test_channel_abilities_validation_config_and_directive_parsing(tmp_path: Pat
             },
         ]
 
-        llm = AbilityLLM(
-            'Opening it now. [[avatar_ability:{"name":"open_pricing","arguments":{"plan":"pro"}}]]'
-        )
+        llm = AbilityLLM('Opening it now. [[avatar_ability:{"name":"open_pricing","arguments":{"plan":"pro"}}]]')
         app.state.llm = llm
         url = f"/api/embed/{channel['token']}/chat"
         first = client.post(url, json={"message": "Show me pricing"})
@@ -342,9 +306,7 @@ def test_channel_abilities_validation_config_and_directive_parsing(tmp_path: Pat
         assert "open_pricing — Open the pricing page" in system_prompt
         assert "[[avatar_ability:" in system_prompt
         # The stored transcript holds the cleaned reply, not the raw directive.
-        visitor = next(
-            c for c in client.get("/api/conversations").json() if c["title"].startswith("Visitor")
-        )
+        visitor = next(c for c in client.get("/api/conversations").json() if c["title"].startswith("Visitor"))
         stored = client.get(f"/api/conversations/{visitor['id']}").json()["messages"]
         assert "avatar_ability" not in str(stored)
         assert stored[-1]["content"] == "Opening it now."
@@ -367,14 +329,10 @@ def test_channel_abilities_validation_config_and_directive_parsing(tmp_path: Pat
         assert "avatar_ability" not in fourth["reply"]
 
         # Channel without abilities does not advertise the ability protocol.
-        plain = client.post(
-            "/api/channels", json={"persona_id": persona_id, "name": "Plain"}
-        ).json()
+        plain = client.post("/api/channels", json={"persona_id": persona_id, "name": "Plain"}).json()
         assert plain["abilities"] == []
         llm.reply = 'Hi! [[avatar_ability:{"name":"open_pricing"}]]'
-        plain_reply = client.post(
-            f"/api/embed/{plain['token']}/chat", json={"message": "Hello"}
-        ).json()
+        plain_reply = client.post(f"/api/embed/{plain['token']}/chat", json={"message": "Hello"}).json()
         assert plain_reply["reply"] == "Hi!"
         assert plain_reply["ability_call"] is None
         assert "Page abilities" not in str(llm.calls[-1][0].content)  # type: ignore[attr-defined]
@@ -389,19 +347,12 @@ def test_channels_require_account_when_accounts_enabled(tmp_path: Path) -> None:
     )
     with TestClient(create_app(settings)) as client:
         assert client.get("/api/channels").status_code == 401
-        register = client.post(
-            "/api/auth/register", json={"username": "owner", "password": "password123"}
-        )
+        register = client.post("/api/auth/register", json={"username": "owner", "password": "password123"})
         assert register.status_code == 201
         persona_id = _persona(client)
-        channel = client.post(
-            "/api/channels", json={"persona_id": persona_id, "name": "Public"}
-        ).json()
+        channel = client.post("/api/channels", json={"persona_id": persona_id, "name": "Public"}).json()
         client.post("/api/auth/logout")
         # Management stays protected, but the visitor widget can still read config and chat.
         assert client.get("/api/channels").status_code == 401
         assert client.get(f"/api/embed/{channel['token']}/config").status_code == 200
-        assert (
-            client.post(f"/api/embed/{channel['token']}/chat", json={"message": "Hi"}).status_code
-            == 200
-        )
+        assert client.post(f"/api/embed/{channel['token']}/chat", json={"message": "Hi"}).status_code == 200

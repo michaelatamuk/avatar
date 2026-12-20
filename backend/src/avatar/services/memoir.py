@@ -133,9 +133,7 @@ def get_settings(settings: Settings) -> dict[str, Any]:
     for section in ("executor", "next_of_kin"):
         stored_section = stored.get(section)
         if isinstance(stored_section, dict):
-            merged[section].update(
-                {key: value for key, value in stored_section.items() if key in merged[section]}
-            )
+            merged[section].update({key: value for key, value in stored_section.items() if key in merged[section]})
     merged["synthetic_answers_consent"] = bool(merged.get("synthetic_answers_consent"))
     merged["family_default"] = "real_recording"
     return merged
@@ -156,16 +154,10 @@ def update_settings(settings: Settings, changes: dict[str, Any]) -> dict[str, An
         for key in executor_keys:
             value = changes.get(f"executor_{key}")
             if value is not None:
-                executor[key] = (
-                    bool(value)
-                    if key == "authority_confirmed"
-                    else " ".join(str(value).split())[:160]
-                )
+                executor[key] = bool(value) if key == "authority_confirmed" else " ".join(str(value).split())[:160]
         if executor["name"] or executor["contact"] or executor["authority_confirmed"]:
             if not executor["authority_confirmed"]:
-                raise ValueError(
-                    "Executor access requires confirmed executor / next-of-kin authority"
-                )
+                raise ValueError("Executor access requires confirmed executor / next-of-kin authority")
             if not executor["name"] or not executor["contact"]:
                 raise ValueError("Executor access requires a name and contact details")
         current["executor"] = executor
@@ -377,9 +369,7 @@ def create_session(
                 }
             )
         for index, (filename, content_type, data) in enumerate(photo_items, start=1):
-            extension = IMAGE_EXTENSIONS.get(
-                content_type, Path(filename).suffix.lower()[:6] or ".img"
-            )
+            extension = IMAGE_EXTENSIONS.get(content_type, Path(filename).suffix.lower()[:6] or ".img")
             name = f"photo-{index}{extension}"
             (directory / name).write_bytes(data)
             record["photos"].append(
@@ -422,9 +412,7 @@ def audio_path(settings: Settings, session: dict[str, Any]) -> Path | None:
     return target if target.is_file() else None
 
 
-def _book_markdown(
-    settings: Settings, sessions: list[dict[str, Any]], profile: dict[str, Any]
-) -> str:
+def _book_markdown(settings: Settings, sessions: list[dict[str, Any]], profile: dict[str, Any]) -> str:
     lines = ["# Memoir book", "", "Recorded in the person's own voice by default.", ""]
     if profile["executor"]["name"]:
         executor_name = profile["executor"]["name"]
@@ -456,8 +444,7 @@ def _book_html(settings: Settings, sessions: list[dict[str, Any]], profile: dict
     ]
     if profile["executor"]["name"]:
         parts.append(
-            f"<p class='meta'>Executor / next-of-kin: {html.escape(profile['executor']['name'])} "
-            f"({html.escape(profile['executor']['relationship'])})</p>"
+            f"<p class='meta'>Executor / next-of-kin: {html.escape(profile['executor']['name'])} ({html.escape(profile['executor']['relationship'])})</p>"
         )
     for index, item in enumerate(sessions, start=1):
         parts.append(f"<h2>{index}. {html.escape(item['prompt'])}</h2>")
@@ -471,10 +458,7 @@ def _book_html(settings: Settings, sessions: list[dict[str, Any]], profile: dict
             parts.append(f"<audio controls src='{src}'></audio>")
         if item.get("photos"):
             for photo in item["photos"]:
-                parts.append(
-                    f"<img src='photos/{html.escape(item['id'])}/{html.escape(photo['filename'])}' "
-                    "style='max-width:100%'>"
-                )
+                parts.append(f"<img src='photos/{html.escape(item['id'])}/{html.escape(photo['filename'])}' style='max-width:100%'>")
     parts.append("</body></html>")
     return "\n".join(parts)
 
@@ -736,9 +720,7 @@ def _session_dir(settings: Settings, session_id: str) -> Path:
     return _root(settings) / "sessions" / session_id
 
 
-def enhance_session_photo(
-    settings: Settings, session_id: str, index: int, *, mode: str = "restore"
-) -> dict[str, Any] | None:
+def enhance_session_photo(settings: Settings, session_id: str, index: int, *, mode: str = "restore") -> dict[str, Any] | None:
     from avatar.services import enhance as enhance_service
 
     session = get_session(settings, session_id)
@@ -759,12 +741,14 @@ def enhance_session_photo(
     filename = f"photo-{index + 1}-enhanced.png"
     target = _session_dir(settings, session_id) / filename
     target.write_bytes(enhanced)
-    photo.update({
-        "enhanced_filename": filename,
-        "enhanced_url": f"/api/memoir/sessions/{session_id}/photos/{index}/enhanced",
-        "enhanced_label": "AI-assisted restore" if result.get("generator") == "worker-model" else "Local enhance",
-        "enhanced_note": result.get("note", ""),
-    })
+    photo.update(
+        {
+            "enhanced_filename": filename,
+            "enhanced_url": f"/api/memoir/sessions/{session_id}/photos/{index}/enhanced",
+            "enhanced_label": "AI-assisted restore" if result.get("generator") == "worker-model" else "Local enhance",
+            "enhanced_note": result.get("note", ""),
+        }
+    )
     sessions = _load_sessions(settings)
     sessions = [session if item.get("id") == session_id else item for item in sessions]
     _save_sessions(settings, sessions)
@@ -794,21 +778,21 @@ def clean_session_recording(settings: Settings, session_id: str) -> dict[str, An
     source = audio_path(settings, session)
     if source is None:
         raise ValueError("This session has no real recording to clean")
-    clip = clean_service.create_clip(
-        settings, audio_bytes=source.read_bytes(), filename=source.name, mode="denoise"
-    )
+    clip = clean_service.create_clip(settings, audio_bytes=source.read_bytes(), filename=source.name, mode="denoise")
     try:
         cleaned = clean_service.audio_path(settings, clip["id"]).read_bytes()
     finally:
         clean_service.delete_clip(settings, clip["id"])
     target = _session_dir(settings, session_id) / "recording-cleaned.wav"
     target.write_bytes(cleaned)
-    session.update({
-        "cleaned_audio_ready": True,
-        "cleaned_audio_url": f"/api/memoir/sessions/{session_id}/audio/cleaned",
-        "cleaned_audio_note": clip.get("note", "Basic local denoise filter; labelled basic local filter."),
-        "cleaned_audio_label": "Basic local filter",
-    })
+    session.update(
+        {
+            "cleaned_audio_ready": True,
+            "cleaned_audio_url": f"/api/memoir/sessions/{session_id}/audio/cleaned",
+            "cleaned_audio_note": clip.get("note", "Basic local denoise filter; labelled basic local filter."),
+            "cleaned_audio_label": "Basic local filter",
+        }
+    )
     sessions = _load_sessions(settings)
     sessions = [session if item.get("id") == session_id else item for item in sessions]
     _save_sessions(settings, sessions)

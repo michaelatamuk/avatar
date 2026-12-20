@@ -20,9 +20,7 @@ class FakeLiveVoice:
         self.synthesize_calls = 0
         self.last_wav_bytes = 0
 
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
+    def transcribe(self, data: bytes, filename: str = "", content_type: str = "") -> dict[str, object]:
         self.transcribe_calls += 1
         self.last_wav_bytes = len(data)
         if self.transcribe_delay:
@@ -46,9 +44,7 @@ def _settings(tmp_path: Path) -> Settings:
 
 def _tone(ms: int, amplitude: int = 6000, frequency: float = 220.0) -> bytes:
     count = 16000 * ms // 1000
-    samples = array.array(
-        "h", (int(amplitude * math.sin(2 * math.pi * frequency * i / 16000)) for i in range(count))
-    )
+    samples = array.array("h", (int(amplitude * math.sin(2 * math.pi * frequency * i / 16000)) for i in range(count)))
     if sys.byteorder != "little":
         samples.byteswap()
     return samples.tobytes()

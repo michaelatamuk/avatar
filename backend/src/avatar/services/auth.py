@@ -33,9 +33,7 @@ class AuthError(ValueError):
 def normalize_username(username: str) -> str:
     value = username.strip().lower()
     if not USERNAME_PATTERN.match(value):
-        raise AuthError(
-            "Username must be 3–32 characters: letters, numbers, dot, dash or underscore"
-        )
+        raise AuthError("Username must be 3–32 characters: letters, numbers, dot, dash or underscore")
     return value
 
 
@@ -102,9 +100,7 @@ def user_for_token(factory: sessionmaker[Session], token: str | None) -> User | 
         return None
     session = factory()
     try:
-        row = session.scalars(
-            select(UserSession).where(UserSession.token_hash == _token_hash(token))
-        ).first()
+        row = session.scalars(select(UserSession).where(UserSession.token_hash == _token_hash(token))).first()
         if row is None:
             return None
         expires_at = row.expires_at

@@ -20,9 +20,7 @@ def _settings(tmp_path: Path, **overrides: object) -> Settings:
     return Settings(**values)  # type: ignore[arg-type]
 
 
-def _png_bytes(
-    size: tuple[int, int] = (80, 60), color: tuple[int, int, int] = (160, 120, 80)
-) -> bytes:
+def _png_bytes(size: tuple[int, int] = (80, 60), color: tuple[int, int, int] = (160, 120, 80)) -> bytes:
     buffer = io.BytesIO()
     Image.new("RGB", size, color).save(buffer, format="PNG")
     return buffer.getvalue()
@@ -73,9 +71,7 @@ def test_archive_info_and_entry_lifecycle(tmp_path: Path) -> None:
         restored_missing = entry["original_url"].replace("/original", "/restored")
         assert client.get(restored_missing).status_code == 404
 
-        missing = client.post(
-            "/api/archive/entries/arc-missing/restore", json={"mode": "restore"}
-        )
+        missing = client.post("/api/archive/entries/arc-missing/restore", json={"mode": "restore"})
         assert missing.status_code == 404
         bad_type = client.post(
             "/api/archive/entries",
@@ -151,9 +147,7 @@ def test_archive_restore_keeps_original_and_exports_slideshow(tmp_path: Path) ->
         entry = created.json()
         original_before = client.get(entry["original_url"]).content
 
-        restored = client.post(
-            f"/api/archive/entries/{entry['id']}/restore", json={"mode": "upscale2"}
-        )
+        restored = client.post(f"/api/archive/entries/{entry['id']}/restore", json={"mode": "upscale2"})
         assert restored.status_code == 200
         body = restored.json()
         assert body["restored"] is True
@@ -175,9 +169,7 @@ def test_archive_restore_keeps_original_and_exports_slideshow(tmp_path: Path) ->
         assert client.get(entry["original_url"]).content == original_before
         assert client.get("/api/enhance/images").json()["images"] == []
 
-        bad_mode = client.post(
-            f"/api/archive/entries/{entry['id']}/restore", json={"mode": "colorize"}
-        )
+        bad_mode = client.post(f"/api/archive/entries/{entry['id']}/restore", json={"mode": "colorize"})
         assert bad_mode.status_code == 422
 
         html = client.get("/api/archive/slideshow?format=html")

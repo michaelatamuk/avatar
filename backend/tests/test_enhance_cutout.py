@@ -20,9 +20,7 @@ def _settings(tmp_path: Path, **overrides: object) -> Settings:
     return Settings(**values)  # type: ignore[arg-type]
 
 
-def _png_bytes(
-    size: tuple[int, int] = (40, 30), color: tuple[int, int, int] = (120, 90, 200)
-) -> bytes:
+def _png_bytes(size: tuple[int, int] = (40, 30), color: tuple[int, int, int] = (120, 90, 200)) -> bytes:
     image = Image.new("RGB", size, color)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
@@ -89,11 +87,14 @@ def test_enhance_catalog_generate_fetch_and_delete(tmp_path: Path) -> None:
         assert restored.status_code == 201
         assert restored.json()["width"] == 40
 
-        assert client.post(
-            "/api/enhance/images",
-            data={"mode": "oil"},
-            files={"image": ("photo.png", _png_bytes(), "image/png")},
-        ).status_code == 422
+        assert (
+            client.post(
+                "/api/enhance/images",
+                data={"mode": "oil"},
+                files={"image": ("photo.png", _png_bytes(), "image/png")},
+            ).status_code
+            == 422
+        )
         colorize_offline = client.post(
             "/api/enhance/images",
             data={"mode": "colorize"},
@@ -101,16 +102,22 @@ def test_enhance_catalog_generate_fetch_and_delete(tmp_path: Path) -> None:
         )
         assert colorize_offline.status_code == 422
         assert "local enhance worker" in colorize_offline.json()["detail"]
-        assert client.post(
-            "/api/enhance/images",
-            data={"mode": "upscale2"},
-            files={"image": ("notes.txt", b"hello", "text/plain")},
-        ).status_code == 422
-        assert client.post(
-            "/api/enhance/images",
-            data={"mode": "upscale2"},
-            files={"image": ("bad.png", b"not-an-image", "image/png")},
-        ).status_code == 422
+        assert (
+            client.post(
+                "/api/enhance/images",
+                data={"mode": "upscale2"},
+                files={"image": ("notes.txt", b"hello", "text/plain")},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/api/enhance/images",
+                data={"mode": "upscale2"},
+                files={"image": ("bad.png", b"not-an-image", "image/png")},
+            ).status_code
+            == 422
+        )
 
         assert client.delete(f"/api/enhance/images/{record['id']}").status_code == 204
         assert client.get(record["image_url"]).status_code == 404
@@ -151,14 +158,20 @@ def test_cutout_removes_uniform_background_locally(tmp_path: Path) -> None:
         assert original.status_code == 200
         assert client.get("/api/cutout/images").json()["images"][0]["id"] == record["id"]
 
-        assert client.post(
-            "/api/cutout/images",
-            files={"image": ("notes.txt", b"hello", "text/plain")},
-        ).status_code == 422
-        assert client.post(
-            "/api/cutout/images",
-            files={"image": ("bad.png", b"not-an-image", "image/png")},
-        ).status_code == 422
+        assert (
+            client.post(
+                "/api/cutout/images",
+                files={"image": ("notes.txt", b"hello", "text/plain")},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/api/cutout/images",
+                files={"image": ("bad.png", b"not-an-image", "image/png")},
+            ).status_code
+            == 422
+        )
 
         assert client.delete(f"/api/cutout/images/{record['id']}").status_code == 204
         assert client.get(record["image_url"]).status_code == 404

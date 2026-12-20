@@ -63,10 +63,7 @@ class _EmbeddingHandler(BaseHTTPRequestHandler):
         elif self.path.endswith("/embeddings") and mode != "ollama":
             payload = {
                 "object": "list",
-                "data": [
-                    {"object": "embedding", "index": index, "embedding": vector}
-                    for index, vector in enumerate(vectors)
-                ],
+                "data": [{"object": "embedding", "index": index, "embedding": vector} for index, vector in enumerate(vectors)],
                 "model": body.get("model"),
             }
         else:
@@ -122,9 +119,7 @@ def _upload(client: TestClient, persona_id: str, filename: str, text_value: str)
     assert response.status_code == 201, response.text
 
 
-def test_embedding_status_and_openai_compatible_hybrid_search(
-    tmp_path: Path, embedding_server: Any
-) -> None:
+def test_embedding_status_and_openai_compatible_hybrid_search(tmp_path: Path, embedding_server: Any) -> None:
     server, state = embedding_server
     base = f"http://127.0.0.1:{server.server_port}/v1"
     client, settings = _client(
@@ -235,9 +230,7 @@ def test_ollama_native_endpoint_fallback(tmp_path: Path, embedding_server: Any) 
         assert search[0]["retrieval"] == "semantic"
 
 
-def test_embedding_failure_falls_back_to_fts_and_unconfigured_default(
-    tmp_path: Path, embedding_server: Any
-) -> None:
+def test_embedding_failure_falls_back_to_fts_and_unconfigured_default(tmp_path: Path, embedding_server: Any) -> None:
     server, state = embedding_server
     state["fail"] = True
     base = f"http://127.0.0.1:{server.server_port}/v1"

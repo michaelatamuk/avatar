@@ -144,12 +144,7 @@ def get_session(settings: Settings, session_id: str) -> dict[str, Any] | None:
 
 
 def list_sessions(settings: Settings) -> list[dict[str, Any]]:
-    return [
-        _effective(item)
-        for item in sorted(
-            _load(settings), key=lambda s: str(s.get("created_at", "")), reverse=True
-        )
-    ]
+    return [_effective(item) for item in sorted(_load(settings), key=lambda s: str(s.get("created_at", "")), reverse=True)]
 
 
 def heartbeat(settings: Settings, session_id: str) -> dict[str, Any] | None:

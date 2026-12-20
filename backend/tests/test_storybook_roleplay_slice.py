@@ -126,9 +126,7 @@ def test_temporal_facts_opt_in_supersession_and_citations(tmp_path: Path) -> Non
         assert client.post("/api/temporal-facts", json=fact_body).status_code == 403
         assert client.get("/api/temporal-facts", params={"persona_id": "nova"}).status_code == 403
 
-        assert client.put("/api/temporal-facts/settings", json={"enabled": True}).json() == {
-            "enabled": True
-        }
+        assert client.put("/api/temporal-facts/settings", json={"enabled": True}).json() == {"enabled": True}
         first = client.post("/api/temporal-facts", json=fact_body)
         assert first.status_code == 201
         paris = first.json()
@@ -166,26 +164,18 @@ def test_temporal_facts_opt_in_supersession_and_citations(tmp_path: Path) -> Non
         assert history[0]["valid_to"].startswith("2025-06-01T10:00:00")
         assert history[0]["citation"]["quote"] == "I grew up in Paris."
 
-        as_of = client.get(
-            "/api/temporal-facts", params={"persona_id": "nova", "at": "2024-06-01"}
-        ).json()
+        as_of = client.get("/api/temporal-facts", params={"persona_id": "nova", "at": "2024-06-01"}).json()
         assert as_of["mode"] == "as_of" and as_of["count"] == 1
         assert as_of["groups"][0]["current"]["value"] == "Paris"
-        before = client.get(
-            "/api/temporal-facts", params={"persona_id": "nova", "at": "2023-01-01"}
-        ).json()
+        before = client.get("/api/temporal-facts", params={"persona_id": "nova", "at": "2023-01-01"}).json()
         assert before["count"] == 0
         found = client.get("/api/temporal-facts", params={"persona_id": "nova", "q": "lyon"}).json()
         assert found["count"] == 1 and found["facts"][0]["value"] == "Lyon"
 
         # Newer facts cannot move backwards in time; citations are mandatory.
-        backwards = client.post(
-            "/api/temporal-facts", json={**fact_body, "value": "Nice", "valid_from": "2024-06-01"}
-        )
+        backwards = client.post("/api/temporal-facts", json={**fact_body, "value": "Nice", "valid_from": "2024-06-01"})
         assert backwards.status_code == 422
-        missing_citation = client.post(
-            "/api/temporal-facts", json={**fact_body, "citation_quote": "   "}
-        )
+        missing_citation = client.post("/api/temporal-facts", json={**fact_body, "citation_quote": "   "})
         assert missing_citation.status_code == 422
         assert client.get("/api/temporal-facts", params={"at": "not-a-date"}).status_code == 422
 
@@ -200,9 +190,7 @@ def test_temporal_facts_opt_in_supersession_and_citations(tmp_path: Path) -> Non
 def test_multi_roleplay_sessions_and_screen_aware_cards(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
         scenarios = client.get("/api/roleplay/scenarios").json()["scenarios"]
-        assert {"buying-committee", "family-mediation", "shift-handover"} == {
-            item["id"] for item in scenarios
-        }
+        assert {"buying-committee", "family-mediation", "shift-handover"} == {item["id"] for item in scenarios}
         assert all(len(item["roles"]) == 3 for item in scenarios)
 
         notes = "Slide 1: ROI in 18 months. Slide 2: rollout plan and training."
@@ -283,9 +271,7 @@ def test_multi_roleplay_sessions_and_screen_aware_cards(tmp_path: Path) -> None:
         assert custom.status_code == 201
         custom_body = custom.json()
         assert [role["name"] for role in custom_body["roles"]] == ["Mentor", "Learner"]
-        assert custom_body["role_cards"][1]["system_prompt"].endswith(
-            "never claim to be a real person."
-        )
+        assert custom_body["role_cards"][1]["system_prompt"].endswith("never claim to be a real person.")
         assert (
             client.post(
                 "/api/roleplay/sessions",
@@ -310,9 +296,7 @@ def test_multi_roleplay_sessions_and_screen_aware_cards(tmp_path: Path) -> None:
 def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
         npcs = client.get("/api/tabletop/npcs").json()
-        assert {"innkeeper", "guard-captain", "village-elder", "merchant", "rival-adventurer"} == {
-            item["id"] for item in npcs["npcs"]
-        }
+        assert {"innkeeper", "guard-captain", "village-elder", "merchant", "rival-adventurer"} == {item["id"] for item in npcs["npcs"]}
         assert "no per-line cloud" in npcs["rules"]
 
         created = client.post(
@@ -326,69 +310,33 @@ def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
         assert "no per-line cloud calls" in campaign["rules"]
         assert campaign["inventory"] == [] and campaign["notes"] == [] and campaign["log"] == []
 
-        assert (
-            client.post(
-                "/api/tabletop/campaigns", json={"name": "Bad", "npcs": ["dragon"]}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/tabletop/campaigns", json={"name": "Bad", "npcs": ["dragon"]}).status_code == 422
         assert client.post("/api/tabletop/campaigns", json={"name": "   "}).status_code == 422
 
-        d20 = client.post(
-            f"/api/tabletop/campaigns/{cid}/roll", json={"notation": "d20", "label": "Stealth"}
-        ).json()
+        d20 = client.post(f"/api/tabletop/campaigns/{cid}/roll", json={"notation": "d20", "label": "Stealth"}).json()
         assert d20["notation"] == "d20" and d20["rolls"] and len(d20["rolls"]) == 1
         assert 1 <= d20["total"] <= 20 and d20["label"] == "Stealth"
-        bonus = client.post(
-            f"/api/tabletop/campaigns/{cid}/roll", json={"notation": "2d6+3"}
-        ).json()
+        bonus = client.post(f"/api/tabletop/campaigns/{cid}/roll", json={"notation": "2d6+3"}).json()
         assert len(bonus["rolls"]) == 2 and 5 <= bonus["total"] <= 15 and bonus["modifier"] == 3
-        keep = client.post(
-            f"/api/tabletop/campaigns/{cid}/roll", json={"notation": "4d6kh3"}
-        ).json()
+        keep = client.post(f"/api/tabletop/campaigns/{cid}/roll", json={"notation": "4d6kh3"}).json()
         assert len(keep["rolls"]) == 4 and len(keep["kept"]) == 3
         assert keep["total"] == sum(keep["kept"])
-        low = client.post(
-            f"/api/tabletop/campaigns/{cid}/roll", json={"notation": "2d20kl1"}
-        ).json()
+        low = client.post(f"/api/tabletop/campaigns/{cid}/roll", json={"notation": "2d20kl1"}).json()
         assert len(low["kept"]) == 1 and low["kept"][0] == min(low["rolls"])
         for bad in ("abc", "d1", "100d6", "2d6+", "4d6kh5"):
-            assert (
-                client.post(
-                    f"/api/tabletop/campaigns/{cid}/roll", json={"notation": bad}
-                ).status_code
-                == 422
-            )
-        assert (
-            client.post(
-                "/api/tabletop/campaigns/missing/roll", json={"notation": "d20"}
-            ).status_code
-            == 404
-        )
+            assert client.post(f"/api/tabletop/campaigns/{cid}/roll", json={"notation": bad}).status_code == 422
+        assert client.post("/api/tabletop/campaigns/missing/roll", json={"notation": "d20"}).status_code == 404
 
         inv_url = f"/api/tabletop/campaigns/{cid}/inventory"
-        add = client.post(
-            inv_url, json={"action": "add", "item": "Rope", "quantity": 2, "note": "50 ft"}
-        ).json()
+        add = client.post(inv_url, json={"action": "add", "item": "Rope", "quantity": 2, "note": "50 ft"}).json()
         assert add["inventory"] == [{"item": "Rope", "quantity": 2, "note": "50 ft"}]
-        add_again = client.post(
-            inv_url, json={"action": "add", "item": "rope", "quantity": 1}
-        ).json()
+        add_again = client.post(inv_url, json={"action": "add", "item": "rope", "quantity": 1}).json()
         assert add_again["inventory"][0]["quantity"] == 3
-        removed = client.post(
-            inv_url, json={"action": "remove", "item": "Rope", "quantity": 2}
-        ).json()
+        removed = client.post(inv_url, json={"action": "remove", "item": "Rope", "quantity": 2}).json()
         assert removed["inventory"][0]["quantity"] == 1
-        assert (
-            client.post(
-                inv_url, json={"action": "remove", "item": "Rope", "quantity": 5}
-            ).status_code
-            == 422
-        )
+        assert client.post(inv_url, json={"action": "remove", "item": "Rope", "quantity": 5}).status_code == 422
         assert client.post(inv_url, json={"action": "drop", "item": "Rope"}).status_code == 422
-        cleared = client.post(
-            inv_url, json={"action": "remove", "item": "Rope", "quantity": 1}
-        ).json()
+        cleared = client.post(inv_url, json={"action": "remove", "item": "Rope", "quantity": 1}).json()
         assert cleared["inventory"] == []
 
         note = client.post(
@@ -397,10 +345,7 @@ def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
         )
         assert note.status_code == 201
         assert note.json()["title"] == "Session 1" and "old mill" in note.json()["text"]
-        assert (
-            client.post(f"/api/tabletop/campaigns/{cid}/notes", json={"text": " "}).status_code
-            == 422
-        )
+        assert client.post(f"/api/tabletop/campaigns/{cid}/notes", json={"text": " "}).status_code == 422
 
         turn = client.post(
             f"/api/tabletop/campaigns/{cid}/turn",
@@ -412,16 +357,8 @@ def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
         assert entry["npc_name"] == "Mara the Innkeeper"
         assert entry["source"] == "demo"
         assert "Ask the innkeeper about the old mill" in entry["text"]
-        assert (
-            client.post(f"/api/tabletop/campaigns/{cid}/turn", json={"action": "   "}).status_code
-            == 422
-        )
-        assert (
-            client.post(
-                "/api/tabletop/campaigns/missing/turn", json={"action": "Look around"}
-            ).status_code
-            == 404
-        )
+        assert client.post(f"/api/tabletop/campaigns/{cid}/turn", json={"action": "   "}).status_code == 422
+        assert client.post("/api/tabletop/campaigns/missing/turn", json={"action": "Look around"}).status_code == 404
         stored = client.get(f"/api/tabletop/campaigns/{cid}").json()
         assert len(stored["notes"]) == 1 and len(stored["log"]) >= 9
         assert [item["type"] for item in stored["log"]] == ["roll"] * 4 + ["inventory"] * 4 + [
@@ -429,18 +366,12 @@ def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
             "gm",
         ]
         assert len(client.get("/api/tabletop/campaigns").json()["campaigns"]) == 1
-        renamed_campaign = client.put(
-            f"/api/tabletop/campaigns/{cid}", json={"name": "The Lantern Road (night)"}
-        )
+        renamed_campaign = client.put(f"/api/tabletop/campaigns/{cid}", json={"name": "The Lantern Road (night)"})
         assert renamed_campaign.status_code == 200
         assert renamed_campaign.json()["name"] == "The Lantern Road (night)"
         assert renamed_campaign.json()["npcs"] == stored["npcs"]
-        assert (
-            client.put(f"/api/tabletop/campaigns/{cid}", json={"name": "   "}).status_code == 422
-        )
-        assert (
-            client.put("/api/tabletop/campaigns/missing", json={"name": "X"}).status_code == 404
-        )
+        assert client.put(f"/api/tabletop/campaigns/{cid}", json={"name": "   "}).status_code == 422
+        assert client.put("/api/tabletop/campaigns/missing", json={"name": "X"}).status_code == 404
         pdf = client.get(f"/api/tabletop/campaigns/{cid}/export?format=pdf")
         assert pdf.status_code == 200
         assert pdf.headers["content-type"] == "application/pdf"
@@ -458,13 +389,9 @@ def test_tabletop_campaign_dice_inventory_notes(tmp_path: Path) -> None:
         assert client.get(f"/api/tabletop/campaigns/{cid}/export?format=html").status_code == 422
         assert client.get("/api/tabletop/campaigns/missing/export?format=pdf").status_code == 404
         note_id = note.json()["id"]
-        assert (
-            client.delete(f"/api/tabletop/campaigns/{cid}/notes/{note_id}").status_code == 204
-        )
+        assert client.delete(f"/api/tabletop/campaigns/{cid}/notes/{note_id}").status_code == 204
         assert client.get(f"/api/tabletop/campaigns/{cid}").json()["notes"] == []
-        assert (
-            client.delete(f"/api/tabletop/campaigns/{cid}/notes/{note_id}").status_code == 404
-        )
+        assert client.delete(f"/api/tabletop/campaigns/{cid}/notes/{note_id}").status_code == 404
         assert client.get("/api/tabletop/campaigns/missing").status_code == 404
         assert client.delete(f"/api/tabletop/campaigns/{cid}").status_code == 204
         assert client.get(f"/api/tabletop/campaigns/{cid}").status_code == 404
@@ -557,9 +484,7 @@ def test_parent_voice_storybook_narration_and_exports(tmp_path: Path) -> None:
             == 422
         )
 
-        narration_resp = client.post(
-            f"/api/storybook/stories/{story_id}/narrate", json={"language": "en"}
-        )
+        narration_resp = client.post(f"/api/storybook/stories/{story_id}/narrate", json={"language": "en"})
         assert narration_resp.status_code == 200
         narration = narration_resp.json()
         assert narration["duration_ms"] == 2500
@@ -577,29 +502,20 @@ def test_parent_voice_storybook_narration_and_exports(tmp_path: Path) -> None:
         audio = client.get(narration["audio_url"])
         assert audio.status_code == 200 and audio.content.startswith(b"RIFF")
         assert audio.headers["x-avatar-narration"] == "parent-consented-local-voice"
-        assert (
-            client.get(f"/api/storybook/stories/{story_id}").json()["narration"]["id"]
-            == narration["id"]
-        )
+        assert client.get(f"/api/storybook/stories/{story_id}").json()["narration"]["id"] == narration["id"]
 
         illustration = client.get(f"/api/storybook/stories/{story_id}/illustration")
         assert illustration.status_code == 200 and illustration.content.startswith(b"\x89PNG")
 
-        html_export = client.get(
-            f"/api/storybook/stories/{story_id}/export", params={"format": "html"}
-        )
+        html_export = client.get(f"/api/storybook/stories/{story_id}/export", params={"format": "html"})
         assert html_export.status_code == 200
         html_text = html_export.content.decode("utf-8")
         assert "class='w'" in html_text and "data-start='0'" in html_text
         assert "data:audio/wav;base64," in html_text
         assert "never a cloned child face" in html_text
-        pdf_export = client.get(
-            f"/api/storybook/stories/{story_id}/export", params={"format": "pdf"}
-        )
+        pdf_export = client.get(f"/api/storybook/stories/{story_id}/export", params={"format": "pdf"})
         assert pdf_export.status_code == 200 and pdf_export.content.startswith(b"%PDF")
-        zip_export = client.get(
-            f"/api/storybook/stories/{story_id}/export", params={"format": "zip"}
-        )
+        zip_export = client.get(f"/api/storybook/stories/{story_id}/export", params={"format": "zip"})
         assert zip_export.status_code == 200
         with zipfile.ZipFile(io.BytesIO(zip_export.content)) as archive:
             names = set(archive.namelist())
@@ -614,12 +530,7 @@ def test_parent_voice_storybook_narration_and_exports(tmp_path: Path) -> None:
             manifest = json.loads(archive.read("manifest.json"))
             assert manifest["parent_voice_consent"] is True
             assert manifest["cloned_child_face"] is False
-        assert (
-            client.get(
-                f"/api/storybook/stories/{story_id}/export", params={"format": "exe"}
-            ).status_code
-            == 422
-        )
+        assert client.get(f"/api/storybook/stories/{story_id}/export", params={"format": "exe"}).status_code == 422
         assert client.get("/api/storybook/stories/missing/export").status_code == 404
         assert client.post("/api/storybook/stories/missing/narrate", json={}).status_code == 404
 

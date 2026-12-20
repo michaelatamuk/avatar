@@ -55,7 +55,10 @@ def test_practice_plan_lifecycle_progress_and_next_drill(tmp_path: Path) -> None
 
         reply = client.post(
             f"/api/conversations/{conversation_id}/messages",
-            json={"content": "I led a migration and measured the rollout.", "workspace": "practice"},
+            json={
+                "content": "I led a migration and measured the rollout.",
+                "workspace": "practice",
+            },
         )
         assert reply.status_code == 200
         feedback = client.post(f"/api/coach/conversations/{conversation_id}/feedback")
@@ -77,9 +80,7 @@ def test_practice_plan_lifecycle_progress_and_next_drill(tmp_path: Path) -> None
             assert scores[0]["conversation_id"] == conversation_id
             assert 1 <= scores[0]["score"] <= 5
 
-        confided = client.post(
-            f"/api/coach/plans/{plan_id}/confidence", json={"confidence": 4}
-        )
+        confided = client.post(f"/api/coach/plans/{plan_id}/confidence", json={"confidence": 4})
         assert confided.status_code == 200
         assert confided.json()["confidence"] == 4
         assert confided.json()["plan"]["confidence"] == 4
@@ -122,7 +123,12 @@ def test_practice_plan_validation_and_persona_matching(tmp_path: Path) -> None:
         atlas = str(next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Atlas"))
         plan = client.post(
             "/api/coach/plans",
-            json={"persona_id": vera, "goal_id": "interview", "label": "Interview", "scenario_id": "interview"},
+            json={
+                "persona_id": vera,
+                "goal_id": "interview",
+                "label": "Interview",
+                "scenario_id": "interview",
+            },
         ).json()
         refused = client.post(
             "/api/coach/sessions",
@@ -137,13 +143,16 @@ def test_practice_plan_validation_and_persona_matching(tmp_path: Path) -> None:
         ).json()
         blocked = client.post(
             "/api/coach/plans",
-            json={"persona_id": talk_only["id"], "goal_id": "interview", "label": "X", "scenario_id": "interview"},
+            json={
+                "persona_id": talk_only["id"],
+                "goal_id": "interview",
+                "label": "X",
+                "scenario_id": "interview",
+            },
         )
         assert blocked.status_code == 400
         assert "Enable Practice" in blocked.json()["detail"]
 
-        bad_confidence = client.post(
-            f"/api/coach/plans/{plan['id']}/confidence", json={"confidence": 9}
-        )
+        bad_confidence = client.post(f"/api/coach/plans/{plan['id']}/confidence", json={"confidence": 9})
         assert bad_confidence.status_code == 422
         assert client.get("/api/coach/plans/missing").status_code == 404

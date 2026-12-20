@@ -52,7 +52,10 @@ def test_storyboard_narration_and_audio(tmp_path: Path) -> None:
     voice = FakeVoice()
     app.dependency_overrides[get_voice] = lambda: voice
     with TestClient(app) as client:
-        project = client.post("/api/storyboard/projects", json={"title": "Voice board", "script": "Mara: Hello there."}).json()
+        project = client.post(
+            "/api/storyboard/projects",
+            json={"title": "Voice board", "script": "Mara: Hello there."},
+        ).json()
         panel = project["panels"][0]
         res = client.post(
             f"/api/storyboard/projects/{project['id']}/panels/{panel['id']}/narration",
@@ -184,8 +187,13 @@ def test_karaoke_lipsync_clip_service(tmp_path: Path) -> None:
             data={"title": "Song", "lyrics": "la la", "consent_confirmed": "true"},
         ).json()
     updated = karaoke_service.render_lipsync_clip(
-        settings, project["id"], voice=FakeVoice(), persona_id="persona-1",
-        photo_bytes=_png_bytes(), photo_filename="avatar.png", photo_content_type="image/png",
+        settings,
+        project["id"],
+        voice=FakeVoice(),
+        persona_id="persona-1",
+        photo_bytes=_png_bytes(),
+        photo_filename="avatar.png",
+        photo_content_type="image/png",
     )
     assert updated is not None
     assert updated["clip_ready"] is True
@@ -202,9 +210,13 @@ def test_music_video_sound_backing_and_unified_requires_ffmpeg(tmp_path: Path) -
         assert updated.status_code == 200, updated.text
         assert updated.json()["sound_ids"] == [sound["id"]]
 
+
 def test_imagine_enhance_creates_new_image(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        generated = client.post("/api/imagine/images", data={"prompt": "A calm lake", "style": "portrait", "aspect": "1:1"})
+        generated = client.post(
+            "/api/imagine/images",
+            data={"prompt": "A calm lake", "style": "portrait", "aspect": "1:1"},
+        )
         assert generated.status_code == 201, generated.text
         original = generated.json()
         enhanced = client.post(f"/api/imagine/images/{original['id']}/enhance?mode=upscale2")

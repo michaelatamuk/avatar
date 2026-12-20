@@ -86,11 +86,7 @@ def validate_av_offset(offset_ms: float) -> dict[str, Any]:
         "offset_ms": value,
         "status": "ok" if within else "warn",
         "within_slo": within,
-        "reason": (
-            "Within +/-80 ms A/V sync SLO"
-            if within
-            else "Outside +/-80 ms SLO but within hard bounds"
-        ),
+        "reason": ("Within +/-80 ms A/V sync SLO" if within else "Outside +/-80 ms SLO but within hard bounds"),
     }
 
 

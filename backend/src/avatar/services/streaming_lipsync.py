@@ -55,11 +55,7 @@ def stream_plan(
             for start in range(0, total_frames, partial_batch_frames)
         ]
     else:
-        batches = (
-            [{"start_frame": 0, "count": total_frames, "kind": "clause_wait"}]
-            if total_frames
-            else []
-        )
+        batches = [{"start_frame": 0, "count": total_frames, "kind": "clause_wait"}] if total_frames else []
     return {
         "emit_partial": gate,
         "measured_fps": round(measured_fps, 2),
@@ -193,8 +189,5 @@ def streaming_config() -> dict[str, Any]:
         },
         "worker_policy": "one worker = one live session; pooled workers return explicit busy",
         "worker_extension_bundled": False,
-        "note": (
-            "Backend contract and helpers; the persistent MuseTalk server still needs its "
-            "streaming endpoint enabled on the worker host."
-        ),
+        "note": ("Backend contract and helpers; the persistent MuseTalk server still needs its streaming endpoint enabled on the worker host."),
     }

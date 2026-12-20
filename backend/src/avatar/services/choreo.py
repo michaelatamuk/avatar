@@ -64,9 +64,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -83,9 +81,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -312,9 +308,7 @@ def analyze_mirror(
     project = get_project(settings, project_id)
     if project is None:
         return None
-    report = mirror_service.analyze(
-        settings, file_bytes=file_bytes, filename=filename, media_type=media_type
-    )
+    report = mirror_service.analyze(settings, file_bytes=file_bytes, filename=filename, media_type=media_type)
     project["mirror"] = report
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
@@ -390,17 +384,15 @@ def export_html(settings: Settings, project_id: str) -> str | None:
         rows.append(
             "<tr>"
             f"<td>{row['order']}</td>"
-            f"<td class=\"counts\">{row['start_count']}–{row['end_count']}</td>"
-            f"<td class=\"time\">{row['start_seconds']:.1f}s–{row['end_seconds']:.1f}s</td>"
+            f'<td class="counts">{row["start_count"]}–{row["end_count"]}</td>'
+            f'<td class="time">{row["start_seconds"]:.1f}s–{row["end_seconds"]:.1f}s</td>'
             f"<td><strong>{esc(str(row.get('name') or ''))}</strong>"
             + (f'<div class="formation">Formation: {formation}</div>' if formation else "")
             + (f'<div class="notes">{instruction}</div>' if instruction else "")
             + "</td></tr>"
         )
     table = (
-        "<table><thead><tr><th>#</th><th>Counts</th><th>Time</th><th>Move</th></tr></thead><tbody>"
-        + "".join(rows)
-        + "</tbody></table>"
+        "<table><thead><tr><th>#</th><th>Counts</th><th>Time</th><th>Move</th></tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
         if rows
         else '<p class="hint">No moves yet. Add moves in Choreo Studio.</p>'
     )
@@ -501,8 +493,7 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
     total_counts = sum(int(m.get("counts") or 0) for m in project.get("moves") or [])
     total_seconds = round(total_counts * 60.0 / max(1, bpm), 2)
     meta = (
-        f"{project.get('song_title') or 'No song set'} - {bpm} BPM - "
-        f"{len(project.get('moves') or [])} move(s) - {total_counts} counts - ~{total_seconds:.1f}s"
+        f"{project.get('song_title') or 'No song set'} - {bpm} BPM - {len(project.get('moves') or [])} move(s) - {total_counts} counts - ~{total_seconds:.1f}s"
     )
     lines(meta, _pdf_font(12), (122, 85, 104))
     y += 12

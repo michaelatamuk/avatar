@@ -36,10 +36,7 @@ def _settings(tmp_path: Path, **extra: object) -> Settings:
 
 
 def test_parse_sidechannel_strips_directive_and_validates_fields() -> None:
-    delivery = parse_sidechannel(
-        'Hello there! [[avatar_state:{"emotion":"happy","intensity":0.8,'
-        '"gesture":"wave","pause":250}]]'
-    )
+    delivery = parse_sidechannel('Hello there! [[avatar_state:{"emotion":"happy","intensity":0.8,"gesture":"wave","pause":250}]]')
     assert delivery.text == "Hello there!"
     assert delivery.emotion == "happy"
     assert delivery.intensity == 0.8
@@ -56,26 +53,20 @@ def test_parse_sidechannel_strips_directive_and_validates_fields() -> None:
     )
 
     # Unknown values fall back to neutral/none; numbers are clamped.
-    clamped = parse_sidechannel(
-        'Hi [[avatar_state:{"emotion":"furious","intensity":9,"gesture":"backflip","pause":99999}]]'
-    )
+    clamped = parse_sidechannel('Hi [[avatar_state:{"emotion":"furious","intensity":9,"gesture":"backflip","pause":99999}]]')
     assert clamped.text == "Hi"
     assert clamped.emotion == "neutral"
     assert clamped.intensity == 1.0
     assert clamped.gesture == "none"
     assert clamped.pause_ms == 3000
 
-    negative = parse_sidechannel(
-        'Yo [[avatar_state:{"emotion":"warm","intensity":-3,"gesture":"nod","pause":-5}]]'
-    )
+    negative = parse_sidechannel('Yo [[avatar_state:{"emotion":"warm","intensity":-3,"gesture":"nod","pause":-5}]]')
     assert negative.intensity == 0.0
     assert negative.pause_ms == 0
     assert negative.emotion == "warm" and negative.gesture == "nod"
 
     # pause_ms alias and inner text fallback when the visible reply is empty.
-    inner = parse_sidechannel(
-        '[[avatar_state:{"text":"Only inside","emotion":"calm","pause_ms":120}]]'
-    )
+    inner = parse_sidechannel('[[avatar_state:{"text":"Only inside","emotion":"calm","pause_ms":120}]]')
     assert inner.text == "Only inside"
     assert inner.emotion == "calm"
     assert inner.pause_ms == 120
@@ -84,10 +75,7 @@ def test_parse_sidechannel_strips_directive_and_validates_fields() -> None:
     malformed = parse_sidechannel("Visible [[avatar_state:{not json}]] text")
     assert malformed.text == "Visible  text"
     assert malformed.emotion == "neutral"
-    multi = parse_sidechannel(
-        'First [[avatar_state:{"emotion":"sad"}]] second '
-        '[[avatar_state:{"emotion":"happy","gesture":"smile"}]]'
-    )
+    multi = parse_sidechannel('First [[avatar_state:{"emotion":"sad"}]] second [[avatar_state:{"emotion":"happy","gesture":"smile"}]]')
     assert "avatar_state" not in multi.text
     assert multi.emotion == "happy"
     assert multi.gesture == "smile"
@@ -136,10 +124,7 @@ class DirectiveLLM:
 def test_chat_strips_sidechannel_persists_metadata_and_prompts_model(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     app = create_app(settings)
-    llm = DirectiveLLM(
-        'Hi there! [[avatar_state:{"emotion":"happy","intensity":0.8,'
-        '"gesture":"wave","pause":250}]]'
-    )
+    llm = DirectiveLLM('Hi there! [[avatar_state:{"emotion":"happy","intensity":0.8,"gesture":"wave","pause":250}]]')
     app.state.llm = llm
     with TestClient(app) as client:
         persona = client.get("/api/personas").json()[0]
@@ -258,9 +243,7 @@ class FakeLiveVoice:
     def __init__(self) -> None:
         self.synth_calls: list[dict[str, object]] = []
 
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
+    def transcribe(self, data: bytes, filename: str = "", content_type: str = "") -> dict[str, object]:
         return {"text": "hello live", "language": "en"}
 
     def synthesize(self, text: str, **kwargs: object) -> bytes:
@@ -270,9 +253,7 @@ class FakeLiveVoice:
 
 def _tone(ms: int, amplitude: int = 6000) -> bytes:
     count = 16000 * ms // 1000
-    samples = array.array(
-        "h", (int(amplitude * math.sin(2 * math.pi * 220.0 * i / 16000)) for i in range(count))
-    )
+    samples = array.array("h", (int(amplitude * math.sin(2 * math.pi * 220.0 * i / 16000)) for i in range(count)))
     if sys.byteorder != "little":
         samples.byteswap()
     return samples.tobytes()
@@ -286,15 +267,10 @@ def test_live_call_reply_carries_sidechannel_and_uses_style(tmp_path: Path) -> N
     settings = _settings(tmp_path, live_silence_ms=200, live_min_speech_ms=80)
     voice = FakeLiveVoice()
     app = create_app(settings, voice=voice)  # type: ignore[arg-type]
-    app.state.llm = DirectiveLLM(
-        'Live hello [[avatar_state:{"emotion":"excited","intensity":0.9,'
-        '"gesture":"smile","pause":100}]]'
-    )
+    app.state.llm = DirectiveLLM('Live hello [[avatar_state:{"emotion":"excited","intensity":0.9,"gesture":"smile","pause":100}]]')
     with TestClient(app) as client:
         persona = client.get("/api/personas").json()[0]
-        conversation_id = client.post(
-            "/api/conversations", json={"persona_id": persona["id"]}
-        ).json()["id"]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona["id"]}).json()["id"]
         with client.websocket_connect(f"/api/conversations/{conversation_id}/live") as ws:
             assert ws.receive_json() == {"type": "state", "state": "listening"}
             for offset in range(0, len(_tone(200)), 1600):

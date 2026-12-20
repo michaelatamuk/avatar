@@ -84,9 +84,7 @@ def list_modes() -> list[dict[str, str]]:
 
 
 def list_images(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def image_path(settings: Settings, image_id: str, original: bool = False) -> Path:
@@ -140,9 +138,7 @@ def _call_worker_cutout(settings: Settings, image_bytes: bytes) -> bytes | None:
     return response.content
 
 
-def _corner_colors(
-    pixels: list[tuple[int, int, int, int]], width: int, height: int
-) -> list[tuple[int, int, int]]:
+def _corner_colors(pixels: list[tuple[int, int, int, int]], width: int, height: int) -> list[tuple[int, int, int]]:
     corners = [
         pixels[0],
         pixels[width - 1],
@@ -152,10 +148,7 @@ def _corner_colors(
     colors: list[tuple[int, int, int]] = []
     for pixel in corners:
         color = (pixel[0], pixel[1], pixel[2])
-        if all(
-            sum((color[i] - existing[i]) ** 2 for i in range(3)) > 24 * 24
-            for existing in colors
-        ):
+        if all(sum((color[i] - existing[i]) ** 2 for i in range(3)) > 24 * 24 for existing in colors):
             colors.append(color)
     return colors
 
@@ -181,9 +174,7 @@ def _pil_cutout(image: Image.Image) -> Image.Image:
             out.append(pixel)
             continue
         # Pixels close to a corner background colour become transparent with a soft edge.
-        distance = min(
-            math.sqrt((r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2) for cr, cg, cb in colors
-        )
+        distance = min(math.sqrt((r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2) for cr, cg, cb in colors)
         if distance <= soft_start:
             out.append((r, g, b, 0))
         elif distance < tolerance:
@@ -213,10 +204,7 @@ def generate_image(settings: Settings, *, image_bytes: bytes) -> dict[str, Any]:
     generator = "local-demo"
     model_name = "local-demo"
     label = "Local edit"
-    note = (
-        "Local demo cutout removes uniform backgrounds; enable the local cutout worker "
-        "(rembg / SAM 2) for photos with complex backgrounds."
-    )
+    note = "Local demo cutout removes uniform backgrounds; enable the local cutout worker (rembg / SAM 2) for photos with complex backgrounds."
     status = worker_status(settings)
     if status["worker_cutout_available"]:
         result_png = _call_worker_cutout(settings, original_png)

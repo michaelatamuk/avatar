@@ -61,9 +61,7 @@ def test_voices_lists_qwen3_presets(client: TestClient) -> None:
 
 def test_tts_returns_wav_and_passes_language_and_voice() -> None:
     client, _, fake_tts = make_client()
-    response = client.post(
-        "/v1/tts", data={"text": "  Hello Avatar  ", "language": "en", "voice_id": "aiden"}
-    )
+    response = client.post("/v1/tts", data={"text": "  Hello Avatar  ", "language": "en", "voice_id": "aiden"})
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("audio/wav")
     assert response.content == b"RIFFfake-wav-bytes"
@@ -342,9 +340,7 @@ def test_lipsync_captions_are_forwarded_and_validated(tmp_path: Path) -> None:
         assert renderer.captions[-1] is None
         bad_json = client.post("/v1/lipsync", files=files, data={"captions": "{not json"})
         assert bad_json.status_code == 422
-        not_list = client.post(
-            "/v1/lipsync", files=files, data={"captions": json.dumps({"text": "hi"})}
-        )
+        not_list = client.post("/v1/lipsync", files=files, data={"captions": json.dumps({"text": "hi"})})
         assert not_list.status_code == 422
         too_many = client.post(
             "/v1/lipsync",
@@ -389,12 +385,8 @@ def test_image_validation_and_size_limits() -> None:
     client, _, _ = make_client(max_audio_bytes=8)
     assert client.post("/v1/image", data={"prompt": "   "}).status_code == 422
     assert client.post("/v1/image", data={"prompt": "x" * 1001}).status_code == 422
-    assert (
-        client.post("/v1/image", data={"prompt": "ok", "steps": "99"}).status_code == 422
-    )
-    assert (
-        client.post("/v1/image", data={"prompt": "ok", "guidance": "25"}).status_code == 422
-    )
+    assert client.post("/v1/image", data={"prompt": "ok", "steps": "99"}).status_code == 422
+    assert client.post("/v1/image", data={"prompt": "ok", "guidance": "25"}).status_code == 422
     assert client.post("/v1/image", data={"prompt": "ok", "strength": "2"}).status_code == 422
     bad_type = client.post(
         "/v1/image",
@@ -588,15 +580,9 @@ def test_sing_validation_limits() -> None:
     assert client.post("/v1/sing", data={"lyrics": "   "}).status_code == 422
     assert client.post("/v1/sing", data={"lyrics": "x" * 2001}).status_code == 422
     assert client.post("/v1/sing", data={"lyrics": "la la", "prompt": "  "}).status_code == 422
-    assert (
-        client.post("/v1/sing", data={"lyrics": "la la", "prompt": "x" * 601}).status_code == 422
-    )
-    assert (
-        client.post("/v1/sing", data={"lyrics": "la la", "duration": "2"}).status_code == 422
-    )
-    assert (
-        client.post("/v1/sing", data={"lyrics": "la la", "duration": "500"}).status_code == 422
-    )
+    assert client.post("/v1/sing", data={"lyrics": "la la", "prompt": "x" * 601}).status_code == 422
+    assert client.post("/v1/sing", data={"lyrics": "la la", "duration": "2"}).status_code == 422
+    assert client.post("/v1/sing", data={"lyrics": "la la", "duration": "500"}).status_code == 422
     assert client.post("/v1/sing", data={}).status_code == 422
 
 
@@ -708,10 +694,38 @@ def test_image_edit_forwards_source_and_instruction() -> None:
 def test_image_edit_validation_limits() -> None:
     client, _, _ = make_client(max_audio_bytes=8)
     assert client.post("/v1/image/edit", data={"prompt": " "}, files={"image": ("p.png", b"ok", "image/png")}).status_code == 422
-    assert client.post("/v1/image/edit", data={"prompt": "x" * 1001}, files={"image": ("p.png", b"ok", "image/png")}).status_code == 422
-    assert client.post("/v1/image/edit", data={"prompt": "ok", "strength": "0.01"}, files={"image": ("p.png", b"ok", "image/png")}).status_code == 422
-    assert client.post("/v1/image/edit", data={"prompt": "ok"}, files={"image": ("notes.txt", b"ok", "text/plain")}).status_code == 415
-    assert client.post("/v1/image/edit", data={"prompt": "ok"}, files={"image": ("p.png", b"0123456789", "image/png")}).status_code == 413
+    assert (
+        client.post(
+            "/v1/image/edit",
+            data={"prompt": "x" * 1001},
+            files={"image": ("p.png", b"ok", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v1/image/edit",
+            data={"prompt": "ok", "strength": "0.01"},
+            files={"image": ("p.png", b"ok", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v1/image/edit",
+            data={"prompt": "ok"},
+            files={"image": ("notes.txt", b"ok", "text/plain")},
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/v1/image/edit",
+            data={"prompt": "ok"},
+            files={"image": ("p.png", b"0123456789", "image/png")},
+        ).status_code
+        == 413
+    )
     assert client.post("/v1/image/edit", data={"prompt": "ok"}).status_code == 422
 
 

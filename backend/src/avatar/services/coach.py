@@ -77,10 +77,7 @@ SCENARIOS: dict[str, CoachScenario] = {
             ("Confidence", "Did the learner sound assured and authentic?"),
         ),
         starters=("I'm ready for the first question.", "Can we start with my background?"),
-        opening=(
-            "Thanks for coming in. To start, tell me a little about yourself and why you're "
-            "interested in this role."
-        ),
+        opening=("Thanks for coming in. To start, tell me a little about yourself and why you're interested in this role."),
     ),
     "hard-conversation": CoachScenario(
         id="hard-conversation",
@@ -243,10 +240,7 @@ def parse_scorecard(raw: str, scenario: CoachScenario) -> dict[str, Any] | None:
                 }
             )
     overall_value = data.get("overall")
-    if overall_value is None:
-        overall = max(1, min(5, round(sum(s["score"] for s in scores) / len(scores))))
-    else:
-        overall = _clean_score(overall_value)
+    overall = max(1, min(5, round(sum(s["score"] for s in scores) / len(scores)))) if overall_value is None else _clean_score(overall_value)
     return {
         "scenario_id": scenario.id,
         "scenario_title": scenario.title,
@@ -267,9 +261,7 @@ def fallback_scorecard(scenario: CoachScenario, history: list[Message]) -> dict[
         "scenario_id": scenario.id,
         "scenario_title": scenario.title,
         "overall": 3,
-        "scores": [
-            {"criterion": label, "score": 3, "evidence": quote} for label, _ in scenario.rubric
-        ],
+        "scores": [{"criterion": label, "score": 3, "evidence": quote} for label, _ in scenario.rubric],
         "strengths": ["You kept the practice going."] if user_messages else [],
         "improvements": [
             "Try adding one specific detail or example in each answer.",
@@ -284,10 +276,7 @@ SCENARIOS.update(
         "scam-rehearsal": CoachScenario(
             id="scam-rehearsal",
             title="Scam-rehearsal roleplay",
-            description=(
-                "Practise refusing an escalating phone or chat scammer without sharing codes "
-                "or money."
-            ),
+            description=("Practise refusing an escalating phone or chat scammer without sharing codes or money."),
             level="Any",
             role=(
                 "You are role-playing a scammer in a safe rehearsal. Escalate slowly (urgency, "
@@ -307,17 +296,12 @@ SCENARIOS.update(
                 "I'm not giving any code. I'll call the official number.",
                 "I'm ending this call.",
             ),
-            opening=(
-                "Hello, this is your bank's security team. We detected a suspicious transfer "
-                "and need a code right now."
-            ),
+            opening=("Hello, this is your bank's security team. We detected a suspicious transfer and need a code right now."),
         ),
         "message-verification": CoachScenario(
             id="message-verification",
             title="Check a suspicious message",
-            description=(
-                "Paste or read out a suspicious message and practise checking whether it is safe."
-            ),
+            description=("Paste or read out a suspicious message and practise checking whether it is safe."),
             level="Any",
             role=(
                 "You are a patient digital-safety coach helping the learner inspect a suspicious "
@@ -331,10 +315,7 @@ SCENARIOS.update(
                 ("Action", "Did the learner block, report or verify safely?"),
             ),
             starters=("Here is the message I received: ...", "Is this link safe to open?"),
-            opening=(
-                "Please share the message you are unsure about (make up any numbers) and we "
-                "will check the warning signs together."
-            ),
+            opening=("Please share the message you are unsure about (make up any numbers) and we will check the warning signs together."),
         ),
     }
 )
@@ -343,9 +324,7 @@ SCENARIOS.update(
 SCENARIOS["research-interview"] = CoachScenario(
     id="research-interview",
     title="Avatar-led research interview",
-    description=(
-        "Practise being interviewed about your experience with structured, adaptive questions."
-    ),
+    description=("Practise being interviewed about your experience with structured, adaptive questions."),
     level="Any",
     role=(
         "You are a friendly user-researcher running a structured voice interview. Ask one "
@@ -359,8 +338,5 @@ SCENARIOS["research-interview"] = CoachScenario(
         ("Reflection", "Did the learner summarise their key point?"),
     ),
     starters=("I'm ready for the first question.", "Can we start with my recent experience?"),
-    opening=(
-        "Thanks for joining. To start, tell me about the last time you used a product like "
-        "this and what stood out to you."
-    ),
+    opening=("Thanks for joining. To start, tell me about the last time you used a product like this and what stood out to you."),
 )

@@ -108,9 +108,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -188,9 +186,7 @@ def _clear_cover(settings: Settings, project: dict[str, Any]) -> None:
     project.update(_cover_defaults())
 
 
-def generate_cover(
-    settings: Settings, project_id: str, *, voice_id: str = "default"
-) -> dict[str, Any] | None:
+def generate_cover(settings: Settings, project_id: str, *, voice_id: str = "default") -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -237,10 +233,7 @@ def generate_cover(
             "cover_generator": "worker-model",
             "cover_model": status["worker_model"] or "seed_vc",
             "cover_label": "AI cover",
-            "cover_note": (
-                "AI cover vocal generated locally with the worker voice-conversion model. "
-                "Synthetic voice - not the original singer."
-            ),
+            "cover_note": ("AI cover vocal generated locally with the worker voice-conversion model. Synthetic voice - not the original singer."),
             "cover_voice_id": cleaned_voice,
         }
     )
@@ -349,16 +342,10 @@ def export_srt(settings: Settings, project_id: str) -> str | None:
     blocks: list[str] = []
     for index, line in enumerate(lines):
         start = float(line.get("start_seconds") or 0)
-        end = (
-            float(lines[index + 1].get("start_seconds") or start + 4)
-            if index + 1 < len(lines)
-            else start + 4
-        )
+        end = float(lines[index + 1].get("start_seconds") or start + 4) if index + 1 < len(lines) else start + 4
         if end <= start:
             end = start + 4
-        blocks.append(
-            f"{index + 1}\n{_srt_time(start)} --> {_srt_time(end)}\n{line.get('text', '')}\n"
-        )
+        blocks.append(f"{index + 1}\n{_srt_time(start)} --> {_srt_time(end)}\n{line.get('text', '')}\n")
     return "\n".join(blocks)
 
 
@@ -386,10 +373,7 @@ def _wav_stereo_ok(data: bytes) -> bool:
 
 def _build_instrumental(settings: Settings, wav_bytes: bytes) -> tuple[bytes | None, str]:
     if not _wav_stereo_ok(wav_bytes):
-        return None, (
-            "Basic instrumental separation needs a stereo 16-bit WAV source; the original "
-            "audio plays as-is."
-        )
+        return None, ("Basic instrumental separation needs a stereo 16-bit WAV source; the original audio plays as-is.")
     try:
         clip = clean_service.create_clip(
             settings,
@@ -401,7 +385,10 @@ def _build_instrumental(settings: Settings, wav_bytes: bytes) -> tuple[bytes | N
             result = clean_service.audio_path(settings, clip["id"]).read_bytes()
         finally:
             clean_service.delete_clip(settings, clip["id"])
-        return result, "Basic center-channel instrumental made locally with Clean (not neural stems)."
+        return (
+            result,
+            "Basic center-channel instrumental made locally with Clean (not neural stems).",
+        )
     except ValueError as exc:
         return None, f"Basic instrumental separation unavailable: {exc}"
 
@@ -461,10 +448,7 @@ def create_project(
         temp.unlink(missing_ok=True)
     instrumental_name = ""
     instrumental_ready = False
-    instrumental_note = (
-        "Basic instrumental separation needs a stereo 16-bit WAV source; the original audio "
-        "plays as-is."
-    )
+    instrumental_note = "Basic instrumental separation needs a stereo 16-bit WAV source; the original audio plays as-is."
     if suffix == "wav":
         instrumental_bytes, instrumental_note = _build_instrumental(settings, original_bytes)
         if instrumental_bytes:
@@ -490,9 +474,7 @@ def create_project(
         "instrumental_filename": instrumental_name,
         "instrumental_ready": instrumental_ready,
         "instrumental_note": instrumental_note,
-        "instrumental_url": (
-            f"/api/karaoke/projects/{project_id}/instrumental" if instrumental_ready else ""
-        ),
+        "instrumental_url": (f"/api/karaoke/projects/{project_id}/instrumental" if instrumental_ready else ""),
         "lyrics_raw": _clean_multiline(lyrics, 8000),
         "synced": synced,
         "lines": lines,
@@ -637,7 +619,7 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
 
 
 def export_json(settings: Settings, item_id: str) -> str | None:
-    project = get_project(settings, item_id) if 'get_project' in globals() else get_campaign(settings, item_id)
+    project = get_project(settings, item_id)
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)
@@ -705,15 +687,17 @@ def render_lipsync_clip(
         os.replace(temp, target)
     finally:
         temp.unlink(missing_ok=True)
-    project.update({
-        "clip_ready": True,
-        "clip_filename": filename,
-        "clip_url": f"/api/karaoke/projects/{project_id}/clip",
-        "clip_bytes": len(video),
-        "clip_label": "AI-generated lip-sync",
-        "clip_persona_id": _clean(persona_id, 80),
-        "clip_persona_name": "",
-        "clip_note": "AI-generated lip-sync clip rendered locally with the MuseTalk worker from the selected persona photo and this karaoke audio.",
-        "clip_rendered_at": _now_iso(),
-    })
+    project.update(
+        {
+            "clip_ready": True,
+            "clip_filename": filename,
+            "clip_url": f"/api/karaoke/projects/{project_id}/clip",
+            "clip_bytes": len(video),
+            "clip_label": "AI-generated lip-sync",
+            "clip_persona_id": _clean(persona_id, 80),
+            "clip_persona_name": "",
+            "clip_note": "AI-generated lip-sync clip rendered locally with the MuseTalk worker from the selected persona photo and this karaoke audio.",
+            "clip_rendered_at": _now_iso(),
+        }
+    )
     return _replace(settings, project)

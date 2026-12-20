@@ -146,10 +146,7 @@ def _write_gallery(settings: Settings, items: list[dict[str, Any]]) -> None:
 
 
 def list_styles() -> list[dict[str, str]]:
-    return [
-        {"id": item["id"], "title": item["title"], "description": item["description"]}
-        for item in STYLES
-    ]
+    return [{"id": item["id"], "title": item["title"], "description": item["description"]} for item in STYLES]
 
 
 def list_voices() -> list[dict[str, str]]:
@@ -157,9 +154,7 @@ def list_voices() -> list[dict[str, str]]:
 
 
 def list_songs(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def audio_path(settings: Settings, song_id: str) -> Path:
@@ -188,9 +183,7 @@ def worker_status(settings: Settings) -> dict[str, Any]:
     return status
 
 
-def _call_worker_sing(
-    settings: Settings, *, lyrics: str, prompt: str, duration: int
-) -> bytes | None:
+def _call_worker_sing(settings: Settings, *, lyrics: str, prompt: str, duration: int) -> bytes | None:
     base_url = worker_base_url(settings)
     if not base_url:
         return None
@@ -409,9 +402,7 @@ def create_song(
     voice_spec = VOICE_BY_ID[voice_id]
     clean_title = " ".join(str(title or "").split())[:120]
     if not clean_title:
-        first_line = next(
-            (line.strip() for line in cleaned_lyrics.splitlines() if line.strip()), ""
-        )
+        first_line = next((line.strip() for line in cleaned_lyrics.splitlines() if line.strip()), "")
         words = re.findall(r"[^\W_]+", first_line, flags=re.UNICODE)[:6]
         clean_title = " ".join(words)[:80] or "Untitled song"
 
@@ -422,17 +413,12 @@ def create_song(
 
     generator = "local-demo"
     model_name = "local-demo"
-    note = (
-        "Local demo melody with a synth lead; enable the local music worker (ACE-Step) "
-        "for real sung vocals."
-    )
+    note = "Local demo melody with a synth lead; enable the local music worker (ACE-Step) for real sung vocals."
     wav_bytes: bytes | None = None
 
     status = worker_status(settings)
     if status["worker_sing_available"]:
-        wav_bytes = _call_worker_sing(
-            settings, lyrics=cleaned_lyrics, prompt=prompt, duration=DEFAULT_DURATION
-        )
+        wav_bytes = _call_worker_sing(settings, lyrics=cleaned_lyrics, prompt=prompt, duration=DEFAULT_DURATION)
         if wav_bytes:
             generator = "worker-model"
             model_name = status["worker_model"] or "ACE-Step"

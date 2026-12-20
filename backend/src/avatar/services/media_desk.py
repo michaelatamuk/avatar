@@ -1,4 +1,4 @@
-﻿"""Media Desk Studio: local-only media intake ledger and disclosure pages.
+"""Media Desk Studio: local-only media intake ledger and disclosure pages.
 
 Each record stores a local copy of an uploaded file, its SHA-256 hash, source/licence metadata
 and an explicit disclosure status. Public disclosure pages are self-contained HTML built on this
@@ -79,9 +79,7 @@ def _write_records(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"records": items[:200]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"records": items[:200]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -98,9 +96,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_records(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_records(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_records(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def get_record(settings: Settings, record_id: str) -> dict[str, Any] | None:
@@ -251,10 +247,7 @@ def verify_integrity(settings: Settings, record_id: str) -> dict[str, Any] | Non
             "actual_sha256": "",
             "media_verify": None,
             "media_error": "The stored ledger copy is missing, so local media checks could not run.",
-            "note": (
-                "The stored ledger copy is missing from the local files folder, so its "
-                "SHA-256 could not be checked."
-            ),
+            "note": ("The stored ledger copy is missing from the local files folder, so its SHA-256 could not be checked."),
         }
     file_bytes = path.read_bytes()
     digest = hashlib.sha256(file_bytes).hexdigest()
@@ -308,17 +301,12 @@ def scan_for_record(file_bytes: bytes, filename: str, media_type: str) -> dict[s
         "excerpt": _clean(text, 240),
         "scan": result,
         "label": "Suggested record fields",
-        "note": (
-            "Suggestion only - no ledger record was created. Review these fields, choose the "
-            "media file, then register it."
-        ),
+        "note": ("Suggestion only - no ledger record was created. Review these fields, choose the media file, then register it."),
         "created": False,
     }
 
 
-def create_record_from_scan(
-    settings: Settings, *, file_bytes: bytes, filename: str, media_type: str
-) -> dict[str, Any]:
+def create_record_from_scan(settings: Settings, *, file_bytes: bytes, filename: str, media_type: str) -> dict[str, Any]:
     from avatar.services.wave2_light import scan_document
 
     result = scan_document(file_bytes, filename, media_type)
@@ -406,9 +394,7 @@ def export_html(settings: Settings, record_id: str) -> str | None:
         ("Recorded", record.get("created_at")),
         ("Updated", record.get("updated_at")),
     ]
-    rows = "".join(
-        f"<tr><th>{esc(label)}</th><td>{esc(str(value or 'â€”'))}</td></tr>" for label, value in fields
-    )
+    rows = "".join(f"<tr><th>{esc(label)}</th><td>{esc(str(value or 'â€”'))}</td></tr>" for label, value in fields)
     notes = str(record.get("notes") or "")
     return f"""<!doctype html>
 <html lang="en">
@@ -453,7 +439,6 @@ def info() -> dict[str, Any]:
             "signature and does not independently prove authorship. No cloud service is called."
         ),
     }
-
 
 
 def _pdf_font(size: int) -> Any:

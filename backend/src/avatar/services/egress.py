@@ -94,9 +94,7 @@ def destinations(settings: Settings) -> list[dict[str, Any]]:
 
 def policy_snapshot(settings: Settings, limit: int = 50) -> dict[str, Any]:
     audit = AuditLog(settings.home)
-    receipts = [
-        entry for entry in audit.recent(max(limit * 4, 200)) if entry.get("event") == "egress_sent"
-    ][:limit]
+    receipts = [entry for entry in audit.recent(max(limit * 4, 200)) if entry.get("event") == "egress_sent"][:limit]
     return {
         "destinations": destinations(settings),
         "allowlist": allowlist_rules(settings),

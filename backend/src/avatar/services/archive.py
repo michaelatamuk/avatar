@@ -121,9 +121,7 @@ def list_modes() -> list[dict[str, Any]]:
 
 
 def list_entries(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_entries(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_entries(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def get_entry(settings: Settings, entry_id: str) -> dict[str, Any] | None:
@@ -213,10 +211,7 @@ def create_entry(
         "original_url": f"/api/archive/entries/{entry_id}/original",
         "restored_url": "",
         "label": "Real photo",
-        "note": (
-            "Original photo is preserved untouched. Restore runs locally with Pillow or the "
-            "local Enhance worker; restored copies are always labelled."
-        ),
+        "note": ("Original photo is preserved untouched. Restore runs locally with Pillow or the local Enhance worker; restored copies are always labelled."),
     }
     items = _read_entries(settings)
     items.insert(0, entry)
@@ -224,9 +219,7 @@ def create_entry(
     return entry
 
 
-def restore_entry(
-    settings: Settings, entry_id: str, *, mode: str = "restore"
-) -> dict[str, Any] | None:
+def restore_entry(settings: Settings, entry_id: str, *, mode: str = "restore") -> dict[str, Any] | None:
     entry = get_entry(settings, entry_id)
     if entry is None:
         return None
@@ -237,9 +230,7 @@ def restore_entry(
         original_path = entry_image_path(settings, entry_id, restored=False)
     except KeyError as exc:
         raise ValueError("Original photo file is missing") from exc
-    result = enhance_service.generate_image(
-        settings, image_bytes=original_path.read_bytes(), mode=cleaned_mode
-    )
+    result = enhance_service.generate_image(settings, image_bytes=original_path.read_bytes(), mode=cleaned_mode)
     try:
         enhanced_path = enhance_service.image_path(settings, result["id"])
         restored_bytes = enhanced_path.read_bytes()
@@ -315,6 +306,7 @@ def delete_entry(settings: Settings, entry_id: str) -> bool:
         if record and record.get("living_video_id"):
             try:
                 from avatar.services import animate as animate_service
+
                 animate_service.delete_video(settings, str(record.get("living_video_id")))
             except Exception:
                 pass
@@ -344,19 +336,12 @@ def export_html(settings: Settings, entry_ids: list[str] | None = None) -> str:
         artwork, restored = _display_bytes(settings, entry)
         if artwork:
             encoded = base64.b64encode(artwork).decode("ascii")
-            image_html = (
-                f'<img src="data:image/png;base64,{encoded}" '
-                f'alt="{html.escape(str(entry.get("title") or "Family photo"))}" />'
-            )
+            image_html = f'<img src="data:image/png;base64,{encoded}" alt="{html.escape(str(entry.get("title") or "Family photo"))}" />'
         else:
             image_html = '<div class="placeholder">Photo file missing</div>'
         badge = ""
         if entry.get("restored"):
-            badge = (
-                '<span class="badge">'
-                + html.escape(str(entry.get("restored_label") or "Local restore"))
-                + "</span>"
-            )
+            badge = '<span class="badge">' + html.escape(str(entry.get("restored_label") or "Local restore")) + "</span>"
         meta_parts = [
             html.escape(str(entry.get("date_label") or "")),
             html.escape(str(entry.get("people") or "")),
@@ -365,17 +350,12 @@ def export_html(settings: Settings, entry_ids: list[str] | None = None) -> str:
         memory = html.escape(str(entry.get("memory") or ""))
         entry_title = html.escape(str(entry.get("title") or ""))
         restored_note = html.escape(str(entry.get("restored_note") or ""))
-        note_html = (
-            f'<p class="note">{restored_note}</p>' if entry.get("restored") else ""
-        )
+        note_html = f'<p class="note">{restored_note}</p>' if entry.get("restored") else ""
         cards.append(
             '<article class="entry">'
             f'<div class="frame">{image_html}</div>'
             f'<div class="meta"><div class="title">{entry_title} {badge}</div>'
-            f'<div class="sub">{meta}</div>'
-            + (f'<p class="memory">{memory}</p>' if memory else "")
-            + note_html
-            + "</div></article>"
+            f'<div class="sub">{meta}</div>' + (f'<p class="memory">{memory}</p>' if memory else "") + note_html + "</div></article>"
         )
     body = "".join(cards) or '<p class="placeholder">No archive photos yet.</p>'
     return f"""<!doctype html>
@@ -456,9 +436,7 @@ def export_pdf(settings: Settings, entry_ids: list[str] | None = None) -> bytes:
             try:
                 with Image.open(io.BytesIO(artwork)) as opened:
                     size = (frame[2] - frame[0], frame[3] - frame[1])
-                    fitted = ImageOps.fit(
-                        opened.convert("RGB"), size, method=Image.Resampling.LANCZOS
-                    )
+                    fitted = ImageOps.fit(opened.convert("RGB"), size, method=Image.Resampling.LANCZOS)
                     page.paste(fitted, (frame[0], frame[1]))
             except Exception:
                 draw.rectangle(frame, fill=(242, 234, 223), outline=(222, 207, 188))
@@ -511,10 +489,7 @@ def export_json(settings: Settings) -> str:
         {
             "label": "Family archive",
             "local_only": True,
-            "note": (
-                "Local archive export - originals are preserved untouched and restored copies "
-                "carry their restore labels. No cloud service is called."
-            ),
+            "note": ("Local archive export - originals are preserved untouched and restored copies carry their restore labels. No cloud service is called."),
             "entries": entries,
         },
         ensure_ascii=False,
@@ -594,17 +569,22 @@ def render_voice_memory(
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
-    entry.update({
-        "voice_ready": True,
-        "voice_url": f"/api/archive/entries/{entry_id}/voice",
-        "voice_label": "Synthetic narration",
-        "voice_note": "Synthetic voice memory generated locally with TTS from this photo's memory text; labelled synthetic, not a real recording.",
-        "voice_text": spoken,
-        "voice_language": lang,
-        "voice_voice_id": voice_key,
-        "voice_bytes": len(wav),
-    })
-    _write_entries(settings, [entry if item.get("id") == entry_id else item for item in _read_entries(settings)])
+    entry.update(
+        {
+            "voice_ready": True,
+            "voice_url": f"/api/archive/entries/{entry_id}/voice",
+            "voice_label": "Synthetic narration",
+            "voice_note": "Synthetic voice memory generated locally with TTS from this photo's memory text; labelled synthetic, not a real recording.",
+            "voice_text": spoken,
+            "voice_language": lang,
+            "voice_voice_id": voice_key,
+            "voice_bytes": len(wav),
+        }
+    )
+    _write_entries(
+        settings,
+        [entry if item.get("id") == entry_id else item for item in _read_entries(settings)],
+    )
     return entry
 
 
@@ -624,13 +604,18 @@ def render_living_portrait(settings: Settings, entry_id: str) -> dict[str, Any] 
         aspect="1:1",
         reference_image=original_path.read_bytes(),
     )
-    entry.update({
-        "living_ready": True,
-        "living_url": video.get("video_url", ""),
-        "living_generator": video.get("generator", "local-demo"),
-        "living_label": video.get("label", "AI-generated"),
-        "living_note": video.get("note", ""),
-        "living_video_id": video.get("id", ""),
-    })
-    _write_entries(settings, [entry if item.get("id") == entry_id else item for item in _read_entries(settings)])
+    entry.update(
+        {
+            "living_ready": True,
+            "living_url": video.get("video_url", ""),
+            "living_generator": video.get("generator", "local-demo"),
+            "living_label": video.get("label", "AI-generated"),
+            "living_note": video.get("note", ""),
+            "living_video_id": video.get("id", ""),
+        }
+    )
+    _write_entries(
+        settings,
+        [entry if item.get("id") == entry_id else item for item in _read_entries(settings)],
+    )
     return entry

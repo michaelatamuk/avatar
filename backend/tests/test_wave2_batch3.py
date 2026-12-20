@@ -60,9 +60,7 @@ def test_live_show_scribe_labels_segments_and_notes(tmp_path: Path) -> None:
 
 def test_access_project_scribe_from_source_text(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        empty = client.post(
-            "/api/access/projects", json={"title": "Empty page", "source_text": ""}
-        ).json()
+        empty = client.post("/api/access/projects", json={"title": "Empty page", "source_text": ""}).json()
         assert client.post(f"/api/access/projects/{empty['id']}/scribe").status_code == 422
         assert client.post("/api/access/projects/acc-missing/scribe").status_code == 404
 
@@ -70,9 +68,7 @@ def test_access_project_scribe_from_source_text(tmp_path: Path) -> None:
             "/api/access/projects",
             json={
                 "title": "Opening hours",
-                "source_text": (
-                    "Mara: The library opens at nine.\nTom: It closes at six on weekdays."
-                ),
+                "source_text": ("Mara: The library opens at nine.\nTom: It closes at six on weekdays."),
             },
         ).json()
         scribed = client.post(f"/api/access/projects/{project['id']}/scribe")
@@ -150,9 +146,7 @@ def test_venue_project_scans_document_into_intro(tmp_path: Path) -> None:
 
 def test_documentary_project_scans_document_into_source(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        project = client.post(
-            "/api/documentary/projects", json={"title": "Lantern Makers"}
-        ).json()
+        project = client.post("/api/documentary/projects", json={"title": "Lantern Makers"}).json()
         assert (
             client.post(
                 "/api/documentary/projects/doc-missing/scan",
@@ -200,9 +194,7 @@ def test_documentary_project_scans_document_into_source(tmp_path: Path) -> None:
         assert len(replaced_body["sources"]) == 2
         assert replaced_body["scan"]["source_id"] == second_id
         assert replaced_body["scan"]["replaced"] is True
-        updated_source = next(
-            item for item in replaced_body["sources"] if item["id"] == second_id
-        )
+        updated_source = next(item for item in replaced_body["sources"] if item["id"] == second_id)
         assert updated_source["transcript"] == "Elder: Updated archive transcript."
         assert "Mara: We folded lanterns" in replaced_body["sources"][0]["transcript"]
 
@@ -216,9 +208,7 @@ def test_documentary_project_scans_document_into_source(tmp_path: Path) -> None:
 
 def test_visual_novel_scribe_joins_scene_speakers(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        project = client.post(
-            "/api/visual-novel/projects", json={"title": "The Lantern Road"}
-        ).json()
+        project = client.post("/api/visual-novel/projects", json={"title": "The Lantern Road"}).json()
         assert client.post(f"/api/visual-novel/projects/{project['id']}/scribe").status_code == 422
         assert client.post("/api/visual-novel/projects/vn-missing/scribe").status_code == 404
 
@@ -242,9 +232,7 @@ def test_visual_novel_scribe_joins_scene_speakers(tmp_path: Path) -> None:
 
 def test_puppet_scribe_uses_cast_names(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        project = client.post(
-            "/api/puppet/projects", json={"title": "The Lost Lantern", "cast": ["fox", "owl"]}
-        ).json()
+        project = client.post("/api/puppet/projects", json={"title": "The Lost Lantern", "cast": ["fox", "owl"]}).json()
         assert client.post(f"/api/puppet/projects/{project['id']}/scribe").status_code == 422
         assert client.post("/api/puppet/projects/ppt-missing/scribe").status_code == 404
 
@@ -331,9 +319,7 @@ def test_language_pronunciation_check_is_text_comparison(tmp_path: Path) -> None
 
 def test_choreo_scribe_analyzes_moves(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        project = client.post(
-            "/api/choreo/projects", json={"title": "Lantern Shuffle", "bpm": 100}
-        ).json()
+        project = client.post("/api/choreo/projects", json={"title": "Lantern Shuffle", "bpm": 100}).json()
         assert client.post(f"/api/choreo/projects/{project['id']}/scribe").status_code == 422
         assert client.post("/api/choreo/projects/cho-missing/scribe").status_code == 404
 

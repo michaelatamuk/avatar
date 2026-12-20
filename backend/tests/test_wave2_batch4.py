@@ -128,9 +128,7 @@ def test_live_show_scan_updates_intro_when_empty_or_replace(tmp_path: Path) -> N
 
 def test_choreo_scan_fills_project_notes(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        project = client.post(
-            "/api/choreo/projects", json={"title": "Lantern Shuffle", "bpm": 100}
-        ).json()
+        project = client.post("/api/choreo/projects", json={"title": "Lantern Shuffle", "bpm": 100}).json()
         assert (
             client.post(
                 "/api/choreo/projects/cho-missing/scan",
@@ -177,9 +175,7 @@ def test_choreo_scan_fills_project_notes(tmp_path: Path) -> None:
 
 def test_puppet_scan_fills_project_notes(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        project = client.post(
-            "/api/puppet/projects", json={"title": "The Lost Lantern", "cast": ["fox", "owl"]}
-        ).json()
+        project = client.post("/api/puppet/projects", json={"title": "The Lost Lantern", "cast": ["fox", "owl"]}).json()
         assert (
             client.post(
                 "/api/puppet/projects/ppt-missing/scan",
@@ -224,9 +220,7 @@ def test_puppet_scan_fills_project_notes(tmp_path: Path) -> None:
 
 def test_visual_novel_scan_fills_project_notes(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        project = client.post(
-            "/api/visual-novel/projects", json={"title": "The Lantern Road"}
-        ).json()
+        project = client.post("/api/visual-novel/projects", json={"title": "The Lantern Road"}).json()
         assert (
             client.post(
                 "/api/visual-novel/projects/vn-missing/scan",
@@ -367,25 +361,14 @@ def test_lookbook_scan_and_look_cutout(tmp_path: Path) -> None:
             f"/api/lookbook/projects/{project['id']}/looks",
             json={"title": "Coat and scarf"},
         ).json()
-        no_image = client.post(
-            f"/api/lookbook/projects/{project['id']}/looks/{look['id']}/cutout"
-        )
+        no_image = client.post(f"/api/lookbook/projects/{project['id']}/looks/{look['id']}/cutout")
         assert no_image.status_code == 422
         assert "Cutout" in no_image.json()["detail"]
-        assert (
-            client.post(
-                f"/api/lookbook/projects/{project['id']}/looks/lbl-missing/cutout"
-            ).status_code
-            == 404
-        )
+        assert client.post(f"/api/lookbook/projects/{project['id']}/looks/lbl-missing/cutout").status_code == 404
 
-        generated = client.post(
-            f"/api/lookbook/projects/{project['id']}/looks/{look['id']}/image"
-        )
+        generated = client.post(f"/api/lookbook/projects/{project['id']}/looks/{look['id']}/image")
         assert generated.status_code == 200, generated.text
-        cutout = client.post(
-            f"/api/lookbook/projects/{project['id']}/looks/{look['id']}/cutout"
-        )
+        cutout = client.post(f"/api/lookbook/projects/{project['id']}/looks/{look['id']}/cutout")
         assert cutout.status_code == 200, cutout.text
         cutout_body = cutout.json()
         assert cutout_body["cutout_id"].startswith("cut-")

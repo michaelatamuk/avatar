@@ -24,11 +24,7 @@ def normalize_cidrs(value: str) -> str:
             network = ipaddress.ip_network(entry, strict=False)
         except ValueError as exc:
             raise ValueError(f"Invalid IP address or CIDR range: {entry[:60]}") from exc
-        text_value = (
-            str(network.network_address)
-            if network.prefixlen == network.max_prefixlen
-            else str(network)
-        )
+        text_value = str(network.network_address) if network.prefixlen == network.max_prefixlen else str(network)
         if text_value not in normalized:
             normalized.append(text_value)
     joined = ", ".join(normalized)
@@ -67,9 +63,7 @@ class ChannelLimiter:
         self._hits: dict[tuple[str, str], deque[float]] = {}
         self._active: dict[str, int] = {}
 
-    def allow_request(
-        self, channel_id: str, client_ip: str, limit: int, window_seconds: float = 60.0
-    ) -> bool:
+    def allow_request(self, channel_id: str, client_ip: str, limit: int, window_seconds: float = 60.0) -> bool:
         if limit <= 0:
             return True
         now = self._clock()

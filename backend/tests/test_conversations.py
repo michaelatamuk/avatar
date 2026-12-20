@@ -40,9 +40,7 @@ def test_conversation_chat_roundtrip_and_title(client: TestClient) -> None:
 
 def test_empty_message_and_unknown_ids(client: TestClient) -> None:
     persona_id = _persona_id(client)
-    conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-        "id"
-    ]
+    conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
     empty = client.post(f"/api/conversations/{conversation_id}/messages", json={"content": ""})
     assert empty.status_code == 422
     missing = client.post("/api/conversations/does-not-exist/messages", json={"content": "hello"})
@@ -52,12 +50,8 @@ def test_empty_message_and_unknown_ids(client: TestClient) -> None:
 
 
 def test_deleting_persona_cascades_conversations(client: TestClient) -> None:
-    created = client.post(
-        "/api/personas", json={"name": "Temp", "mode": "companion", "system_prompt": "Hi"}
-    ).json()
-    conversation_id = client.post("/api/conversations", json={"persona_id": created["id"]}).json()[
-        "id"
-    ]
+    created = client.post("/api/personas", json={"name": "Temp", "mode": "companion", "system_prompt": "Hi"}).json()
+    conversation_id = client.post("/api/conversations", json={"persona_id": created["id"]}).json()["id"]
     client.post(f"/api/conversations/{conversation_id}/messages", json={"content": "hello"})
     assert client.delete(f"/api/personas/{created['id']}").status_code == 204
     assert client.get(f"/api/conversations/{conversation_id}").status_code == 404
@@ -86,12 +80,7 @@ def test_context_includes_persona_memories_and_history(client: TestClient) -> No
         },
     ).json()
     persona_id = persona["id"]
-    assert (
-        client.post(
-            f"/api/personas/{persona_id}/memories", json={"content": "Likes tea"}
-        ).status_code
-        == 201
-    )
+    assert client.post(f"/api/personas/{persona_id}/memories", json={"content": "Likes tea"}).status_code == 201
     memories = client.get(f"/api/personas/{persona_id}/memories").json()
     assert len(memories) == 1
     memory_id = memories[0]["id"]
@@ -99,16 +88,10 @@ def test_context_includes_persona_memories_and_history(client: TestClient) -> No
     llm = CapturingLLM()
     client.app.state.llm = llm  # type: ignore[attr-defined]
     client.app.state.settings.auto_memory = False  # type: ignore[attr-defined]
-    conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-        "id"
-    ]
-    first = client.post(
-        f"/api/conversations/{conversation_id}/messages", json={"content": "Hi there"}
-    )
+    conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
+    first = client.post(f"/api/conversations/{conversation_id}/messages", json={"content": "Hi there"})
     assert first.status_code == 200
-    second = client.post(
-        f"/api/conversations/{conversation_id}/messages", json={"content": "Still here?"}
-    )
+    second = client.post(f"/api/conversations/{conversation_id}/messages", json={"content": "Still here?"})
     assert second.status_code == 200
     assert len(llm.seen) == 2
     system_content = llm.seen[-1][0][1]

@@ -69,9 +69,7 @@ def test_create_list_cancel_reminder_and_validation(tmp_path: Path) -> None:
 
         blank = client.post("/api/tasks", json={"title": "   ", "due_at": _iso(due)})
         assert blank.status_code == 422
-        missing_persona = client.post(
-            "/api/tasks", json={"title": "Hi", "due_at": _iso(due), "persona_id": "missing"}
-        )
+        missing_persona = client.post("/api/tasks", json={"title": "Hi", "due_at": _iso(due), "persona_id": "missing"})
         assert missing_persona.status_code == 404
         other_persona = _persona(client, "Atlas")
         conversation = client.post("/api/conversations", json={"persona_id": persona_id}).json()
@@ -122,9 +120,7 @@ def test_due_reminder_becomes_notification_until_acknowledged(tmp_path: Path) ->
     with _client(tmp_path / "fresh") as first:
         persona_id = _persona(first)
         due = datetime.now(UTC) + timedelta(seconds=0.3)
-        created = first.post(
-            "/api/tasks", json={"title": "Soon", "due_at": _iso(due), "persona_id": persona_id}
-        )
+        created = first.post("/api/tasks", json={"title": "Soon", "due_at": _iso(due), "persona_id": persona_id})
         assert created.status_code == 201
         first.app.state.task_scheduler.stop()  # type: ignore[attr-defined]
     import time

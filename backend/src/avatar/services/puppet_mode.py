@@ -97,9 +97,7 @@ def get_session(settings: Settings, session_id: str) -> dict[str, Any] | None:
     return _find(settings, session_id)
 
 
-def update_tracking(
-    settings: Settings, session_id: str, tracking: dict[str, Any]
-) -> dict[str, Any] | None:
+def update_tracking(settings: Settings, session_id: str, tracking: dict[str, Any]) -> dict[str, Any] | None:
     sessions = _load(settings)
     target = next((item for item in sessions if item.get("id") == session_id), None)
     if target is None:
@@ -136,9 +134,7 @@ def _apply_hotkey(target: dict[str, Any], hotkey: dict[str, str], source: str) -
     return action
 
 
-def trigger_hotkey(
-    settings: Settings, session_id: str, hotkey_id: str, *, source: str = "button"
-) -> dict[str, Any] | None:
+def trigger_hotkey(settings: Settings, session_id: str, hotkey_id: str, *, source: str = "button") -> dict[str, Any] | None:
     sessions = _load(settings)
     target = next((item for item in sessions if item.get("id") == session_id), None)
     if target is None:

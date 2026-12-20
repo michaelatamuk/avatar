@@ -54,9 +54,7 @@ class FakeVoice:
         return _wav_bytes()
 
 
-def test_turn_rest_credentials_and_connectivity_preflight(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_turn_rest_credentials_and_connectivity_preflight(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("AVATAR_TURN_URLS", raising=False)
     monkeypatch.delenv("AVATAR_TURN_SECRET", raising=False)
     with TestClient(create_app(_settings(tmp_path))) as client:
@@ -84,28 +82,14 @@ def test_turn_rest_credentials_and_connectivity_preflight(
         credentials = minted.json()
         expiry, user = credentials["username"].split(":", 1)
         assert user == "viewer-1" and int(expiry) > 0
-        expected = base64.b64encode(
-            hmac.new(
-                b"super-secret-demo-value", credentials["username"].encode(), hashlib.sha1
-            ).digest()
-        ).decode()
+        expected = base64.b64encode(hmac.new(b"super-secret-demo-value", credentials["username"].encode(), hashlib.sha1).digest()).decode()
         assert credentials["credential"] == expected
         assert credentials["ttl_seconds"] == 300 and credentials["auth"] == "rest-hmac-sha1"
         assert credentials["tls_443_available"] is True
         assert "super-secret-demo-value" not in minted.text
-        assert (
-            client.post("/api/webrtc/turn-credentials", json={"ttl_seconds": 30}).status_code == 422
-        )
-        assert (
-            client.post("/api/webrtc/turn-credentials", json={"user_id": "bad:name"}).status_code
-            == 422
-        )
-        assert (
-            client.post("/api/webrtc/turn-credentials", json={"ttl_seconds": 900}).json()[
-                "ttl_seconds"
-            ]
-            == 900
-        )
+        assert client.post("/api/webrtc/turn-credentials", json={"ttl_seconds": 30}).status_code == 422
+        assert client.post("/api/webrtc/turn-credentials", json={"user_id": "bad:name"}).status_code == 422
+        assert client.post("/api/webrtc/turn-credentials", json={"ttl_seconds": 900}).json()["ttl_seconds"] == 900
 
         ok = client.post(
             "/api/webrtc/connectivity-check",
@@ -118,10 +102,7 @@ def test_turn_rest_credentials_and_connectivity_preflight(
         ).json()
         assert ok["status"] == "ok" and ok["recommended"] == "turns-443"
         checks = {item["name"]: item["passed"] for item in ok["checks"]}
-        assert (
-            checks["turn_tls_443_configured"] is True
-            and checks["short_lived_turn_credentials"] is True
-        )
+        assert checks["turn_tls_443_configured"] is True and checks["short_lived_turn_credentials"] is True
         assert ok["interactive_live_call"] == "websocket-pcm"
         assert len(ok["advice"]) >= 3
 
@@ -203,9 +184,7 @@ def test_realtime_shaped_adapter_text_audio_and_errors(tmp_path: Path) -> None:
         assert "response.text.delta" in types and "response.text.done" in types
         assert "response.audio.delta" in types and "response.audio.done" in types
         assert types[-1] == "response.done"
-        text_deltas = "".join(
-            event["delta"] for event in events if event["type"] == "response.text.delta"
-        )
+        text_deltas = "".join(event["delta"] for event in events if event["type"] == "response.text.delta")
         done_text = next(event["text"] for event in events if event["type"] == "response.text.done")
         assert text_deltas == done_text
         assert "Hello realtime" in done_text
@@ -218,9 +197,7 @@ def test_realtime_shaped_adapter_text_audio_and_errors(tmp_path: Path) -> None:
         assert voice.calls and voice.calls[-1]["voice_id"] == "calm"
 
         # A text-only session skips audio deltas.
-        text_only = client.post(
-            "/api/realtime/sessions", json={"modalities": ["text"], "instructions": "Short."}
-        ).json()["session"]
+        text_only = client.post("/api/realtime/sessions", json={"modalities": ["text"], "instructions": "Short."}).json()["session"]
         text_url = f"/api/realtime/sessions/{text_only['id']}/events"
         client.post(
             text_url,
@@ -235,12 +212,7 @@ def test_realtime_shaped_adapter_text_audio_and_errors(tmp_path: Path) -> None:
         cancel = client.post(events_url, json={"type": "response.cancel"}).json()
         assert cancel["type"] == "error" and cancel["error"]["type"] == "no_active_response"
         assert client.post(events_url, json={"type": "unknown.event"}).status_code == 422
-        assert (
-            client.post(
-                events_url, json={"type": "input_audio_buffer.append", "audio": "AAAA"}
-            ).status_code
-            == 422
-        )
+        assert client.post(events_url, json={"type": "input_audio_buffer.append", "audio": "AAAA"}).status_code == 422
         assert (
             client.post(
                 events_url,
@@ -251,19 +223,12 @@ def test_realtime_shaped_adapter_text_audio_and_errors(tmp_path: Path) -> None:
             ).status_code
             == 422
         )
-        assert (
-            client.post(
-                "/api/realtime/sessions/rt-missing/events", json={"type": "response.create"}
-            ).status_code
-            == 404
-        )
+        assert client.post("/api/realtime/sessions/rt-missing/events", json={"type": "response.create"}).status_code == 404
         assert client.delete(f"/api/realtime/sessions/{session_id}").status_code == 204
         assert client.delete(f"/api/realtime/sessions/{session_id}").status_code == 404
         assert client.post(events_url, json={"type": "response.create"}).status_code == 404
         audit = client.get("/api/audit?limit=100").json()
-        events_logged = [
-            item for item in audit if item["event"] in {"realtime_session", "realtime_response"}
-        ]
+        events_logged = [item for item in audit if item["event"] in {"realtime_session", "realtime_response"}]
         assert len(events_logged) >= 3 and any(item.get("audio") is True for item in events_logged)
 
 
@@ -282,18 +247,8 @@ def test_whep_read_only_lanes_and_relay_config(tmp_path: Path) -> None:
         ).json()
         assert updated["whep_base_url"] == "https://relay.example.test"
         assert updated["hls_base_url"] == "" and updated["public_host"] == "relay.example.test:443"
-        assert (
-            client.put(
-                "/api/presenter/whep/settings", json={"whep_base_url": "ftp://bad"}
-            ).status_code
-            == 422
-        )
-        assert (
-            client.put(
-                "/api/presenter/whep/settings", json={"public_host": "bad host/thing"}
-            ).status_code
-            == 422
-        )
+        assert client.put("/api/presenter/whep/settings", json={"whep_base_url": "ftp://bad"}).status_code == 422
+        assert client.put("/api/presenter/whep/settings", json={"public_host": "bad host/thing"}).status_code == 422
 
         created = client.post(
             "/api/presenter/whep/lanes",
@@ -320,14 +275,8 @@ def test_whep_read_only_lanes_and_relay_config(tmp_path: Path) -> None:
         stored_text = (settings.home / "whep" / "lanes.json").read_text(encoding="utf-8")
         assert token not in stored_text
 
-        assert (
-            client.post("/api/presenter/whep/lanes", json={"stream_name": "lyra_stage"}).status_code
-            == 422
-        )
-        assert (
-            client.post("/api/presenter/whep/lanes", json={"stream_name": "bad name!"}).status_code
-            == 422
-        )
+        assert client.post("/api/presenter/whep/lanes", json={"stream_name": "lyra_stage"}).status_code == 422
+        assert client.post("/api/presenter/whep/lanes", json={"stream_name": "bad name!"}).status_code == 422
         listing = client.get("/api/presenter/whep/lanes").json()
         assert listing["read_only"] is True and len(listing["lanes"]) == 1
         assert "viewer_token" not in json.dumps(listing)
@@ -344,10 +293,7 @@ def test_whep_read_only_lanes_and_relay_config(tmp_path: Path) -> None:
         lanes_after = client.get("/api/presenter/whep/lanes").json()["lanes"]
         assert lanes_after[0]["active"] is False
         # A revoked stream name can be reused for a fresh lane.
-        assert (
-            client.post("/api/presenter/whep/lanes", json={"stream_name": "lyra_stage"}).status_code
-            == 201
-        )
+        assert client.post("/api/presenter/whep/lanes", json={"stream_name": "lyra_stage"}).status_code == 201
         config_empty = client.get("/api/presenter/whep/config").json()
         assert config_empty["active_lanes"] == 1
         assert client.get("/api/presenter/whep/lanes").status_code == 200
@@ -412,9 +358,7 @@ class FakeObsSocket:
         self.closed = True
 
 
-def test_obs_websocket_control_and_whip_config(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_obs_websocket_control_and_whip_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = _settings(tmp_path)
     with TestClient(create_app(settings)) as client:
         initial = client.get("/api/presenter/obs/settings").json()
@@ -431,12 +375,7 @@ def test_obs_websocket_control_and_whip_config(
         assert updated.status_code == 200
         assert updated.json()["password_configured"] is True
         assert "obs-secret-password" not in updated.text
-        assert (
-            client.put(
-                "/api/presenter/obs/settings", json={"url": "http://127.0.0.1:4455"}
-            ).status_code
-            == 422
-        )
+        assert client.put("/api/presenter/obs/settings", json={"url": "http://127.0.0.1:4455"}).status_code == 422
         assert client.put("/api/presenter/obs/settings", json={"scene": "   "}).status_code == 422
 
         scripts: list[FakeObsSocket] = []
@@ -463,18 +402,9 @@ def test_obs_websocket_control_and_whip_config(
         # Authentication string is deterministic and the password never appears in messages.
         assert (
             obs_control.obs_auth_string("pass", "salt", "challenge")
-            == base64.b64encode(
-                hashlib.sha256(
-                    (
-                        base64.b64encode(hashlib.sha256(b"passsalt").digest()).decode()
-                        + "challenge"
-                    ).encode()
-                ).digest()
-            ).decode()
+            == base64.b64encode(hashlib.sha256((base64.b64encode(hashlib.sha256(b"passsalt").digest()).decode() + "challenge").encode()).digest()).decode()
         )
-        identify = obs_control.build_identify(
-            {"authentication": {"salt": "s", "challenge": "c"}}, "pw"
-        )
+        identify = obs_control.build_identify({"authentication": {"salt": "s", "challenge": "c"}}, "pw")
         assert identify["op"] == 1 and "authentication" in identify["d"]
         assert "authentication" not in obs_control.build_identify({}, "pw")["d"]
         request = obs_control.build_request("GetVersion", "rid-1")
@@ -491,10 +421,7 @@ def test_obs_websocket_control_and_whip_config(
             )
         )
         scenes = client.get("/api/presenter/obs/scenes").json()
-        assert (
-            scenes["scenes"] == ["Avatar Stage", "Intro"]
-            and scenes["current_scene"] == "Avatar Stage"
-        )
+        assert scenes["scenes"] == ["Avatar Stage", "Intro"] and scenes["current_scene"] == "Avatar Stage"
 
         scripts.append(FakeObsSocket({"SetCurrentProgramScene": {}}))
         scene = client.post("/api/presenter/obs/scene", json={"scene": "Avatar Stage"}).json()
@@ -506,10 +433,7 @@ def test_obs_websocket_control_and_whip_config(
 
         # OBS rejecting a request maps to 503.
         scripts.append(FakeObsSocket({}, fail=True))
-        assert (
-            client.post("/api/presenter/obs/scene", json={"scene": "Avatar Stage"}).status_code
-            == 503
-        )
+        assert client.post("/api/presenter/obs/scene", json={"scene": "Avatar Stage"}).status_code == 503
 
         # Unreachable OBS: probe reports connected=false, actions return 503.
         def broken_connect(url: str, timeout: float) -> Any:
@@ -518,35 +442,24 @@ def test_obs_websocket_control_and_whip_config(
         monkeypatch.setattr(obs_control, "_open_socket", broken_connect)
         down = client.post("/api/presenter/obs/probe").json()
         assert down["connected"] is False and "unavailable" in down["error"].lower()
-        assert (
-            client.post("/api/presenter/obs/scene", json={"scene": "Avatar Stage"}).status_code
-            == 503
-        )
+        assert client.post("/api/presenter/obs/scene", json={"scene": "Avatar Stage"}).status_code == 503
 
         whip = client.post("/api/presenter/whip/config", json={"stream_name": "avatar-live"})
         assert whip.status_code == 200
         whip_body = whip.json()
         assert whip_body["server"] == "http://127.0.0.1:8890/avatar-live/whip"
-        assert (
-            whip_body["ingest_only"] is True
-            and whip_body["viewer_playback"] == "read-only WHEP lane"
-        )
+        assert whip_body["ingest_only"] is True and whip_body["viewer_playback"] == "read-only WHEP lane"
         assert whip_body["obs_output_settings"]["service"] == "WHIP"
         token = whip_body["bearer_token"]
         assert token and whip_body["obs_output_settings"]["bearer_token"] == token
-        assert (
-            client.post("/api/presenter/whip/config", json={"stream_name": "bad name!"}).status_code
-            == 422
-        )
+        assert client.post("/api/presenter/whip/config", json={"stream_name": "bad name!"}).status_code == 422
         audit_text = json.dumps(client.get("/api/audit?limit=100").json())
         assert "whip_config_created" in audit_text and token not in audit_text
         assert "obs-secret-password" not in audit_text
         assert "obs_probe" in audit_text and "obs_scene" in audit_text
 
 
-def test_pluggable_avatar_engines_registry_and_external_adapter(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_pluggable_avatar_engines_registry_and_external_adapter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("AVATAR_AVATAR_ENGINE_URL", raising=False)
     monkeypatch.delenv("AVATAR_AVATAR_ENGINE_TOKEN", raising=False)
     settings = _settings(tmp_path)
@@ -557,10 +470,7 @@ def test_pluggable_avatar_engines_registry_and_external_adapter(
         by_id = {item["id"]: item for item in state["engines"]}
         assert set(by_id) == {"musetalk", "external-http", "offline-high-fidelity"}
         assert by_id["musetalk"]["configured"] is True and by_id["musetalk"]["effective"] is True
-        assert (
-            by_id["external-http"]["configured"] is False
-            and by_id["external-http"]["bundled"] is False
-        )
+        assert by_id["external-http"]["configured"] is False and by_id["external-http"]["bundled"] is False
         assert by_id["offline-high-fidelity"]["bundled"] is False
         assert by_id["offline-high-fidelity"]["licence_check_required"] is True
 
@@ -584,12 +494,7 @@ def test_pluggable_avatar_engines_registry_and_external_adapter(
         ).json()
         assert fallback["selected"] == "external-http" and fallback["effective"] == "musetalk"
         assert fallback["fallback_active"] is True
-        assert (
-            client.put(
-                "/api/presenter/avatar-engines", json={"selected": "does-not-exist"}
-            ).status_code
-            == 422
-        )
+        assert client.put("/api/presenter/avatar-engines", json={"selected": "does-not-exist"}).status_code == 422
 
         monkeypatch.setenv("AVATAR_AVATAR_ENGINE_URL", "https://engine.example.test")
         monkeypatch.setenv("AVATAR_AVATAR_ENGINE_TOKEN", "engine-token-123")
@@ -599,10 +504,7 @@ def test_pluggable_avatar_engines_registry_and_external_adapter(
         ).json()
         assert active["effective"] == "external-http" and active["fallback_active"] is False
         by_id = {item["id"]: item for item in active["engines"]}
-        assert (
-            by_id["external-http"]["configured"] is True
-            and by_id["external-http"]["effective"] is True
-        )
+        assert by_id["external-http"]["configured"] is True and by_id["external-http"]["effective"] is True
         audit = client.get("/api/audit?event=avatar_engine_updated").json()
         assert audit and audit[0]["effective"] == "external-http"
 

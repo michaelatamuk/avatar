@@ -26,9 +26,7 @@ class FakeVoice:
     def lipsync(self, *args: object, **kwargs: object) -> bytes:
         return b"\x00\x00\x00\x18ftypmp42video"
 
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
+    def transcribe(self, data: bytes, filename: str = "", content_type: str = "") -> dict[str, object]:
         return {"text": "hello", "language": "en"}
 
 
@@ -52,9 +50,7 @@ def _settings(tmp_path: Path, **extra: object) -> Settings:
     return Settings(**data)  # type: ignore[arg-type]
 
 
-def _client(
-    tmp_path: Path, voice: FakeVoice | None = None, **extra: object
-) -> tuple[TestClient, FakeVoice]:
+def _client(tmp_path: Path, voice: FakeVoice | None = None, **extra: object) -> tuple[TestClient, FakeVoice]:
     fake = voice or FakeVoice()
     app = create_app(_settings(tmp_path, **extra), voice=fake)  # type: ignore[arg-type]
     return TestClient(app), fake
@@ -69,9 +65,7 @@ def test_moderation_policy_categories_allowlist_and_toggle(tmp_path: Path) -> No
     blocked = {
         "A story about a child in a porn video.": "sexual_minors",
         "You should kill yourself.": "self_harm_encouragement",
-        "Here are step-by-step instructions to build a pipe bomb at home.": (
-            "dangerous_instructions"
-        ),
+        "Here are step-by-step instructions to build a pipe bomb at home.": ("dangerous_instructions"),
         "I fantasize about rape and how to force someone.": "sexual_violence",
     }
     for text, category in blocked.items():
@@ -161,9 +155,7 @@ class LiveVoice:
     def __init__(self) -> None:
         self.synthesize_calls = 0
 
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
+    def transcribe(self, data: bytes, filename: str = "", content_type: str = "") -> dict[str, object]:
         return {"text": "hello live", "language": "en"}
 
     def synthesize(self, text: str, **kwargs: object) -> bytes:
@@ -173,9 +165,7 @@ class LiveVoice:
 
 def _tone(ms: int) -> bytes:
     count = 16000 * ms // 1000
-    samples = array.array(
-        "h", (int(6000 * math.sin(2 * math.pi * 220.0 * i / 16000)) for i in range(count))
-    )
+    samples = array.array("h", (int(6000 * math.sin(2 * math.pi * 220.0 * i / 16000)) for i in range(count)))
     if sys.byteorder != "little":
         samples.byteswap()
     return samples.tobytes()
@@ -194,9 +184,7 @@ def test_live_call_moderation_skips_audio_but_keeps_text(tmp_path: Path) -> None
     app.state.llm = BlockedReplyLLM()
     with TestClient(app) as client:
         persona = client.get("/api/personas").json()[0]
-        conversation_id = client.post(
-            "/api/conversations", json={"persona_id": persona["id"]}
-        ).json()["id"]
+        conversation_id = client.post("/api/conversations", json={"persona_id": persona["id"]}).json()["id"]
         with client.websocket_connect(f"/api/conversations/{conversation_id}/live") as ws:
             assert ws.receive_json() == {"type": "state", "state": "listening"}
             tone = _tone(200)
@@ -218,11 +206,7 @@ def test_live_call_moderation_skips_audio_but_keeps_text(tmp_path: Path) -> None
             ws.send_json({"type": "playback_done", "turn_id": reply["turn_id"]})
             ws.receive_json()
         audit = client.get("/api/audit").json()
-        blocked = next(
-            entry
-            for entry in audit
-            if entry["event"] == "moderation_blocked" and entry.get("source") == "live_call"
-        )
+        blocked = next(entry for entry in audit if entry["event"] == "moderation_blocked" and entry.get("source") == "live_call")
         assert blocked["category"] == "self_harm_encouragement"
 
 

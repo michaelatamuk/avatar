@@ -24,9 +24,7 @@ def test_update_note_atomically_and_validate(tmp_path: Path) -> None:
         assert not list(notes_dir.glob(".*.tmp"))
         assert client.get("/api/notes/note-edit1.md").json()["content"] == "New\ncontent"
         assert client.put("/api/notes/note-edit1.md", json={"content": "   "}).status_code == 422
-        assert (
-            client.put("/api/notes/note-edit1.md", json={"content": "x" * 20001}).status_code == 422
-        )
+        assert client.put("/api/notes/note-edit1.md", json={"content": "x" * 20001}).status_code == 422
         assert client.put("/api/notes/note-missing.md", json={"content": "x"}).status_code == 404
         assert client.put("/api/notes/avatar.db", json={"content": "x"}).status_code == 404
         audit = client.get("/api/audit").json()

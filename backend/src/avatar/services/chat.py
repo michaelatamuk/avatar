@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -57,8 +56,7 @@ def build_system_prompt(
     language_line = (
         "Reply in the same language the user writes in, unless they ask you to switch."
         if persona.language == "auto"
-        else f"Prefer replying in language code '{persona.language}' unless the user clearly asks "
-        "for another language."
+        else f"Prefer replying in language code '{persona.language}' unless the user clearly asks for another language."
     )
     system_parts = [
         persona.system_prompt.strip(),
@@ -97,9 +95,7 @@ def build_messages(
 ) -> list[ChatMessage]:
     """Compose the provider context from persona, mode, memories, summary and recent history."""
 
-    system_prompt = build_system_prompt(
-        persona, extra_addendum, minor_mode, clear_speech_mode, mode_override=mode_override
-    )
+    system_prompt = build_system_prompt(persona, extra_addendum, minor_mode, clear_speech_mode, mode_override=mode_override)
     if summary.strip():
         system_prompt += f"\n\nSummary of earlier conversation:\n{summary.strip()}"
     result: list[ChatMessage] = [ChatMessage(role="system", content=system_prompt)]
@@ -219,9 +215,7 @@ def send_agent_message(
     sources: list[dict[str, object]] = []
     grounding = "general"
     if not general_knowledge:
-        knowledge_addendum, sources, grounding = retrieve_for_answer(
-            session, settings, persona, text
-        )
+        knowledge_addendum, sources, grounding = retrieve_for_answer(session, settings, persona, text)
         if knowledge_addendum:
             system_prompt += "\n\n" + knowledge_addendum
     result = manager.run_turn(conversation.id, text, persona.name, system_prompt)
@@ -248,26 +242,17 @@ def send_agent_message(
 
 
 def list_messages(session: Session, conversation_id: str) -> list[Message]:
-    stmt = (
-        select(Message)
-        .where(Message.conversation_id == conversation_id)
-        .order_by(Message.created_at, Message.id)
-    )
+    stmt = select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at, Message.id)
     return list(session.scalars(stmt).all())
 
 
-def protect_for_provider(
-    settings: Settings, llm: LLMProvider, messages: list[ChatMessage]
-) -> list[ChatMessage]:
+def protect_for_provider(settings: Settings, llm: LLMProvider, messages: list[ChatMessage]) -> list[ChatMessage]:
     """Optionally redact obvious secrets before sending context to an external model provider."""
     if not settings.redact_cloud:
         return messages
     if llm.is_mock or llm.name == "ollama":
         return messages
-    return [
-        ChatMessage(role=message.role, content=redact_sensitive(message.content))
-        for message in messages
-    ]
+    return [ChatMessage(role=message.role, content=redact_sensitive(message.content)) for message in messages]
 
 
 def send_message(
@@ -298,9 +283,7 @@ def send_message(
     history = list_messages(session, conversation.id)
     # The freshly added user message is already included in history.
     addenda: list[str] = []
-    coach_session = session.scalars(
-        select(CoachSession).where(CoachSession.conversation_id == conversation.id)
-    ).first()
+    coach_session = session.scalars(select(CoachSession).where(CoachSession.conversation_id == conversation.id)).first()
     if coach_session is not None:
         scenario = SCENARIOS.get(coach_session.scenario_id)
         if scenario is not None:
@@ -310,9 +293,7 @@ def send_message(
     sources: list[dict[str, object]] = []
     grounding = "general"
     if use_knowledge and not general_knowledge:
-        knowledge_addendum, sources, grounding = retrieve_for_answer(
-            session, settings, persona, text
-        )
+        knowledge_addendum, sources, grounding = retrieve_for_answer(session, settings, persona, text)
         if knowledge_addendum:
             addenda.append(knowledge_addendum)
     summary = maybe_summarize(session, settings, llm, conversation, history)

@@ -102,9 +102,7 @@ def test_animate_uses_persona_photo_and_validates_inputs(tmp_path: Path) -> None
         persona = client.post("/api/personas", json={"name": "Nova", "mode": "companion"})
         assert persona.status_code == 201
         persona_id = persona.json()["id"]
-        without_photo = client.post(
-            "/api/animate/videos", data={"motion": "alive", "persona_id": persona_id}
-        )
+        without_photo = client.post("/api/animate/videos", data={"motion": "alive", "persona_id": persona_id})
         assert without_photo.status_code == 422
 
         photo = client.post(

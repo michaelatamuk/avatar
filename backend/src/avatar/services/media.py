@@ -130,9 +130,7 @@ def save_persona_voice(
     target.write_bytes(data)
     created_at = datetime.now(UTC)
     sample_sha256 = hashlib.sha256(data).hexdigest()
-    evidence_hash = hashlib.sha256(
-        f"{persona_id}:{sample_sha256}:{VOICE_ATTESTATION_TEXT}:{created_at.isoformat()}".encode()
-    ).hexdigest()
+    evidence_hash = hashlib.sha256(f"{persona_id}:{sample_sha256}:{VOICE_ATTESTATION_TEXT}:{created_at.isoformat()}".encode()).hexdigest()
     meta = {
         "consent_version": VOICE_CONSENT_VERSION,
         "consent_at": created_at.isoformat(),
@@ -144,9 +142,7 @@ def save_persona_voice(
         "transcript": transcript.strip(),
         "sample": target.name,
     }
-    (persona_dir / VOICE_META_FILENAME).write_text(
-        json.dumps(meta, ensure_ascii=False), encoding="utf-8"
-    )
+    (persona_dir / VOICE_META_FILENAME).write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     return target.relative_to(media_root).as_posix()
 
 

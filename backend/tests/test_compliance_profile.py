@@ -158,20 +158,13 @@ def test_compliance_profile_api_and_video_preview_notice(tmp_path: Path) -> None
             assert initial.status_code == 200
             assert initial.json()["profile"] == "standard"
             assert initial.json()["active"] is False
-            assert (
-                client.put("/api/compliance/settings", json={"profile": "strict"}).status_code
-                == 422
-            )
+            assert client.put("/api/compliance/settings", json={"profile": "strict"}).status_code == 422
             enabled = client.put("/api/compliance/settings", json={"profile": "cn_gb45438"})
             assert enabled.status_code == 200
             assert enabled.json()["active"] is True
             assert enabled.json()["notice_text"] == NOTICE_TEXTS["zh"]
             audit = client.get("/api/audit").json()
-            assert any(
-                entry["event"] == "compliance_profile_updated"
-                and entry.get("profile") == "cn_gb45438"
-                for entry in audit
-            )
+            assert any(entry["event"] == "compliance_profile_updated" and entry.get("profile") == "cn_gb45438" for entry in audit)
 
             persona_id = _persona_with_photo(client)
             preview = client.post(
@@ -188,9 +181,7 @@ def test_compliance_profile_api_and_video_preview_notice(tmp_path: Path) -> None
             ]
             assert voice.calls[1][1]["language"] == "zh"
             assert voice.calls[0][1]["language"] == "en"
-            assert _wav_frames(voice.captured_audio[-1]) == (
-                _wav_frames(NOTICE_WAV) + _wav_frames(SPEECH_WAV)
-            )
+            assert _wav_frames(voice.captured_audio[-1]) == (_wav_frames(NOTICE_WAV) + _wav_frames(SPEECH_WAV))
 
             voice.calls.clear()
             video = client.post(
@@ -202,9 +193,7 @@ def test_compliance_profile_api_and_video_preview_notice(tmp_path: Path) -> None
                 "Hello video reply.",
                 NOTICE_TEXTS["zh"],
             ]
-            assert _wav_frames(voice.captured_audio[-1]) == (
-                _wav_frames(NOTICE_WAV) + _wav_frames(SPEECH_WAV)
-            )
+            assert _wav_frames(voice.captured_audio[-1]) == (_wav_frames(NOTICE_WAV) + _wav_frames(SPEECH_WAV))
 
             # Disabling the profile restores standard behaviour (no notice, no banner).
             restored = client.put("/api/compliance/settings", json={"profile": "standard"})
@@ -250,9 +239,7 @@ def test_compliance_queue_render_uses_notice_when_enabled(tmp_path: Path) -> Non
                 "Hello compliant queue.",
                 NOTICE_TEXTS["zh"],
             ]
-            assert _wav_frames(voice.captured_audio[-1]) == (
-                _wav_frames(NOTICE_WAV) + _wav_frames(SPEECH_WAV)
-            )
+            assert _wav_frames(voice.captured_audio[-1]) == (_wav_frames(NOTICE_WAV) + _wav_frames(SPEECH_WAV))
     finally:
         client.app.state.render_queue.stop()  # type: ignore[attr-defined]
         client.close()

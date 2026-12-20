@@ -22,9 +22,7 @@ class FakePronunciationVoice:
         self.error: Exception | None = None
         self.calls = 0
 
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
+    def transcribe(self, data: bytes, filename: str = "", content_type: str = "") -> dict[str, object]:
         if self.error is not None:
             raise self.error
         self.calls += 1
@@ -144,11 +142,7 @@ def test_clear_speech_mode_prompt_addendum(tmp_path: Path) -> None:
             json={"content": "Hello there."},
         )
         assert ok.status_code == 200
-        chat_calls = [
-            call
-            for call in llm.calls
-            if "Clear-speech" in call[0].content or call[0].content.startswith("You are")
-        ]
+        chat_calls = [call for call in llm.calls if "Clear-speech" in call[0].content or call[0].content.startswith("You are")]
         assert any(CLEAR_SPEECH_ADDENDUM in call[0].content for call in llm.calls)
         llm.calls.clear()
         client.put("/api/wellbeing/settings", json={"clear_speech_mode": False})

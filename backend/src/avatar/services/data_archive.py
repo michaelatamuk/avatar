@@ -190,9 +190,7 @@ def build_data_archive(session: Session, settings: Settings, *, exported_at: str
 
         # Memories, provenance and proposed candidates.
         provenance_rows = {row.memory_id: row for row in session.scalars(select(MemoryProvenance))}
-        memories = list(
-            session.scalars(select(Memory).order_by(Memory.persona_id, Memory.created_at))
-        )
+        memories = list(session.scalars(select(Memory).order_by(Memory.persona_id, Memory.created_at)))
         memory_payload = []
         for memory in memories:
             provenance = provenance_rows.get(memory.id)
@@ -218,9 +216,7 @@ def build_data_archive(session: Session, settings: Settings, *, exported_at: str
         write(archive, "memories.json", _json_bytes(memory_payload))
         counts["memories"] = len(memory_payload)
 
-        candidates = list(
-            session.scalars(select(MemoryCandidate).order_by(MemoryCandidate.created_at))
-        )
+        candidates = list(session.scalars(select(MemoryCandidate).order_by(MemoryCandidate.created_at)))
         write(
             archive,
             "memory_candidates.json",
@@ -245,17 +241,13 @@ def build_data_archive(session: Session, settings: Settings, *, exported_at: str
         counts["memory_candidates"] = len(candidates)
 
         # Conversations with messages and rolling summaries.
-        summaries = {
-            row.conversation_id: row.summary for row in session.scalars(select(ConversationSummary))
-        }
+        summaries = {row.conversation_id: row.summary for row in session.scalars(select(ConversationSummary))}
         messages_by_conversation: dict[str, list[Message]] = {}
         for message in session.scalars(select(Message).order_by(Message.created_at, Message.id)):
             messages_by_conversation.setdefault(message.conversation_id, []).append(message)
         conversation_payload: list[dict[str, Any]] = []
         message_total = 0
-        for conversation in session.scalars(
-            select(Conversation).order_by(Conversation.created_at, Conversation.id)
-        ):
+        for conversation in session.scalars(select(Conversation).order_by(Conversation.created_at, Conversation.id)):
             messages = messages_by_conversation.get(conversation.id, [])
             message_total += len(messages)
             conversation_payload.append(
@@ -286,9 +278,7 @@ def build_data_archive(session: Session, settings: Settings, *, exported_at: str
         counts["conversations"] = len(conversation_payload)
         counts["messages"] = message_total
 
-        coach_sessions = list(
-            session.scalars(select(CoachSession).order_by(CoachSession.created_at))
-        )
+        coach_sessions = list(session.scalars(select(CoachSession).order_by(CoachSession.created_at)))
         write(
             archive,
             "coach_sessions.json",
@@ -356,13 +346,9 @@ def build_data_archive(session: Session, settings: Settings, *, exported_at: str
         counts["tasks"] = len(tasks)
 
         # Knowledge documents and their extracted chunk text.
-        documents = list(
-            session.scalars(select(KnowledgeDocument).order_by(KnowledgeDocument.created_at))
-        )
+        documents = list(session.scalars(select(KnowledgeDocument).order_by(KnowledgeDocument.created_at)))
         chunks_by_document: dict[str, list[KnowledgeChunk]] = {}
-        for chunk in session.scalars(
-            select(KnowledgeChunk).order_by(KnowledgeChunk.chunk_index, KnowledgeChunk.id)
-        ):
+        for chunk in session.scalars(select(KnowledgeChunk).order_by(KnowledgeChunk.chunk_index, KnowledgeChunk.id)):
             chunks_by_document.setdefault(chunk.document_id, []).append(chunk)
         knowledge_payload: list[dict[str, Any]] = []
         chunk_total = 0
@@ -470,9 +456,7 @@ def build_data_archive(session: Session, settings: Settings, *, exported_at: str
         )
         counts["render_jobs"] = len(jobs)
 
-        scripts = list(
-            session.scalars(select(PresenterScript).order_by(PresenterScript.created_at))
-        )
+        scripts = list(session.scalars(select(PresenterScript).order_by(PresenterScript.created_at)))
         write(
             archive,
             "presenter_scripts.json",
@@ -518,9 +502,7 @@ def build_data_archive(session: Session, settings: Settings, *, exported_at: str
         )
         counts["consents"] = len(consents)
 
-        watermarks = list(
-            session.scalars(select(WatermarkRecord).order_by(WatermarkRecord.created_at))
-        )
+        watermarks = list(session.scalars(select(WatermarkRecord).order_by(WatermarkRecord.created_at)))
         write(
             archive,
             "watermarks.json",
@@ -542,9 +524,7 @@ def build_data_archive(session: Session, settings: Settings, *, exported_at: str
         counts["watermarks"] = len(watermarks)
 
         connectors = list(session.scalars(select(McpConnector).order_by(McpConnector.created_at)))
-        webhooks = list(
-            session.scalars(select(WebhookEndpoint).order_by(WebhookEndpoint.created_at))
-        )
+        webhooks = list(session.scalars(select(WebhookEndpoint).order_by(WebhookEndpoint.created_at)))
         write(
             archive,
             "integrations.json",

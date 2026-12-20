@@ -145,10 +145,7 @@ def _scene_beats(lyrics: str, title: str) -> list[tuple[str, str]]:
         if index == 0:
             continue
     if not beats:
-        beats = [
-            (section, f"{title} — {section.lower()} scene")
-            for section in DEFAULT_SECTIONS
-        ]
+        beats = [(section, f"{title} — {section.lower()} scene") for section in DEFAULT_SECTIONS]
     if len(beats) > MAX_SCENES:
         head = beats[: MAX_SCENES - 1]
         tail_section = beats[MAX_SCENES - 1][0]
@@ -197,9 +194,7 @@ def _reorder(scenes: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -236,12 +231,7 @@ def create_project(
         raise ValueError("Title cannot be empty")
     style_id = _validate_style(style)
     snapshot = _song_snapshot(settings, song_id)
-    scenes = _reorder(
-        [
-            _make_scene(item, index + 1, style_id)
-            for index, item in enumerate(_split_lyrics(lyrics, cleaned_title))
-        ]
-    )
+    scenes = _reorder([_make_scene(item, index + 1, style_id) for index, item in enumerate(_split_lyrics(lyrics, cleaned_title))])
     now = _now_iso()
     project: dict[str, Any] = {
         "id": _new_id("mv"),
@@ -254,10 +244,7 @@ def create_project(
         "style": style_id,
         "status": "draft",
         "label": AI_LABEL,
-        "note": (
-            "Local-only music video plan: scene images use the local image worker or the "
-            "built-in Pillow demo renderer. Video render is not applied yet."
-        ),
+        "note": ("Local-only music video plan: scene images use the local image worker or the built-in Pillow demo renderer. Video render is not applied yet."),
         "scenes": scenes,
         "sound_ids": [],
         "created_at": now,
@@ -320,9 +307,7 @@ def delete_project(settings: Settings, project_id: str) -> bool:
     for record in [item for item in renders if item.get("project_id") == project_id]:
         (_renders_dir(settings) / str(record.get("filename") or "")).unlink(missing_ok=True)
     if len(renders) != len([item for item in renders if item.get("project_id") != project_id]):
-        _write_renders(
-            settings, [item for item in renders if item.get("project_id") != project_id]
-        )
+        _write_renders(settings, [item for item in renders if item.get("project_id") != project_id])
     return True
 
 
@@ -417,9 +402,7 @@ def delete_scene(settings: Settings, project_id: str, scene_id: str) -> bool:
     return True
 
 
-def generate_scene_image(
-    settings: Settings, project_id: str, scene_id: str
-) -> dict[str, Any] | None:
+def generate_scene_image(settings: Settings, project_id: str, scene_id: str) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -455,10 +438,7 @@ def export_bundle(settings: Settings, project_id: str) -> dict[str, Any] | None:
     return {
         "format": "avatar-music-video-bundle-v1",
         "exported_at": _now_iso(),
-        "note": (
-            "Scene board bundle only. Images are stored locally; render/mux of an MP4 is not "
-            "applied yet."
-        ),
+        "note": ("Scene board bundle only. Images are stored locally; render/mux of an MP4 is not applied yet."),
         "project": project,
     }
 
@@ -566,9 +546,7 @@ def _scene_frame(settings: Settings, project: dict[str, Any], scene: dict[str, A
     return _placeholder_frame(str(project.get("title") or "Music video"), scene)
 
 
-def _motion_frames(
-    base: Image.Image, motion: str, duration: int, fps: int = RENDER_FPS
-) -> list[Image.Image]:
+def _motion_frames(base: Image.Image, motion: str, duration: int, fps: int = RENDER_FPS) -> list[Image.Image]:
     width, height = RENDER_SIZE
     count = max(1, int(round(duration * fps)))
     if motion not in {"pan", "zoom"} or count == 1:
@@ -607,9 +585,7 @@ def _burn_label(frame: Image.Image, section: str, order: int, total: int) -> Ima
     return image
 
 
-def _render_frames(
-    settings: Settings, project: dict[str, Any]
-) -> tuple[list[Image.Image], list[int], bool]:
+def _render_frames(settings: Settings, project: dict[str, Any]) -> tuple[list[Image.Image], list[int], bool]:
     scenes = project.get("scenes") if isinstance(project.get("scenes"), list) else []
     frames: list[Image.Image] = []
     durations_ms: list[int] = []
@@ -694,10 +670,14 @@ def _encode_mp4(
             "+faststart",
         ]
         if has_song and has_backing:
-            command += ["-filter_complex", "[1:a][2:a]amix=inputs=2:duration=first:dropout_transition=0", "-c:a", "aac", "-shortest"]
-        elif has_song:
-            command += ["-c:a", "aac", "-shortest"]
-        elif has_backing:
+            command += [
+                "-filter_complex",
+                "[1:a][2:a]amix=inputs=2:duration=first:dropout_transition=0",
+                "-c:a",
+                "aac",
+                "-shortest",
+            ]
+        elif has_song or has_backing:
             command += ["-c:a", "aac", "-shortest"]
         command.append(str(target))
         try:
@@ -862,8 +842,7 @@ def render_unified_project(
     ffmpeg = _ffmpeg_binary(settings)
     if not ffmpeg:
         raise ValueError(
-            "Unified scene + lip-sync export needs local ffmpeg and the local lip-sync worker. "
-            "Scene renders and the separate lip-sync clip still work offline."
+            "Unified scene + lip-sync export needs local ffmpeg and the local lip-sync worker. Scene renders and the separate lip-sync clip still work offline."
         )
     video = voice.lipsync(
         photo_bytes,
@@ -888,13 +867,27 @@ def render_unified_project(
         lip_path.write_bytes(video)
         scenes_source = render_path(settings, str(scene_render.get("id")))[0]
         scenes_path.write_bytes(scenes_source.read_bytes())
-        concat_file.write_text(
-            f"file '{lip_path.as_posix()}'\nfile '{scenes_path.as_posix()}'\n", encoding="utf-8"
-        )
+        concat_file.write_text(f"file '{lip_path.as_posix()}'\nfile '{scenes_path.as_posix()}'\n", encoding="utf-8")
         command = [
-            ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-            "-i", str(concat_file), "-c:v", "libx264", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-movflags", "+faststart", str(target),
+            ffmpeg,
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_file),
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-movflags",
+            "+faststart",
+            str(target),
         ]
         result = subprocess.run(command, capture_output=True, timeout=300, check=False)
         if result.returncode != 0 or not target.is_file() or target.stat().st_size == 0:

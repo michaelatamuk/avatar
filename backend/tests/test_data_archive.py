@@ -89,9 +89,7 @@ def _seed_data(client: TestClient, settings: Settings) -> dict[str, str]:
     assert share.status_code == 201
     share_token = str(share.json()["token"])
 
-    wellbeing = client.put(
-        "/api/wellbeing/settings", json={"daily_minutes": 30, "minor_mode": False}
-    )
+    wellbeing = client.put("/api/wellbeing/settings", json={"daily_minutes": 30, "minor_mode": False})
     assert wellbeing.status_code == 200
 
     return {
@@ -183,9 +181,7 @@ def test_data_archive_export_contains_user_data_and_excludes_secrets(tmp_path: P
             assert len(conversations) == 1
             roles = [item["role"] for item in conversations[0]["messages"]]
             assert roles == ["user", "assistant"]
-            assert conversations[0]["messages"][0]["content"] == (
-                "Hello from the privacy archive test."
-            )
+            assert conversations[0]["messages"][0]["content"] == ("Hello from the privacy archive test.")
 
             notes = json.loads(archive.read("notes.json").decode("utf-8"))
             assert notes == [
@@ -200,9 +196,7 @@ def test_data_archive_export_contains_user_data_and_excludes_secrets(tmp_path: P
 
             knowledge = json.loads(archive.read("knowledge.json").decode("utf-8"))
             assert knowledge[0]["title"] == "Space guide"
-            assert "Spaceships travel between stars." in archive.read(
-                knowledge[0]["text_file"]
-            ).decode("utf-8")
+            assert "Spaceships travel between stars." in archive.read(knowledge[0]["text_file"]).decode("utf-8")
 
             channels = json.loads(archive.read("channels.json").decode("utf-8"))
             assert channels[0]["name"] == "Archive channel"
@@ -272,27 +266,19 @@ def test_deletion_report_tracks_forget_conversation_note_and_persona_deletes(
         assert set(events) >= {"data_forgotten", "conversation_deleted", "note_deleted"}
         # Newest deletion first; data_forgotten happened before the deletes.
         assert events[0] == "note_deleted"
-        forgotten_entry = next(
-            entry for entry in report["deletions"] if entry["event"] == "data_forgotten"
-        )
+        forgotten_entry = next(entry for entry in report["deletions"] if entry["event"] == "data_forgotten")
         assert forgotten_entry["receipt_id"] == receipt["receipt_id"]
         assert forgotten_entry["scopes"] == ["memories"]
         assert forgotten_entry["deleted"]["memories"] == 1
-        conversation_entry = next(
-            entry for entry in report["deletions"] if entry["event"] == "conversation_deleted"
-        )
+        conversation_entry = next(entry for entry in report["deletions"] if entry["event"] == "conversation_deleted")
         assert conversation_entry["conversation_id"] == conversation_id
         assert conversation_entry["messages"] == 2
 
         # Deleting an imported persona is recorded as a metadata-only audit event.
-        temp = client.post(
-            "/api/personas", json={"name": "Temporary persona", "mode": "coach"}
-        ).json()
+        temp = client.post("/api/personas", json={"name": "Temporary persona", "mode": "coach"}).json()
         assert client.delete(f"/api/personas/{temp['id']}").status_code == 204
         refreshed = client.get("/api/data/deletion-report").json()
-        deleted_persona = next(
-            entry for entry in refreshed["deletions"] if entry["event"] == "persona_deleted"
-        )
+        deleted_persona = next(entry for entry in refreshed["deletions"] if entry["event"] == "persona_deleted")
         assert deleted_persona["persona_id"] == temp["id"]
         assert refreshed["audit"]["verified"] is True
 

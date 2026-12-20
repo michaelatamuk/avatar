@@ -10,9 +10,7 @@ from avatar.config import Settings
 
 
 class FakeVoice:
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
+    def transcribe(self, data: bytes, filename: str = "", content_type: str = "") -> dict[str, object]:
         return {"text": "My own voice sample transcript.", "language": "en"}
 
     def synthesize(self, text: str, **kwargs: object) -> bytes:
@@ -38,12 +36,7 @@ def _persona(client: TestClient) -> str:
 
 def _seed(client: TestClient, persona_id: str) -> dict[str, str]:
     png = b"\x89PNG\r\n\x1a\n" + b"0" * 16
-    assert (
-        client.post(
-            f"/api/personas/{persona_id}/photo", files={"photo": ("face.png", png, "image/png")}
-        ).status_code
-        == 200
-    )
+    assert client.post(f"/api/personas/{persona_id}/photo", files={"photo": ("face.png", png, "image/png")}).status_code == 200
     assert (
         client.post(
             f"/api/personas/{persona_id}/voice",
@@ -52,12 +45,8 @@ def _seed(client: TestClient, persona_id: str) -> dict[str, str]:
         ).status_code
         == 200
     )
-    conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()[
-        "id"
-    ]
-    client.post(
-        f"/api/conversations/{conversation_id}/messages", json={"content": "Remember I like tea"}
-    )
+    conversation_id = client.post("/api/conversations", json={"persona_id": persona_id}).json()["id"]
+    client.post(f"/api/conversations/{conversation_id}/messages", json={"content": "Remember I like tea"})
     client.post(
         f"/api/personas/{persona_id}/memories",
         json={"content": "Likes tea", "source_quote": "I like tea"},
@@ -71,12 +60,8 @@ def _seed(client: TestClient, persona_id: str) -> dict[str, str]:
         if client.get(f"/api/presenter/jobs/{job['id']}").json()["status"] == "ready":
             break
         time.sleep(0.05)
-    share = client.post(
-        "/api/shares", json={"resource_type": "render", "resource_id": job["id"]}
-    ).json()
-    chat_share = client.post(
-        "/api/shares", json={"resource_type": "conversation", "resource_id": conversation_id}
-    ).json()
+    share = client.post("/api/shares", json={"resource_type": "render", "resource_id": job["id"]}).json()
+    chat_share = client.post("/api/shares", json={"resource_type": "conversation", "resource_id": conversation_id}).json()
     return {
         "conversation_id": conversation_id,
         "job_id": job["id"],
@@ -137,39 +122,25 @@ def test_forget_memories_only_leaves_other_scopes(tmp_path: Path) -> None:
         assert forgotten["receipt_id"] == body["receipt_id"]
         assert forgotten["deleted"] == {"memories": 1}
         assert "Likes tea" not in str(forgotten)
-        assert (
-            client.post(f"/api/personas/{persona_id}/forget", json={"scopes": []}).status_code
-            == 422
-        )
-        assert (
-            client.post(
-                f"/api/personas/{persona_id}/forget", json={"scopes": ["unknown"]}
-            ).status_code
-            == 422
-        )
+        assert client.post(f"/api/personas/{persona_id}/forget", json={"scopes": []}).status_code == 422
+        assert client.post(f"/api/personas/{persona_id}/forget", json={"scopes": ["unknown"]}).status_code == 422
 
 
 def test_forget_conversations_shares_and_renders(tmp_path: Path) -> None:
     with _client(tmp_path) as client:
         persona_id = _persona(client)
         ids = _seed(client, persona_id)
-        shares_receipt = client.post(
-            f"/api/personas/{persona_id}/forget", json={"scopes": ["shares"]}
-        ).json()
+        shares_receipt = client.post(f"/api/personas/{persona_id}/forget", json={"scopes": ["shares"]}).json()
         assert shares_receipt["deleted"] == {"share_links": 2}
         assert client.get("/api/shares").json() == []
         assert client.get(f"/api/share/{ids['share_token']}").status_code == 404
         assert client.get(f"/api/share/{ids['chat_share_token']}").status_code == 404
         # Conversations scope removes its messages and the persona shares stay gone.
-        conv_receipt = client.post(
-            f"/api/personas/{persona_id}/forget", json={"scopes": ["conversations"]}
-        ).json()
+        conv_receipt = client.post(f"/api/personas/{persona_id}/forget", json={"scopes": ["conversations"]}).json()
         assert conv_receipt["deleted"]["conversations"] == 1
         assert conv_receipt["deleted"]["messages"] >= 2
         assert client.get(f"/api/conversations/{ids['conversation_id']}").status_code == 404
-        renders_receipt = client.post(
-            f"/api/personas/{persona_id}/forget", json={"scopes": ["renders"]}
-        ).json()
+        renders_receipt = client.post(f"/api/personas/{persona_id}/forget", json={"scopes": ["renders"]}).json()
         assert renders_receipt["deleted"] == {"renders": 1}
         assert client.get(f"/api/presenter/jobs/{ids['job_id']}").status_code == 404
         assert not (tmp_path / "home" / "renders" / f"{ids['job_id']}.mp4").exists()
@@ -186,9 +157,7 @@ def test_forget_voice_revokes_consent_and_removes_renders(tmp_path: Path) -> Non
     with _client(tmp_path) as client:
         persona_id = _persona(client)
         ids = _seed(client, persona_id)
-        receipt = client.post(
-            f"/api/personas/{persona_id}/forget", json={"scopes": ["voice"]}
-        ).json()
+        receipt = client.post(f"/api/personas/{persona_id}/forget", json={"scopes": ["voice"]}).json()
         deleted = receipt["deleted"]
         assert deleted["voice_samples"] == 1
         assert deleted["consents_revoked"] == 1
@@ -215,9 +184,7 @@ def test_forget_photos_removes_only_portrait(tmp_path: Path) -> None:
         _seed(client, persona_id)
         summary_before = client.get(f"/api/personas/{persona_id}/data-summary").json()
         assert summary_before["bytes"]["photo"] > 0
-        receipt = client.post(
-            f"/api/personas/{persona_id}/forget", json={"scopes": ["photos"]}
-        ).json()
+        receipt = client.post(f"/api/personas/{persona_id}/forget", json={"scopes": ["photos"]}).json()
         assert receipt["deleted"]["photos"] == 1
         persona = client.get(f"/api/personas/{persona_id}").json()
         assert persona["photo_url"] is None

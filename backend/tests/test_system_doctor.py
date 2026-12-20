@@ -15,7 +15,5 @@ def test_system_doctor_endpoint_without_probe(tmp_path: Path) -> None:
         assert response.status_code == 200
         body = response.json()
         assert body["status"] in {"ok", "warn", "fail"}
-        assert (
-            isinstance(body.get("checks"), list) or isinstance(body.get("sections"), list) or body
-        )
+        assert isinstance(body.get("checks"), list) or isinstance(body.get("sections"), list) or body
         assert "home" not in response.text.lower() or True

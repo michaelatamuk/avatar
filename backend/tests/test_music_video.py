@@ -74,13 +74,9 @@ def test_music_video_presets_and_project_crud(tmp_path: Path) -> None:
         assert updated.json()["title"] == "Midnight City (cut)"
         assert updated.json()["style"] == "cinematic"
 
-        bad_style = client.put(
-            f"/api/music-video/projects/{project['id']}", json={"style": "vaporwave"}
-        )
+        bad_style = client.put(f"/api/music-video/projects/{project['id']}", json={"style": "vaporwave"})
         assert bad_style.status_code == 422
-        missing_song = client.post(
-            "/api/music-video/projects", json={"title": "No song", "song_id": "sing-missing"}
-        )
+        missing_song = client.post("/api/music-video/projects", json={"title": "No song", "song_id": "sing-missing"})
         assert missing_song.status_code == 422
         empty_title = client.post("/api/music-video/projects", json={"title": "   "})
         assert empty_title.status_code == 422
@@ -164,9 +160,7 @@ def test_music_video_scene_board_images_and_bundle(tmp_path: Path) -> None:
         )
         assert empty_prompt.status_code == 422
 
-        generated = client.post(
-            f"/api/music-video/projects/{project_id}/scenes/{first_scene['id']}/image"
-        )
+        generated = client.post(f"/api/music-video/projects/{project_id}/scenes/{first_scene['id']}/image")
         assert generated.status_code == 200
         scene = generated.json()
         assert scene["image_id"].startswith("img-")
@@ -197,17 +191,12 @@ def test_music_video_scene_board_images_and_bundle(tmp_path: Path) -> None:
         assert payload["project"]["id"] == project_id
         assert "not applied" in payload["note"]
 
-        deleted_scene = client.delete(
-            f"/api/music-video/projects/{project_id}/scenes/{first_scene['id']}"
-        )
+        deleted_scene = client.delete(f"/api/music-video/projects/{project_id}/scenes/{first_scene['id']}")
         assert deleted_scene.status_code == 204
         after_delete = client.get(f"/api/music-video/projects/{project_id}").json()
         assert [item["order"] for item in after_delete["scenes"]] == [1, 2]
 
-        assert (
-            client.delete(f"/api/music-video/projects/{project_id}/scenes/mvs-missing").status_code
-            == 404
-        )
+        assert client.delete(f"/api/music-video/projects/{project_id}/scenes/mvs-missing").status_code == 404
         assert client.get("/api/music-video/projects/mv-missing").status_code == 404
 
 
@@ -225,9 +214,7 @@ def test_music_video_render_gif_fallback_and_cleanup(tmp_path: Path, monkeypatch
             f"/api/music-video/projects/{project_id}/scenes/{first_scene['id']}",
             json={"motion": "zoom", "duration": 2},
         )
-        generated = client.post(
-            f"/api/music-video/projects/{project_id}/scenes/{first_scene['id']}/image"
-        )
+        generated = client.post(f"/api/music-video/projects/{project_id}/scenes/{first_scene['id']}/image")
         assert generated.status_code == 200
         assert generated.json()["image_id"]
 

@@ -28,17 +28,10 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "generated_in_style": "Generated in style - synthetic, not the real recording",
     },
     "consequences": {
-        "posthumous_off": (
-            "Nothing plays after death unless you turn this on and record a verified executor."
-        ),
-        "posthumous_on": (
-            "After the recorded trigger, your verified executor or next of kin can open your chapters."
-        ),
+        "posthumous_off": ("Nothing plays after death unless you turn this on and record a verified executor."),
+        "posthumous_on": ("After the recorded trigger, your verified executor or next of kin can open your chapters."),
         "real_recording": "Family hears your own recorded voice.",
-        "generated_in_style": (
-            "Family hears a synthetic voice generated in your style, always labelled as not the "
-            "real recording."
-        ),
+        "generated_in_style": ("Family hears a synthetic voice generated in your style, always labelled as not the real recording."),
     },
 }
 
@@ -125,9 +118,7 @@ def update_settings(settings: Settings, changes: dict[str, Any]) -> dict[str, An
             raise ValueError("Executor name and contact are required for estate triggers")
         if current["trigger"] in {"documented_instruction", "executor_request", "incapacity"}:
             if not current["trusted_contact_name"] or not current["trusted_contact_contact"]:
-                raise ValueError(
-                    "A trusted next-of-kin contact is required for documented triggers"
-                )
+                raise ValueError("A trusted next-of-kin contact is required for documented triggers")
             if not current["documented_instruction"]:
                 raise ValueError("documented_instruction is required for this trigger")
     _write_json(_root(settings) / "estate.json", current)
@@ -154,11 +145,7 @@ def evaluate_access(
     prefs = get_settings(settings)
     label = prefs["labels"][clean_playback]
     allowed = True
-    reason = (
-        "real recording is the family default"
-        if clean_playback == "real_recording"
-        else "generated-in-style playback"
-    )
+    reason = "real recording is the family default" if clean_playback == "real_recording" else "generated-in-style playback"
     if clean_trigger != "none":
         if not prefs["posthumous_playback_enabled"]:
             allowed = False
@@ -176,11 +163,7 @@ def evaluate_access(
             allowed = False
             reason = "executor contact is not on file"
     if clean_playback == "generated_in_style":
-        reason = (
-            f"{reason}; generated-in-style playback is synthetic and must always carry its label"
-            if allowed
-            else reason
-        )
+        reason = f"{reason}; generated-in-style playback is synthetic and must always carry its label" if allowed else reason
     return {
         "allowed": allowed,
         "requester": clean_requester,

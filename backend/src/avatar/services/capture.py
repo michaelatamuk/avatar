@@ -7,6 +7,7 @@ slideshow with Next/Prev controls. No depth/splat/3D reconstruction is attempted
 from __future__ import annotations
 
 import base64
+import contextlib
 import html
 import io
 import json
@@ -84,9 +85,7 @@ def info(settings: Settings) -> dict[str, Any]:
 
 
 def list_spaces(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_spaces(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_spaces(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def get_space(settings: Settings, space_id: str) -> dict[str, Any] | None:
@@ -149,10 +148,8 @@ def create_space(
     except Exception:
         for child in directory.glob("*"):
             child.unlink(missing_ok=True)
-        try:
+        with contextlib.suppress(OSError):
             directory.rmdir()
-        except OSError:
-            pass
         raise
 
 

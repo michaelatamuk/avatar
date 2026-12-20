@@ -16,9 +16,7 @@ def _client(tmp_path: Path) -> TestClient:
 def test_conversation_search_matches_messages_case_insensitively(tmp_path: Path) -> None:
     client = _client(tmp_path)
     with client:
-        persona_id = next(
-            p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"
-        )
+        persona_id = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova")
         first = client.post("/api/conversations", json={"persona_id": persona_id}).json()
         assert (
             client.post(

@@ -75,9 +75,7 @@ PRESENTER_STYLES: list[dict[str, str]] = [
         "id": "concise",
         "name": "Short & crisp",
         "description": "Two or three sentences only.",
-        "instructions": (
-            "Be extremely concise: two or three short sentences that get straight to the point."
-        ),
+        "instructions": ("Be extremely concise: two or three short sentences that get straight to the point."),
     },
 ]
 
@@ -127,9 +125,7 @@ def translate_instruction(target_language: str, glossary: str = "") -> tuple[str
     if glossary.strip():
         lines = [line.strip() for line in re.split(r"[\n;]+", glossary) if line.strip()]
         if lines:
-            glossary_text = (
-                "Glossary (use these exact translations):\n" + "\n".join(lines[:40]) + "\n\n"
-            )
+            glossary_text = "Glossary (use these exact translations):\n" + "\n".join(lines[:40]) + "\n\n"
     return system, glossary_text
 
 
@@ -313,9 +309,7 @@ def _caption_chunks(script: str, max_chars: int = 84) -> list[str]:
     text = " ".join(script.split())
     if not text:
         return []
-    sentences = [
-        part.strip() for part in re.split(r"(?<=[.!?。！？…;；:])\s+", text) if part.strip()
-    ]
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?。！？…;；:])\s+", text) if part.strip()]
     chunks: list[str] = []
     for sentence in sentences:
         if len(sentence) <= max_chars:
@@ -421,9 +415,7 @@ class RenderQueue:
             if self._thread is not None and self._thread.is_alive():
                 return
             self._stop = False
-            self._thread = threading.Thread(
-                target=self._run, name="avatar-presenter-queue", daemon=True
-            )
+            self._thread = threading.Thread(target=self._run, name="avatar-presenter-queue", daemon=True)
             self._thread.start()
 
     def notify(self) -> None:
@@ -437,11 +429,7 @@ class RenderQueue:
     def _next_job_id(self) -> str | None:
         session = self._session_factory()
         try:
-            stmt = (
-                select(RenderJob)
-                .where(RenderJob.status == "queued")
-                .order_by(RenderJob.created_at, RenderJob.id)
-            )
+            stmt = select(RenderJob).where(RenderJob.status == "queued").order_by(RenderJob.created_at, RenderJob.id)
             job = session.scalars(stmt).first()
             if job is None:
                 return None
@@ -506,9 +494,7 @@ class RenderQueue:
                     aspect=job.aspect,
                     captions=job.captions,
                 )
-                packaged = embed_manifest_in_mp4(
-                    video, manifest, producer=self._settings.aigc_producer
-                )
+                packaged = embed_manifest_in_mp4(video, manifest, producer=self._settings.aigc_producer)
                 directory = self._settings.home / "renders"
                 directory.mkdir(parents=True, exist_ok=True)
                 final_path = directory / f"{job.id}.mp4"

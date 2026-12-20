@@ -73,6 +73,7 @@ def test_mirror_info_image_and_video_motion_summary(tmp_path: Path, monkeypatch)
         calls: list[tuple[bytes, str]] = []
 
         monkeypatch.setattr(look_service, "_ffmpeg", lambda _settings: "ffmpeg")
+
         def fake_frames(_settings: Settings, video_bytes: bytes, suffix: str) -> list[Image.Image]:
             calls.append((video_bytes, suffix))
             return [first, second, first]
@@ -209,10 +210,7 @@ def test_capture_photo_tour_spaces_and_self_contained_page(tmp_path: Path) -> No
 
         too_many = client.post(
             "/api/capture/spaces",
-            files=[
-                ("photos", (f"p{index}.png", _png_bytes(), "image/png"))
-                for index in range(7)
-            ],
+            files=[("photos", (f"p{index}.png", _png_bytes(), "image/png")) for index in range(7)],
         )
         assert too_many.status_code == 422
         assert "6" in too_many.json()["detail"]
@@ -358,9 +356,7 @@ def test_language_roleplay_fallback_and_configured_llm(tmp_path: Path) -> None:
         assert "Como estas?" in turn_body["reply"]
         assert "not AI-generated" in turn_body["note"]
         assert "transcript" not in turn_body
-        empty = client.post(
-            f"/api/language/decks/{deck['id']}/roleplay/turn", json={"user_text": "  "}
-        )
+        empty = client.post(f"/api/language/decks/{deck['id']}/roleplay/turn", json={"user_text": "  "})
         assert empty.status_code == 422
         assert (
             client.post(

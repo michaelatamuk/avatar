@@ -10,10 +10,7 @@ import time
 from typing import Any
 from urllib.parse import quote
 
-LEGAL_NOTICE = (
-    "WeChat login and mini-program bridges must only be enabled where legal and "
-    "appropriate, with user consent and local data-handling review."
-)
+LEGAL_NOTICE = "WeChat login and mini-program bridges must only be enabled where legal and appropriate, with user consent and local data-handling review."
 
 
 def _env(name: str) -> str:
@@ -47,9 +44,7 @@ def build_login_url(*, studio_url: str = "") -> dict[str, Any]:
     """Build a QR-connect URL and signed state once configured AND legally confirmed."""
     status = wechat_status()
     if not status["enabled"]:
-        raise PermissionError(
-            "WeChat bridge is disabled; configure credentials and confirm legality first"
-        )
+        raise PermissionError("WeChat bridge is disabled; configure credentials and confirm legality first")
     app_id = _env("AVATAR_WECHAT_APP_ID")
     secret = _env("AVATAR_WECHAT_APP_SECRET")
     redirect = _redirect_uri()
@@ -59,9 +54,7 @@ def build_login_url(*, studio_url: str = "") -> dict[str, Any]:
     timestamp = int(time.time())
     nonce = secrets.token_hex(8)
     payload = f"{timestamp}.{nonce}"
-    signature = hmac.new(
-        secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256
-    ).hexdigest()[:24]
+    signature = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
     state = f"{payload}.{signature}"
     url = (
         "https://open.weixin.qq.com/connect/qrconnect"
@@ -99,7 +92,5 @@ def verify_state(state: str, *, secret: str | None = None) -> bool:
     secret_value = secret if secret is not None else _env("AVATAR_WECHAT_APP_SECRET")
     if not secret_value:
         return False
-    expected = hmac.new(
-        secret_value.encode("utf-8"), f"{timestamp_raw}.{nonce}".encode(), hashlib.sha256
-    ).hexdigest()[:24]
+    expected = hmac.new(secret_value.encode("utf-8"), f"{timestamp_raw}.{nonce}".encode(), hashlib.sha256).hexdigest()[:24]
     return hmac.compare_digest(expected, signature)

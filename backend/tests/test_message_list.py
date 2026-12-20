@@ -15,9 +15,7 @@ def test_list_conversation_messages(tmp_path: Path) -> None:
         conversation = client.post("/api/conversations", json={"persona_id": nova["id"]}).json()
         cid = conversation["id"]
         assert client.get(f"/api/conversations/{cid}/messages").json() == []
-        sent = client.post(
-            f"/api/conversations/{cid}/messages", json={"content": "List my messages"}
-        )
+        sent = client.post(f"/api/conversations/{cid}/messages", json={"content": "List my messages"})
         assert sent.status_code == 200
         messages = client.get(f"/api/conversations/{cid}/messages").json()
         assert [item["role"] for item in messages] == ["user", "assistant"]

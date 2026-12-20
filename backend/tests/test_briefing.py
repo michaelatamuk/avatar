@@ -96,10 +96,7 @@ def test_briefing_analysis_and_exports(tmp_path: Path) -> None:
         assert "Who will own support during launch?" in md
         assert "not an LLM" in md
         assert "## Transcript" in md
-        assert (
-            client.get(f"/api/briefing/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/briefing/projects/{project_id}/export?format=docx").status_code == 422
 
         empty = client.post("/api/briefing/projects", json={"title": "Empty meeting"}).json()
         no_transcript = client.post(f"/api/briefing/projects/{empty['id']}/analyze")
@@ -111,7 +108,9 @@ def test_briefing_analysis_and_exports(tmp_path: Path) -> None:
         assert client.get(project["page_url"]).status_code == 404
 
 
-def test_briefing_transcribe_upload_fills_transcript_and_clears_stale_analysis(tmp_path: Path) -> None:
+def test_briefing_transcribe_upload_fills_transcript_and_clears_stale_analysis(
+    tmp_path: Path,
+) -> None:
     from avatar.api import get_voice
 
     class FakeVoice:
@@ -145,9 +144,7 @@ def test_briefing_transcribe_upload_fills_transcript_and_clears_stale_analysis(t
         )
         assert transcribed.status_code == 200
         body = transcribed.json()
-        assert body["transcript"] == (
-            "We agreed to launch on Friday. Mara will send the invite list."
-        )
+        assert body["transcript"] == ("We agreed to launch on Friday. Mara will send the invite list.")
         assert body["source_label"] == "standup"
         assert body["analysis"] is None
         assert voice.calls == [(b"fake-wav-bytes", "standup.wav", "audio/wav")]
@@ -176,10 +173,7 @@ def test_briefing_transcribe_upload_fills_transcript_and_clears_stale_analysis(t
         transcript_body = transcript_edit.json()
         assert "move the launch to Monday" in transcript_body["transcript"]
         assert transcript_body["analysis"] is None
-        assert (
-            client.put(f"/api/briefing/projects/{project['id']}", json={"title": " "}).status_code
-            == 422
-        )
+        assert client.put(f"/api/briefing/projects/{project['id']}", json={"title": " "}).status_code == 422
         assert client.put("/api/briefing/projects/brf-missing", json={"title": "X"}).status_code == 404
 
         bad_type = client.post(

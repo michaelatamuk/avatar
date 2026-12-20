@@ -245,12 +245,8 @@ def run_session(
         "stats": stats,
         "handoff": {
             "to": staff,
-            "summary": (
-                f"Reminiscence session on {data['title']} with {len(data['prompts'])} prompts."
-            ),
-            "retention": "transcript retained (staff opt-in)"
-            if retained
-            else "usage stats only; transcript not stored",
+            "summary": (f"Reminiscence session on {data['title']} with {len(data['prompts'])} prompts."),
+            "retention": "transcript retained (staff opt-in)" if retained else "usage stats only; transcript not stored",
             "camera_recording": False,
             "follow_up": follow_up,
             "notes": clean_notes or None,
@@ -260,6 +256,4 @@ def run_session(
 
 
 def list_sessions(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _load_sessions(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_load_sessions(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)

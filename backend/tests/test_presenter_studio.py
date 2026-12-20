@@ -120,13 +120,9 @@ def test_saved_script_library_crud_validation_and_audit(tmp_path: Path) -> None:
 
         blank = client.post("/api/presenter/scripts", json={"persona_id": lyra, "script": "   "})
         assert blank.status_code == 422
-        too_long = client.post(
-            "/api/presenter/scripts", json={"persona_id": lyra, "script": "x" * 8001}
-        )
+        too_long = client.post("/api/presenter/scripts", json={"persona_id": lyra, "script": "x" * 8001})
         assert too_long.status_code == 422
-        missing_persona = client.post(
-            "/api/presenter/scripts", json={"persona_id": "missing", "script": "Hello"}
-        )
+        missing_persona = client.post("/api/presenter/scripts", json={"persona_id": "missing", "script": "Hello"})
         assert missing_persona.status_code == 404
 
         assert client.delete(f"/api/presenter/scripts/{first['id']}").status_code == 204
@@ -138,11 +134,7 @@ def test_saved_script_library_crud_validation_and_audit(tmp_path: Path) -> None:
         events = [entry["event"] for entry in audit]
         assert "presenter_script_saved" in events
         assert "presenter_script_deleted" in events
-        saved_event = next(
-            entry
-            for entry in audit
-            if entry["event"] == "presenter_script_saved" and entry.get("script_id") == first["id"]
-        )
+        saved_event = next(entry for entry in audit if entry["event"] == "presenter_script_saved" and entry.get("script_id") == first["id"])
         assert saved_event["characters"] == len(first["script"])
         assert "solar dashboard" not in str(audit)
 
@@ -161,9 +153,7 @@ def test_saved_script_library_crud_validation_and_audit(tmp_path: Path) -> None:
         assert client.get(f"/api/presenter/scripts?persona_id={temp_id}").json() == []
         session_factory = client.app.state.session_factory  # type: ignore[attr-defined]
         with session_factory() as db:
-            assert (
-                db.query(PresenterScript).filter(PresenterScript.persona_id == temp_id).count() == 0
-            )
+            assert db.query(PresenterScript).filter(PresenterScript.persona_id == temp_id).count() == 0
     finally:
         client.app.state.render_queue.stop()  # type: ignore[attr-defined]
         client.close()

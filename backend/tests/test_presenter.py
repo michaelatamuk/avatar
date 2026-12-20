@@ -54,9 +54,7 @@ def test_presenter_draft_reports_provider_errors_without_leaking_details(
     app.state.llm = BrokenLLM()
     with TestClient(app) as client:
         persona_id = _persona_id(client)
-        response = client.post(
-            "/api/presenter/draft", json={"persona_id": persona_id, "brief": "Hello"}
-        )
+        response = client.post("/api/presenter/draft", json={"persona_id": persona_id, "brief": "Hello"})
         assert response.status_code == 502
         assert response.json()["detail"] == "Presenter drafting failed"
         assert "secret-key" not in response.text

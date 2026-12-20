@@ -174,12 +174,7 @@ def create_session(settings: Settings, *, goal: str, domains: list[str]) -> dict
 
 
 def list_sessions(settings: Settings) -> list[dict[str, Any]]:
-    return [
-        _public(item)
-        for item in sorted(
-            _load(settings), key=lambda session: str(session.get("created_at", "")), reverse=True
-        )
-    ]
+    return [_public(item) for item in sorted(_load(settings), key=lambda session: str(session.get("created_at", "")), reverse=True)]
 
 
 def get_session(settings: Settings, session_id: str) -> dict[str, Any] | None:
@@ -239,16 +234,12 @@ def check_action(
             "allowed": False,
             "requires_approval": False,
             "action": clean_action,
-            "reason": (
-                f"Session is {target.get('status')}; human takeover/pause blocks agent actions"
-            ),
+            "reason": (f"Session is {target.get('status')}; human takeover/pause blocks agent actions"),
         }
     if url:
         checked = validate_url(url, list(target.get("domains", [])))
         if not checked["allowed"]:
-            _append_event(
-                target, "action_denied", {"action": clean_action, "reason": checked["reason"]}
-            )
+            _append_event(target, "action_denied", {"action": clean_action, "reason": checked["reason"]})
             _save(settings, sessions)
             return {
                 "allowed": False,
@@ -258,11 +249,7 @@ def check_action(
                 "domain": checked["domain"],
             }
     if clean_action in COMMITMENT_ACTIONS:
-        approved = [
-            item
-            for item in target.get("approvals", [])
-            if item.get("action") == clean_action and item.get("status") == "approved"
-        ]
+        approved = [item for item in target.get("approvals", []) if item.get("action") == clean_action and item.get("status") == "approved"]
         if approved:
             decision = {
                 "allowed": True,
@@ -320,9 +307,7 @@ def request_approval(
         "resolved_at": None,
     }
     target.setdefault("approvals", []).append(approval)
-    _append_event(
-        target, "approval_requested", {"approval_id": approval["id"], "action": clean_action}
-    )
+    _append_event(target, "approval_requested", {"approval_id": approval["id"], "action": clean_action})
     _save(settings, sessions)
     return approval
 
@@ -338,18 +323,14 @@ def resolve_approval(
     target = next((item for item in sessions if item.get("id") == session_id), None)
     if target is None:
         return None
-    approval = next(
-        (item for item in target.get("approvals", []) if item.get("id") == approval_id), None
-    )
+    approval = next((item for item in target.get("approvals", []) if item.get("id") == approval_id), None)
     if approval is None:
         return None
     if approval.get("status") != "pending":
         raise ValueError("Approval was already resolved")
     approval["status"] = "approved" if approved else "denied"
     approval["resolved_at"] = datetime.now(UTC).isoformat(timespec="seconds")
-    _append_event(
-        target, "approval_resolved", {"approval_id": approval_id, "approved": bool(approved)}
-    )
+    _append_event(target, "approval_resolved", {"approval_id": approval_id, "approved": bool(approved)})
     _save(settings, sessions)
     return approval
 
@@ -392,21 +373,13 @@ def add_screenshot(
     return record
 
 
-def run_playwright_action(
-    settings: Settings, session_id: str, *, action: str, url: str = ""
-) -> dict[str, Any]:
+def run_playwright_action(settings: Settings, session_id: str, *, action: str, url: str = "") -> dict[str, Any]:
     """Optional Playwright bridge; honest unavailable error when runtime is absent."""
     if not playwright_available():
-        raise BrowserUnavailable(
-            "Playwright is not installed in this environment; "
-            "configure the optional browser runtime"
-        )
+        raise BrowserUnavailable("Playwright is not installed in this environment; configure the optional browser runtime")
     session = _find(settings, session_id)
     if session is None:
         raise BrowserUnavailable("Browser session not found")
     if session.get("status") != "active":
         raise BrowserUnavailable("Session is paused or under human takeover")
-    raise BrowserUnavailable(
-        "Interactive browser execution is not enabled in this offline build; "
-        "use policy checks or a local runtime"
-    )
+    raise BrowserUnavailable("Interactive browser execution is not enabled in this offline build; use policy checks or a local runtime")

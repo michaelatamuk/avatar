@@ -35,8 +35,7 @@ BASE_WELLBEING_ADDENDUM = (
     "and real-world support, and stop immediately if asked."
 )
 CLEAR_SPEECH_ADDENDUM = (
-    "Clear-speech mode is on: use short, plain sentences, one question per turn, and allow the "
-    "user time to respond; avoid rushing or dense paragraphs."
+    "Clear-speech mode is on: use short, plain sentences, one question per turn, and allow the user time to respond; avoid rushing or dense paragraphs."
 )
 MINOR_MODE_ADDENDUM = (
     "Minor mode is on: keep all content age-appropriate, avoid sexual content, substances, "
@@ -166,9 +165,7 @@ def save_wellbeing_settings(
         g_contact = (guardian_contact or "").strip()[:120]
         emergency = (emergency_contact or "").strip()[:160]
         if guardian_consent and (not g_name or not g_contact):
-            raise ValueError(
-                "Guardian name and contact are required when guardian consent is recorded"
-            )
+            raise ValueError("Guardian name and contact are required when guardian consent is recorded")
         _set_setting(session, KEY_GUARDIAN_NAME, g_name)
         _set_setting(session, KEY_GUARDIAN_CONTACT, g_contact)
         _set_setting(session, KEY_EMERGENCY_CONTACT, emergency)

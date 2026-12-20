@@ -63,8 +63,5 @@ def shell_config(settings: Settings) -> dict[str, Any]:
             "requires_toolchain": ["node", "npm", "android-studio", "xcode"],
             "build_verified": False,
         },
-        "note": (
-            "Shells are scaffolded to reuse the PWA; signing keys/toolchains are "
-            "operator-supplied. OS webview builds were not run in this environment."
-        ),
+        "note": ("Shells are scaffolded to reuse the PWA; signing keys/toolchains are operator-supplied. OS webview builds were not run in this environment."),
     }

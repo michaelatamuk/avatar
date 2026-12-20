@@ -54,15 +54,9 @@ def _parse_embeddings(body: Any, expected: int, kind: str) -> list[list[float]] 
         if isinstance(data, list):
             ordered = sorted(
                 data,
-                key=lambda item: (
-                    int(item.get("index", 0))
-                    if isinstance(item, dict) and isinstance(item.get("index", 0), int)
-                    else 0
-                ),
+                key=lambda item: int(item.get("index", 0)) if isinstance(item, dict) and isinstance(item.get("index", 0), int) else 0,
             )
-            raw_items = [
-                item.get("embedding") if isinstance(item, dict) else None for item in ordered
-            ]
+            raw_items = [item.get("embedding") if isinstance(item, dict) else None for item in ordered]
     else:
         if isinstance(body.get("embeddings"), list):
             raw_items = body["embeddings"]
@@ -108,9 +102,7 @@ def _embed_batch(settings: Settings, texts: list[str]) -> list[list[float]] | No
     return None
 
 
-def embed_texts(
-    settings: Settings, texts: list[str], batch_size: int = EMBEDDING_BATCH_SIZE
-) -> list[list[float]] | None:
+def embed_texts(settings: Settings, texts: list[str], batch_size: int = EMBEDDING_BATCH_SIZE) -> list[list[float]] | None:
     """Return one vector per text, or None when the optional endpoint is unavailable."""
     if not texts or not embeddings_configured(settings):
         return None

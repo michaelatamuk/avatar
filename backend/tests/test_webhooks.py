@@ -112,10 +112,7 @@ def _create_endpoint(
 
 def test_webhook_url_rules_and_endpoint_crud(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
-    assert (
-        validate_webhook_url("https://hooks.example.com/avatar", settings)
-        == "https://hooks.example.com/avatar"
-    )
+    assert validate_webhook_url("https://hooks.example.com/avatar", settings) == "https://hooks.example.com/avatar"
     for url in (
         "ftp://example.com/hook",
         "https://user:pass@example.com/hook",
@@ -265,11 +262,7 @@ def test_test_delivery_signature_retry_failures_and_delivery_log(tmp_path: Path)
         assert len(all_deliveries) == 5
         assert {item["status"] for item in all_deliveries} == {"delivered", "failed"}
         audit = client.get("/api/audit").json()
-        delivered_events = [
-            entry
-            for entry in audit
-            if entry["event"] == "webhook_delivered" and entry.get("endpoint_id") == endpoint_id
-        ]
+        delivered_events = [entry for entry in audit if entry["event"] == "webhook_delivered" and entry.get("endpoint_id") == endpoint_id]
         assert delivered_events
         assert delivered_events[0]["webhook_event"] == "webhook.test"
         assert "webhook.test" not in json.dumps(delivered_events[0].get("data", ""))
@@ -286,9 +279,7 @@ def test_events_dispatch_from_chat_share_render_and_reminders(tmp_path: Path) ->
             name="Share only",
             url="https://hooks.example.com/share",
         )
-        persona_id = next(
-            p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"
-        )
+        persona_id = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova")
 
         # chat.reply
         conversation = client.post("/api/conversations", json={"persona_id": persona_id}).json()
@@ -320,9 +311,7 @@ def test_events_dispatch_from_chat_share_render_and_reminders(tmp_path: Path) ->
         # Share-only endpoint eventually gets only share.viewed; poll briefly.
         deadline = time.time() + 2
         while time.time() < deadline:
-            share_only_deliveries = client.get(
-                f"/api/webhooks/{only_share['id']}/deliveries"
-            ).json()
+            share_only_deliveries = client.get(f"/api/webhooks/{only_share['id']}/deliveries").json()
             if share_only_deliveries:
                 break
             time.sleep(0.02)
@@ -375,10 +364,7 @@ def test_events_dispatch_from_chat_share_render_and_reminders(tmp_path: Path) ->
         assert verify_webhook(endpoint["secret"], reminder_item["headers"], reminder_item["body"])
 
         # The share-only endpoint never received chat/render/reminder events.
-        share_only_events = {
-            item["event"]
-            for item in client.get(f"/api/webhooks/{only_share['id']}/deliveries").json()
-        }
+        share_only_events = {item["event"] for item in client.get(f"/api/webhooks/{only_share['id']}/deliveries").json()}
         assert share_only_events == {"share.viewed"}
 
         # OpenAPI 3.1 spec is exposed for partners.

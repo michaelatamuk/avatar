@@ -35,16 +35,8 @@ def compare_pronunciation(expected: str, transcript: str) -> dict[str, Any]:
     for index, word in enumerate(exp_words):
         hit = any(block.a <= index < block.a + block.size for block in blocks)
         word_status.append({"word": word, "matched": hit})
-    missing = [
-        exp_words[index]
-        for index in range(len(exp_words))
-        if not any(block.a <= index < block.a + block.size for block in blocks)
-    ]
-    extra = [
-        got_words[index]
-        for index in range(len(got_words))
-        if not any(block.b <= index < block.b + block.size for block in blocks)
-    ]
+    missing = [exp_words[index] for index in range(len(exp_words)) if not any(block.a <= index < block.a + block.size for block in blocks)]
+    extra = [got_words[index] for index in range(len(got_words)) if not any(block.b <= index < block.b + block.size for block in blocks)]
     score = round(100.0 * matched / max(1, len(exp_words)), 1)
     return {
         "expected": expected,
@@ -67,18 +59,10 @@ def read_along_feedback(expected: str, transcript: str) -> dict[str, Any]:
         next_focus = "Try the next passage with a bit more expression."
     elif score >= 70:
         praise = "Great effort! Most of the words were clear."
-        next_focus = (
-            f"Practise these words together: {', '.join(missing[:4])}."
-            if missing
-            else "Read it once more slowly and smoothly."
-        )
+        next_focus = f"Practise these words together: {', '.join(missing[:4])}." if missing else "Read it once more slowly and smoothly."
     elif score > 0:
         praise = "Nice try! Let's read it once together, then you try again."
-        next_focus = (
-            f"Slow down and sound out: {', '.join(missing[:5])}."
-            if missing
-            else "Point to each word as you read it aloud."
-        )
+        next_focus = f"Slow down and sound out: {', '.join(missing[:5])}." if missing else "Point to each word as you read it aloud."
     else:
         praise = "Let's read the passage together first, then you can try."
         next_focus = "Listen once, then read the first sentence aloud."
@@ -139,9 +123,7 @@ def mastery_snapshot(session: Session) -> dict[str, Any]:
                 "locked": locked,
                 "attempts": stats["attempts"],
                 "correct": stats["correct"],
-                "accuracy": round(stats["correct"] / stats["attempts"], 2)
-                if stats["attempts"]
-                else 0.0,
+                "accuracy": round(stats["correct"] / stats["attempts"], 2) if stats["attempts"] else 0.0,
                 "level": stats["level"],
                 "level_name": MASTERY_LEVELS[stats["level"]],
                 "last_error": stats["last_error"],
@@ -150,9 +132,7 @@ def mastery_snapshot(session: Session) -> dict[str, Any]:
     return {"skills": skills, "levels": list(MASTERY_LEVELS)}
 
 
-def record_mastery(
-    session: Session, skill: str, *, correct: bool, error: str = ""
-) -> dict[str, Any]:
+def record_mastery(session: Session, skill: str, *, correct: bool, error: str = "") -> dict[str, Any]:
     if skill not in SKILLS:
         raise ValueError(f"Unknown skill: {skill[:40]}")
     data = _mastery_settings(session)

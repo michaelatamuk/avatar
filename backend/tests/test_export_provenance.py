@@ -45,9 +45,7 @@ def _make_wav(
         samples = array.array("h")
         for index in range(frames):
             t = index / rate
-            base = 0.42 * math.sin(2 * math.pi * 190 * t) + 0.22 * math.sin(
-                2 * math.pi * 470 * t + 0.4
-            )
+            base = 0.42 * math.sin(2 * math.pi * 190 * t) + 0.22 * math.sin(2 * math.pi * 470 * t + 0.4)
             value = (base + 0.05 * (rng.random() * 2 - 1)) * 16000
             for _ in range(channels):
                 samples.append(max(-32768, min(32767, int(value))))
@@ -112,9 +110,7 @@ class WatermarkVoice:
         self.captured_audio: list[bytes] = []
         self.calls: list[str] = []
 
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
+    def transcribe(self, data: bytes, filename: str = "", content_type: str = "") -> dict[str, object]:
         return {"text": "hello", "language": "en"}
 
     def synthesize(self, text: str, **kwargs: object) -> bytes:
@@ -242,9 +238,7 @@ def test_persona_video_embeds_signed_manifest_and_verifies(tmp_path: Path) -> No
         } <= by_label
         assert verify_manifest_signature(manifest, _settings(tmp_path))[0] is True
 
-        verified = client.post(
-            "/api/verify", files={"file": ("reply.mp4", content, "video/mp4")}
-        ).json()
+        verified = client.post("/api/verify", files={"file": ("reply.mp4", content, "video/mp4")}).json()
         assert verified["verified"] is True
         assert verified["kind"] == "video"
         assert verified["signature_valid"] is True
@@ -254,9 +248,7 @@ def test_persona_video_embeds_signed_manifest_and_verifies(tmp_path: Path) -> No
         # Tampering with the video payload breaks the content hash.
         tampered = bytearray(content)
         tampered[20] ^= 0xFF
-        tampered_result = client.post(
-            "/api/verify", files={"file": ("tampered.mp4", bytes(tampered), "video/mp4")}
-        ).json()
+        tampered_result = client.post("/api/verify", files={"file": ("tampered.mp4", bytes(tampered), "video/mp4")}).json()
         assert tampered_result["verified"] is False
         assert tampered_result["hash_valid"] is False
         assert tampered_result["signature_valid"] is True
@@ -331,17 +323,13 @@ def test_presenter_job_renders_layer_kit_and_provenance(tmp_path: Path) -> None:
         assert manifest["content"]["id"] == job_id
         assert manifest["render"]["job_id"] == job_id
         assert manifest["render"]["video_sha256"] == manifest["content"]["sha256"]
-        assert (
-            manifest["render"]["watermark_token"] == manifest["layers"]["audio_watermark"]["token"]
-        )
+        assert manifest["render"]["watermark_token"] == manifest["layers"]["audio_watermark"]["token"]
         assert manifest["layers"]["visible_mark"]["burned_in"] is True
         assert manifest["content"]["sha256"] == hashlib.sha256(FAKE_VIDEO).hexdigest()
         token = manifest["layers"]["audio_watermark"]["token"]
         assert token and extract_wav_watermark(voice.captured_audio[-1]) == token
 
-        verified = client.post(
-            "/api/verify", files={"file": ("clip.mp4", video.content, "video/mp4")}
-        ).json()
+        verified = client.post("/api/verify", files={"file": ("clip.mp4", video.content, "video/mp4")}).json()
         assert verified["verified"] is True and verified["hash_valid"] is True
         assert verified["manifest"]["render"]["job_id"] == job_id
 
@@ -357,9 +345,7 @@ def test_presenter_job_renders_layer_kit_and_provenance(tmp_path: Path) -> None:
 
         assert client.delete(f"/api/presenter/jobs/{job_id}").status_code == 204
         # Deleting the job removes its watermark registry row too.
-        after_delete = client.post(
-            "/api/verify", files={"file": ("clip.mp4", video.content, "video/mp4")}
-        ).json()
+        after_delete = client.post("/api/verify", files={"file": ("clip.mp4", video.content, "video/mp4")}).json()
         assert after_delete["verified"] is True  # manifest signature+hash still valid
     finally:
         client.app.state.render_queue.stop()  # type: ignore[attr-defined]
@@ -380,9 +366,7 @@ def test_verify_endpoint_is_public_in_accounts_mode(tmp_path: Path) -> None:
 def test_verify_spa_route_serves_index(tmp_path: Path) -> None:
     web = tmp_path / "web"
     web.mkdir()
-    (web / "index.html").write_text(
-        "<!doctype html><div id='root'>verifier ui</div>", encoding="utf-8"
-    )
+    (web / "index.html").write_text("<!doctype html><div id='root'>verifier ui</div>", encoding="utf-8")
     settings = _settings(tmp_path, web_dist=web)
     app = create_app(settings, voice=WatermarkVoice())  # type: ignore[arg-type]
     with TestClient(app) as client:

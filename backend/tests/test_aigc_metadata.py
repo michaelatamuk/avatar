@@ -62,9 +62,7 @@ def _make_wav(seconds: float = 0.6, rate: int = 16000) -> bytes:
     return buffer.getvalue()
 
 
-def _make_png(
-    size: tuple[int, int] = (64, 48), color: tuple[int, int, int] = (20, 120, 200)
-) -> bytes:
+def _make_png(size: tuple[int, int] = (64, 48), color: tuple[int, int, int] = (20, 120, 200)) -> bytes:
     out = io.BytesIO()
     Image.new("RGB", size, color).save(out, format="PNG")
     return out.getvalue()
@@ -123,10 +121,7 @@ def test_aigc_metadata_builder_parse_and_hash_validation(monkeypatch) -> None:  
     monkeypatch.setenv("AVATAR_AIGC_PRODUCER", "Env Producer")
     assert build_aigc_metadata({})["ContentProducer"] == "Env Producer"
     monkeypatch.delenv("AVATAR_AIGC_PRODUCER")
-    assert (
-        build_aigc_metadata({"content": {"id": "x"}}, produce_id="override")["ProduceID"]
-        == "override"
-    )
+    assert build_aigc_metadata({"content": {"id": "x"}}, produce_id="override")["ProduceID"] == "override"
 
     encoded = encode_aigc_metadata(metadata)
     assert parse_aigc_metadata(encoded) == metadata
@@ -284,9 +279,7 @@ def test_api_video_tts_png_thumbnails_and_verify_expose_aigc_metadata(
         manifest = extract_manifest_from_mp4(video.content)[0]
         assert meta["ContentProducer"] == "Test Producer"
         assert meta["ProduceID"] == manifest["content"]["id"]
-        verified_video = client.post(
-            "/api/verify", files={"file": ("reply.mp4", video.content, "video/mp4")}
-        ).json()
+        verified_video = client.post("/api/verify", files={"file": ("reply.mp4", video.content, "video/mp4")}).json()
         assert verified_video["verified"] is True
         assert verified_video["aigc"] == meta
         assert verified_video["aigc_valid"] is True
@@ -298,13 +291,8 @@ def test_api_video_tts_png_thumbnails_and_verify_expose_aigc_metadata(
         assert wav_meta is not None
         assert wav_meta["Label"] == "1"
         assert wav_meta["ContentProducer"] == "Test Producer"
-        assert (
-            wav_meta["ReservedCode1"]
-            == hashlib.sha256(wav_bytes_without_aigc(tts.content)).hexdigest()
-        )
-        verified_tts = client.post(
-            "/api/verify", files={"file": ("reply.wav", tts.content, "audio/wav")}
-        ).json()
+        assert wav_meta["ReservedCode1"] == hashlib.sha256(wav_bytes_without_aigc(tts.content)).hexdigest()
+        verified_tts = client.post("/api/verify", files={"file": ("reply.wav", tts.content, "audio/wav")}).json()
         assert verified_tts["verified"] is True
         assert verified_tts["aigc"] == wav_meta
         assert verified_tts["aigc_scheme"] == AIGC_SCHEME
@@ -317,9 +305,7 @@ def test_api_video_tts_png_thumbnails_and_verify_expose_aigc_metadata(
             reserved_code=hashlib.sha256(base_wav).hexdigest(),
         )
         standalone = embed_aigc_in_wav(base_wav, standalone_meta)
-        verified_audio = client.post(
-            "/api/verify", files={"file": ("standalone.wav", standalone, "audio/wav")}
-        ).json()
+        verified_audio = client.post("/api/verify", files={"file": ("standalone.wav", standalone, "audio/wav")}).json()
         assert verified_audio["verified"] is True
         assert verified_audio["scheme"] == AIGC_SCHEME
         assert verified_audio["content_id"] == "standalone-audio"
@@ -374,15 +360,10 @@ def test_api_video_tts_png_thumbnails_and_verify_expose_aigc_metadata(
         assert png_meta["Label"] == "1"
         assert png_meta["ContentProducer"] == "Test Producer"
         assert png_meta["ProduceID"] == job_id
-        assert (
-            png_meta["ReservedCode1"]
-            == hashlib.sha256(png_bytes_without_aigc(png.content)).hexdigest()
-        )
+        assert png_meta["ReservedCode1"] == hashlib.sha256(png_bytes_without_aigc(png.content)).hexdigest()
         with Image.open(io.BytesIO(png.content)) as image:
             assert image.format == "PNG"
-        verified_png = client.post(
-            "/api/verify", files={"file": ("thumb.png", png.content, "image/png")}
-        ).json()
+        verified_png = client.post("/api/verify", files={"file": ("thumb.png", png.content, "image/png")}).json()
         assert verified_png["verified"] is True
         assert verified_png["kind"] == "image"
         assert verified_png["scheme"] == AIGC_SCHEME
@@ -393,19 +374,13 @@ def test_api_video_tts_png_thumbnails_and_verify_expose_aigc_metadata(
         forged_base = _make_png(color=(9, 9, 9))
         forged = embed_aigc_in_png(
             forged_base,
-            build_aigc_metadata(
-                producer="Test Producer", produce_id="forged", reserved_code="f" * 64
-            ),
+            build_aigc_metadata(producer="Test Producer", produce_id="forged", reserved_code="f" * 64),
         )
-        forged_result = client.post(
-            "/api/verify", files={"file": ("forged.png", forged, "image/png")}
-        ).json()
+        forged_result = client.post("/api/verify", files={"file": ("forged.png", forged, "image/png")}).json()
         assert forged_result["verified"] is False
         assert forged_result["kind"] == "image"
         assert "hash" in forged_result["reasons"][0].lower()
-        plain_png = client.post(
-            "/api/verify", files={"file": ("plain.png", forged_base, "image/png")}
-        ).json()
+        plain_png = client.post("/api/verify", files={"file": ("plain.png", forged_base, "image/png")}).json()
         assert plain_png["verified"] is False
         assert plain_png["kind"] == "image"
 

@@ -23,9 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
-DECISION_RE = re.compile(
-    r"\b(decision|decided|agree(?:d)?|approve(?:d)?|resolved|conclusion|sign[- ]?off)\b", re.I
-)
+DECISION_RE = re.compile(r"\b(decision|decided|agree(?:d)?|approve(?:d)?|resolved|conclusion|sign[- ]?off)\b", re.I)
 ACTION_RE = re.compile(
     r"\b(action|to[- ]?do|todo|will\b|need to|needs to|follow[- ]?up|next step|"
     r"assign(?:ed)?|owner|deadline|by (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b",
@@ -75,9 +73,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -94,9 +90,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -145,9 +139,7 @@ def analyze_text(transcript: str) -> dict[str, Any]:
 
     decisions = unique([line for line in lines if DECISION_RE.search(line)])
     actions = unique([line for line in lines if ACTION_RE.search(line)])
-    questions = unique(
-        [line for line in lines if line.endswith("?") or QUESTION_START_RE.match(line)]
-    )
+    questions = unique([line for line in lines if line.endswith("?") or QUESTION_START_RE.match(line)])
     summary = unique([line for line in lines if len(line) >= 20], limit=3) or lines[:3]
     return {
         "summary": summary,
@@ -405,9 +397,7 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
     lines(str(project.get("title") or "Briefing"), _pdf_font(26), (27, 34, 51), wrap=46)
     y += 4
     source = str(project.get("source_label") or "")
-    meta = (f"Source: {source} - " if source else "") + (
-        f"{analysis.get('line_count', 0)} transcript line(s)"
-    )
+    meta = (f"Source: {source} - " if source else "") + (f"{analysis.get('line_count', 0)} transcript line(s)")
     lines(meta, _pdf_font(12), (91, 102, 120))
     lines(
         f"Extractor: {analysis.get('label') or 'Basic local extractor'} ({analysis.get('method')})",
@@ -480,8 +470,7 @@ def export_markdown(settings: Settings, project_id: str) -> str | None:
     analysis = project.get("analysis")
     if isinstance(analysis, dict):
         lines.append(
-            f"_{analysis.get('label') or 'Basic local extractor'} - "
-            f"{analysis.get('line_count') or 0} line(s) - {analysis.get('method') or 'rule-based-local'}_"
+            f"_{analysis.get('label') or 'Basic local extractor'} - {analysis.get('line_count') or 0} line(s) - {analysis.get('method') or 'rule-based-local'}_"
         )
         lines.append("")
         for heading, key in (

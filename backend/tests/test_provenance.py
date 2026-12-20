@@ -86,16 +86,8 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
         assert details.json()["licence"] == "CC BY-SA 4.0"
         assert details.json()["notes"] == "Edited ledger notes."
         assert details.json()["sha256"] == record["sha256"]
-        assert (
-            client.put(f"/api/provenance/records/{record_id}", json={"title": "   "}).status_code
-            == 422
-        )
-        assert (
-            client.put(
-                f"/api/provenance/records/{record_id}", json={"disclosure_status": "rumour"}
-            ).status_code
-            == 422
-        )
+        assert client.put(f"/api/provenance/records/{record_id}", json={"title": "   "}).status_code == 422
+        assert client.put(f"/api/provenance/records/{record_id}", json={"disclosure_status": "rumour"}).status_code == 422
         assert (
             client.post(
                 "/api/provenance/records",
@@ -140,20 +132,14 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
         assert json_body["title"] == "Winter market photo (edited)"
         assert json_body["creator"] == "Mara Chen"
         assert json_body["sha256"] == record["sha256"]
-        assert (
-            client.get("/api/provenance/records/prv-missing/export?format=json").status_code
-            == 404
-        )
+        assert client.get("/api/provenance/records/prv-missing/export?format=json").status_code == 404
         pdf = client.get(f"/api/provenance/records/{record_id}/export?format=pdf")
         assert pdf.status_code == 200
         assert pdf.headers["content-type"] == "application/pdf"
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 1500
-        assert (
-            client.get(f"/api/provenance/records/{record_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/provenance/records/{record_id}/export?format=docx").status_code == 422
 
         ledger = client.get("/api/provenance/ledger.csv")
         assert ledger.status_code == 200
@@ -176,14 +162,8 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
         assert verdict["actual_sha256"] == record["sha256"]
         assert "matches" in verdict["note"]
         files_dir = tmp_path / "home" / "provenance" / "files"
-        records_data = json.loads(
-            (tmp_path / "home" / "provenance" / "records.json").read_text(encoding="utf-8")
-        )
-        stored_name = next(
-            item["stored_filename"]
-            for item in records_data["records"]
-            if item["id"] == record_id
-        )
+        records_data = json.loads((tmp_path / "home" / "provenance" / "records.json").read_text(encoding="utf-8"))
+        stored_name = next(item["stored_filename"] for item in records_data["records"] if item["id"] == record_id)
         stored_copy = files_dir / stored_name
         assert stored_copy.read_bytes() == payload
         stored_copy.write_bytes(b"tampered-media-bytes-for-hash")

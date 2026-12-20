@@ -85,9 +85,7 @@ class TaskScheduler:
             if self._thread is not None and self._thread.is_alive():
                 return
             self._stop.clear()
-            self._thread = threading.Thread(
-                target=self._run, name="avatar-task-scheduler", daemon=True
-            )
+            self._thread = threading.Thread(target=self._run, name="avatar-task-scheduler", daemon=True)
             self._thread.start()
 
     def stop(self) -> None:
@@ -153,9 +151,7 @@ class TaskScheduler:
     def has_scheduled(self) -> bool:
         session = self._session_factory()
         try:
-            task = session.scalars(
-                select(BackgroundTask).where(BackgroundTask.status == "scheduled").limit(1)
-            ).first()
+            task = session.scalars(select(BackgroundTask).where(BackgroundTask.status == "scheduled").limit(1)).first()
             return task is not None
         finally:
             session.close()

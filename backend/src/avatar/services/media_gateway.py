@@ -48,10 +48,7 @@ class NullMediaEngine:
         detail = (
             "Media engine is not enabled in this process"
             if importlib.util.find_spec("aiortc") is not None
-            else (
-                "aiortc is not installed; run the optional media-gateway process "
-                "with a media engine"
-            )
+            else ("aiortc is not installed; run the optional media-gateway process with a media engine")
         )
         raise MediaEngineUnavailable(detail)
 
@@ -76,9 +73,7 @@ class OpusPacer:
             raise ValueError("duration_ms must be between 1 and 600000")
         if burst_group_ms is not None and burst_group_ms > self.pacing_ms:
             # Refuse grouped audio releases: every packet gets its own release time.
-            raise ValueError(
-                "Grouped audio bursts are not allowed; keep one packet per pacing slot"
-            )
+            raise ValueError("Grouped audio bursts are not allowed; keep one packet per pacing slot")
         packets: list[dict[str, Any]] = []
         elapsed = 0
         sequence = 0
@@ -200,9 +195,7 @@ class MediaGateway:
 
     def get_session(self, session_id: str) -> dict[str, Any]:
         session = self._require(session_id)
-        return {key: value for key, value in session.items() if key not in {"queue"}} | {
-            "queue": list(session.get("queue", []))
-        }
+        return {key: value for key, value in session.items() if key not in {"queue"}} | {"queue": list(session.get("queue", []))}
 
     def delete_session(self, session_id: str) -> bool:
         return self.sessions.pop(session_id, None) is not None
@@ -312,9 +305,7 @@ class MediaGateway:
 
     def note_pli(self, session_id: str, request_time_ms: float) -> dict[str, Any]:
         session = self._require(session_id)
-        return pli_keyframe_response(
-            turn_epoch=int(session["turn_epoch"]), request_time_ms=request_time_ms
-        )
+        return pli_keyframe_response(turn_epoch=int(session["turn_epoch"]), request_time_ms=request_time_ms)
 
 
 def gateway_config() -> dict[str, Any]:
@@ -330,9 +321,7 @@ def gateway_config() -> dict[str, Any]:
         "turn_epoch": "queue entries and interrupt events carry the turn epoch",
         "idle_gap_cap_ms": 8000,
         "engine_bundled": False,
-        "note": (
-            "Inject an answer engine into the media process; NullMediaEngine returns honest 503."
-        ),
+        "note": ("Inject an answer engine into the media process; NullMediaEngine returns honest 503."),
     }
 
 

@@ -70,12 +70,7 @@ def test_access_easy_read_draft_editing_and_export(tmp_path: Path) -> None:
             ).status_code
             == 422
         )
-        assert (
-            client.post(
-                f"/api/access/projects/{project_id}/lines", json={"text": " "}
-            ).status_code
-            == 422
-        )
+        assert client.post(f"/api/access/projects/{project_id}/lines", json={"text": " "}).status_code == 422
 
         page = client.get(project["page_url"])
         assert page.status_code == 200
@@ -102,10 +97,7 @@ def test_access_easy_read_draft_editing_and_export(tmp_path: Path) -> None:
         json_body = json_export.json()
         assert json_body["id"] == project_id
         assert len(json_body["lines"]) == 4
-        assert (
-            client.get(f"/api/access/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/access/projects/{project_id}/export?format=docx").status_code == 422
 
         edited = client.put(
             f"/api/access/projects/{project_id}",
@@ -128,10 +120,7 @@ def test_access_easy_read_draft_editing_and_export(tmp_path: Path) -> None:
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/access/projects/acc-missing").status_code == 404
         assert client.post("/api/access/projects", json={"title": " "}).status_code == 422
-        assert (
-            client.delete(f"/api/access/projects/{project_id}/lines/{lines[0]['id']}").status_code
-            == 204
-        )
+        assert client.delete(f"/api/access/projects/{project_id}/lines/{lines[0]['id']}").status_code == 204
         after = client.get(f"/api/access/projects/{project_id}").json()
         assert [item["order"] for item in after["lines"]] == [1, 2, 3]
         assert client.delete(f"/api/access/projects/{project_id}").status_code == 204

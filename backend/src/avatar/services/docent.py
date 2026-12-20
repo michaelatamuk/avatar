@@ -247,9 +247,7 @@ def _load_stats(settings: Settings) -> dict[str, Any]:
 def _save_stats(settings: Settings, stats: dict[str, Any]) -> None:
     questions = stats.get("questions", {})
     if len(questions) > 500:
-        ordered = sorted(
-            questions.items(), key=lambda pair: int(pair[1].get("count", 0)), reverse=True
-        )[:500]
+        ordered = sorted(questions.items(), key=lambda pair: int(pair[1].get("count", 0)), reverse=True)[:500]
         stats["questions"] = dict(ordered)
     _write_json(_root(settings) / "stats.json", stats)
 
@@ -269,10 +267,7 @@ def ask(settings: Settings, *, question: str) -> dict[str, Any]:
         overlap_q = len(prompt_tokens & q_tokens)
         overlap_a = len(prompt_tokens & a_tokens)
         score = overlap_q * 2.0 + overlap_a * 0.5
-        if (
-            str(item.get("question", "")).lower() in lower_prompt
-            or lower_prompt in str(item.get("question", "")).lower()
-        ):
+        if str(item.get("question", "")).lower() in lower_prompt or lower_prompt in str(item.get("question", "")).lower():
             score += 3.0
         if score > best_score:
             best_score = score
@@ -299,10 +294,7 @@ def ask(settings: Settings, *, question: str) -> dict[str, Any]:
             "pack_id": pack["id"],
             "question": prompt,
             "answered": False,
-            "answer": (
-                "I do not have a curator-approved answer for that yet. "
-                "Please ask a member of staff."
-            ),
+            "answer": ("I do not have a curator-approved answer for that yet. Please ask a member of staff."),
             "citations": [],
             **label,
         }

@@ -75,9 +75,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -94,9 +92,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -186,9 +182,7 @@ def delete_project(settings: Settings, project_id: str) -> bool:
     return True
 
 
-def _clean_choices(
-    value: Any, scene_ids: set[str], scene_id: str
-) -> list[dict[str, Any]]:
+def _clean_choices(value: Any, scene_ids: set[str], scene_id: str) -> list[dict[str, Any]]:
     if value is None:
         return []
     if not isinstance(value, list):
@@ -304,20 +298,14 @@ def delete_scene(settings: Settings, project_id: str, scene_id: str) -> bool:
         return False
     for index, item in enumerate(remaining):
         item["order"] = index + 1
-        item["choices"] = [
-            choice
-            for choice in (item.get("choices") or [])
-            if str(choice.get("target_scene_id") or "") != scene_id
-        ]
+        item["choices"] = [choice for choice in (item.get("choices") or []) if str(choice.get("target_scene_id") or "") != scene_id]
     project["scenes"] = remaining
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return True
 
 
-def generate_scene_image(
-    settings: Settings, project_id: str, scene_id: str
-) -> dict[str, Any] | None:
+def generate_scene_image(settings: Settings, project_id: str, scene_id: str) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -427,9 +415,7 @@ def export_html(settings: Settings, project_id: str) -> str | None:
                 continue
             target_index = index_by_id.get(str(choice.get("target_scene_id") or ""))
             if target_index is not None and target_index != position:
-                choices.append(
-                    {"label": str(choice.get("label") or ""), "target": target_index}
-                )
+                choices.append({"label": str(choice.get("label") or ""), "target": target_index})
         story.append(
             {
                 "title": scene.get("title") or "",
@@ -600,11 +586,7 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
     width, height = 900, 1200
     pages: list[Image.Image] = []
     scenes = project.get("scenes") or [{"title": "No scenes yet", "text": "", "prompt": ""}]
-    title_by_id = {
-        str(item.get("id") or ""): str(item.get("title") or "")
-        for item in scenes
-        if isinstance(item, dict) and item.get("id")
-    }
+    title_by_id = {str(item.get("id") or ""): str(item.get("title") or "") for item in scenes if isinstance(item, dict) and item.get("id")}
     for index, scene in enumerate(scenes):
         page = Image.new("RGB", (width, height), (20, 18, 31))
         draw = ImageDraw.Draw(page)
@@ -628,10 +610,20 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
                     page.paste(fitted, (frame[0], frame[1]))
             except Exception:
                 draw.rectangle(frame, fill=(42, 36, 66), outline=(80, 70, 115))
-                draw.text((frame[0] + 16, frame[1] + 16), "Scene image could not be read", font=_pdf_font(14), fill=(200, 190, 225))
+                draw.text(
+                    (frame[0] + 16, frame[1] + 16),
+                    "Scene image could not be read",
+                    font=_pdf_font(14),
+                    fill=(200, 190, 225),
+                )
         else:
             draw.rectangle(frame, fill=(42, 36, 66), outline=(80, 70, 115))
-            draw.text((frame[0] + 16, frame[1] + 16), "No illustration yet", font=_pdf_font(14), fill=(200, 190, 225))
+            draw.text(
+                (frame[0] + 16, frame[1] + 16),
+                "No illustration yet",
+                font=_pdf_font(14),
+                fill=(200, 190, 225),
+            )
         y = 584
         speaker = str(scene.get("speaker") or "")
         if speaker:

@@ -109,14 +109,15 @@ def test_karaoke_project_lrc_lyrics_instrumental_and_exports(tmp_path: Path) -> 
         json_body = json_export.json()
         assert json_body["id"] == project_id
         assert len(json_body["lines"]) == 3
-        assert (
-            client.get(f"/api/karaoke/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/karaoke/projects/{project_id}/export?format=docx").status_code == 422
 
         updated = client.put(
             f"/api/karaoke/projects/{project_id}",
-            json={"title": "Lantern Song (live)", "lyrics": "Line one\nLine two", "consent_confirmed": False},
+            json={
+                "title": "Lantern Song (live)",
+                "lyrics": "Line one\nLine two",
+                "consent_confirmed": False,
+            },
         )
         assert updated.status_code == 200
         assert updated.json()["title"] == "Lantern Song (live)"
@@ -139,12 +140,20 @@ def test_karaoke_from_sing_song_and_validation(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
         song = client.post(
             "/api/sing/songs",
-            json={"title": "Paper Lanterns", "style": "folk", "lyrics": "Paper lanterns in the sky"},
+            json={
+                "title": "Paper Lanterns",
+                "style": "folk",
+                "lyrics": "Paper lanterns in the sky",
+            },
         )
         assert song.status_code == 201
         created = client.post(
             "/api/karaoke/projects",
-            data={"title": "Paper Lanterns Karaoke", "song_id": song.json()["id"], "lyrics": "Hello"},
+            data={
+                "title": "Paper Lanterns Karaoke",
+                "song_id": song.json()["id"],
+                "lyrics": "Hello",
+            },
         )
         assert created.status_code == 201
         project = created.json()
@@ -156,9 +165,7 @@ def test_karaoke_from_sing_song_and_validation(tmp_path: Path) -> None:
 
         no_audio = client.post("/api/karaoke/projects", data={"title": "Empty"})
         assert no_audio.status_code == 422
-        missing_song = client.post(
-            "/api/karaoke/projects", data={"title": "Missing", "song_id": "sing-missing"}
-        )
+        missing_song = client.post("/api/karaoke/projects", data={"title": "Missing", "song_id": "sing-missing"})
         assert missing_song.status_code == 422
         bad_type = client.post(
             "/api/karaoke/projects",
@@ -176,10 +183,7 @@ def test_karaoke_from_sing_song_and_validation(tmp_path: Path) -> None:
 
 def test_karaoke_accepts_srt_lyrics_timestamps(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        srt = (
-            "1\n00:00:07,500 --> 00:00:10,000\nFirst SRT line\n\n"
-            "2\n00:00:03,250 --> 00:00:06,000\nSecond SRT line\non two rows\n"
-        )
+        srt = "1\n00:00:07,500 --> 00:00:10,000\nFirst SRT line\n\n2\n00:00:03,250 --> 00:00:06,000\nSecond SRT line\non two rows\n"
         created = client.post(
             "/api/karaoke/projects",
             data={"title": "SRT Song", "lyrics": srt, "consent_confirmed": "true"},
@@ -250,9 +254,7 @@ def test_karaoke_cover_requires_consent_and_local_worker(tmp_path: Path, monkeyp
         assert audio.headers["content-type"] == "audio/wav"
         assert audio.content == cover_wav
 
-        withdrawn = client.put(
-            f"/api/karaoke/projects/{project_id}", json={"consent_confirmed": False}
-        )
+        withdrawn = client.put(f"/api/karaoke/projects/{project_id}", json={"consent_confirmed": False})
         assert withdrawn.status_code == 200
         assert withdrawn.json()["cover_ready"] is False
         assert client.get(body["cover_url"]).status_code == 404

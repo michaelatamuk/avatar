@@ -37,10 +37,7 @@ BACKENDS: dict[str, dict[str, Any]] = {
         "kind": "stdio-allowlist",
         "bundled": True,
         "env": "",
-        "description": (
-            "Plain Windows stdio servers are allowed only for explicitly allowlisted "
-            "executables with no shell metacharacters."
-        ),
+        "description": ("Plain Windows stdio servers are allowed only for explicitly allowlisted executables with no shell metacharacters."),
     },
 }
 SHELL_META = re.compile(r"[;&|`$><\r\n]")
@@ -136,9 +133,7 @@ def get_settings(settings: Settings) -> dict[str, Any]:
     allowlist_raw = stored.get("windows_stdio_allowlist")
     try:
         allowlist = _clean_allowlist(
-            [str(item) for item in allowlist_raw]
-            if isinstance(allowlist_raw, list)
-            else list(DEFAULT_SETTINGS["windows_stdio_allowlist"])
+            [str(item) for item in allowlist_raw] if isinstance(allowlist_raw, list) else list(DEFAULT_SETTINGS["windows_stdio_allowlist"])
         )
     except ValueError:
         allowlist = list(DEFAULT_SETTINGS["windows_stdio_allowlist"])
@@ -162,9 +157,7 @@ def update_settings(settings: Settings, changes: dict[str, Any]) -> dict[str, An
     if isinstance(changes.get("limits"), dict):
         current["limits"] = _validate_limits(changes["limits"], current["limits"])
     if changes.get("windows_stdio_allowlist") is not None:
-        current["windows_stdio_allowlist"] = _clean_allowlist(
-            [str(item) for item in changes["windows_stdio_allowlist"]]
-        )
+        current["windows_stdio_allowlist"] = _clean_allowlist([str(item) for item in changes["windows_stdio_allowlist"]])
     _write_json(_root(settings) / "settings.json", current)
     return current
 
@@ -184,10 +177,7 @@ def sandbox_status(settings: Settings) -> dict[str, Any]:
         "windows_stdio_allowlist": prefs["windows_stdio_allowlist"],
         "require_approval_for_untrusted": prefs["require_approval_for_untrusted"],
         "backends": backends,
-        "note": (
-            "No untrusted server is executed by this policy endpoint; "
-            "adapters require an operator-run backend."
-        ),
+        "note": ("No untrusted server is executed by this policy endpoint; adapters require an operator-run backend."),
     }
 
 
@@ -258,11 +248,7 @@ def check_execution(
         "executable": executable,
         "action": clean_action,
         "limits": prefs["limits"],
-        "reason": (
-            "Untrusted tool/server requires on-screen approval before execution"
-            if requires_approval
-            else "Allowed under the selected sandbox backend"
-        ),
+        "reason": ("Untrusted tool/server requires on-screen approval before execution" if requires_approval else "Allowed under the selected sandbox backend"),
     }
 
 
@@ -273,14 +259,10 @@ class SandboxSessionTracker:
         self.limits = dict(limits)
         self.sessions: dict[str, dict[str, float]] = {}
 
-    def spend(
-        self, session_id: str, *, output_bytes: int = 0, elapsed_ms: int = 0
-    ) -> dict[str, Any]:
+    def spend(self, session_id: str, *, output_bytes: int = 0, elapsed_ms: int = 0) -> dict[str, Any]:
         if output_bytes < 0 or elapsed_ms < 0:
             raise ValueError("Usage values cannot be negative")
-        state = self.sessions.setdefault(
-            session_id, {"requests": 0.0, "output_bytes": 0.0, "elapsed_ms": 0.0}
-        )
+        state = self.sessions.setdefault(session_id, {"requests": 0.0, "output_bytes": 0.0, "elapsed_ms": 0.0})
         if state["requests"] >= self.limits["max_requests"]:
             return {
                 "allowed": False,
@@ -328,9 +310,7 @@ def approval_token(settings: Settings, *, server_id: str, executable: str) -> st
     return f"{expiry}.{base64.urlsafe_b64encode(digest).decode('ascii').rstrip('=')}"
 
 
-def verify_approval_token(
-    settings: Settings, token: str, *, server_id: str, executable: str
-) -> bool:
+def verify_approval_token(settings: Settings, token: str, *, server_id: str, executable: str) -> bool:
     path = _root(settings) / "approval_secret"
     if not path.is_file() or "." not in token:
         return False

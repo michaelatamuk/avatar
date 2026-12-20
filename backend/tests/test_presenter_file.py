@@ -37,15 +37,8 @@ def make_pdf(lines: list[str], title: str = "", compress: bool = True) -> bytes:
     objects: list[bytes] = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        (
-            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-            b"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>"
-        ),
-        (
-            f"<< /Length {len(data)} {filter_part}>>\nstream\n".encode("latin-1")
-            + data
-            + b"\nendstream"
-        ),
+        (b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>"),
+        (f"<< /Length {len(data)} {filter_part}>>\nstream\n".encode("latin-1") + data + b"\nendstream"),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     ]
     trailer_info = ""
@@ -64,12 +57,7 @@ def make_pdf(lines: list[str], title: str = "", compress: bool = True) -> bytes:
     out.extend(b"0000000000 65535 f \n")
     for offset in offsets[1:]:
         out.extend(f"{offset:010d} 00000 n \n".encode("latin-1"))
-    out.extend(
-        (
-            f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R{trailer_info} >>\n"
-            f"startxref\n{xref_pos}\n%%EOF\n"
-        ).encode("latin-1")
-    )
+    out.extend((f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R{trailer_info} >>\nstartxref\n{xref_pos}\n%%EOF\n").encode("latin-1"))
     return bytes(out)
 
 
@@ -81,9 +69,7 @@ def make_pptx(slides: list[list[str]]) -> bytes:
             '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
         )
         for number, paragraphs in enumerate(slides, start=1):
-            body = "".join(
-                f"<a:p><a:r><a:t>{xml_escape(text)}</a:t></a:r></a:p>" for text in paragraphs
-            )
+            body = "".join(f"<a:p><a:r><a:t>{xml_escape(text)}</a:t></a:r></a:p>" for text in paragraphs)
             xml = (
                 '<?xml version="1.0" encoding="UTF-8"?>'
                 '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
@@ -127,9 +113,7 @@ def test_detect_kind_and_pdf_extraction_compressed_and_plain() -> None:
 
 
 def test_pdf_rejects_encrypted_image_only_invalid_and_oversized() -> None:
-    encrypted = make_pdf(["Secret text"]).replace(
-        b"trailer\n", b"trailer\n<< /Encrypt 9 0 R >>\n", 1
-    )
+    encrypted = make_pdf(["Secret text"]).replace(b"trailer\n", b"trailer\n<< /Encrypt 9 0 R >>\n", 1)
     with pytest.raises(DocExtractError, match="Encrypted"):
         extract_document("secret.pdf", "application/pdf", encrypted)
     with pytest.raises(DocExtractError, match="not valid"):
@@ -146,9 +130,7 @@ def test_pdf_rejects_encrypted_image_only_invalid_and_oversized() -> None:
 def test_pptx_extraction_orders_slides_numerically_and_validates(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    deck = make_pptx(
-        [[f"Slide {number} heading", f"Detail for slide {number}."] for number in range(1, 12)]
-    )
+    deck = make_pptx([[f"Slide {number} heading", f"Detail for slide {number}."] for number in range(1, 12)])
     kind, title, text = extract_document(
         "deck.pptx",
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -157,11 +139,7 @@ def test_pptx_extraction_orders_slides_numerically_and_validates(
     assert kind == "pptx"
     assert title == "Slide 1 heading"
     assert "Slide 1 heading" in text and "Detail for slide 11." in text
-    assert (
-        text.index("Slide 2 heading")
-        < text.index("Slide 10 heading")
-        < text.index("Slide 11 heading")
-    )
+    assert text.index("Slide 2 heading") < text.index("Slide 10 heading") < text.index("Slide 11 heading")
 
     with pytest.raises(DocExtractError, match="not a valid presentation"):
         extract_document("broken.pptx", "", b"not a zip")
@@ -184,9 +162,7 @@ class FileLLM:
     model = "fake"
     is_mock = False
 
-    def __init__(
-        self, reply: str = "A short spoken script from the document.", fail: bool = False
-    ) -> None:
+    def __init__(self, reply: str = "A short spoken script from the document.", fail: bool = False) -> None:
         self.reply = reply
         self.fail = fail
         self.calls: list[list[ChatMessage]] = []
@@ -276,9 +252,7 @@ def test_from_file_pdf_and_pptx_draft_script_and_audit(tmp_path: Path) -> None:
         assert "professional briefing" in llm.calls[1][0].content.lower()
 
 
-def test_from_file_screens_injection_and_validates_uploads(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_from_file_screens_injection_and_validates_uploads(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     llm = FileLLM("Summary of the flagged document.")
     with _client(tmp_path, llm) as client:
         persona_id = _persona(client)
@@ -304,9 +278,7 @@ def test_from_file_screens_injection_and_validates_uploads(
 
         bad_type = _upload(client, persona_id, "notes.txt", b"hello", "text/plain")
         assert bad_type.status_code == 415
-        missing_persona = _upload(
-            client, "missing", "report.pdf", make_pdf(["Hello"]), "application/pdf"
-        )
+        missing_persona = _upload(client, "missing", "report.pdf", make_pdf(["Hello"]), "application/pdf")
         assert missing_persona.status_code == 404
         empty = _upload(client, persona_id, "empty.pdf", b"", "application/pdf")
         assert empty.status_code == 400
@@ -319,9 +291,7 @@ def test_from_file_screens_injection_and_validates_uploads(
 
         with monkeypatch.context() as patch:
             patch.setattr("avatar.api.MAX_DOC_BYTES", 64)
-            too_big = _upload(
-                client, persona_id, "big.pdf", make_pdf(["x" * 100]), "application/pdf"
-            )
+            too_big = _upload(client, persona_id, "big.pdf", make_pdf(["x" * 100]), "application/pdf")
             assert too_big.status_code == 413
 
     failing = FileLLM(fail=True)

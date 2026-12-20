@@ -673,7 +673,7 @@ everything above exists.
 | **Dress** | Virtual try-on / garment transfer | IDM-VTON, CatVTON, OOTDiffusion | 6–12 GB | Disabled with "needs local try-on worker" |
 | **Scan** | OCR + document layout/table extraction | PaddleOCR, Surya, TrOCR, dots.ocr, olmOCR | CPU–8 GB | No fake OCR; clear "needs local OCR worker" notice |
 | **Verify** | AI-media forensics + provenance checks | AASIST (audio anti-spoof), image AI detectors, metadata/C2PA/HMAC verification | CPU–4 GB | Provenance/metadata/signature checks only; detector is never presented as definitive |
-| **Gesture** | Audio-driven body/hand gesture generation | EMAGE, TalkSHOW, EchoMimicV2, CyberHost, Sonic | 8–16 GB | Existing MuseTalk lip-sync only + note |
+| **Gesture** | Audio-driven body/hand gesture generation | EMAGE, TalkSHOW, local expression modelV2, CyberHost, Sonic | 8–16 GB | Existing MuseTalk lip-sync only + note |
 | **Revoice** | Speech voice conversion preserving timing/emotion | Seed-VC, OpenVoice, RVC speech mode | 2–6 GB or CPU | Existing TTS reading transcript (prosody differs) + note |
 
 #### B1. Mirror — `/mirror`
@@ -988,8 +988,8 @@ are the genuinely different model types still missing after Wave 1 and Wave 2.
 | Working title | New model type | Local open candidates (check licences) | Hardware | Offline / missing-worker behaviour | Folded into |
 | --- | --- | --- | --- | --- | --- |
 | **Duplex / Omni** | Full-duplex speech-language (omni) model | Qwen2.5-Omni / Qwen3-Omni, MiniCPM-o, Moshi | 8–16 GB (quantized lower) | Existing STT + LLM + TTS pipeline with honest note | Talk & Play live calls, Live Show |
-| **Voice Design / Direct** | Text-described voice design + per-line acting/direction + multi-speaker dialogue TTS | Kokoro (CPU), CosyVoice 2, F5-TTS, Spark-TTS, Dia, Orpheus | CPU–8 GB | Existing preset/clone TTS, direction ignored with note | Casting Room voice tab, Present, Audio books, Sing |
-| **Express** | Audio-driven full-face emotion, micro-expressions and gaze (beyond MuseTalk lips) | EMO, EchoMimic, MEMO, JoyVASA, Hallo | 8–16 GB | Existing lip-sync only + note | Present, Talk & Play replies, Music Video |
+| **Voice Design / Direct** | Text-described voice design + per-line acting/direction + multi-speaker dialogue TTS | Kokoro (CPU), local multi-speaker TTS, F5-TTS, Spark-TTS, Dia, Orpheus | CPU–8 GB | Existing preset/clone TTS, direction ignored with note | Casting Room voice tab, Present, Audio books, Sing |
+| **Express** | Audio-driven full-face emotion, micro-expressions and gaze (beyond MuseTalk lips) | EMO, local expression model, MEMO, JoyVASA, Hallo | 8–16 GB | Existing lip-sync only + note | Present, Talk & Play replies, Music Video |
 | **Sketch** | Sketch/scribble-conditioned image generation | SD + ControlNet Scribble/Lineart, local LoRA | 6–10 GB or existing Imagine worker | Cleaned sketch preview only; generation disabled with note | Imagine "Sketch" tab |
 | **Vector** | Text/photo → SVG icons, logos, illustrations | LLM-generated SVG + renderer; StarVector, OmniSVG (check licences) | CPU–8 GB | Deterministic SVG templates / LLM code path | Imagine "Vector" tab, Campaign, Lookbook |
 | **Diagram** | Text → structured diagram/mind-map/flowchart/infographic | LLM + deterministic SVG/HTML layout (no diffusion needed) | CPU | Local template renderer; no LLM needed for basic shapes | Lesson, Present, Briefing, Imagine "Diagram" |
@@ -1285,7 +1285,7 @@ caveats are important for planning:
 | Revoice (Wave 2) | Yes (Seed-VC, OpenVoice, RVC speech) | Small–medium GPU (2–6 GB) | Licence check + consent gate; TTS-transcript fallback |
 | Pronunciation scoring (Wave 2) | Yes (wav2vec2 phoneme models + forced alignment) | CPU–small GPU (1–2 GB) | Quality varies by language; text-diff fallback with honest caveat |
 | Mirror (Wave 2) | Yes (MediaPipe Apache-2.0; LivePortrait; DWPose/RTMPose; MimicMotion/UniAnimate/Wan Animate) | CPU–small GPU live (tracking) / 8–16 GB recorded transfer | LivePortrait/motion-transfer model licences check; camera frames stay local |
-| Gesture (Wave 2) | Yes, research/community weights (EMAGE, TalkSHOW, EchoMimicV2, CyberHost, Sonic) | Large GPU (8–16 GB) | Quality/setup varies; lip-sync fallback; verify licences |
+| Gesture (Wave 2) | Yes, research/community weights (EMAGE, TalkSHOW, local expression modelV2, CyberHost, Sonic) | Large GPU (8–16 GB) | Quality/setup varies; lip-sync fallback; verify licences |
 | Dress (Wave 2) | Partly (IDM-VTON, CatVTON, OOTDiffusion) | Medium GPU (6–12 GB) | Many try-on weights are research/non-commercial — licence review; safety/consent gates; disabled offline |
 | Capture (Wave 2) | Yes (nerfstudio/gsplat, OpenSplat, COLMAP) | Large GPU (8–16 GB) | Heavy setup/time; 360 photo tour fallback |
 | Restyle (Wave 2) | Yes (Wan VACE, LTX-Video video-to-video, CogVideoX + ControlNet, AnimateDiff + ControlNet) | Large GPU (12–24 GB) | Heavy; licence check; basic colour-grade fallback only |
@@ -1332,7 +1332,7 @@ caveats are important for planning:
   pretrained model terms), SAM 2 (Apache-2.0 code + model licence), BiRefNet, rembg/U2-Net,
   RobustVideoMatting, IDM-VTON/CatVTON/OOTDiffusion (many research-only or non-commercial terms),
   PaddleOCR (Apache-2.0), Surya (GPL/enterprise terms — check), TrOCR (MIT), dots.ocr/olmOCR
-  (check), AASIST, Seed-VC/OpenVoice/RVC (check weights and consent), EMAGE/TalkSHOW/EchoMimicV2/
+  (check), AASIST, Seed-VC/OpenVoice/RVC (check weights and consent), EMAGE/TalkSHOW/local expression modelV2/
   CyberHost/Sonic, Wan VACE/LTX-Video/CogVideoX/AnimateDiff. Record the final choice in
   `docs/guides/<ability>.md` and README before recommending weights.
 - **Detection honesty:** Verify detectors are probabilistic; UI copy must present signals and

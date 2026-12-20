@@ -41,21 +41,16 @@ def build_aigc_metadata(
     reserved_code: str = "",
 ) -> dict[str, str]:
     """Build the seven-key Annex E metadata object for generated content."""
-    provider = (
-        producer
-        or os.environ.get("AVATAR_AIGC_PRODUCER", "")
-        or os.environ.get("AIGC_PRODUCER", "")
-        or DEFAULT_AIGC_PRODUCER
-    ).strip()[:200] or DEFAULT_AIGC_PRODUCER
+    provider = (producer or os.environ.get("AVATAR_AIGC_PRODUCER", "") or os.environ.get("AIGC_PRODUCER", "") or DEFAULT_AIGC_PRODUCER).strip()[
+        :200
+    ] or DEFAULT_AIGC_PRODUCER
     source: dict[str, Any] = manifest if isinstance(manifest, dict) else {}
     raw_content = source.get("content")
     content: dict[str, Any] = raw_content if isinstance(raw_content, dict) else {}
     identifier = str(produce_id or content.get("id") or source.get("content_id") or "")
     raw_signature = source.get("signature")
     signature: dict[str, Any] = raw_signature if isinstance(raw_signature, dict) else {}
-    reserved = (
-        reserved_code or str(signature.get("value") or "") or str(content.get("sha256") or "")
-    )
+    reserved = reserved_code or str(signature.get("value") or "") or str(content.get("sha256") or "")
     return {
         "Label": AIGC_LABEL_GENERATED,
         "ContentProducer": provider,
@@ -89,21 +84,14 @@ def is_sha256_hex(value: str) -> bool:
     return len(value) == 64 and all(char in _HEX_CHARS for char in value)
 
 
-def verify_aigc_metadata(
-    metadata: dict[str, Any] | None, expected_sha256: str = ""
-) -> tuple[bool, str]:
+def verify_aigc_metadata(metadata: dict[str, Any] | None, expected_sha256: str = "") -> tuple[bool, str]:
     """Check Label and, when ReservedCode1 holds a SHA-256, the stripped media hash."""
     if metadata is None:
         return False, "No AIGC metadata label was found."
     if str(metadata.get("Label", "")) != AIGC_LABEL_GENERATED:
         return False, "The AIGC metadata does not mark this content as AI-generated."
     reserved = str(metadata.get("ReservedCode1", ""))
-    if (
-        reserved
-        and is_sha256_hex(reserved)
-        and expected_sha256
-        and reserved.lower() != expected_sha256.lower()
-    ):
+    if reserved and is_sha256_hex(reserved) and expected_sha256 and reserved.lower() != expected_sha256.lower():
         return False, "The media bytes do not match the hash in the AIGC metadata label."
     return True, "AIGC metadata label is valid."
 
@@ -130,12 +118,7 @@ def _png_chunks(data: bytes) -> list[tuple[bytes, bytes]] | None:
 
 
 def _png_chunk(chunk_type: bytes, payload: bytes) -> bytes:
-    return (
-        len(payload).to_bytes(4, "big")
-        + chunk_type
-        + payload
-        + zlib.crc32(chunk_type + payload).to_bytes(4, "big")
-    )
+    return len(payload).to_bytes(4, "big") + chunk_type + payload + zlib.crc32(chunk_type + payload).to_bytes(4, "big")
 
 
 def _itxt_payload(keyword: str, text_value: str) -> bytes:
@@ -177,9 +160,7 @@ def embed_aigc_in_png(data: bytes, metadata: dict[str, Any]) -> bytes:
     chunks = _png_chunks(data)
     if chunks is None:
         return data
-    encoded = _png_chunk(
-        b"iTXt", _itxt_payload(AIGC_KEYWORD, encode_aigc_metadata(metadata).decode("utf-8"))
-    )
+    encoded = _png_chunk(b"iTXt", _itxt_payload(AIGC_KEYWORD, encode_aigc_metadata(metadata).decode("utf-8")))
     out = bytearray(PNG_SIGNATURE)
     inserted = False
     for chunk_type, payload in chunks:
@@ -198,11 +179,7 @@ def png_bytes_without_aigc(data: bytes) -> bytes:
     chunks = _png_chunks(data)
     if chunks is None:
         return data
-    kept = [
-        (chunk_type, payload)
-        for chunk_type, payload in chunks
-        if not _is_aigc_png_chunk(chunk_type, payload)
-    ]
+    kept = [(chunk_type, payload) for chunk_type, payload in chunks if not _is_aigc_png_chunk(chunk_type, payload)]
     if len(kept) == len(chunks):
         return data
     return PNG_SIGNATURE + b"".join(_png_chunk(chunk_type, payload) for chunk_type, payload in kept)

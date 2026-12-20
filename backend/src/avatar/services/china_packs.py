@@ -49,8 +49,7 @@ PACKS: dict[str, dict[str, Any]] = {
         "default_language": "zh-CN",
         "flow": ["brief", "roleplay", "feedback", "retry", "summary"],
         "guide_prompt": (
-            "你是一名职业培训陪练。按给定岗位场景扮演客户或主管，先示范再让学员练习；"
-            "反馈要具体、友善，并引用学员刚才说过的话。不要承诺考试通过或证书。"
+            "你是一名职业培训陪练。按给定岗位场景扮演客户或主管，先示范再让学员练习；反馈要具体、友善，并引用学员刚才说过的话。不要承诺考试通过或证书。"
         ),
         "sample_stops": [
             {

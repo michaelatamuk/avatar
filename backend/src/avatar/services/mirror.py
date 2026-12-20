@@ -70,11 +70,7 @@ def _frame_pair_metrics(first: Image.Image, second: Image.Image) -> dict[str, An
     pb = b.tobytes()
     diffs = [abs(x - y) for x, y in zip(pa, pb, strict=False)]
     mean_diff = sum(diffs) / max(1, len(diffs))
-    changed = [
-        (index % GRID_W, index // GRID_W)
-        for index, value in enumerate(diffs)
-        if value > PIXEL_THRESHOLD
-    ]
+    changed = [(index % GRID_W, index // GRID_W) for index, value in enumerate(diffs) if value > PIXEL_THRESHOLD]
     ratio = len(changed) / float(GRID_W * GRID_H)
     bbox: list[int] | None = None
     if changed:

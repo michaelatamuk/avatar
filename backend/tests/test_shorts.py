@@ -110,10 +110,7 @@ def test_shorts_plan_captions_and_render_fallback(tmp_path: Path, monkeypatch) -
         render = client.post(f"/api/shorts/projects/{project_id}/clips/{clip_body['id']}/render")
         assert render.status_code == 422
         assert "ffmpeg" in render.json()["detail"].lower()
-        assert (
-            client.get(f"/api/shorts/projects/{project_id}/clips/{clip_body['id']}/render").status_code
-            == 404
-        )
+        assert client.get(f"/api/shorts/projects/{project_id}/clips/{clip_body['id']}/render").status_code == 404
 
         bad_type = client.post(
             "/api/shorts/projects",
@@ -157,9 +154,7 @@ def test_shorts_render_with_local_ffmpeg(tmp_path: Path, monkeypatch) -> None:
             f"/api/shorts/projects/{project['id']}/clips",
             json={"title": "Hook", "start_seconds": 1, "end_seconds": 5, "caption": "Hello"},
         ).json()
-        rendered = client.post(
-            f"/api/shorts/projects/{project['id']}/clips/{clip['id']}/render"
-        )
+        rendered = client.post(f"/api/shorts/projects/{project['id']}/clips/{clip['id']}/render")
         assert rendered.status_code == 200
         body = rendered.json()
         assert body["rendered"] is True
@@ -236,9 +231,7 @@ def test_shorts_transcribe_suggests_estimated_clips(tmp_path: Path) -> None:
         # The manually added clip stays; only pending suggestions are dismissed.
         assert len(cleared.json()["clips"]) == 1
         assert cleared.json()["transcript"].startswith("We agreed to launch")
-        assert (
-            client.delete("/api/shorts/projects/short-missing/suggestions").status_code == 404
-        )
+        assert client.delete("/api/shorts/projects/short-missing/suggestions").status_code == 404
     app.dependency_overrides.clear()
 
 
@@ -251,10 +244,7 @@ def test_shorts_import_srt_as_clip_suggestions(tmp_path: Path) -> None:
         )
         assert created.status_code == 201
         project_id = created.json()["id"]
-        srt = (
-            "1\n00:00:02,000 --> 00:00:06,500\nWe agreed to launch on Friday.\n\n"
-            "2\n00:00:08,000 --> 00:00:11,000\nMara will send the invite list.\n"
-        )
+        srt = "1\n00:00:02,000 --> 00:00:06,500\nWe agreed to launch on Friday.\n\n2\n00:00:08,000 --> 00:00:11,000\nMara will send the invite list.\n"
         imported = client.post(
             f"/api/shorts/projects/{project_id}/suggestions/import-srt",
             json={"srt": srt},

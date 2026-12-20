@@ -19,9 +19,7 @@ class FakeVoice:
 def _conversation(client: TestClient) -> str:
     persona = client.get("/api/personas").json()[0]
     conversation = client.post("/api/conversations", json={"persona_id": persona["id"]}).json()
-    sent = client.post(
-        f"/api/conversations/{conversation['id']}/messages", json={"content": "Hello there"}
-    )
+    sent = client.post(f"/api/conversations/{conversation['id']}/messages", json={"content": "Hello there"})
     assert sent.status_code == 200
     return str(conversation["id"])
 
@@ -78,9 +76,7 @@ def test_protected_share_with_expiry_and_view_limit(client: TestClient) -> None:
     assert client.get(f"/api/share/{share['token']}?password=secret").status_code == 200
     assert client.get(f"/api/share/{share['token']}?password=secret").status_code == 410
 
-    unknown = client.post(
-        "/api/shares", json={"resource_type": "conversation", "resource_id": "missing"}
-    )
+    unknown = client.post("/api/shares", json={"resource_type": "conversation", "resource_id": "missing"})
     assert unknown.status_code == 404
 
 

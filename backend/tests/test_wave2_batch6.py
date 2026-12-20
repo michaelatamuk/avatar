@@ -6,8 +6,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from avatar.config import Settings
 from avatar.app import create_app
+from avatar.config import Settings
 from avatar.services import look as look_service
 
 
@@ -81,16 +81,12 @@ def test_language_lesson_builder_from_deck(tmp_path: Path) -> None:
 
         stored = client.get(f"/api/language/decks/{deck['id']}").json()
         assert stored["lessons"][0]["id"] == lesson["id"]
-        assert client.get(
-            f"/api/language/decks/{deck['id']}/lessons/{lesson['id']}/audio"
-        ).status_code == 404
+        assert client.get(f"/api/language/decks/{deck['id']}/lessons/{lesson['id']}/audio").status_code == 404
 
 
 def test_lookbook_tryon_is_honest_worker_gate(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        project = client.post(
-            "/api/lookbook/projects", json={"title": "Autumn Notes", "style": "cinematic"}
-        ).json()
+        project = client.post("/api/lookbook/projects", json={"title": "Autumn Notes", "style": "cinematic"}).json()
         look = client.post(
             f"/api/lookbook/projects/{project['id']}/looks",
             json={"title": "Coat and scarf", "pieces": "wool coat"},
@@ -103,19 +99,13 @@ def test_lookbook_tryon_is_honest_worker_gate(tmp_path: Path) -> None:
             ).status_code
             == 404
         )
-        no_person = client.post(
-            path, files={"garment": ("shirt.png", _png_bytes((10, 120, 220)), "image/png")}
-        )
+        no_person = client.post(path, files={"garment": ("shirt.png", _png_bytes((10, 120, 220)), "image/png")})
         assert no_person.status_code == 422
         assert "person photo" in no_person.json()["detail"].lower()
 
-        generated = client.post(
-            f"/api/lookbook/projects/{project['id']}/looks/{look['id']}/image"
-        )
+        generated = client.post(f"/api/lookbook/projects/{project['id']}/looks/{look['id']}/image")
         assert generated.status_code == 200, generated.text
-        blocked = client.post(
-            path, files={"garment": ("shirt.png", _png_bytes((10, 120, 220)), "image/png")}
-        )
+        blocked = client.post(path, files={"garment": ("shirt.png", _png_bytes((10, 120, 220)), "image/png")})
         assert blocked.status_code == 422
         detail = blocked.json()["detail"]
         assert "needs local try-on worker" in detail
@@ -151,12 +141,7 @@ def test_campaign_sound_attach_and_clear(tmp_path: Path) -> None:
             "/api/campaign/projects",
             json={"title": "Spring launch", "product": "Lantern Notes", "channels": ["social"]},
         ).json()
-        assert (
-            client.post(
-                "/api/campaign/projects/cmp-missing/sound", json={"sound_id": clip["id"]}
-            ).status_code
-            == 404
-        )
+        assert client.post("/api/campaign/projects/cmp-missing/sound", json={"sound_id": clip["id"]}).status_code == 404
         assert (
             client.post(
                 f"/api/campaign/projects/{project['id']}/sound",
@@ -189,9 +174,7 @@ def test_campaign_sound_attach_and_clear(tmp_path: Path) -> None:
             json={"sound_id": clip["id"]},
         )
         assert reattached.json()["sound_id"] == clip["id"]
-        emptied = client.post(
-            f"/api/campaign/projects/{project['id']}/sound", json={"sound_id": ""}
-        )
+        emptied = client.post(f"/api/campaign/projects/{project['id']}/sound", json={"sound_id": ""})
         assert emptied.json()["sound"] is None
         assert emptied.json()["sound_audio_url"] == ""
 
@@ -199,19 +182,12 @@ def test_campaign_sound_attach_and_clear(tmp_path: Path) -> None:
 def test_venue_ambience_project_and_spot(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
         clip = _sound_clip(client)
-        project = client.post(
-            "/api/venue/projects", json={"title": "Lantern Hall", "place": "Gallery"}
-        ).json()
+        project = client.post("/api/venue/projects", json={"title": "Lantern Hall", "place": "Gallery"}).json()
         spot = client.post(
             f"/api/venue/projects/{project['id']}/spots",
             json={"title": "East doorway", "prompt": "A quiet doorway"},
         ).json()
-        assert (
-            client.post(
-                "/api/venue/projects/ven-missing/ambience", json={"sound_id": clip["id"]}
-            ).status_code
-            == 404
-        )
+        assert client.post("/api/venue/projects/ven-missing/ambience", json={"sound_id": clip["id"]}).status_code == 404
         assert (
             client.post(
                 f"/api/venue/projects/{project['id']}/ambience",
@@ -263,9 +239,7 @@ def test_venue_ambience_project_and_spot(tmp_path: Path) -> None:
 def test_choreo_mirror_motion_report(tmp_path: Path, monkeypatch) -> None:
     settings = _settings(tmp_path)
     with TestClient(create_app(settings)) as client:
-        project = client.post(
-            "/api/choreo/projects", json={"title": "Lantern Shuffle", "bpm": 100}
-        ).json()
+        project = client.post("/api/choreo/projects", json={"title": "Lantern Shuffle", "bpm": 100}).json()
         assert (
             client.post(
                 "/api/choreo/projects/cho-missing/mirror",
@@ -279,9 +253,7 @@ def test_choreo_mirror_motion_report(tmp_path: Path, monkeypatch) -> None:
             for y in range(10, 30):
                 second.putpixel((x, y), (230, 230, 230))
         monkeypatch.setattr(look_service, "_ffmpeg", lambda _settings: "ffmpeg")
-        monkeypatch.setattr(
-            look_service, "_extract_video_frames", lambda *_args: [first, second, first]
-        )
+        monkeypatch.setattr(look_service, "_extract_video_frames", lambda *_args: [first, second, first])
         checked = client.post(
             f"/api/choreo/projects/{project['id']}/mirror",
             files={"file": ("walk.mp4", b"fake-video-bytes", "video/mp4")},
@@ -326,15 +298,8 @@ def test_shorts_creates_dub_job_from_captions(tmp_path: Path) -> None:
             files={"media": ("talk.mp4", b"fake-mp4", "video/mp4")},
             data={"title": "Long talk"},
         ).json()
-        assert (
-            client.post(
-                "/api/shorts/projects/sh-missing/dub", json={"target_language": "es"}
-            ).status_code
-            == 404
-        )
-        empty = client.post(
-            f"/api/shorts/projects/{project['id']}/dub", json={"target_language": "es"}
-        )
+        assert client.post("/api/shorts/projects/sh-missing/dub", json={"target_language": "es"}).status_code == 404
+        empty = client.post(f"/api/shorts/projects/{project['id']}/dub", json={"target_language": "es"})
         assert empty.status_code == 422
         assert "caption" in empty.json()["detail"].lower()
 
@@ -356,13 +321,9 @@ def test_shorts_creates_dub_job_from_captions(tmp_path: Path) -> None:
                 "caption": "Tom: I will send the invite list.",
             },
         )
-        same_language = client.post(
-            f"/api/shorts/projects/{project['id']}/dub", json={"target_language": "en"}
-        )
+        same_language = client.post(f"/api/shorts/projects/{project['id']}/dub", json={"target_language": "en"})
         assert same_language.status_code == 422
-        created = client.post(
-            f"/api/shorts/projects/{project['id']}/dub", json={"target_language": "es"}
-        )
+        created = client.post(f"/api/shorts/projects/{project['id']}/dub", json={"target_language": "es"})
         assert created.status_code == 201, created.text
         job = created.json()
         assert job["source_language"] == "en"
@@ -389,15 +350,8 @@ def test_access_sign_language_info_is_honest(tmp_path: Path) -> None:
 def test_live_show_sound_attach_and_clear(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
         clip = _sound_clip(client)
-        project = client.post(
-            "/api/live-show/projects", json={"title": "Friday Workshop", "host": "Mara"}
-        ).json()
-        assert (
-            client.post(
-                "/api/live-show/projects/lvs-missing/sound", json={"sound_id": clip["id"]}
-            ).status_code
-            == 404
-        )
+        project = client.post("/api/live-show/projects", json={"title": "Friday Workshop", "host": "Mara"}).json()
+        assert client.post("/api/live-show/projects/lvs-missing/sound", json={"sound_id": clip["id"]}).status_code == 404
         assert (
             client.post(
                 f"/api/live-show/projects/{project['id']}/sound",
@@ -431,12 +385,7 @@ def test_storybook_ambience_attach_and_clear(tmp_path: Path) -> None:
             "/api/storybook/stories",
             json={"theme": "bedtime", "child_name": "Mia", "lesson": "small steps count"},
         ).json()
-        assert (
-            client.post(
-                "/api/storybook/stories/story-missing/ambience", json={"sound_id": clip["id"]}
-            ).status_code
-            == 404
-        )
+        assert client.post("/api/storybook/stories/story-missing/ambience", json={"sound_id": clip["id"]}).status_code == 404
         assert (
             client.post(
                 f"/api/storybook/stories/{story['id']}/ambience",
@@ -461,9 +410,7 @@ def test_storybook_ambience_attach_and_clear(tmp_path: Path) -> None:
         assert cleared.status_code == 200, cleared.text
         assert cleared.json()["ambience"] is None
         assert cleared.json()["ambience_audio_url"] == ""
-        emptied = client.post(
-            f"/api/storybook/stories/{story['id']}/ambience", json={"sound_id": ""}
-        )
+        emptied = client.post(f"/api/storybook/stories/{story['id']}/ambience", json={"sound_id": ""})
         assert emptied.json()["ambience"] is None
 
 

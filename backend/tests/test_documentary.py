@@ -130,10 +130,7 @@ def test_documentary_project_sources_chapters_and_labels(tmp_path: Path) -> None
         assert json_body["id"] == project_id
         assert len(json_body["sources"]) >= 1
         assert len(json_body["chapters"]) >= 1
-        assert (
-            client.get(f"/api/documentary/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/documentary/projects/{project_id}/export?format=docx").status_code == 422
 
         updated_chapter = client.put(
             f"/api/documentary/projects/{project_id}/chapters/{chapter_body['id']}",
@@ -211,21 +208,11 @@ def test_documentary_project_sources_chapters_and_labels(tmp_path: Path) -> None
             == 404
         )
 
-        assert (
-            client.delete(
-                f"/api/documentary/projects/{project_id}/sources/{source['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.delete(f"/api/documentary/projects/{project_id}/sources/{source['id']}").status_code == 204
         after = client.get(f"/api/documentary/projects/{project_id}").json()
         assert len(after["sources"]) == 1
         assert after["chapters"][0]["source_id"] == ""
-        assert (
-            client.delete(
-                f"/api/documentary/projects/{project_id}/chapters/{chapter_body['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.delete(f"/api/documentary/projects/{project_id}/chapters/{chapter_body['id']}").status_code == 204
         assert client.delete(f"/api/documentary/projects/{project_id}").status_code == 204
         assert client.get(project["page_url"]).status_code == 404
         assert client.get("/api/documentary/projects/doc-missing").status_code == 404

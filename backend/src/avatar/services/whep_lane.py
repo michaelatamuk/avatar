@@ -103,11 +103,7 @@ def _save_lanes(settings: Settings, lanes: list[dict[str, Any]]) -> None:
 
 
 def _public(lane: dict[str, Any]) -> dict[str, Any]:
-    return {
-        key: value
-        for key, value in lane.items()
-        if key not in {"viewer_token_hash", "viewer_token_plain"}
-    }
+    return {key: value for key, value in lane.items() if key not in {"viewer_token_hash", "viewer_token_plain"}}
 
 
 def create_lane(
@@ -145,30 +141,19 @@ def create_lane(
         "kiosk": True,
         "obs_browser_source": True,
         "created_at": now.isoformat(timespec="seconds"),
-        "expires_at": (
-            datetime.fromtimestamp(now.timestamp() + expires_minutes * 60, UTC).isoformat(
-                timespec="seconds"
-            )
-            if expires_minutes
-            else None
-        ),
+        "expires_at": (datetime.fromtimestamp(now.timestamp() + expires_minutes * 60, UTC).isoformat(timespec="seconds") if expires_minutes else None),
     }
     lanes.append(lane)
     _save_lanes(settings, lanes[:200])
     whep_url = f"{prefs['whep_base_url']}/{clean_stream}/whep?token={token}"
-    hls_url = (
-        f"{prefs['hls_base_url']}/{clean_stream}/index.m3u8" if prefs["hls_base_url"] else None
-    )
+    hls_url = f"{prefs['hls_base_url']}/{clean_stream}/index.m3u8" if prefs["hls_base_url"] else None
     return {
         "lane": _public(lane),
         "viewer_token": token,
         "whep_url": whep_url,
         "hls_url": hls_url,
         "embed": {
-            "whep": (
-                "<video id='avatar-lane' autoplay playsinline muted></video>"
-                f"<!-- WHEP endpoint: {whep_url} -->"
-            ),
+            "whep": (f"<video id='avatar-lane' autoplay playsinline muted></video><!-- WHEP endpoint: {whep_url} -->"),
             "hls": hls_url,
             "obs_browser_source_url": whep_url,
             "kiosk_url": "/kiosk",
@@ -178,19 +163,12 @@ def create_lane(
 
 
 def list_lanes(settings: Settings) -> list[dict[str, Any]]:
-    return [
-        _public(item)
-        for item in sorted(
-            _load_lanes(settings), key=lambda lane: str(lane.get("created_at", "")), reverse=True
-        )
-    ]
+    return [_public(item) for item in sorted(_load_lanes(settings), key=lambda lane: str(lane.get("created_at", "")), reverse=True)]
 
 
 def delete_lane(settings: Settings, lane_id: str) -> bool:
     lanes = _load_lanes(settings)
-    target = next(
-        (item for item in lanes if item.get("id") == lane_id and item.get("active")), None
-    )
+    target = next((item for item in lanes if item.get("id") == lane_id and item.get("active")), None)
     if target is None:
         return False
     target["active"] = False

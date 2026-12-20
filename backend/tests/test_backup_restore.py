@@ -22,9 +22,7 @@ def _seed_client(tmp_path: Path) -> tuple[TestClient, Settings, str]:
     with client:
         persona = next(p for p in client.get("/api/personas").json() if p["name"] == "Nova")
         persona_id = str(persona["id"])
-        memory = client.post(
-            f"/api/personas/{persona_id}/memories", json={"content": "Backup memory note."}
-        )
+        memory = client.post(f"/api/personas/{persona_id}/memories", json={"content": "Backup memory note."})
         assert memory.status_code == 201
         notes_dir = settings.home / "notes"
         notes_dir.mkdir(parents=True, exist_ok=True)
@@ -63,9 +61,7 @@ def test_backup_and_restore_roundtrip_data_and_media(tmp_path: Path) -> None:
     result = restore_backup(restored_settings, backup_path)
     assert result["restored_files"] == summary["file_count"]
     assert result["previous_home"] is None
-    assert (restored_settings.home / "notes" / "note-backup1.md").read_text(
-        encoding="utf-8"
-    ) == "Remember the backup"
+    assert (restored_settings.home / "notes" / "note-backup1.md").read_text(encoding="utf-8") == "Remember the backup"
     with TestClient(create_app(restored_settings)) as client:
         persona = next(p for p in client.get("/api/personas").json() if p["name"] == "Nova")
         memories = client.get(f"/api/personas/{persona['id']}/memories").json()
@@ -164,9 +160,7 @@ def test_cli_backup_and_restore_commands(tmp_path: Path, capsys) -> None:  # typ
     assert "Restored" in captured.out and str(target_home) in captured.out
     assert (target_home / "avatar.db").is_file()
 
-    assert (
-        main(["restore", "--from", str(tmp_path / "missing.zip"), "--home", str(target_home)]) == 1
-    )
+    assert main(["restore", "--from", str(tmp_path / "missing.zip"), "--home", str(target_home)]) == 1
     assert "Backup error" in capsys.readouterr().out
 
 

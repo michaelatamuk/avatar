@@ -211,10 +211,7 @@ def query_facts(
     matched.sort(key=lambda item: str(item.get("valid_from", "")))
     groups: dict[str, list[dict[str, Any]]] = {}
     for item in matched:
-        key = (
-            f"{item.get('persona_id')}|{str(item.get('subject', '')).lower()}|"
-            f"{str(item.get('attribute', '')).lower()}"
-        )
+        key = f"{item.get('persona_id')}|{str(item.get('subject', '')).lower()}|{str(item.get('attribute', '')).lower()}"
         groups.setdefault(key, []).append(item)
     timeline = []
     for items in groups.values():

@@ -158,9 +158,7 @@ def test_documentary_scribe_from_sources(tmp_path: Path) -> None:
 
 def test_access_project_scan_updates_source_text(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        project = client.post(
-            "/api/access/projects", json={"title": "Opening hours", "source_text": ""}
-        ).json()
+        project = client.post("/api/access/projects", json={"title": "Opening hours", "source_text": ""}).json()
         scanned = client.post(
             f"/api/access/projects/{project['id']}/scan",
             files={"file": ("hours.txt", b"The library opens at nine. It closes at six.", "text/plain")},

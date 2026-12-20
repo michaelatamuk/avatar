@@ -15,6 +15,7 @@ import {
   type LookbookLook,
   type LookbookProject,
 } from '../../api/lookbook';
+import { VectorPanel } from '../tools/VectorPanel';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -63,6 +64,7 @@ export function LookbookStudio() {
   const [tryonPerson, setTryonPerson] = useState<Record<string, File | null>>({});
   const [tryonBusy, setTryonBusy] = useState<string | null>(null);
   const [tryonErrors, setTryonErrors] = useState<Record<string, string>>({});
+  const [showVectorTool, setShowVectorTool] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -535,6 +537,17 @@ export function LookbookStudio() {
           {selected && <p className="creator-note">{selected.note}</p>}
         </section>
       </div>
+
+      <details
+        className="creator-card lookbook-vector-card"
+        aria-label="Vector badge"
+        onToggle={(event) => setShowVectorTool(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>Make a vector badge/icon</strong>
+        </summary>
+        {showVectorTool && <VectorPanel compact />}
+      </details>
 
       {selected && (
         <section className="mv-board" aria-label="Lookbook looks">

@@ -120,12 +120,8 @@ def test_memoir_chapter_ordering_photo_metadata_transcript_status_and_share(tmp_
             ).status_code
             == 422
         )
-        export_html = client.get("/api/memoir/export", params={"format": "html"}).content.decode(
-            "utf-8"
-        )
-        assert export_html.index("What did you learn?") < export_html.index(
-            "What was your first job?"
-        ) < export_html.index("Tell me about the garden.")
+        export_html = client.get("/api/memoir/export", params={"format": "html"}).content.decode("utf-8")
+        assert export_html.index("What did you learn?") < export_html.index("What was your first job?") < export_html.index("Tell me about the garden.")
 
         # Private photo endpoint serves the chapter photo.
         private_photo = client.get(f"/api/memoir/sessions/{first_body['id']}/photos/0")
@@ -164,17 +160,13 @@ def test_memoir_chapter_ordering_photo_metadata_transcript_status_and_share(tmp_
         assert audio.status_code == 200
         assert audio.headers["x-avatar-memoir-mode"] == "real-recording"
         assert audio.content.startswith(b"RIFF")
-        shared_photo = client.get(
-            f"/api/share/{token}/photo/0", params={"password": "family"}
-        )
+        shared_photo = client.get(f"/api/share/{token}/photo/0", params={"password": "family"})
         assert shared_photo.status_code == 200 and shared_photo.content == PNG_BYTES
         assert client.get(f"/api/share/{token}/audio").status_code == 401
 
         # Revoking the share closes the public chapter.
         assert client.delete(f"/api/shares/{share['id']}").status_code == 204
-        assert (
-            client.get(f"/api/share/{token}", params={"password": "family"}).status_code == 404
-        )
+        assert client.get(f"/api/share/{token}", params={"password": "family"}).status_code == 404
         assert (
             client.post(
                 "/api/shares",
@@ -192,9 +184,7 @@ def test_memoir_chapter_ordering_photo_metadata_transcript_status_and_share(tmp_
 def test_memoir_export_jobs_queued_ready_failed(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     with TestClient(create_app(settings)) as client:
-        assert (
-            client.post("/api/memoir/export/jobs", json={"format": "exe"}).status_code == 422
-        )
+        assert client.post("/api/memoir/export/jobs", json={"format": "exe"}).status_code == 422
         failed_job = client.post("/api/memoir/export/jobs", json={"format": "pdf"})
         assert failed_job.status_code == 201
         assert failed_job.json()["status"] == "queued"
@@ -243,12 +233,7 @@ def test_memoir_estate_defaults_labels_and_contact_validation(tmp_path: Path) ->
         assert "labelled" in initial["consequences"]["generated_in_style"]
 
         # Enabling posthumous playback requires a verified executor.
-        assert (
-            client.put(
-                "/api/memoir/estate", json={"posthumous_playback_enabled": True}
-            ).status_code
-            == 422
-        )
+        assert client.put("/api/memoir/estate", json={"posthumous_playback_enabled": True}).status_code == 422
         assert (
             client.put(
                 "/api/memoir/estate",
@@ -293,7 +278,11 @@ def test_memoir_estate_defaults_labels_and_contact_validation(tmp_path: Path) ->
         # Guest cannot trigger posthumous playback; verified executor can.
         guest = client.post(
             "/api/memoir/estate/access",
-            json={"requester": "guest", "trigger": "documented_instruction", "playback": "real_recording"},
+            json={
+                "requester": "guest",
+                "trigger": "documented_instruction",
+                "playback": "real_recording",
+            },
         ).json()
         assert guest["allowed"] is False
         executor = client.post(
@@ -317,10 +306,13 @@ def test_memoir_estate_defaults_labels_and_contact_validation(tmp_path: Path) ->
         assert synthetic["allowed"] is True and synthetic["real_recording"] is False
         assert "synthetic" in synthetic["label"].lower()
         assert "must always carry its label" in synthetic["reason"]
-        assert client.post(
-            "/api/memoir/estate/access",
-            json={"requester": "executor", "trigger": "none", "playback": "generated_in_style"},
-        ).json()["real_recording"] is False
+        assert (
+            client.post(
+                "/api/memoir/estate/access",
+                json={"requester": "executor", "trigger": "none", "playback": "generated_in_style"},
+            ).json()["real_recording"]
+            is False
+        )
 
 
 def test_storybook_child_voice_refusal_themes_editing_and_docent_unapproved(tmp_path: Path) -> None:
@@ -328,9 +320,7 @@ def test_storybook_child_voice_refusal_themes_editing_and_docent_unapproved(tmp_
     with TestClient(create_app(settings)) as client:
         client.put("/api/storybook/settings", json={"banned_words": ["Monster"]})
         themes = client.get("/api/storybook/themes").json()["themes"]
-        assert {"bedtime", "courage", "sharing", "curiosity", "nature"} <= {
-            item["id"] for item in themes
-        }
+        assert {"bedtime", "courage", "sharing", "curiosity", "nature"} <= {item["id"] for item in themes}
         sample = _wav_bytes(0.5)
         for data in (
             {"consent": "true", "attestation": PARENT_CONSENT_PROMPT, "subject_is_child": "true"},
@@ -357,23 +347,17 @@ def test_storybook_child_voice_refusal_themes_editing_and_docent_unapproved(tmp_
         story_id = created["id"]
         edited = client.put(
             f"/api/storybook/stories/{story_id}",
-            json={"title": "Mia's brave morning", "lines": ["Mia took one small step.", "It felt good."]},
+            json={
+                "title": "Mia's brave morning",
+                "lines": ["Mia took one small step.", "It felt good."],
+            },
         )
         assert edited.status_code == 200
         assert edited.json()["title"] == "Mia's brave morning"
         assert edited.json()["lines"] == ["Mia took one small step.", "It felt good."]
-        assert (
-            client.put(f"/api/storybook/stories/{story_id}", json={"lines": []}).status_code == 422
-        )
-        assert (
-            client.put(
-                f"/api/storybook/stories/{story_id}", json={"lines": ["A friendly monster"]}
-            ).status_code
-            == 422
-        )
-        assert (
-            client.put("/api/storybook/stories/missing", json={"title": "x"}).status_code == 404
-        )
+        assert client.put(f"/api/storybook/stories/{story_id}", json={"lines": []}).status_code == 422
+        assert client.put(f"/api/storybook/stories/{story_id}", json={"lines": ["A friendly monster"]}).status_code == 422
+        assert client.put("/api/storybook/stories/missing", json={"title": "x"}).status_code == 404
 
         # Docent: editing an approved item sends it back to the queue, so it stops answering.
         item = client.post(
@@ -386,28 +370,16 @@ def test_storybook_child_voice_refusal_themes_editing_and_docent_unapproved(tmp_
                 "approved": True,
             },
         ).json()
-        assert (
-            client.post("/api/docent/ask", json={"question": "When was the tower built?"}).json()[
-                "answered"
-            ]
-            is True
-        )
+        assert client.post("/api/docent/ask", json={"question": "When was the tower built?"}).json()["answered"] is True
         updated = client.put(
             f"/api/docent/corpus/{item['id']}",
             json={"answer": "The tower was built in 1891."},
         )
         assert updated.status_code == 200
         assert updated.json()["approved"] is False and updated.json()["approved_by"] is None
-        pending = client.post(
-            "/api/docent/ask", json={"question": "When was the tower built?"}
-        ).json()
+        pending = client.post("/api/docent/ask", json={"question": "When was the tower built?"}).json()
         assert pending["answered"] is False and pending["citations"] == []
-        assert (
-            client.put(
-                f"/api/docent/corpus/{item['id']}", json={"source_url": "javascript:alert(1)"}
-            ).status_code
-            == 422
-        )
+        assert client.put(f"/api/docent/corpus/{item['id']}", json={"source_url": "javascript:alert(1)"}).status_code == 422
         assert client.put("/api/docent/corpus/missing", json={"answer": "x"}).status_code == 404
         report = client.get("/api/docent/report").json()
         assert report["total_questions"] == 2 and report["answered"] == 1
@@ -458,9 +430,7 @@ def test_visitor_kiosk_docent_experience_and_care_handoff_notes(tmp_path: Path) 
         assert first_body["handoff_notes"] is None
         assert first_body["transcript_retained"] is False
         assert first_body["stats"]["camera_recordings"] == 0
-        assert "hopscotch" not in (settings.home / "reminiscence" / "sessions.json").read_text(
-            encoding="utf-8"
-        )
+        assert "hopscotch" not in (settings.home / "reminiscence" / "sessions.json").read_text(encoding="utf-8")
 
         assert (
             client.put(

@@ -12,8 +12,7 @@ MEETING_PRESETS: dict[str, dict[str, Any]] = {
         "camera_source": "OBS Virtual Camera",
         "steps": [
             "In Zoom open Settings -> Video and choose OBS Virtual Camera.",
-            "Set your display name to the labelled AI identity "
-            "(for example 'Lyra (AI-generated)').",
+            "Set your display name to the labelled AI identity (for example 'Lyra (AI-generated)').",
             "Say the spoken disclosure before your first reply: you are an AI-generated host.",
             "Keep the baked AI label visible in the overlay during the whole meeting.",
             "Ask participants for consent before recording or transcribing the meeting.",

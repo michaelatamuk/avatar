@@ -31,10 +31,7 @@ MOTIONS: list[dict[str, str]] = [
         "id": "alive",
         "title": "Alive",
         "description": "Gentle breathing and a soft sway — a living portrait loop.",
-        "prompt": (
-            "subtle natural movement, gentle breathing, warm soft smile, "
-            "living portrait, fixed camera"
-        ),
+        "prompt": ("subtle natural movement, gentle breathing, warm soft smile, living portrait, fixed camera"),
     },
     {
         "id": "nod",
@@ -126,15 +123,11 @@ def list_motions() -> list[dict[str, str]]:
 
 
 def list_aspects() -> list[dict[str, Any]]:
-    return [
-        {"id": aspect, "width": size[0], "height": size[1]} for aspect, size in ASPECTS.items()
-    ]
+    return [{"id": aspect, "width": size[0], "height": size[1]} for aspect, size in ASPECTS.items()]
 
 
 def list_videos(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def video_path(settings: Settings, video_id: str) -> tuple[Path, str]:
@@ -497,10 +490,7 @@ def generate_video(
                     os.replace(temp_gif, target)
                 finally:
                     temp_gif.unlink(missing_ok=True)
-                note = (
-                    "Local demo motion (GIF; ffmpeg not found); enable the GPU video worker "
-                    "for real image-to-video animation."
-                )
+                note = "Local demo motion (GIF; ffmpeg not found); enable the GPU video worker for real image-to-video animation."
         finally:
             temp_mp4.unlink(missing_ok=True)
 
@@ -510,14 +500,30 @@ def generate_video(
     if cleaned_sound:
         try:
             from avatar.services import sound as sound_service
+
             bed = sound_service.audio_path(settings, cleaned_sound)
             ffmpeg = _ffmpeg_binary(settings)
             if fmt == "mp4" and ffmpeg and bed.is_file():
                 mixed = directory / f".{video_id}-bed.mp4"
                 try:
-                    cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(target), "-i", str(bed),
-                           "-c:v", "copy", "-c:a", "aac", "-shortest", str(mixed)]
+                    cmd = [
+                        ffmpeg,
+                        "-y",
+                        "-loglevel",
+                        "error",
+                        "-i",
+                        str(target),
+                        "-i",
+                        str(bed),
+                        "-c:v",
+                        "copy",
+                        "-c:a",
+                        "aac",
+                        "-shortest",
+                        str(mixed),
+                    ]
                     import subprocess
+
                     res = subprocess.run(cmd, capture_output=True, timeout=120, check=False)
                     if res.returncode == 0 and mixed.is_file() and mixed.stat().st_size > 0:
                         os.replace(mixed, target)

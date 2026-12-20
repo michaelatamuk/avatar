@@ -45,9 +45,7 @@ class FakeTTS:
         reference_text: str = "",
         instruct: str = "",
     ) -> bytes:
-        self.calls.append(
-            (text, language, voice_id, reference_audio_path, reference_text, instruct)
-        )
+        self.calls.append((text, language, voice_id, reference_audio_path, reference_text, instruct))
         return b"RIFFfake-wav-bytes"
 
 
@@ -110,9 +108,7 @@ class FakeVision:
         max_new_tokens: int | None = None,
         persona: str = "",
     ) -> str:
-        self.calls.append(
-            {"image_bytes": image_bytes, "question": question, "persona": persona}
-        )
+        self.calls.append({"image_bytes": image_bytes, "question": question, "persona": persona})
         return "A red square on a pale background."
 
 

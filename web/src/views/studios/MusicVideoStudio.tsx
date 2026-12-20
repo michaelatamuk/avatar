@@ -23,6 +23,7 @@ import {
 import { createSingClip, singSongs, type SingSong } from '../../api/sing';
 import { soundClips, type SoundClip } from '../../api/sound';
 import { usePersonasOptional } from '../../state/PersonasProvider';
+import { MixMasterPanel } from '../tools/MixMasterPanel';
 import { triggerBlobDownload } from './utils';
 
 function errorMessage(error: unknown): string {
@@ -259,6 +260,7 @@ export function MusicVideoStudio() {
   const [pStyle, setPStyle] = useState('cinematic');
   const [savingProject, setSavingProject] = useState(false);
   const [sceneFilter, setSceneFilter] = useState('');
+  const [showMixMaster, setShowMixMaster] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -688,6 +690,17 @@ export function MusicVideoStudio() {
           )}
         </section>
       </div>
+
+      <details
+        className="creator-card mv-mix-master-card"
+        aria-label="Mix and master soundtrack"
+        onToggle={(event) => setShowMixMaster(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>Mix and master audio</strong>
+        </summary>
+        {showMixMaster && <MixMasterPanel compact loadPresets={false} />}
+      </details>
 
       {selected && (
         <section className="mv-board" aria-label="Scene board">

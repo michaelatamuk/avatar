@@ -100,16 +100,11 @@ def _write_gallery(settings: Settings, items: list[dict[str, Any]]) -> None:
 
 
 def list_modes() -> list[dict[str, str]]:
-    return [
-        {"id": item["id"], "title": item["title"], "description": item["description"]}
-        for item in MODES
-    ]
+    return [{"id": item["id"], "title": item["title"], "description": item["description"]} for item in MODES]
 
 
 def list_images(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_gallery(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def image_path(settings: Settings, image_id: str, original: bool = False) -> Path:
@@ -187,9 +182,7 @@ def _pil_enhance(image: Image.Image, mode: str) -> Image.Image:
     return result
 
 
-def generate_image(
-    settings: Settings, *, image_bytes: bytes, mode: str = "upscale2"
-) -> dict[str, Any]:
+def generate_image(settings: Settings, *, image_bytes: bytes, mode: str = "upscale2") -> dict[str, Any]:
     mode_id = mode.strip().lower()
     if mode_id not in MODE_BY_ID:
         raise ValueError(f"mode must be one of {', '.join(MODE_BY_ID)}")
@@ -210,10 +203,7 @@ def generate_image(
     generator = "local-demo"
     model_name = "local-demo"
     label = "Local edit"
-    note = (
-        "Basic local enhance (Lanczos resampling and sharpening); enable the local worker for "
-        "neural upscaling and face restoration."
-    )
+    note = "Basic local enhance (Lanczos resampling and sharpening); enable the local worker for neural upscaling and face restoration."
     status = worker_status(settings)
     if status["worker_enhance_available"]:
         result_png = _call_worker_enhance(settings, original_png, mode_id)
@@ -228,10 +218,7 @@ def generate_image(
                 note = "Enhanced locally by the worker image model."
     if not result_png:
         if mode_spec.get("worker_only"):
-            raise ValueError(
-                "Colorize needs the local enhance worker; enable it to colourise photos. "
-                "No fake colorisation is applied."
-            )
+            raise ValueError("Colorize needs the local enhance worker; enable it to colourise photos. No fake colorisation is applied.")
         try:
             enhanced = _pil_enhance(original, mode_id)
         except ValueError:

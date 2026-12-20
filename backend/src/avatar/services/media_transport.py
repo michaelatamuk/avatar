@@ -52,8 +52,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "pacing_ms": 20,
 }
 ENGINE_UNAVAILABLE_NOTE = (
-    "No native media process is launched by this module; it exposes the engine choice "
-    "and quality diagnostics behind the shared transport interface."
+    "No native media process is launched by this module; it exposes the engine choice and quality diagnostics behind the shared transport interface."
 )
 
 
@@ -121,10 +120,7 @@ def update_settings(
     if clean not in BACKENDS:
         raise ValueError(f"selected must be one of {', '.join(sorted(BACKENDS))}")
     if clean == "wrtc-option" and not _available("wrtc-option"):
-        raise ValueError(
-            "Native beta media engine is not configured "
-            "(set AVATAR_WRTC_BINARY to the engine binary)"
-        )
+        raise ValueError("Native beta media engine is not configured (set AVATAR_WRTC_BINARY to the engine binary)")
     current = get_settings(settings)
     if jitter_buffer_ms is not None:
         if jitter_buffer_ms < 20 or jitter_buffer_ms > 500:
@@ -167,9 +163,7 @@ def media_engine_status(settings: Settings) -> dict[str, Any]:
     }
 
 
-def _sample_number(
-    sample: dict[str, Any], key: str, index: int, default: float | None = None
-) -> float:
+def _sample_number(sample: dict[str, Any], key: str, index: int, default: float | None = None) -> float:
     value = sample.get(key, default)
     if value is None and default is not None:
         value = default
@@ -216,13 +210,7 @@ def evaluate_pacing_quality(samples: list[dict[str, Any]]) -> dict[str, Any]:
     avg_jitter = sum(item["jitter"] for item in parsed) / len(parsed)
     avg_buffer = sum(item["buffer"] for item in parsed) / len(parsed)
     avg_pacing = sum(item["pacing"] for item in parsed) / len(parsed)
-    score = (
-        100.0
-        - loss_ratio * 200.0
-        - max(0.0, avg_jitter - 30.0) * 0.5
-        - max(0.0, abs(avg_pacing - 20.0) - 5.0) * 1.0
-        - max(0.0, avg_buffer - 100.0) * 0.2
-    )
+    score = 100.0 - loss_ratio * 200.0 - max(0.0, avg_jitter - 30.0) * 0.5 - max(0.0, abs(avg_pacing - 20.0) - 5.0) * 1.0 - max(0.0, avg_buffer - 100.0) * 0.2
     score = round(max(0.0, min(100.0, score)), 2)
     if score >= 85:
         grade = "excellent"

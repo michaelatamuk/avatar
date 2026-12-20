@@ -32,10 +32,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
         "description": "Clearly labelled practice scene that warns instead of instructing.",
         "roles": ["Narrator", "Caller", "Target"],
         "is_drill": True,
-        "safety_note": (
-            "Labelled anti-fraud practice drill. This is not a real bank or police call; "
-            "never request codes, passwords or payments."
-        ),
+        "safety_note": ("Labelled anti-fraud practice drill. This is not a real bank or police call; never request codes, passwords or payments."),
         "lines": [
             (
                 "hook",
@@ -45,8 +42,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
             (
                 "turn",
                 1,
-                "A real bank never asks for your secret code or pushes you to pay "
-                "quickly about {topic}.",
+                "A real bank never asks for your secret code or pushes you to pay quickly about {topic}.",
             ),
             ("reveal", 2, "Pause, hang up and call the number on your card about {topic}."),
         ],

@@ -57,7 +57,11 @@ def test_exhibit_project_objects_approval_and_page(tmp_path: Path) -> None:
 
         created = client.post(
             "/api/exhibit/projects",
-            json={"title": "Lantern Hall", "intro": "A small village exhibit.", "guide_name": "Mara"},
+            json={
+                "title": "Lantern Hall",
+                "intro": "A small village exhibit.",
+                "guide_name": "Mara",
+            },
         )
         assert created.status_code == 201
         project = created.json()
@@ -155,10 +159,7 @@ def test_exhibit_project_objects_approval_and_page(tmp_path: Path) -> None:
         csv_lines = csv_export.text.strip().splitlines()
         assert csv_lines[0] == "order,title,caption,facts,source,approved,narration_ready"
         assert len(csv_lines) == 3
-        assert (
-            client.get(f"/api/exhibit/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/exhibit/projects/{project_id}/export?format=docx").status_code == 422
 
         meta_only = client.put(
             f"/api/exhibit/projects/{project_id}/objects/{obj['id']}",
@@ -192,12 +193,7 @@ def test_exhibit_project_objects_approval_and_page(tmp_path: Path) -> None:
             ).status_code
             == 422
         )
-        assert (
-            client.delete(
-                f"/api/exhibit/projects/{project_id}/objects/{obj['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.delete(f"/api/exhibit/projects/{project_id}/objects/{obj['id']}").status_code == 204
         after = client.get(f"/api/exhibit/projects/{project_id}").json()
         assert [item["order"] for item in after["objects"]] == [1]
         assert client.get(obj["image_url"]).status_code == 404

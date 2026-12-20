@@ -12,6 +12,7 @@ import {
 import { createCleanClip, type CleanClip } from '../../api/clean';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
+import { MixMasterPanel } from '../tools/MixMasterPanel';
 import { RevoicePanel } from './RevoicePanel';
 import { triggerBlobDownload } from './utils';
 
@@ -110,6 +111,7 @@ export function PodcastStudio() {
   const [speaking, setSpeaking] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [showMixMaster, setShowMixMaster] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -388,6 +390,17 @@ export function PodcastStudio() {
           <strong>Revoice a guest clip</strong>
         </summary>
         <RevoicePanel />
+      </details>
+
+      <details
+        className="creator-card podcast-mix-master-card"
+        aria-label="Mix and master episode"
+        onToggle={(event) => setShowMixMaster(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>Mix and master audio</strong>
+        </summary>
+        {showMixMaster && <MixMasterPanel compact loadPresets={false} />}
       </details>
 
       {selected && (

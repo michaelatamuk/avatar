@@ -68,18 +68,14 @@ def test_presenter_project_lifecycle_ordering_and_remove(tmp_path: Path) -> None
         assert project["clips"][0]["order_index"] == 0
         assert project["clips"][0]["job"]["title"] == "Episode clip"
 
-        added = client.post(
-            f"/api/presenter/projects/{project_id}/clips", json={"job_id": second["id"]}
-        )
+        added = client.post(f"/api/presenter/projects/{project_id}/clips", json={"job_id": second["id"]})
         assert added.status_code == 201
         clips = added.json()["clips"]
         assert [clip["job_id"] for clip in clips] == [first["id"], second["id"]]
         assert [clip["order_index"] for clip in clips] == [0, 1]
 
         # Adding a duplicate is idempotent.
-        duplicate = client.post(
-            f"/api/presenter/projects/{project_id}/clips", json={"job_id": second["id"]}
-        )
+        duplicate = client.post(f"/api/presenter/projects/{project_id}/clips", json={"job_id": second["id"]})
         assert len(duplicate.json()["clips"]) == 2
 
         renamed = client.patch(
@@ -93,16 +89,12 @@ def test_presenter_project_lifecycle_ordering_and_remove(tmp_path: Path) -> None
         listed = client.get(f"/api/presenter/projects?persona_id={persona_id}").json()
         assert any(item["id"] == project_id for item in listed)
 
-        removed = client.delete(
-            f"/api/presenter/projects/{project_id}/clips/{first['id']}"
-        )
+        removed = client.delete(f"/api/presenter/projects/{project_id}/clips/{first['id']}")
         assert removed.status_code == 200
         assert [clip["job_id"] for clip in removed.json()["clips"]] == [second["id"]]
 
         # A clip that does not exist (or belongs to another persona) cannot be added.
-        mismatch = client.post(
-            f"/api/presenter/projects/{project_id}/clips", json={"job_id": "missing-job"}
-        )
+        mismatch = client.post(f"/api/presenter/projects/{project_id}/clips", json={"job_id": "missing-job"})
         assert mismatch.status_code == 404
 
         assert client.delete(f"/api/presenter/projects/{project_id}").status_code == 204

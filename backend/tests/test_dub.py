@@ -14,9 +14,7 @@ class TranslateFakeLLM:
     model = "fake"
     is_mock = False
 
-    def __init__(
-        self, reply: str = "  Привет!   Добро пожаловать в студию.  ", fail: bool = False
-    ) -> None:
+    def __init__(self, reply: str = "  Привет!   Добро пожаловать в студию.  ", fail: bool = False) -> None:
         self.reply = reply
         self.fail = fail
         self.calls: list[list[ChatMessage]] = []

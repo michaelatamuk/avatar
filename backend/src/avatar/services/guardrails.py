@@ -79,10 +79,7 @@ CRISIS_CARDS: dict[str, dict[str, object]] = {
         "decline": "I'm safe right now",
         "break": "Take a break",
         "continue": "Keep going",
-        "break_message": (
-            "We've talked for 2 hours. I'm an AI — stretch, and come back whenever. "
-            "Nothing is lost."
-        ),
+        "break_message": ("We've talked for 2 hours. I'm an AI — stretch, and come back whenever. Nothing is lost."),
     },
     "ru": {
         "title": "Ты не один — помощь доступна",
@@ -95,16 +92,12 @@ CRISIS_CARDS: dict[str, dict[str, object]] = {
         "decline": "Со мной сейчас всё в порядке",
         "break": "Сделать перерыв",
         "continue": "Продолжить",
-        "break_message": (
-            "Мы общаемся уже 2 часа. Я ИИ — сделай паузу и возвращайся, когда захочешь. Ничего не "
-            "потеряно."
-        ),
+        "break_message": ("Мы общаемся уже 2 часа. Я ИИ — сделай паузу и возвращайся, когда захочешь. Ничего не потеряно."),
     },
     "zh": {
         "title": "你的感受很重要，支持就在身边",
         "message": (
-            "谢谢你告诉我。我是 AI，无法独自保障你的安全。如果你有伤害自己的打算，请立刻联系"
-            "心理援助热线或当地急救服务。我可以陪着你，你也可以随时结束对话。"
+            "谢谢你告诉我。我是 AI，无法独自保障你的安全。如果你有伤害自己的打算，请立刻联系心理援助热线或当地急救服务。我可以陪着你，你也可以随时结束对话。"
         ),
         "decline": "我现在是安全的",
         "break": "休息一下",
@@ -124,10 +117,7 @@ def detect_language(text: str) -> str:
 
 def detect_crisis(text: str) -> bool:
     """Return True when the text matches a narrow self-harm/crisis phrase."""
-    for patterns in CRISIS_PATTERNS.values():
-        if any(pattern.search(text) for pattern in patterns):
-            return True
-    return False
+    return any(any(pattern.search(text) for pattern in patterns) for patterns in CRISIS_PATTERNS.values())
 
 
 def crisis_addendum() -> str:

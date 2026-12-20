@@ -62,9 +62,7 @@ def apply_light_migrations(engine: Engine) -> None:
         columns = {column["name"] for column in inspector.get_columns("coach_sessions")}
         if "plan_id" not in columns:
             with engine.begin() as connection:
-                connection.execute(
-                    text("ALTER TABLE coach_sessions ADD COLUMN plan_id VARCHAR(36)")
-                )
+                connection.execute(text("ALTER TABLE coach_sessions ADD COLUMN plan_id VARCHAR(36)"))
     if "messages" in tables:
         columns = {column["name"] for column in inspector.get_columns("messages")}
         additions = {
@@ -88,35 +86,18 @@ def apply_light_migrations(engine: Engine) -> None:
         columns = {column["name"] for column in inspector.get_columns("render_jobs")}
         if "aspect" not in columns:
             with engine.begin() as connection:
-                connection.execute(
-                    text(
-                        "ALTER TABLE render_jobs ADD COLUMN aspect VARCHAR(12) NOT NULL "
-                        "DEFAULT 'original'"
-                    )
-                )
+                connection.execute(text("ALTER TABLE render_jobs ADD COLUMN aspect VARCHAR(12) NOT NULL DEFAULT 'original'"))
         if "captions" not in columns:
             with engine.begin() as connection:
-                connection.execute(
-                    text(
-                        "ALTER TABLE render_jobs ADD COLUMN captions VARCHAR(16) NOT NULL "
-                        "DEFAULT 'none'"
-                    )
-                )
+                connection.execute(text("ALTER TABLE render_jobs ADD COLUMN captions VARCHAR(16) NOT NULL DEFAULT 'none'"))
     if "personas" in tables:
         columns = {column["name"] for column in inspector.get_columns("personas")}
         if "knowledge_enabled" not in columns:
             with engine.begin() as connection:
-                connection.execute(
-                    text(
-                        "ALTER TABLE personas ADD COLUMN knowledge_enabled BOOLEAN NOT NULL "
-                        "DEFAULT 0"
-                    )
-                )
+                connection.execute(text("ALTER TABLE personas ADD COLUMN knowledge_enabled BOOLEAN NOT NULL DEFAULT 0"))
         if "photo_fingerprint" not in columns:
             with engine.begin() as connection:
-                connection.execute(
-                    text("ALTER TABLE personas ADD COLUMN photo_fingerprint VARCHAR(16)")
-                )
+                connection.execute(text("ALTER TABLE personas ADD COLUMN photo_fingerprint VARCHAR(16)"))
         capability_columns = {
             "role_label": "VARCHAR(80) NOT NULL DEFAULT ''",
             "purpose": "VARCHAR(400) NOT NULL DEFAULT ''",
@@ -129,10 +110,7 @@ def apply_light_migrations(engine: Engine) -> None:
                     connection.execute(text(f"ALTER TABLE personas ADD COLUMN {column} {ddl}"))
     with engine.begin() as connection:
         connection.execute(
-            text(
-                "CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5("
-                "chunk_id UNINDEXED, document_id UNINDEXED, persona_id UNINDEXED, content)"
-            )
+            text("CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5(chunk_id UNINDEXED, document_id UNINDEXED, persona_id UNINDEXED, content)")
         )
 
 

@@ -92,9 +92,7 @@ def test_voice_qa_and_style_guard(tmp_path: Path) -> None:
             == 422
         )
 
-        clean = client.post(
-            "/api/voice/style-check", json={"text": "Let us take a calm breath.", "style": "warm"}
-        ).json()
+        clean = client.post("/api/voice/style-check", json={"text": "Let us take a calm breath.", "style": "warm"}).json()
         assert clean["allowed"] is True and clean["style"] == "warm"
         banned = client.post(
             "/api/voice/style-check",
@@ -106,9 +104,7 @@ def test_voice_qa_and_style_guard(tmp_path: Path) -> None:
         assert banned["allowed"] is False and banned["text_allowed"] is False
         categories = {item["category"] for item in banned["violations"]}
         assert {"banned_style", "guilt-coded", "crying"} <= categories
-        unsupported = client.post(
-            "/api/voice/style-check", json={"text": "Hello", "style": "sultry"}
-        ).json()
+        unsupported = client.post("/api/voice/style-check", json={"text": "Hello", "style": "sultry"}).json()
         assert unsupported["allowed"] is False
         assert client.post("/api/voice/style-check", json={"text": " "}).status_code == 422
 
@@ -193,15 +189,8 @@ def test_memoir_studio_sessions_consent_and_exports(tmp_path: Path) -> None:
         assert real_audio.content == wav
 
         # Synthetic answers stay off until explicit consent.
-        assert (
-            client.get(f"/api/memoir/sessions/{session_id}/audio?synthetic=true").status_code == 403
-        )
-        assert (
-            client.put("/api/memoir/settings", json={"synthetic_answers_consent": True}).json()[
-                "synthetic_answers_consent"
-            ]
-            is True
-        )
+        assert client.get(f"/api/memoir/sessions/{session_id}/audio?synthetic=true").status_code == 403
+        assert client.put("/api/memoir/settings", json={"synthetic_answers_consent": True}).json()["synthetic_answers_consent"] is True
         synthetic = client.get(f"/api/memoir/sessions/{session_id}/audio?synthetic=true")
         assert synthetic.status_code == 200 and synthetic.json()["mode"] == "synthetic"
 
@@ -249,15 +238,10 @@ def test_reminiscence_sessions_stats_only_default(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     with TestClient(create_app(settings)) as client:
         themes = client.get("/api/reminiscence/themes").json()["themes"]
-        assert {"childhood", "family", "career", "music", "traditions", "hobbies"} <= {
-            item["id"] for item in themes
-        }
+        assert {"childhood", "family", "career", "music", "traditions", "hobbies"} <= {item["id"] for item in themes}
         assert client.get("/api/reminiscence/settings").json()["transcript_retention"] is False
 
-        assert (
-            client.post("/api/reminiscence/sessions", data={"theme": "childhood"}).status_code
-            == 422
-        )
+        assert client.post("/api/reminiscence/sessions", data={"theme": "childhood"}).status_code == 422
         assert (
             client.post(
                 "/api/reminiscence/sessions",
@@ -453,12 +437,7 @@ def test_obs_overlay_scene_and_transparent_page(tmp_path: Path) -> None:
         assert collection["avatar_overlay"]["disclosure_required"] is True
         assert body["ai_label"] == "AI-generated" and len(body["guide"]) >= 4
 
-        assert (
-            client.get(
-                "/api/presenter/overlay-scene", params={"studio_url": "ftp://example.test"}
-            ).status_code
-            == 422
-        )
+        assert client.get("/api/presenter/overlay-scene", params={"studio_url": "ftp://example.test"}).status_code == 422
         assert (
             client.get(
                 "/api/presenter/overlay-scene",

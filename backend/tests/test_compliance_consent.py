@@ -56,12 +56,7 @@ def test_guardian_consent_and_emergency_contacts_are_local_and_validated(
         assert client.get("/api/wellbeing").json()["guardian_contact"] == "+86 138 0000 0000"
 
         audit = client.get("/api/audit").json()
-        event = next(
-            entry
-            for entry in audit
-            if entry["event"] == "wellbeing_settings_updated"
-            and entry.get("guardian_consent") is True
-        )
+        event = next(entry for entry in audit if entry["event"] == "wellbeing_settings_updated" and entry.get("guardian_consent") is True)
         assert event["has_guardian_contact"] is True
         assert event["has_emergency_contact"] is True
         assert "guardian_contact" not in event

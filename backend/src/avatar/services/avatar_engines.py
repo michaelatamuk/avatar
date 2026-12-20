@@ -120,15 +120,9 @@ def update_settings(
     if clean not in ENGINES:
         raise ValueError(f"selected must be one of {', '.join(sorted(ENGINES))}")
     current = get_settings(settings)
-    fallback = (
-        bool(fallback_to_musetalk)
-        if fallback_to_musetalk is not None
-        else bool(current["fallback_to_musetalk"])
-    )
+    fallback = bool(fallback_to_musetalk) if fallback_to_musetalk is not None else bool(current["fallback_to_musetalk"])
     if clean != "musetalk" and not _configured(clean) and not fallback:
-        raise ValueError(
-            f"Engine {clean} is not configured; configure it or keep fallback_to_musetalk on"
-        )
+        raise ValueError(f"Engine {clean} is not configured; configure it or keep fallback_to_musetalk on")
     updated = {"selected": clean, "fallback_to_musetalk": fallback}
     _write_json(_root(settings) / "settings.json", updated)
     return updated
@@ -206,13 +200,9 @@ def call_external_lipsync(
             response = client.post(url, files=files, data=form or None, headers=headers)
         else:
             with httpx.Client(timeout=_external_timeout()) as transport_client:
-                response = transport_client.post(
-                    url, files=files, data=form or None, headers=headers
-                )
+                response = transport_client.post(url, files=files, data=form or None, headers=headers)
     except httpx.HTTPError as exc:
-        raise VoiceUnavailable(
-            f"External avatar engine unreachable ({exc.__class__.__name__})"
-        ) from exc
+        raise VoiceUnavailable(f"External avatar engine unreachable ({exc.__class__.__name__})") from exc
     if response.status_code != 200:
         raise VoiceUnavailable(f"External avatar engine returned HTTP {response.status_code}")
     video = response.content

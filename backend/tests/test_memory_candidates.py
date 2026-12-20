@@ -52,9 +52,7 @@ def _nova(client: TestClient) -> str:
 
 def _chat(client: TestClient, persona_id: str, text: str) -> dict[str, object]:
     conversation = client.post("/api/conversations", json={"persona_id": persona_id}).json()
-    response = client.post(
-        f"/api/conversations/{conversation['id']}/messages", json={"content": text}
-    )
+    response = client.post(f"/api/conversations/{conversation['id']}/messages", json={"content": text})
     assert response.status_code == 200
     return response.json()
 
@@ -80,10 +78,7 @@ def test_extraction_proposes_candidates_until_accepted_or_forgotten(tmp_path: Pa
             assert candidate["message_id"] == user_message_id
             assert "short answers and I have a cat" in candidate["source_quote"]
         audit = client.get("/api/audit").json()
-        assert any(
-            entry["event"] == "memory_candidates_proposed" and entry.get("count") == 2
-            for entry in audit
-        )
+        assert any(entry["event"] == "memory_candidates_proposed" and entry.get("count") == 2 for entry in audit)
         assert "Mochi" not in str(audit)
 
         # Repeating the same exchange does not propose duplicate pending candidates.
@@ -108,9 +103,7 @@ def test_extraction_proposes_candidates_until_accepted_or_forgotten(tmp_path: Pa
 
         # Accept the second without edits and without a request body.
         second = candidates[1]
-        accepted_second = client.post(
-            f"/api/personas/{persona_id}/memory-candidates/{second['id']}/accept"
-        )
+        accepted_second = client.post(f"/api/personas/{persona_id}/memory-candidates/{second['id']}/accept")
         assert accepted_second.status_code == 200
         assert accepted_second.json()["content"] == "Has a cat named Mochi"
         assert client.get(f"/api/personas/{persona_id}/memory-candidates").json() == []
@@ -129,14 +122,8 @@ def test_extraction_proposes_candidates_until_accepted_or_forgotten(tmp_path: Pa
             "Drinks tea every morning",
         ]
         dismiss_id = new_candidates[0]["id"]
-        assert (
-            client.delete(f"/api/personas/{persona_id}/memory-candidates/{dismiss_id}").status_code
-            == 204
-        )
-        assert (
-            client.delete(f"/api/personas/{persona_id}/memory-candidates/{dismiss_id}").status_code
-            == 409
-        )
+        assert client.delete(f"/api/personas/{persona_id}/memory-candidates/{dismiss_id}").status_code == 204
+        assert client.delete(f"/api/personas/{persona_id}/memory-candidates/{dismiss_id}").status_code == 409
         remaining = client.get(f"/api/personas/{persona_id}/memory-candidates").json()
         assert [item["content"] for item in remaining] == ["Drinks tea every morning"]
 
@@ -146,21 +133,10 @@ def test_extraction_proposes_candidates_until_accepted_or_forgotten(tmp_path: Pa
             json={"content": "   "},
         )
         assert blank.status_code == 422
-        assert (
-            client.post(f"/api/personas/{persona_id}/memory-candidates/missing/accept").status_code
-            == 404
-        )
-        assert (
-            client.delete(f"/api/personas/{persona_id}/memory-candidates/missing").status_code
-            == 404
-        )
+        assert client.post(f"/api/personas/{persona_id}/memory-candidates/missing/accept").status_code == 404
+        assert client.delete(f"/api/personas/{persona_id}/memory-candidates/missing").status_code == 404
         atlas = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Atlas")
-        assert (
-            client.post(
-                f"/api/personas/{atlas}/memory-candidates/{remaining[0]['id']}/accept"
-            ).status_code
-            == 404
-        )
+        assert client.post(f"/api/personas/{atlas}/memory-candidates/{remaining[0]['id']}/accept").status_code == 404
         assert client.get("/api/personas/missing/memory-candidates").status_code == 404
 
         audit = client.get("/api/audit").json()
@@ -176,12 +152,8 @@ def test_accept_links_existing_duplicate_memory(tmp_path: Path) -> None:
         persona_id = _nova(client)
         _chat(client, persona_id, "I have a cat named Mochi.")
         candidate = client.get(f"/api/personas/{persona_id}/memory-candidates").json()[0]
-        manual = client.post(
-            f"/api/personas/{persona_id}/memories", json={"content": "Has a cat named Mochi"}
-        ).json()
-        accepted = client.post(
-            f"/api/personas/{persona_id}/memory-candidates/{candidate['id']}/accept"
-        )
+        manual = client.post(f"/api/personas/{persona_id}/memories", json={"content": "Has a cat named Mochi"}).json()
+        accepted = client.post(f"/api/personas/{persona_id}/memory-candidates/{candidate['id']}/accept")
         assert accepted.status_code == 200
         assert accepted.json()["id"] == manual["id"]
         memories = client.get(f"/api/personas/{persona_id}/memories").json()
@@ -207,18 +179,14 @@ def test_forget_paths_clear_candidates_and_auto_save_fallback(tmp_path: Path) ->
         # Privacy scoped forget with "memories" also removes pending candidates.
         llm.facts = "- Prefers short answers"
         _chat(client, persona_id, "I prefer short answers.")
-        receipt = client.post(
-            f"/api/personas/{persona_id}/forget", json={"scopes": ["memories"]}
-        ).json()
+        receipt = client.post(f"/api/personas/{persona_id}/forget", json={"scopes": ["memories"]}).json()
         assert receipt["deleted"]["memory_candidates"] == 1
         assert client.get(f"/api/personas/{persona_id}/memory-candidates").json() == []
 
         # Forgetting conversations removes candidates that came from those chats.
         llm.facts = "- Has a cat named Mochi"
         _chat(client, persona_id, "I have a cat named Mochi.")
-        receipt = client.post(
-            f"/api/personas/{persona_id}/forget", json={"scopes": ["conversations"]}
-        ).json()
+        receipt = client.post(f"/api/personas/{persona_id}/forget", json={"scopes": ["conversations"]}).json()
         assert receipt["deleted"]["memory_candidates"] == 1
         assert client.get(f"/api/personas/{persona_id}/memory-candidates").json() == []
         assert client.get(f"/api/personas/{persona_id}/memories").json() == []

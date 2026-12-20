@@ -54,9 +54,7 @@ def parse_fact_lines(text: str) -> list[str]:
 def provenance_for(session: Session, memory_ids: list[str]) -> dict[str, MemoryProvenance]:
     if not memory_ids:
         return {}
-    rows = session.scalars(
-        select(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids))
-    ).all()
+    rows = session.scalars(select(MemoryProvenance).where(MemoryProvenance.memory_id.in_(memory_ids))).all()
     return {row.memory_id: row for row in rows}
 
 
@@ -247,9 +245,7 @@ def accept_candidate(
     if len(cleaned) > 1000:
         raise ValueError("Memory is longer than 1000 characters")
     edited = cleaned != candidate.content
-    existing = list(
-        session.scalars(select(Memory).where(Memory.persona_id == candidate.persona_id)).all()
-    )
+    existing = list(session.scalars(select(Memory).where(Memory.persona_id == candidate.persona_id)).all())
     match = next(
         (memory for memory in existing if memory.content.strip().casefold() == cleaned.casefold()),
         None,

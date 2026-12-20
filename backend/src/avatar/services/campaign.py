@@ -11,7 +11,6 @@ import html
 import io
 import json
 import os
-import re
 import textwrap
 import uuid
 from datetime import UTC, datetime
@@ -80,9 +79,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -99,9 +96,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -219,10 +214,7 @@ def _variant_for(project: dict[str, Any], channel: str) -> dict[str, Any]:
     phrase = tone["phrase"]
     if channel == "email":
         headline = f"A note about {product}"
-        body = (
-            f"Hi — {message}. It is {phrase}, and it was made for {audience}. "
-            f"Have a look and tell us what you think."
-        )
+        body = f"Hi — {message}. It is {phrase}, and it was made for {audience}. Have a look and tell us what you think."
         cta = "Read the story"
     elif channel == "landing":
         headline = f"{product} for {audience}"
@@ -230,10 +222,7 @@ def _variant_for(project: dict[str, Any], channel: str) -> dict[str, Any]:
         cta = "Get started"
     elif channel == "video":
         headline = f"Short video script: {product}"
-        body = (
-            f"Shot 1: show {product} in use. Voiceover: \"{message}.\" "
-            f"Shot 2: show {audience}. On-screen text: \"{phrase.capitalize()}.\""
-        )
+        body = f'Shot 1: show {product} in use. Voiceover: "{message}." Shot 2: show {audience}. On-screen text: "{phrase.capitalize()}."'
         cta = "Watch now"
     else:
         headline = f"{product}: {phrase}"
@@ -261,9 +250,7 @@ def generate_copy(settings: Settings, project_id: str) -> dict[str, Any] | None:
     return _replace(settings, project)
 
 
-def set_sound(
-    settings: Settings, project_id: str, *, sound_id: str = ""
-) -> dict[str, Any] | None:
+def set_sound(settings: Settings, project_id: str, *, sound_id: str = "") -> dict[str, Any] | None:
     """Attach a local Sound clip as campaign stinger/backing; empty sound_id clears it."""
     from avatar.services import sound as sound_service
 
@@ -334,16 +321,12 @@ def export_html(settings: Settings, project_id: str) -> str | None:
             '<article class="card">'
             f'<div class="row"><span class="badge">{esc(str(variant.get("channel_title") or ""))}</span>'
             '<span class="badge draft">Template draft</span></div>'
-            f'<h2>{esc(str(variant.get("headline") or ""))}</h2>'
+            f"<h2>{esc(str(variant.get('headline') or ''))}</h2>"
             f'<p class="body">{esc(str(variant.get("body") or ""))}</p>'
             f'<p class="cta">{esc(str(variant.get("cta") or ""))}</p>'
             "</article>"
         )
-    body = (
-        "".join(cards)
-        if cards
-        else '<p class="hint">No copy variants yet. Generate drafts in Campaign Studio.</p>'
-    )
+    body = "".join(cards) if cards else '<p class="hint">No copy variants yet. Generate drafts in Campaign Studio.</p>'
     return f"""<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -437,8 +420,7 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
     lines(str(project.get("title") or "Campaign"), _pdf_font(26), (30, 27, 46), wrap=44)
     y += 4
     lines(
-        f"Product: {project.get('product') or ''} - Tone: {project.get('tone_title') or ''} - "
-        f"Audience: {project.get('audience') or 'not set'}",
+        f"Product: {project.get('product') or ''} - Tone: {project.get('tone_title') or ''} - Audience: {project.get('audience') or 'not set'}",
         _pdf_font(12),
         (93, 88, 114),
     )
@@ -447,7 +429,11 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
     y += 14
     variants = project.get("variants") or []
     if not variants:
-        lines("No copy variants yet. Generate drafts in Campaign Studio.", _pdf_font(13), (93, 88, 114))
+        lines(
+            "No copy variants yet. Generate drafts in Campaign Studio.",
+            _pdf_font(13),
+            (93, 88, 114),
+        )
     for index, variant in enumerate(variants):
         if y > height - 220:
             new_page()

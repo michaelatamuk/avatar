@@ -17,9 +17,7 @@ class SliceVoice:
         self.result: dict[str, object] = {"text": "the quick brown fox", "language": "en"}
         self.error: Exception | None = None
 
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
+    def transcribe(self, data: bytes, filename: str = "", content_type: str = "") -> dict[str, object]:
         if self.error is not None:
             raise self.error
         return dict(self.result)
@@ -31,10 +29,7 @@ class SliceLLM:
     is_mock = False
 
     def __init__(self) -> None:
-        self.reply = (
-            "Focus 1: open with the goal. Focus 2: ask about timing. "
-            "Opening: What outcome matters most?"
-        )
+        self.reply = "Focus 1: open with the goal. Focus 2: ask about timing. Opening: What outcome matters most?"
         self.fail = False
         self.calls: list[list[ChatMessage]] = []
 
@@ -54,9 +49,7 @@ def test_voice_and_text_journal_checkins_and_daily_recap(tmp_path: Path) -> None
     voice = SliceVoice()
     app = create_app(settings, voice=voice)  # type: ignore[arg-type]
     with TestClient(app) as client:
-        text_entry = client.post(
-            "/api/journal/check-ins", data={"text": "  Felt calm today  ", "mood": "calm"}
-        )
+        text_entry = client.post("/api/journal/check-ins", data={"text": "  Felt calm today  ", "mood": "calm"})
         assert text_entry.status_code == 201
         body = text_entry.json()
         assert body["id"].startswith("note-journal-") and body["id"].endswith(".md")
@@ -162,9 +155,7 @@ def test_skill_mastery_map_prerequisites_and_audit(tmp_path: Path) -> None:
         assert skills["pronunciation"]["level_name"] == "new"
 
         for _ in range(2):
-            updated = client.post(
-                "/api/coach/mastery/record", json={"skill": "pronunciation", "correct": True}
-            )
+            updated = client.post("/api/coach/mastery/record", json={"skill": "pronunciation", "correct": True})
         assert updated.status_code == 200
         skills = {item["id"]: item for item in updated.json()["skills"]}
         assert skills["pronunciation"]["attempts"] == 2
@@ -180,12 +171,7 @@ def test_skill_mastery_map_prerequisites_and_audit(tmp_path: Path) -> None:
         assert skills["vocabulary"]["attempts"] == 1
         assert skills["vocabulary"]["level"] == 1
         assert "sheep" in skills["vocabulary"]["last_error"]
-        assert (
-            client.post(
-                "/api/coach/mastery/record", json={"skill": "unknown", "correct": True}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/coach/mastery/record", json={"skill": "unknown", "correct": True}).status_code == 422
         audit = client.get("/api/audit?event=mastery_recorded").json()
         assert len(audit) >= 3 and audit[0]["skill"] == "vocabulary"
 
@@ -212,24 +198,9 @@ def test_research_interview_scenario_and_warmup_brief(tmp_path: Path) -> None:
         system_prompt = llm.calls[-1][0].content
         assert "warm-up brief" in system_prompt and "untrusted" in system_prompt
         assert llm.calls[-1][-1].content.startswith("Agenda: renew")
-        assert (
-            client.post(
-                "/api/coach/warmup", json={"persona_id": persona["id"], "context": "   "}
-            ).status_code
-            == 422
-        )
-        assert (
-            client.post(
-                "/api/coach/warmup", json={"persona_id": "missing", "context": "Agenda"}
-            ).status_code
-            == 404
-        )
+        assert client.post("/api/coach/warmup", json={"persona_id": persona["id"], "context": "   "}).status_code == 422
+        assert client.post("/api/coach/warmup", json={"persona_id": "missing", "context": "Agenda"}).status_code == 404
         llm.fail = True
-        assert (
-            client.post(
-                "/api/coach/warmup", json={"persona_id": persona["id"], "context": "Agenda"}
-            ).status_code
-            == 502
-        )
+        assert client.post("/api/coach/warmup", json={"persona_id": persona["id"], "context": "Agenda"}).status_code == 502
         audit = client.get("/api/audit?event=coach_warmup_generated").json()
         assert audit and audit[0]["persona_id"] == persona["id"]

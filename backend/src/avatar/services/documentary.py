@@ -11,7 +11,6 @@ import html
 import io
 import json
 import os
-import re
 import textwrap
 import uuid
 from datetime import UTC, datetime
@@ -22,7 +21,11 @@ from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 
-SOURCE_KINDS = {"interview": "Interview transcript", "archive": "Archive material", "note": "Research note"}
+SOURCE_KINDS = {
+    "interview": "Interview transcript",
+    "archive": "Archive material",
+    "note": "Research note",
+}
 
 
 def _now_iso() -> str:
@@ -66,18 +69,14 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -94,9 +93,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
     return updated
 
 
-def create_project(
-    settings: Settings, *, title: str, subject: str = "", intro: str = ""
-) -> dict[str, Any]:
+def create_project(settings: Settings, *, title: str, subject: str = "", intro: str = "") -> dict[str, Any]:
     cleaned = _clean(title, 120)
     if not cleaned:
         raise ValueError("Title cannot be empty")
@@ -400,12 +397,7 @@ def scan_into_project(
             (item for item in sources if isinstance(item, dict) and item.get("id") == previous_id),
             None,
         ) or next(
-            (
-                item
-                for item in sources
-                if isinstance(item, dict)
-                and str(item.get("title") or "").strip().lower() == title.lower()
-            ),
+            (item for item in sources if isinstance(item, dict) and str(item.get("title") or "").strip().lower() == title.lower()),
             None,
         )
     if target is not None:
@@ -466,7 +458,7 @@ def export_html(settings: Settings, project_id: str) -> str | None:
             '<article class="source">'
             f'<div class="row"><span class="badge real">{label}</span>'
             f'<span class="kind">{kind_title}</span></div>'
-            f'<h3>{html.escape(str(source.get("title") or ""))}</h3>'
+            f"<h3>{html.escape(str(source.get('title') or ''))}</h3>"
             + (f'<p class="date">{date}</p>' if date else "")
             + (f'<p class="body">{transcript}</p>' if transcript else "")
             + f'<p class="note">{html.escape(str(source.get("note") or ""))}</p>'
@@ -477,31 +469,19 @@ def export_html(settings: Settings, project_id: str) -> str | None:
         synthetic = bool(chapter.get("synthetic"))
         badge_class = "synthetic" if synthetic else "editor"
         source = by_id.get(chapter.get("source_id") or "")
-        citation = (
-            f'<p class="cite">Source: {html.escape(str(source.get("title") or ""))}</p>'
-            if source
-            else ""
-        )
+        citation = f'<p class="cite">Source: {html.escape(str(source.get("title") or ""))}</p>' if source else ""
         narration = html.escape(str(chapter.get("narration") or "")).replace("\n", "<br />")
         chapter_cards.append(
             '<article class="chapter">'
             f'<div class="row"><span class="badge {badge_class}">'
-            f'{html.escape(str(chapter.get("label") or ""))}</span></div>'
-            f'<h3>{html.escape(str(chapter.get("title") or ""))}</h3>'
+            f"{html.escape(str(chapter.get('label') or ''))}</span></div>"
+            f"<h3>{html.escape(str(chapter.get('title') or ''))}</h3>"
             + (f'<p class="body">{narration}</p>' if narration else '<p class="note">No narration draft yet.</p>')
             + citation
             + "</article>"
         )
-    sources_html = (
-        "".join(source_cards)
-        if source_cards
-        else '<p class="note">No real sources added yet.</p>'
-    )
-    chapters_html = (
-        "".join(chapter_cards)
-        if chapter_cards
-        else '<p class="note">No chapters yet.</p>'
-    )
+    sources_html = "".join(source_cards) if source_cards else '<p class="note">No real sources added yet.</p>'
+    chapters_html = "".join(chapter_cards) if chapter_cards else '<p class="note">No chapters yet.</p>'
     return f"""<!doctype html>
 <html lang="en">
 <head>

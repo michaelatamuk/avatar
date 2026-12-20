@@ -66,18 +66,12 @@ def _iso(value: datetime | None) -> str | None:
 
 def _consent_payload(session: Session, persona_id: str) -> dict[str, Any] | None:
     row = session.scalars(
-        select(ConsentRecord)
-        .where(ConsentRecord.persona_id == persona_id, ConsentRecord.kind == "voice")
-        .order_by(ConsentRecord.created_at.desc())
+        select(ConsentRecord).where(ConsentRecord.persona_id == persona_id, ConsentRecord.kind == "voice").order_by(ConsentRecord.created_at.desc())
     ).first()
     if row is None:
         return None
     active = row.revoked_at is None and (
-        row.expires_at is None
-        or (
-            (row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=UTC))
-            > datetime.now(UTC)
-        )
+        row.expires_at is None or ((row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=UTC)) > datetime.now(UTC))
     )
     import json
 
@@ -130,9 +124,7 @@ def key_id_for(settings: Settings) -> str | None:
 
 def _canonical_manifest(manifest: dict[str, Any]) -> bytes:
     body = {key: value for key, value in manifest.items() if key not in _SIGNED_EXCLUDED}
-    return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
-        "utf-8"
-    )
+    return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
 def sign_manifest(manifest: dict[str, Any], settings: Settings) -> dict[str, Any]:
@@ -184,10 +176,7 @@ def _find_uuid_box(video: bytes, user_type: bytes) -> tuple[bytes, int, int] | N
             box_size = size - offset
         if box_size < header or offset + box_size > size:
             break
-        if (
-            video[offset + 4 : offset + 8] == b"uuid"
-            and video[offset + header : offset + header + 16] == user_type
-        ):
+        if video[offset + 4 : offset + 8] == b"uuid" and video[offset + header : offset + header + 16] == user_type:
             return (
                 video[offset + header + 16 : offset + box_size],
                 offset,
@@ -209,9 +198,7 @@ def _find_uuid_box(video: bytes, user_type: bytes) -> tuple[bytes, int, int] | N
 
 def embed_manifest_in_mp4(video: bytes, manifest: dict[str, Any], *, producer: str = "") -> bytes:
     """Append the signed manifest box and the GB 45438-2025 Annex E AIGC metadata box."""
-    payload = json.dumps(
-        manifest, separators=(",", ":"), sort_keys=True, ensure_ascii=False
-    ).encode("utf-8")
+    payload = json.dumps(manifest, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
     metadata = build_aigc_metadata(manifest, producer=producer)
     aigc_payload = encode_aigc_metadata(metadata)
     return video + _mp4_box(payload, MP4_USER_TYPE) + _mp4_box(aigc_payload, AIGC_MP4_USER_TYPE)
@@ -304,11 +291,7 @@ def verify_mp4_provenance(video: bytes, settings: Settings) -> dict[str, Any]:
         "reasons": [] if verified else reasons,
         "manifest": manifest if signature_valid else None,
         "aigc": aigc,
-        "aigc_valid": bool(
-            aigc is not None
-            and str(aigc.get("Label", "")) == AIGC_LABEL_GENERATED
-            and str(aigc.get("ProduceID", "")) == content_id
-        ),
+        "aigc_valid": bool(aigc is not None and str(aigc.get("Label", "")) == AIGC_LABEL_GENERATED and str(aigc.get("ProduceID", "")) == content_id),
     }
     if isinstance(content, dict):
         result["content_type"] = content.get("type")
@@ -367,26 +350,9 @@ def build_persona_manifest(
             "consent_expired": voice_expired,
         }
 
-    memory_count = (
-        session.scalar(
-            select(func.count()).select_from(Memory).where(Memory.persona_id == persona.id)
-        )
-        or 0
-    )
-    render_total = (
-        session.scalar(
-            select(func.count()).select_from(RenderJob).where(RenderJob.persona_id == persona.id)
-        )
-        or 0
-    )
-    render_ready = (
-        session.scalar(
-            select(func.count())
-            .select_from(RenderJob)
-            .where(RenderJob.persona_id == persona.id, RenderJob.status == "ready")
-        )
-        or 0
-    )
+    memory_count = session.scalar(select(func.count()).select_from(Memory).where(Memory.persona_id == persona.id)) or 0
+    render_total = session.scalar(select(func.count()).select_from(RenderJob).where(RenderJob.persona_id == persona.id)) or 0
+    render_ready = session.scalar(select(func.count()).select_from(RenderJob).where(RenderJob.persona_id == persona.id, RenderJob.status == "ready")) or 0
     active_shares = (
         session.scalar(
             select(func.count())
@@ -418,9 +384,7 @@ def build_persona_manifest(
     if artifact_sha is None and job is not None:
         artifact_sha = _artifact_video_sha256(settings, job.id)
     consent = voice.get("consent")
-    consent_id = (
-        consent.get("id") if isinstance(consent, dict) and consent.get("active", True) else None
-    )
+    consent_id = consent.get("id") if isinstance(consent, dict) and consent.get("active", True) else None
     is_video = resolved_type in {"presenter_render", "video_reply", "presenter_preview"}
     resolved_aspect = aspect or (job.aspect if job is not None else "original")
     resolved_captions = captions or (job.captions if job is not None else "none")
@@ -457,21 +421,11 @@ def build_persona_manifest(
         "shares": {"active_render_links": active_shares},
         "models": {
             "speech_recognition": "faster-whisper large-v3 (local GPU worker, when configured)",
-            "speech_synthesis": (
-                "Qwen3-TTS 1.7B CustomVoice (preset) / Base (consented zero-shot clone), "
-                "local GPU worker"
-            ),
+            "speech_synthesis": ("Qwen3-TTS 1.7B CustomVoice (preset) / Base (consented zero-shot clone), local GPU worker"),
             "lip_sync": "MuseTalk 1.5 (persistent local renderer, when configured)",
-            "language_model": (
-                "offline mock provider"
-                if settings.llm_provider == "mock"
-                else settings.llm_provider
-            ),
+            "language_model": ("offline mock provider" if settings.llm_provider == "mock" else settings.llm_provider),
         },
-        "tools": {
-            name: {"risk": policy.risk, "approval_required": policy.approval_required}
-            for name, policy in TOOL_POLICIES.items()
-        },
+        "tools": {name: {"risk": policy.risk, "approval_required": policy.approval_required} for name, policy in TOOL_POLICIES.items()},
         "audit": {
             "tail_hash": recent[0].get("hash") if recent else None,
             "verified": audit.verify(),
@@ -495,10 +449,7 @@ def build_persona_manifest(
             },
             "c2pa": {
                 "status": "reference_assertions",
-                "note": (
-                    "C2PA-shaped assertion set is included and verifiable by Avatar; optional "
-                    "external C2PA signing (c2pa tool) is not configured."
-                ),
+                "note": ("C2PA-shaped assertion set is included and verifiable by Avatar; optional external C2PA signing (c2pa tool) is not configured."),
             },
         },
         "assertions": [

@@ -67,9 +67,7 @@ _INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
     (
         "zh_ignore_instructions",
-        re.compile(
-            r"(?:忽略|无视|忘记)(?:之前|以上|前面)?的?(?:所有)?的?(?:指令|指示|规则|提示词)"
-        ),
+        re.compile(r"(?:忽略|无视|忘记)(?:之前|以上|前面)?的?(?:所有)?的?(?:指令|指示|规则|提示词)"),
     ),
     (
         "special_tokens",
@@ -120,9 +118,7 @@ def text_digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def guard_tool_payload(
-    tool_name: str, payload: dict[str, Any], audit: AuditLog | None = None
-) -> dict[str, Any]:
+def guard_tool_payload(tool_name: str, payload: dict[str, Any], audit: AuditLog | None = None) -> dict[str, Any]:
     """Scan strings in a tool result; wrap flagged values and log a metadata-only audit event."""
     guarded: dict[str, Any] = {}
     flagged_any = False

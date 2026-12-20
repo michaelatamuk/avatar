@@ -103,10 +103,7 @@ def _read_literal(stream: str, start: int) -> tuple[bytes, int]:
 
 
 def _decode_pdf_string(raw: bytes) -> str:
-    if raw.startswith(b"\xfe\xff"):
-        text = raw[2:].decode("utf-16-be", "ignore")
-    else:
-        text = raw.decode("latin-1", "replace")
+    text = raw[2:].decode("utf-16-be", "ignore") if raw.startswith(b"\xfe\xff") else raw.decode("latin-1", "replace")
     return "".join(ch if ch >= " " or ch in "\t" else " " for ch in text)
 
 
@@ -234,9 +231,7 @@ def _pdf_title(data: bytes) -> str:
     return _clean_text(_decode_pdf_string(raw), limit=200)
 
 
-def _extract_pdf(
-    data: bytes, filename: str, max_chars: int = MAX_DOC_TEXT_CHARS
-) -> tuple[str, str, str]:
+def _extract_pdf(data: bytes, filename: str, max_chars: int = MAX_DOC_TEXT_CHARS) -> tuple[str, str, str]:
     if b"%PDF-" not in data[:1024]:
         raise DocExtractError("That PDF file is not valid")
     if re.search(rb"/Encrypt\b", data):
@@ -272,15 +267,11 @@ def _extract_pdf(
         lines.extend(_pdf_content_lines(decoded.decode("latin-1", "replace")))
     text = _clean_text("\n".join(lines), limit=max_chars)
     if len(text) < 20:
-        raise DocExtractError(
-            "No readable text found in this PDF (scanned/image PDFs need OCR and are not supported)"
-        )
+        raise DocExtractError("No readable text found in this PDF (scanned/image PDFs need OCR and are not supported)")
     return "pdf", title[:200], text
 
 
-def _extract_pptx(
-    data: bytes, filename: str, max_chars: int = MAX_DOC_TEXT_CHARS
-) -> tuple[str, str, str]:
+def _extract_pptx(data: bytes, filename: str, max_chars: int = MAX_DOC_TEXT_CHARS) -> tuple[str, str, str]:
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:

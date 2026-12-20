@@ -64,9 +64,7 @@ class AuthMiddleware:
             if scope["type"] == "websocket":
                 await send({"type": "websocket.close", "code": 1008})
                 return
-            response = JSONResponse(
-                status_code=401, content={"detail": "Sign in to use this Avatar instance"}
-            )
+            response = JSONResponse(status_code=401, content={"detail": "Sign in to use this Avatar instance"})
             await response(scope, receive, send)
             return
         scope = dict(scope)
@@ -120,9 +118,7 @@ class EmbedCorsMiddleware:
         method = str(scope.get("method", "GET")).upper()
         if method == "OPTIONS":
             if origin and rules and not origin_allowed(rules, origin):
-                denied = JSONResponse(
-                    status_code=403, content={"detail": "Origin is not allowed for this channel"}
-                )
+                denied = JSONResponse(status_code=403, content={"detail": "Origin is not allowed for this channel"})
                 await denied(scope, receive, send)
                 return
             if not origin:
@@ -201,11 +197,7 @@ class RateLimitMiddleware:
             return True
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if (
-            scope["type"] != "http"
-            or self.settings.rate_limit_requests <= 0
-            or not str(scope.get("path", "")).startswith("/api")
-        ):
+        if scope["type"] != "http" or self.settings.rate_limit_requests <= 0 or not str(scope.get("path", "")).startswith("/api"):
             await self.app(scope, receive, send)
             return
         path = str(scope.get("path", ""))

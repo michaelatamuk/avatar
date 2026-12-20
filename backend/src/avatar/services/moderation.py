@@ -122,10 +122,7 @@ def moderate_output_text(text: str, settings: Settings) -> ModerationResult:
         return ModerationResult(
             allowed=False,
             category="wellness_policy",
-            detail=(
-                "This text can't be spoken under the health/wellness claim policy "
-                "(no diagnosis, dosage, cure claims or OTP requests)."
-            ),
+            detail=("This text can't be spoken under the health/wellness claim policy (no diagnosis, dosage, cure claims or OTP requests)."),
         )
     return ALLOWED
 

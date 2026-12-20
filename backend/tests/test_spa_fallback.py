@@ -13,7 +13,7 @@ from avatar.config import Settings
 def _client_with_dist(tmp_path: Path) -> TestClient:
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
-    (dist / "index.html").write_text("<!doctype html><div id=\"root\"></div>", encoding="utf-8")
+    (dist / "index.html").write_text('<!doctype html><div id="root"></div>', encoding="utf-8")
     (dist / "assets" / "app-123.js").write_text("console.log('ok')", encoding="utf-8")
     (dist / "favicon.svg").write_text("<svg/>", encoding="utf-8")
     settings = Settings(

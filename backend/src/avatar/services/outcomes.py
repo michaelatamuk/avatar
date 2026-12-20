@@ -95,10 +95,7 @@ def record_outcome(
         if score < 0 or score > max_score:
             raise ValueError("score must be between 0 and max_score")
         percent = round(100.0 * score / max_score, 2)
-    if (
-        clean_kind in {"pre_assessment", "post_assessment", "retention", "rater"}
-        and percent is None
-    ):
+    if clean_kind in {"pre_assessment", "post_assessment", "retention", "rater"} and percent is None:
         raise ValueError("score is required for this kind")
     if clean_kind == "next_item" and correct is None and percent is None:
         raise ValueError("next_item requires correct or score")
@@ -106,10 +103,7 @@ def record_outcome(
         raise ValueError("time_to_competency requires minutes between 0 and 100000")
     if clean_kind == "transfer" and minutes is not None:
         raise ValueError("transfer does not take minutes")
-    if clean_kind == "rater":
-        rater = _clean(rater_id, "rater_id", 80)
-    else:
-        rater = _clean(rater_id, "rater_id", 80, required=False)
+    rater = _clean(rater_id, "rater_id", 80) if clean_kind == "rater" else _clean(rater_id, "rater_id", 80, required=False)
     record: dict[str, Any] = {
         "id": f"outcome-{uuid.uuid4().hex[:10]}",
         "persona_id": persona,
@@ -195,27 +189,13 @@ def summarize_outcomes(
             next_items.append(100.0 if item.get("correct") else 0.0)
         elif isinstance(item.get("percent"), (int, float)):
             next_items.append(float(item["percent"]))
-    competency = [
-        float(item["minutes"]) for item in records if item["kind"] == "time_to_competency"
-    ]
-    retention = [
-        float(item["percent"])
-        for item in records
-        if item["kind"] == "retention" and isinstance(item.get("percent"), (int, float))
-    ]
+    competency = [float(item["minutes"]) for item in records if item["kind"] == "time_to_competency"]
+    retention = [float(item["percent"]) for item in records if item["kind"] == "retention" and isinstance(item.get("percent"), (int, float))]
     transfer_unaided = [
-        float(item["percent"])
-        for item in records
-        if item["kind"] == "transfer"
-        and not item.get("aided")
-        and isinstance(item.get("percent"), (int, float))
+        float(item["percent"]) for item in records if item["kind"] == "transfer" and not item.get("aided") and isinstance(item.get("percent"), (int, float))
     ]
     transfer_aided = [
-        float(item["percent"])
-        for item in records
-        if item["kind"] == "transfer"
-        and item.get("aided")
-        and isinstance(item.get("percent"), (int, float))
+        float(item["percent"]) for item in records if item["kind"] == "transfer" and item.get("aided") and isinstance(item.get("percent"), (int, float))
     ]
     # Inter-rater agreement: pairwise absolute differences on same learner/skill/target.
     rater_groups: dict[tuple[str, str, str], list[float]] = {}
@@ -269,9 +249,7 @@ def summarize_outcomes(
             "average_percent": _avg(transfer_unaided),
             "aided_average_percent": _avg(transfer_aided),
             "aided_minus_unaided_gap": (
-                round((_avg(transfer_aided) or 0.0) - (_avg(transfer_unaided) or 0.0), 2)
-                if transfer_unaided and transfer_aided
-                else None
+                round((_avg(transfer_aided) or 0.0) - (_avg(transfer_unaided) or 0.0), 2) if transfer_unaided and transfer_aided else None
             ),
         },
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),

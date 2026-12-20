@@ -20,9 +20,7 @@ from typing import Any
 from avatar.config import Settings
 from avatar.services.voice import VoiceClient, VoiceUnavailable
 
-PARENT_CONSENT_PROMPT = (
-    "I consent to using my recorded voice locally to narrate stories for my own family."
-)
+PARENT_CONSENT_PROMPT = "I consent to using my recorded voice locally to narrate stories for my own family."
 AUDIO_EXTENSIONS = {
     "audio/wav": ".wav",
     "audio/x-wav": ".wav",
@@ -125,12 +123,8 @@ def _clean_list(values: list[str]) -> list[str]:
 def get_settings(settings: Settings) -> dict[str, Any]:
     stored = _read_json(_root(settings) / "settings.json", DEFAULT_SETTINGS)
     merged = json.loads(json.dumps(DEFAULT_SETTINGS))
-    merged["banned_words"] = _clean_list(
-        stored.get("banned_words", []) if isinstance(stored.get("banned_words"), list) else []
-    )
-    merged["banned_values"] = _clean_list(
-        stored.get("banned_values", []) if isinstance(stored.get("banned_values"), list) else []
-    )
+    merged["banned_words"] = _clean_list(stored.get("banned_words", []) if isinstance(stored.get("banned_words"), list) else [])
+    merged["banned_values"] = _clean_list(stored.get("banned_values", []) if isinstance(stored.get("banned_values"), list) else [])
     return merged
 
 
@@ -170,9 +164,7 @@ def _clean_theme(theme: str) -> str:
     return key
 
 
-def _validate_story_inputs(
-    settings: Settings, theme: str, child_name: str, lesson: str
-) -> tuple[str, str, str]:
+def _validate_story_inputs(settings: Settings, theme: str, child_name: str, lesson: str) -> tuple[str, str, str]:
     key = _clean_theme(theme)
     name = _clean_child_name(child_name)
     clean_lesson = " ".join(lesson.split())
@@ -229,10 +221,7 @@ def store_parent_voice(
 ) -> dict[str, Any]:
     """Store a parent's ~1 minute sample locally after explicit consent."""
     if not consent or attestation.strip() != PARENT_CONSENT_PROMPT:
-        raise PermissionError(
-            "Explicit parent consent is required with the exact consent statement "
-            "before storing a voice sample"
-        )
+        raise PermissionError("Explicit parent consent is required with the exact consent statement before storing a voice sample")
     extension = AUDIO_EXTENSIONS.get(content_type)
     if extension is None:
         extension = Path(filename).suffix.lower()[:6] or ".bin"
@@ -320,9 +309,7 @@ def _save_stories(settings: Settings, stories: list[dict[str, Any]]) -> None:
     _write_json(_root(settings) / "stories.json", {"stories": stories[-100:]})
 
 
-def create_story(
-    settings: Settings, *, theme: str, child_name: str, lesson: str = ""
-) -> dict[str, Any]:
+def create_story(settings: Settings, *, theme: str, child_name: str, lesson: str = "") -> dict[str, Any]:
     key, name, clean_lesson = _validate_story_inputs(settings, theme, child_name, lesson)
     lines = _build_lines(key, name, clean_lesson)
     prefs = get_settings(settings)
@@ -353,9 +340,7 @@ def create_story(
 
 
 def list_stories(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _load_stories(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_load_stories(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def get_story(settings: Settings, story_id: str) -> dict[str, Any] | None:
@@ -455,9 +440,7 @@ def narrate_story(
         return {}
     status = voice_status(settings)
     if not status.get("available") or not status.get("consent"):
-        raise PermissionError(
-            "A consented parent voice sample is required before narrating stories"
-        )
+        raise PermissionError("A consented parent voice sample is required before narrating stories")
     directory = _voice_dir(settings)
     meta = _read_json(directory / "voice.json", {})
     sample_path = directory / str(meta.get("filename", ""))
@@ -533,9 +516,7 @@ def narrate_story(
         "label": "AI-generated narration in a parent-consented voice",
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
-    (narration_dir / f"{narration_id}.json").write_text(
-        json.dumps(narration, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    (narration_dir / f"{narration_id}.json").write_text(json.dumps(narration, ensure_ascii=False, indent=2), encoding="utf-8")
     story["narration"] = narration
     _save_stories(settings, stories)
     return narration
@@ -668,13 +649,10 @@ def _story_html(story: dict[str, Any], illustration: bytes, audio: bytes | None)
         ".w.active{background:#ffd6e2;color:#1a0910}</style></head><body>",
         f"<img class='art' src='data:image/png;base64,{art_b64}' alt='Illustrated child avatar'>",
         f"<h1>{html.escape(story['title'])}</h1>",
-        "<p class='meta'>Illustrated avatar - never a cloned child face. "
-        "AI-generated narration in a parent-consented voice.</p>",
+        "<p class='meta'>Illustrated avatar - never a cloned child face. AI-generated narration in a parent-consented voice.</p>",
     ]
     if audio_b64:
-        parts.append(
-            f"<audio id='story-audio' controls src='data:audio/wav;base64,{audio_b64}'></audio>"
-        )
+        parts.append(f"<audio id='story-audio' controls src='data:audio/wav;base64,{audio_b64}'></audio>")
     parts.append("<div id='story-text'>")
     if isinstance(lines_meta, list) and lines_meta:
         word_index = 0
@@ -682,8 +660,7 @@ def _story_html(story: dict[str, Any], illustration: bytes, audio: bytes | None)
             parts.append("<p class='line'>")
             for entry in line.get("words", []):
                 parts.append(
-                    f"<span class='w' id='w{word_index}' data-start='{entry['start_ms']}' "
-                    f"data-end='{entry['end_ms']}'>{html.escape(entry['word'])}</span> "
+                    f"<span class='w' id='w{word_index}' data-start='{entry['start_ms']}' data-end='{entry['end_ms']}'>{html.escape(entry['word'])}</span> "
                 )
                 word_index += 1
             parts.append("</p>")
@@ -702,9 +679,7 @@ def _story_html(story: dict[str, Any], illustration: bytes, audio: bytes | None)
     return "\n".join(parts)
 
 
-def set_story_ambience(
-    settings: Settings, story_id: str, *, sound_id: str = ""
-) -> dict[str, Any] | None:
+def set_story_ambience(settings: Settings, story_id: str, *, sound_id: str = "") -> dict[str, Any] | None:
     """Attach a local Sound clip as story ambience; empty sound_id clears it."""
     from avatar.services import sound as sound_service
 

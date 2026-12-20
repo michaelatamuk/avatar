@@ -64,9 +64,7 @@ def list_npc_presets() -> list[dict[str, Any]]:
     return [{"id": preset_id, **data} for preset_id, data in NPC_PRESETS.items()]
 
 
-def roll_dice(
-    notation: str, rng: random.Random | random.SystemRandom | None = None
-) -> dict[str, Any]:
+def roll_dice(notation: str, rng: random.Random | random.SystemRandom | None = None) -> dict[str, Any]:
     """Roll NdS with optional keep-highest/lowest and a flat modifier."""
     raw = " ".join(notation.split()).lower().replace(" ", "")
     if not raw:
@@ -154,9 +152,7 @@ def get_campaign(settings: Settings, campaign_id: str) -> dict[str, Any] | None:
     return _find(_load(settings), campaign_id)
 
 
-def create_campaign(
-    settings: Settings, *, name: str, npcs: list[str] | None = None
-) -> dict[str, Any]:
+def create_campaign(settings: Settings, *, name: str, npcs: list[str] | None = None) -> dict[str, Any]:
     clean_name = " ".join(name.split())
     if not clean_name:
         raise ValueError("Campaign name cannot be empty")
@@ -173,10 +169,7 @@ def create_campaign(
         "id": f"campaign-{now.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}",
         "name": clean_name,
         "created_at": now.isoformat(timespec="seconds"),
-        "npcs": [
-            {"id": npc_id, "name": NPC_PRESETS[npc_id]["name"], "role": NPC_PRESETS[npc_id]["role"]}
-            for npc_id in dict.fromkeys(npc_ids)
-        ],
+        "npcs": [{"id": npc_id, "name": NPC_PRESETS[npc_id]["name"], "role": NPC_PRESETS[npc_id]["role"]} for npc_id in dict.fromkeys(npc_ids)],
         "inventory": [],
         "notes": [],
         "log": [],
@@ -189,9 +182,7 @@ def create_campaign(
     return campaign
 
 
-def update_campaign(
-    settings: Settings, campaign_id: str, *, name: str | None = None
-) -> dict[str, Any] | None:
+def update_campaign(settings: Settings, campaign_id: str, *, name: str | None = None) -> dict[str, Any] | None:
     campaigns = _load(settings)
     target = _find(campaigns, campaign_id)
     if target is None:
@@ -351,10 +342,7 @@ def campaign_turn(
             reply = ""
     if not reply:
         hook = preset.get("hook") or "The scene shifts and waits for your next move."
-        reply = (
-            f"{npc.get('name', 'Game Master')} reacts to your move: \"{clean_action[:160]}\". "
-            f"{hook}"
-        )
+        reply = f'{npc.get("name", "Game Master")} reacts to your move: "{clean_action[:160]}". {hook}'
     entry: dict[str, Any] = {
         "type": "gm",
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -370,9 +358,7 @@ def campaign_turn(
     return entry
 
 
-def add_note(
-    settings: Settings, campaign_id: str, *, text: str, title: str = ""
-) -> dict[str, Any] | None:
+def add_note(settings: Settings, campaign_id: str, *, text: str, title: str = "") -> dict[str, Any] | None:
     campaigns = _load(settings)
     target = _find(campaigns, campaign_id)
     if target is None:
@@ -503,7 +489,13 @@ def export_pdf(settings: Settings, campaign_id: str) -> bytes | None:
     if not npcs:
         lines("No NPCs in this campaign.", _pdf_font(12), (118, 105, 86))
     for npc in npcs:
-        lines(f"- {npc.get('name') or ''} - {npc.get('role') or ''}", _pdf_font(13), (43, 33, 24), wrap=78, step=20)
+        lines(
+            f"- {npc.get('name') or ''} - {npc.get('role') or ''}",
+            _pdf_font(13),
+            (43, 33, 24),
+            wrap=78,
+            step=20,
+        )
     y += 14
     draw.text((margin, y), "INVENTORY", font=_pdf_font(11), fill=(146, 64, 14))
     y += 20
@@ -512,7 +504,13 @@ def export_pdf(settings: Settings, campaign_id: str) -> bytes | None:
         lines("(empty)", _pdf_font(12), (118, 105, 86))
     for entry in inventory:
         note = f" ({entry.get('note')})" if entry.get("note") else ""
-        lines(f"- {entry.get('item') or ''} x {entry.get('quantity') or 0}{note}", _pdf_font(13), (43, 33, 24), wrap=78, step=20)
+        lines(
+            f"- {entry.get('item') or ''} x {entry.get('quantity') or 0}{note}",
+            _pdf_font(13),
+            (43, 33, 24),
+            wrap=78,
+            step=20,
+        )
     y += 14
     draw.text((margin, y), "NOTES", font=_pdf_font(11), fill=(146, 64, 14))
     y += 20
@@ -561,7 +559,7 @@ def delete_note(settings: Settings, campaign_id: str, note_id: str) -> bool:
 
 
 def export_json(settings: Settings, item_id: str) -> str | None:
-    project = get_project(settings, item_id) if 'get_project' in globals() else get_campaign(settings, item_id)
+    project = get_campaign(settings, item_id)
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)

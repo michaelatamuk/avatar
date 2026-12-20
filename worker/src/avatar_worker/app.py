@@ -8,6 +8,7 @@ import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, status
 from fastapi.responses import Response
@@ -49,9 +50,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         if settings.preload:
-            thread = threading.Thread(
-                target=service.warmup, name="avatar-worker-warmup", daemon=True
-            )
+            thread = threading.Thread(target=service.warmup, name="avatar-worker-warmup", daemon=True)
             thread.start()
         yield
 
@@ -97,9 +96,7 @@ def create_app(
     ) -> Response:
         cleaned = text.strip()
         if not cleaned:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text cannot be empty")
         if len(cleaned) > settings.max_tts_chars:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -133,9 +130,7 @@ def create_app(
                 cleaned_instruct,
             )
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         except HTTPException:
             raise
         finally:
@@ -166,18 +161,12 @@ def create_app(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="Invalid captions payload",
                 ) from exc
-            if (
-                not isinstance(parsed_captions, list)
-                or len(parsed_captions) > 80
-                or any(not isinstance(item, str) for item in parsed_captions)
-            ):
+            if not isinstance(parsed_captions, list) or len(parsed_captions) > 80 or any(not isinstance(item, str) for item in parsed_captions):
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="Invalid captions payload",
                 )
-            cleaned_cues = [
-                " ".join(item.split())[:160] for item in parsed_captions if item.strip()
-            ]
+            cleaned_cues = [" ".join(item.split())[:160] for item in parsed_captions if item.strip()]
             caption_cues = cleaned_cues or None
         photo_type = (photo.content_type or "").split(";")[0].strip().lower()
         audio_type = (audio.content_type or "").split(";")[0].strip().lower()
@@ -214,9 +203,7 @@ def create_app(
         try:
             video = svc.lipsync(photo_path, audio_path, aspect, caption_cues)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         finally:
             photo_path.unlink(missing_ok=True)
             audio_path.unlink(missing_ok=True)
@@ -240,9 +227,7 @@ def create_app(
                 detail="Audio upload is too large",
             )
         if not data:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Audio upload is empty"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio upload is empty")
         suffix = Path(audio.filename or "audio.webm").suffix[:10] or ".webm"
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as handle:
             handle.write(data)
@@ -250,9 +235,7 @@ def create_app(
         try:
             result = svc.transcribe(temp_path)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         finally:
             temp_path.unlink(missing_ok=True)
         return TranscriptResponse(
@@ -276,9 +259,7 @@ def create_app(
     ) -> Response:
         cleaned = " ".join(prompt.split())
         if not cleaned:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty")
         if len(cleaned) > 1000:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -288,17 +269,11 @@ def create_app(
         width = max(256, min(side, (int(width) // 8) * 8))
         height = max(256, min(side, (int(height) // 8) * 8))
         if steps < 0 or steps > 80:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid step count"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid step count")
         if guidance > 20:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid guidance value"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid guidance value")
         if strength < 0 or strength > 1:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid strength value"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid strength value")
         reference_bytes: bytes | None = None
         if reference is not None and reference.filename:
             content_type = (reference.content_type or "").lower()
@@ -328,9 +303,7 @@ def create_app(
                 strength=strength,
             )
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=png, media_type="image/png")
 
     @app.post("/v1/image/edit", dependencies=[Depends(verify_token)])
@@ -370,15 +343,11 @@ def create_app(
                 detail="Picture is too large",
             )
         if not data:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
         try:
             png = svc.edit_image(data, cleaned, strength=strength, seed=seed)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=png, media_type="image/png")
 
     @app.post("/v1/animate", dependencies=[Depends(verify_token)])
@@ -394,9 +363,7 @@ def create_app(
     ) -> Response:
         cleaned = " ".join(prompt.split())
         if not cleaned:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty")
         if len(cleaned) > 1000:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -420,20 +387,14 @@ def create_app(
                 detail="Reference photo is too large",
             )
         if not image_bytes:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Reference photo is empty"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Reference photo is empty")
         side = max(256, min(settings.animate_max_side, 1024))
         width = max(256, min(side, (int(width) // 8) * 8))
         height = max(256, min(side, (int(height) // 8) * 8))
         if frames < 9 or frames > 81:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid frame count"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid frame count")
         if fps < 4 or fps > 30:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid fps value"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid fps value")
         try:
             video = svc.generate_animation(
                 image_bytes,
@@ -445,9 +406,7 @@ def create_app(
                 seed=seed,
             )
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=video, media_type="video/mp4")
 
     @app.post(
@@ -491,15 +450,11 @@ def create_app(
                 detail="Picture is too large",
             )
         if not image_bytes:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
         try:
             answer = svc.describe_image(image_bytes, cleaned, persona=cleaned_persona)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return VisionResponse(text=answer, model=settings.vision_model)
 
     @app.post("/v1/sing", dependencies=[Depends(verify_token)])
@@ -533,17 +488,11 @@ def create_app(
                 detail="Style prompt is longer than 600 characters",
             )
         if duration < 5 or duration > settings.sing_max_duration:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid song duration"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid song duration")
         try:
-            wav = svc.sing_song(
-                cleaned_lyrics, cleaned_prompt, duration=duration, seed=seed
-            )
+            wav = svc.sing_song(cleaned_lyrics, cleaned_prompt, duration=duration, seed=seed)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=wav, media_type="audio/wav")
 
     @app.post("/v1/sound", dependencies=[Depends(verify_token)])
@@ -555,24 +504,18 @@ def create_app(
     ) -> Response:
         cleaned = " ".join(prompt.split())
         if not cleaned:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty")
         if len(cleaned) > 600:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Prompt is longer than 600 characters",
             )
         if duration < 1 or duration > settings.sound_max_duration:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid sound duration"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid sound duration")
         try:
             wav = svc.generate_sound(cleaned, duration=duration, seed=seed)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=wav, media_type="audio/wav")
 
     @app.post("/v1/enhance", dependencies=[Depends(verify_token)])
@@ -582,9 +525,7 @@ def create_app(
         svc: WorkerService = Depends(get_service),
     ) -> Response:
         if mode not in {"upscale2", "upscale4", "restore", "colorize"}:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown enhance mode"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown enhance mode")
         content_type = (image.content_type or "").lower()
         if content_type and content_type not in ALLOWED_PHOTO_TYPES:
             raise HTTPException(
@@ -598,15 +539,11 @@ def create_app(
                 detail="Picture is too large",
             )
         if not data:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
         try:
             result = svc.enhance_image(data, mode=mode)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=result, media_type="image/png")
 
     @app.post("/v1/cutout", dependencies=[Depends(verify_token)])
@@ -627,15 +564,11 @@ def create_app(
                 detail="Picture is too large",
             )
         if not data:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
         try:
             result = svc.cutout_image(data)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=result, media_type="image/png")
 
     @app.post("/v1/clean", dependencies=[Depends(verify_token)])
@@ -645,9 +578,7 @@ def create_app(
         svc: WorkerService = Depends(get_service),
     ) -> Response:
         if mode not in {"denoise", "vocals", "instrumental"}:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown clean mode"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown clean mode")
         content_type = (audio.content_type or "").lower()
         if content_type and content_type not in ALLOWED_AUDIO_TYPES:
             raise HTTPException(
@@ -665,9 +596,7 @@ def create_app(
         try:
             result = svc.clean_audio(data, mode=mode)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=result, media_type="audio/wav")
 
     @app.post("/v1/voice/convert", dependencies=[Depends(verify_token)])
@@ -709,13 +638,9 @@ def create_app(
                 reference_data = None
         cleaned_voice = " ".join(voice_id.split())[:80] or "default"
         try:
-            result = svc.convert_voice(
-                data, reference_bytes=reference_data, voice_id=cleaned_voice
-            )
+            result = svc.convert_voice(data, reference_bytes=reference_data, voice_id=cleaned_voice)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=result, media_type="audio/wav")
 
     @app.post("/v1/sculpt", dependencies=[Depends(verify_token)])
@@ -736,15 +661,11 @@ def create_app(
                 detail="Picture is too large",
             )
         if not data:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
         try:
             result = svc.sculpt_model(data)
         except WorkerError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=result, media_type="model/gltf-binary")
 
     @app.post("/v1/gesture", dependencies=[Depends(verify_token)])
@@ -767,9 +688,7 @@ def create_app(
                 detail="Picture is too large",
             )
         if not data:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
         if audio is not None and audio.filename:
             audio_type = (audio.content_type or "").split(";")[0].strip().lower()
             if audio_type and audio_type not in ALLOWED_AUDIO_TYPES:
@@ -794,10 +713,7 @@ def create_app(
             )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=(
-                "Gesture engine module is present but gesture inference is not configured in "
-                "this worker; no fake body motion was produced."
-            ),
+            detail=("Gesture engine module is present but gesture inference is not configured in this worker; no fake body motion was produced."),
         )
 
     @app.post("/v1/translate", dependencies=[Depends(verify_token)])
@@ -814,9 +730,13 @@ def create_app(
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text is too long")
         tgt = str(target_language or "").strip().lower()
         if not tgt:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Target language is required")
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Target language is required",
+            )
         try:
             from transformers import pipeline  # type: ignore[import-not-found]
+
             device = 0 if str(getattr(settings, "device", "auto")).lower() != "cpu" else -1
             translator = pipeline("translation", model=settings.translate_model, device=device)
             kwargs = {"tgt_lang": tgt}

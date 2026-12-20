@@ -120,14 +120,16 @@ def test_choreo_routine_moves_timing_and_exports(tmp_path: Path) -> None:
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
-        assert (
-            client.get(f"/api/choreo/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/choreo/projects/{project_id}/export?format=docx").status_code == 422
 
         edited = client.put(
             f"/api/choreo/projects/{project_id}",
-            json={"title": "Lantern routine v2", "song_title": "Paper Lanterns", "bpm": 124, "style": "stage"},
+            json={
+                "title": "Lantern routine v2",
+                "song_title": "Paper Lanterns",
+                "bpm": 124,
+                "style": "stage",
+            },
         )
         assert edited.status_code == 200
         edited_body = edited.json()
@@ -136,14 +138,8 @@ def test_choreo_routine_moves_timing_and_exports(tmp_path: Path) -> None:
         assert edited_body["bpm"] == 124
         assert edited_body["style"] == "stage"
         assert len(edited_body["moves"]) == 2
-        assert (
-            client.put(f"/api/choreo/projects/{project_id}", json={"title": "  "}).status_code
-            == 422
-        )
-        assert (
-            client.put(f"/api/choreo/projects/{project_id}", json={"bpm": 400}).status_code
-            == 422
-        )
+        assert client.put(f"/api/choreo/projects/{project_id}", json={"title": "  "}).status_code == 422
+        assert client.put(f"/api/choreo/projects/{project_id}", json={"bpm": 400}).status_code == 422
         assert client.put("/api/choreo/projects/cho-missing", json={"bpm": 100}).status_code == 404
 
         edited_move = client.put(
@@ -186,12 +182,7 @@ def test_choreo_routine_moves_timing_and_exports(tmp_path: Path) -> None:
         listed = client.get("/api/choreo/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/choreo/projects/cho-missing").status_code == 404
-        assert (
-            client.delete(
-                f"/api/choreo/projects/{project_id}/moves/{first_body['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.delete(f"/api/choreo/projects/{project_id}/moves/{first_body['id']}").status_code == 204
         after = client.get(f"/api/choreo/projects/{project_id}").json()
         assert [item["order"] for item in after["moves"]] == [1]
         assert client.delete(f"/api/choreo/projects/{project_id}").status_code == 204

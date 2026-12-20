@@ -27,12 +27,8 @@ DEFAULT_INTENSITY = 0.5
 MAX_PAUSE_MS = 3000
 MAX_INSTRUCT_CHARS = 200
 
-DIRECTIVE_PATTERN = re.compile(
-    r"\[\[\s*avatar_state\s*:\s*(\{.*?\})\s*\]\]", re.DOTALL | re.IGNORECASE
-)
-STRAY_DIRECTIVE_PATTERN = re.compile(
-    r"\[\[\s*avatar_state\s*:.*?\]\]\]?", re.DOTALL | re.IGNORECASE
-)
+DIRECTIVE_PATTERN = re.compile(r"\[\[\s*avatar_state\s*:\s*(\{.*?\})\s*\]\]", re.DOTALL | re.IGNORECASE)
+STRAY_DIRECTIVE_PATTERN = re.compile(r"\[\[\s*avatar_state\s*:.*?\]\]\]?", re.DOTALL | re.IGNORECASE)
 
 _STYLE_PHRASES: dict[str, str] = {
     "neutral": "",

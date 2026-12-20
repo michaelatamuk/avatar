@@ -12,10 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 if __name__ == "__main__":  # pragma: no cover - manual entry point
-    raise SystemExit(
-        "Media gateway process contract module. Inject an answer engine "
-        "(create_answer) via build_media_gateway_app(engine=...)."
-    )
+    raise SystemExit("Media gateway process contract module. Inject an answer engine (create_answer) via build_media_gateway_app(engine=...).")
 
 
 def build_media_gateway_app(*, engine: Any | None = None) -> Any:
@@ -44,17 +41,11 @@ def build_media_gateway_app(*, engine: Any | None = None) -> Any:
                 offer_sdp=str(payload.get("sdp") or payload.get("offer_sdp") or ""),
                 persona_id=str(payload.get("persona_id") or ""),
                 conversation_id=str(payload.get("conversation_id") or ""),
-                ice_servers=payload.get("ice_servers")
-                if isinstance(payload.get("ice_servers"), list)
-                else None,
+                ice_servers=payload.get("ice_servers") if isinstance(payload.get("ice_servers"), list) else None,
             )
         except MediaEngineUnavailable as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
     return app

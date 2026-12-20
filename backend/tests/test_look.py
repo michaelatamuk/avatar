@@ -21,9 +21,7 @@ def _settings(tmp_path: Path, **overrides: object) -> Settings:
     return Settings(**values)  # type: ignore[arg-type]
 
 
-def _png_bytes(
-    color: tuple[int, int, int] = (200, 40, 40), size: tuple[int, int] = (80, 60)
-) -> bytes:
+def _png_bytes(color: tuple[int, int, int] = (200, 40, 40), size: tuple[int, int] = (80, 60)) -> bytes:
     image = Image.new("RGB", size, color)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
@@ -94,9 +92,7 @@ def test_look_uses_persona_photo_and_validates_inputs(tmp_path: Path) -> None:
         persona = client.post("/api/personas", json={"name": "Nova", "mode": "companion"})
         assert persona.status_code == 201
         persona_id = persona.json()["id"]
-        without_photo = client.post(
-            "/api/look/sessions", data={"question": "What is this?", "persona_id": persona_id}
-        )
+        without_photo = client.post("/api/look/sessions", data={"question": "What is this?", "persona_id": persona_id})
         assert without_photo.status_code == 422
 
         photo = client.post(
@@ -145,11 +141,7 @@ def test_look_uses_local_loopback_vision_endpoint(tmp_path: Path, monkeypatch) -
         status_code = 200
 
         def json(self) -> dict[str, object]:
-            return {
-                "choices": [
-                    {"message": {"content": "A small red square on a pale background."}}
-                ]
-            }
+            return {"choices": [{"message": {"content": "A small red square on a pale background."}}]}
 
     class FakeClient:
         def __init__(self, *args: object, **kwargs: object) -> None:
@@ -289,9 +281,7 @@ def test_look_separates_looking_persona_from_picture_source(tmp_path: Path) -> N
 
 def test_look_video_sessions_sample_frames_and_serve_video(tmp_path: Path, monkeypatch) -> None:
     frames = [Image.new("RGB", (48, 32), (200, 60, 60)) for _ in range(3)]
-    monkeypatch.setattr(
-        "avatar.services.look._extract_video_frames", lambda *args, **kwargs: frames
-    )
+    monkeypatch.setattr("avatar.services.look._extract_video_frames", lambda *args, **kwargs: frames)
     with TestClient(create_app(_settings(tmp_path))) as client:
         persona = client.post(
             "/api/personas",

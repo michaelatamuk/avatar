@@ -88,9 +88,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -107,9 +105,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -278,9 +274,7 @@ def add_clip(
     if suggestion_id:
         suggestions = project.get("suggestions")
         if isinstance(suggestions, list):
-            project["suggestions"] = [
-                item for item in suggestions if str(item.get("id") or "") != suggestion_id
-            ]
+            project["suggestions"] = [item for item in suggestions if str(item.get("id") or "") != suggestion_id]
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return clip
@@ -369,9 +363,7 @@ def export_srt(settings: Settings, project_id: str) -> str | None:
         if not caption:
             continue
         blocks.append(
-            f"{len(blocks) + 1}\n"
-            f"{_srt_time(float(clip.get('start_seconds') or 0))} --> "
-            f"{_srt_time(float(clip.get('end_seconds') or 0))}\n{caption}\n"
+            f"{len(blocks) + 1}\n{_srt_time(float(clip.get('start_seconds') or 0))} --> {_srt_time(float(clip.get('end_seconds') or 0))}\n{caption}\n"
         )
     return "\n".join(blocks)
 
@@ -386,10 +378,7 @@ def render_clip(settings: Settings, project_id: str, clip_id: str) -> dict[str, 
         return None
     ffmpeg = _ffmpeg_binary(settings)
     if not ffmpeg:
-        raise ValueError(
-            "Local ffmpeg is needed to render a 9:16 clip. Clip plans and caption SRT export "
-            "still work offline."
-        )
+        raise ValueError("Local ffmpeg is needed to render a 9:16 clip. Clip plans and caption SRT export still work offline.")
     source, _media_type = media_path(settings, project_id)
     directory = _files_dir(settings)
     filename = f"{project_id}-{clip_id}-shorts.mp4"
@@ -518,18 +507,10 @@ def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None
     text = str(project.get("transcript") or "").strip()
     if not text:
         clips = project.get("clips") if isinstance(project.get("clips"), list) else []
-        captions = [
-            str(clip.get("caption") or "").strip()
-            for clip in clips
-            if isinstance(clip, dict) and str(clip.get("caption") or "").strip()
-        ]
+        captions = [str(clip.get("caption") or "").strip() for clip in clips if isinstance(clip, dict) and str(clip.get("caption") or "").strip()]
         if not captions:
             suggestions = project.get("suggestions") if isinstance(project.get("suggestions"), list) else []
-            captions = [
-                str(item.get("caption") or "").strip()
-                for item in suggestions
-                if isinstance(item, dict) and str(item.get("caption") or "").strip()
-            ]
+            captions = [str(item.get("caption") or "").strip() for item in suggestions if isinstance(item, dict) and str(item.get("caption") or "").strip()]
         text = "\n".join(captions)
     if not text.strip():
         raise ValueError("Transcribe the media or add clips with captions before scribing")
@@ -564,29 +545,17 @@ def create_dub_from_project(
                 int(item.get("order") or 0),
             ),
         )
-        captions = [
-            str(clip.get("caption") or "").strip()
-            for clip in ordered_clips
-            if str(clip.get("caption") or "").strip()
-        ]
+        captions = [str(clip.get("caption") or "").strip() for clip in ordered_clips if str(clip.get("caption") or "").strip()]
         if not captions:
-            suggestions = (
-                project.get("suggestions") if isinstance(project.get("suggestions"), list) else []
-            )
+            suggestions = project.get("suggestions") if isinstance(project.get("suggestions"), list) else []
             ordered_suggestions = sorted(
                 [item for item in suggestions if isinstance(item, dict)],
                 key=lambda item: float(item.get("start_seconds") or 0),
             )
-            captions = [
-                str(item.get("caption") or "").strip()
-                for item in ordered_suggestions
-                if str(item.get("caption") or "").strip()
-            ]
+            captions = [str(item.get("caption") or "").strip() for item in ordered_suggestions if str(item.get("caption") or "").strip()]
         script = "\n".join(captions)
     if not script.strip():
-        raise ValueError(
-            "Transcribe this clip or add clip captions before creating a dub job"
-        )
+        raise ValueError("Transcribe this clip or add clip captions before creating a dub job")
     return create_dub_job(
         settings,
         title=f"{project.get('title') or 'Shorts'} dub",
@@ -609,9 +578,7 @@ def clear_suggestions(settings: Settings, project_id: str) -> dict[str, Any] | N
     return project
 
 
-def import_srt_suggestions(
-    settings: Settings, project_id: str, srt_text: str
-) -> dict[str, Any] | None:
+def import_srt_suggestions(settings: Settings, project_id: str, srt_text: str) -> dict[str, Any] | None:
     from avatar.services.audio_description import parse_srt
 
     project = get_project(settings, project_id)
@@ -692,8 +659,7 @@ def analyze_visual_suggestions(settings: Settings, project_id: str) -> dict[str,
     frames = look_service._extract_video_frames(settings, source.read_bytes(), suffix)
     if not frames:
         raise ValueError(
-            "Visual analysis needs local ffmpeg to sample frames from this video; "
-            "the transcript-based suggestions still work offline with local STT."
+            "Visual analysis needs local ffmpeg to sample frames from this video; the transcript-based suggestions still work offline with local STT."
         )
     duration = float(project.get("duration_seconds") or 0)
     if duration <= 0:
@@ -707,18 +673,19 @@ def analyze_visual_suggestions(settings: Settings, project_id: str) -> dict[str,
         if end <= start:
             end = round(start + 1.0, 2)
         caption = _demo_visual_caption(index + 1, frame)
-        suggestions.append({
-            "id": _new_id("shs"),
-            "order": index + 1,
-            "title": f"Scene {index + 1}",
-            "start_seconds": start,
-            "end_seconds": end,
-            "caption": caption[:500],
-        })
+        suggestions.append(
+            {
+                "id": _new_id("shs"),
+                "order": index + 1,
+                "title": f"Scene {index + 1}",
+                "start_seconds": start,
+                "end_seconds": end,
+                "caption": caption[:500],
+            }
+        )
     project["suggestions"] = suggestions
     project["visual_analysis_note"] = (
-        "Local demo visual analysis from sampled frames (brightness and palette); "
-        "connect a local vision model for richer descriptions."
+        "Local demo visual analysis from sampled frames (brightness and palette); connect a local vision model for richer descriptions."
     )
     project["updated_at"] = _now_iso()
     return _replace(settings, project)

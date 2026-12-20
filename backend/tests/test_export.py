@@ -15,9 +15,7 @@ from avatar.models import Conversation, ConversationSummary, Message
 def _conversation_with_messages(client: TestClient) -> tuple[str, str]:
     persona = client.get("/api/personas").json()[0]
     conversation = client.post("/api/conversations", json={"persona_id": persona["id"]}).json()
-    client.post(
-        f"/api/conversations/{conversation['id']}/messages", json={"content": "Hi there, coach"}
-    )
+    client.post(f"/api/conversations/{conversation['id']}/messages", json={"content": "Hi there, coach"})
     return str(conversation["id"]), str(persona["name"])
 
 
@@ -67,13 +65,7 @@ def test_conversation_export_subtitles_and_zip_pack(client: TestClient, settings
     with factory() as session:
         conversation = session.get(Conversation, conversation_id)
         assert conversation is not None
-        messages = list(
-            session.scalars(
-                select(Message)
-                .where(Message.conversation_id == conversation_id)
-                .order_by(Message.created_at)
-            )
-        )
+        messages = list(session.scalars(select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at)))
         user_message = next(m for m in messages if m.role == "user")
         assistant_message = next(m for m in messages if m.role == "assistant")
         base = user_message.created_at.replace(tzinfo=None)
@@ -156,9 +148,7 @@ def test_conversation_export_subtitles_and_zip_pack(client: TestClient, settings
         } <= names
         assert not any("outside" in name for name in names)
         assert archive.read("media/audio-message-2.wav") == b"RIFF-fake-wav"
-        assert archive.read("summary.txt").decode("utf-8").strip() == (
-            "They greeted the coach and got a warm reply."
-        )
+        assert archive.read("summary.txt").decode("utf-8").strip() == ("They greeted the coach and got a warm reply.")
         manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
         assert manifest["label"] == "AI-generated content"
         assert manifest["app"]["name"] == "Avatar"
@@ -173,9 +163,7 @@ def test_conversation_export_subtitles_and_zip_pack(client: TestClient, settings
         }
         for entry in manifest["media"]:
             assert entry["message_id"] and entry["bytes"] > 0
-        assert json.loads(archive.read("conversation.json").decode("utf-8"))["title"] == (
-            "Hi there, coach"
-        )
+        assert json.loads(archive.read("conversation.json").decode("utf-8"))["title"] == ("Hi there, coach")
 
 
 def test_export_pack_handles_empty_conversation(client: TestClient) -> None:

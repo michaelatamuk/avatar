@@ -125,11 +125,7 @@ def test_wellbeing_settings_api_validation_and_audit(tmp_path: Path) -> None:
         assert cleared.json()["quiet_hours_active"] is False
 
         audit = client.get("/api/audit").json()
-        event = next(
-            entry
-            for entry in audit
-            if entry["event"] == "wellbeing_settings_updated" and entry.get("quiet_hours") is True
-        )
+        event = next(entry for entry in audit if entry["event"] == "wellbeing_settings_updated" and entry.get("quiet_hours") is True)
         assert event["minor_mode"] is True
         assert event["daily_minutes"] == 60
         assert event["quiet_hours"] is True
@@ -151,9 +147,7 @@ def test_minor_mode_blocks_companion_chat_personas_live_embed_and_voice_clone(
         assert "minor mode" in blocked.json()["detail"].lower()
         assert llm.calls == []
 
-        new_companion = client.post(
-            "/api/personas", json={"name": "Not allowed", "mode": "companion"}
-        )
+        new_companion = client.post("/api/personas", json={"name": "Not allowed", "mode": "companion"})
         assert new_companion.status_code == 403
         coach = client.post("/api/personas", json={"name": "Study coach", "mode": "coach"})
         assert coach.status_code == 201
@@ -181,9 +175,7 @@ def test_minor_mode_blocks_companion_chat_personas_live_embed_and_voice_clone(
         assert voice.status_code == 403
         assert "voice cloning" in voice.json()["detail"].lower()
 
-        channel = client.post(
-            "/api/channels", json={"persona_id": nova["id"], "name": "Minor site"}
-        ).json()
+        channel = client.post("/api/channels", json={"persona_id": nova["id"], "name": "Minor site"}).json()
         embed = client.post(f"/api/embed/{channel['token']}/chat", json={"message": "Hello"})
         assert embed.status_code == 403
         assert "minor mode" in embed.json()["detail"].lower()
@@ -194,9 +186,7 @@ def test_minor_mode_blocks_companion_chat_personas_live_embed_and_voice_clone(
             assert "minor mode" in event["detail"].lower()
 
         audit = client.get("/api/audit").json()
-        blocked_actions = {
-            entry["action"] for entry in audit if entry["event"] == "wellbeing_blocked"
-        }
+        blocked_actions = {entry["action"] for entry in audit if entry["event"] == "wellbeing_blocked"}
         assert {
             "chat",
             "persona_create",
@@ -249,11 +239,6 @@ def test_quiet_hours_suppress_task_notifications_until_cleared(tmp_path: Path) -
         assert task["status"] == "done"
         assert client.get("/api/tasks/notifications").json() == []
 
-        assert (
-            client.put(
-                "/api/wellbeing/settings", json={"quiet_start": "", "quiet_end": ""}
-            ).status_code
-            == 200
-        )
+        assert client.put("/api/wellbeing/settings", json={"quiet_start": "", "quiet_end": ""}).status_code == 200
         notifications = client.get("/api/tasks/notifications").json()
         assert [item["id"] for item in notifications] == [created.json()["id"]]

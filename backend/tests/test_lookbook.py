@@ -64,16 +64,9 @@ def test_lookbook_project_looks_images_and_export(tmp_path: Path) -> None:
         )
         assert second.status_code == 201
         assert second.json()["order"] == 2
-        assert (
-            client.post(
-                f"/api/lookbook/projects/{project_id}/looks", json={"title": " "}
-            ).status_code
-            == 422
-        )
+        assert client.post(f"/api/lookbook/projects/{project_id}/looks", json={"title": " "}).status_code == 422
 
-        generated = client.post(
-            f"/api/lookbook/projects/{project_id}/looks/{look_body['id']}/image"
-        )
+        generated = client.post(f"/api/lookbook/projects/{project_id}/looks/{look_body['id']}/image")
         assert generated.status_code == 200
         look_body = generated.json()
         assert look_body["image_id"].startswith("img-")
@@ -107,10 +100,7 @@ def test_lookbook_project_looks_images_and_export(tmp_path: Path) -> None:
         json_body = json_export.json()
         assert json_body["id"] == project_id
         assert len(json_body["looks"]) == 2
-        assert (
-            client.get(f"/api/lookbook/projects/{project_id}/export?format=docx").status_code
-            == 422
-        )
+        assert client.get(f"/api/lookbook/projects/{project_id}/export?format=docx").status_code == 422
 
         edited_book = client.put(
             f"/api/lookbook/projects/{project_id}",
@@ -130,10 +120,7 @@ def test_lookbook_project_looks_images_and_export(tmp_path: Path) -> None:
         assert len(edited_body["looks"]) == 2
         assert "Autumn Lanterns" in client.get(project["page_url"]).text
         assert client.put(f"/api/lookbook/projects/{project_id}", json={"title": " "}).status_code == 422
-        assert (
-            client.put(f"/api/lookbook/projects/{project_id}", json={"style": "voxel"}).status_code
-            == 422
-        )
+        assert client.put(f"/api/lookbook/projects/{project_id}", json={"style": "voxel"}).status_code == 422
         assert client.put("/api/lookbook/projects/lb-missing", json={"title": "X"}).status_code == 404
 
         edited_look = client.put(
@@ -177,16 +164,8 @@ def test_lookbook_project_looks_images_and_export(tmp_path: Path) -> None:
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/lookbook/projects/lb-missing").status_code == 404
         assert client.post("/api/lookbook/projects", json={"title": " "}).status_code == 422
-        assert (
-            client.post("/api/lookbook/projects", json={"title": "X", "style": "voxel"}).status_code
-            == 422
-        )
-        assert (
-            client.delete(
-                f"/api/lookbook/projects/{project_id}/looks/{look_body['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.post("/api/lookbook/projects", json={"title": "X", "style": "voxel"}).status_code == 422
+        assert client.delete(f"/api/lookbook/projects/{project_id}/looks/{look_body['id']}").status_code == 204
         after = client.get(f"/api/lookbook/projects/{project_id}").json()
         assert [item["order"] for item in after["looks"]] == [1]
         assert client.delete(f"/api/lookbook/projects/{project_id}").status_code == 204

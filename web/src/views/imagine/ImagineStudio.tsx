@@ -16,6 +16,7 @@ import {
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { Icon } from '../../ui/Icon';
 import { triggerBlobDownload } from '../studios/utils';
+import { DiagramPanel } from '../tools/DiagramPanel';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_REFERENCE_BYTES = 8 * 1024 * 1024;
@@ -52,7 +53,7 @@ export function ImagineStudio() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const [mode, setMode] = useState<'create' | 'edit'>('create');
+  const [mode, setMode] = useState<'create' | 'edit' | 'diagram'>('create');
   const [editFile, setEditFile] = useState<File | null>(null);
   const [editInstruction, setEditInstruction] = useState('');
   const [editStrength, setEditStrength] = useState(0.6);
@@ -324,8 +325,20 @@ export function ImagineStudio() {
         >
           Edit
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'diagram'}
+          className={`mode-tab ${mode === 'diagram' ? 'is-active' : ''}`.trim()}
+          onClick={() => setMode('diagram')}
+        >
+          Diagram
+        </button>
       </div>
 
+      {mode === 'diagram' ? (
+        <DiagramPanel />
+      ) : (
       <div className="creator-grid imagine-grid">
         <section className="creator-card" aria-label="Imagine form">
           <p className="eyebrow">Step 1</p>
@@ -599,8 +612,9 @@ export function ImagineStudio() {
           )}
         </section>
       </div>
+      )}
 
-      {images.length > 0 && (
+      {mode !== 'diagram' && images.length > 0 && (
         <section className="creator-card imagine-gallery-card" aria-label="Imagine gallery">
           <div className="creator-result-head">
             <div>

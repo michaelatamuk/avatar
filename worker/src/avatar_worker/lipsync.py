@@ -46,9 +46,7 @@ class MuseTalkLipsync:
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self._dir = Path(settings.musetalk_dir).expanduser() if settings.musetalk_dir else None
-        self._python = (
-            Path(settings.musetalk_python).expanduser() if settings.musetalk_python else None
-        )
+        self._python = Path(settings.musetalk_python).expanduser() if settings.musetalk_python else None
         self._fps = settings.musetalk_fps
         self._timeout = settings.musetalk_timeout_seconds
         self._server_url = settings.musetalk_server_url.strip().rstrip("/")
@@ -80,9 +78,7 @@ class MuseTalkLipsync:
         python = self.python
         if repo is None or python is None or not python.exists():
             return False
-        return (repo / "scripts" / "realtime_inference.py").is_file() and (
-            repo / "models" / "musetalkV15" / "unet.pth"
-        ).is_file()
+        return (repo / "scripts" / "realtime_inference.py").is_file() and (repo / "models" / "musetalkV15" / "unet.pth").is_file()
 
     def _ffmpeg(self) -> str:
         if self.repo_dir is None:
@@ -179,9 +175,7 @@ class MuseTalkLipsync:
     def _escape_drawtext(text_value: str) -> str:
         return text_value.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
-    def _caption_filters(
-        self, font_filter: str, captions: list[str], audio_path: Path | None
-    ) -> list[str]:
+    def _caption_filters(self, font_filter: str, captions: list[str], audio_path: Path | None) -> list[str]:
         duration = self._audio_duration(audio_path)
         cues = [" ".join(str(item).split())[:160] for item in captions if str(item).strip()][:80]
         if duration <= 0 or not cues:
@@ -222,15 +216,9 @@ class MuseTalkLipsync:
             return video
         filters: list[str] = []
         if aspect == "16:9":
-            filters.append(
-                "crop=w='trunc(min(iw,ih*16/9)/2)*2':h='trunc(min(ih,iw*9/16)/2)*2':"
-                "x='(iw-ow)/2':y='(ih-oh)/2'"
-            )
+            filters.append("crop=w='trunc(min(iw,ih*16/9)/2)*2':h='trunc(min(ih,iw*9/16)/2)*2':x='(iw-ow)/2':y='(ih-oh)/2'")
         elif aspect == "9:16":
-            filters.append(
-                "crop=w='trunc(min(iw,ih*9/16)/2)*2':h='trunc(min(ih,iw*16/9)/2)*2':"
-                "x='(iw-ow)/2':y='(ih-oh)/2'"
-            )
+            filters.append("crop=w='trunc(min(iw,ih*9/16)/2)*2':h='trunc(min(ih,iw*16/9)/2)*2':x='(iw-ow)/2':y='(ih-oh)/2'")
         font = self._font_path()
         if font is not None:
             font_filter = font.replace("\\", "/").replace(":", "\\:")

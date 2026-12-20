@@ -38,11 +38,7 @@ def test_storyboard_info_and_project_crud(tmp_path: Path) -> None:
             "/api/storyboard/projects",
             json={
                 "title": "The Lantern Road",
-                "script": (
-                    "Mara: The road is not safe tonight.\n"
-                    "Wide shot of the foggy gate.\n"
-                    "Captain Orin: Then we leave at dawn."
-                ),
+                "script": ("Mara: The road is not safe tonight.\nWide shot of the foggy gate.\nCaptain Orin: Then we leave at dawn."),
                 "style": "neon",
             },
         )
@@ -79,12 +75,7 @@ def test_storyboard_info_and_project_crud(tmp_path: Path) -> None:
         assert updated.json()["title"] == "The Lantern Road (cut)"
         assert updated.json()["style"] == "watercolor"
 
-        assert (
-            client.put(
-                f"/api/storyboard/projects/{project['id']}", json={"style": "voxel"}
-            ).status_code
-            == 422
-        )
+        assert client.put(f"/api/storyboard/projects/{project['id']}", json={"style": "voxel"}).status_code == 422
         assert client.post("/api/storyboard/projects", json={"title": "  "}).status_code == 422
         assert client.get("/api/storyboard/projects/sb-missing").status_code == 404
         assert client.delete(f"/api/storyboard/projects/{project['id']}").status_code == 204
@@ -136,9 +127,7 @@ def test_storyboard_panels_images_and_exports(tmp_path: Path) -> None:
             == 422
         )
 
-        generated = client.post(
-            f"/api/storyboard/projects/{project_id}/panels/{first_panel['id']}/image"
-        )
+        generated = client.post(f"/api/storyboard/projects/{project_id}/panels/{first_panel['id']}/image")
         assert generated.status_code == 200
         panel = generated.json()
         assert panel["image_id"].startswith("img-")
@@ -192,17 +181,7 @@ def test_storyboard_panels_images_and_exports(tmp_path: Path) -> None:
         missing = client.get("/api/storyboard/projects/sb-missing/export")
         assert missing.status_code == 404
 
-        assert (
-            client.delete(
-                f"/api/storyboard/projects/{project_id}/panels/{first_panel['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.delete(f"/api/storyboard/projects/{project_id}/panels/{first_panel['id']}").status_code == 204
         after = client.get(f"/api/storyboard/projects/{project_id}").json()
         assert [item["order"] for item in after["panels"]] == [1, 2]
-        assert (
-            client.delete(
-                f"/api/storyboard/projects/{project_id}/panels/sbp-missing"
-            ).status_code
-            == 404
-        )
+        assert client.delete(f"/api/storyboard/projects/{project_id}/panels/sbp-missing").status_code == 404

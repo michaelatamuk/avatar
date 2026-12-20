@@ -81,9 +81,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -100,9 +98,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -391,9 +387,7 @@ def delete_spot(settings: Settings, project_id: str, spot_id: str) -> bool:
     return True
 
 
-def generate_spot_image(
-    settings: Settings, project_id: str, spot_id: str
-) -> dict[str, Any] | None:
+def generate_spot_image(settings: Settings, project_id: str, spot_id: str) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -466,16 +460,11 @@ def render_spot_narration(
         {
             "narration_ready": True,
             "narration_filename": filename,
-            "narration_url": (
-                f"/api/venue/projects/{project_id}/spots/{spot_id}/narration"
-            ),
+            "narration_url": (f"/api/venue/projects/{project_id}/spots/{spot_id}/narration"),
             "narration_bytes": len(wav),
             "narration_duration_seconds": _wav_duration(wav),
             "narration_rendered_at": _now_iso(),
-            "narration_note": (
-                "Synthetic narration generated locally with TTS from this spot's caption. "
-                "Labelled synthetic wherever it appears."
-            ),
+            "narration_note": ("Synthetic narration generated locally with TTS from this spot's caption. Labelled synthetic wherever it appears."),
             "narration_label": "Synthetic narration",
         }
     )
@@ -514,9 +503,7 @@ def _image_b64(settings: Settings, spot: dict[str, Any]) -> str | None:
     if not image_id:
         return None
     try:
-        return base64.b64encode(imagine_service.image_path(settings, image_id).read_bytes()).decode(
-            "ascii"
-        )
+        return base64.b64encode(imagine_service.image_path(settings, image_id).read_bytes()).decode("ascii")
     except Exception:
         return None
 
@@ -750,7 +737,11 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
         y += 4
         lines(str(spot.get("caption") or ""), _pdf_font(14), (55, 65, 81), wrap=74, step=23)
         if spot.get("narration_ready"):
-            lines("Synthetic narration (local TTS) available for this stop.", _pdf_font(10), (90, 100, 124))
+            lines(
+                "Synthetic narration (local TTS) available for this stop.",
+                _pdf_font(10),
+                (90, 100, 124),
+            )
         y += 20
     finish()
     buffer = io.BytesIO()

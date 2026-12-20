@@ -130,11 +130,10 @@ def reference_audio_to_wav(audio_path: Path, target_rate: int = 24000) -> Path:
     """
 
     try:
-        import av
         import tempfile
         import wave
 
-        import numpy as np
+        import av
     except ImportError as exc:  # pragma: no cover - requires GPU extras
         raise EngineError("Reference audio decoding dependencies are not installed") from exc
 
@@ -160,14 +159,11 @@ def reference_audio_to_wav(audio_path: Path, target_rate: int = 24000) -> Path:
     except EngineError:
         raise
     except Exception as exc:  # pragma: no cover - decoder runtime dependent
-        raise EngineError(
-            f"Reference audio decoding failed: {exc.__class__.__name__}"
-        ) from exc
+        raise EngineError(f"Reference audio decoding failed: {exc.__class__.__name__}") from exc
     if not chunks:
         raise EngineError("Reference audio contains no decodable samples")
-    handle = tempfile.NamedTemporaryFile(delete=False, suffix=".wav")
-    handle.close()
-    target = Path(handle.name)
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as handle:
+        target = Path(handle.name)
     try:
         with wave.open(str(target), "wb") as writer:
             writer.setnchannels(1)
@@ -228,9 +224,7 @@ class FasterWhisperSTT:
     def __init__(self, settings: WorkerSettings, device: str | None = None) -> None:
         self.model_name = settings.stt_model
         self._device = device or settings.resolved_device()
-        compute_type = settings.stt_compute_type or (
-            "float16" if self._device.startswith("cuda") else "int8"
-        )
+        compute_type = settings.stt_compute_type or ("float16" if self._device.startswith("cuda") else "int8")
         self._compute_type = compute_type
         self._language = settings.stt_language or None
         self._model: Any = None
@@ -326,9 +320,7 @@ class Qwen3TTS:
         try:
             self._clone_model = self._from_pretrained(self._clone_model_name)
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
-            raise EngineError(
-                f"Failed to load Qwen3-TTS clone model: {exc.__class__.__name__}"
-            ) from exc
+            raise EngineError(f"Failed to load Qwen3-TTS clone model: {exc.__class__.__name__}") from exc
 
     @staticmethod
     def _to_wav(wavs: Any, sample_rate: int) -> bytes:
@@ -419,17 +411,13 @@ class ImageEngine:
             import diffusers  # noqa: F401
             import torch  # noqa: F401
         except ImportError as exc:  # pragma: no cover - requires image extra
-            raise EngineError(
-                "Image generation is not installed: add the worker 'image' extra (diffusers, torch)"
-            ) from exc
+            raise EngineError("Image generation is not installed: add the worker 'image' extra (diffusers, torch)") from exc
         try:
             import diffusers
             import torch
 
             dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
-            pipe = diffusers.AutoPipelineForText2Image.from_pretrained(
-                self.model_name, torch_dtype=dtype
-            )
+            pipe = diffusers.AutoPipelineForText2Image.from_pretrained(self.model_name, torch_dtype=dtype)
             pipe = pipe.to(self.device)
             self._pipe = pipe
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
@@ -520,7 +508,6 @@ class ImageEngine:
             except Exception as exc:  # pragma: no cover - model runtime dependent
                 raise EngineError(f"Image generation failed: {exc.__class__.__name__}") from exc
 
-
     def edit(
         self,
         image_bytes: bytes,
@@ -546,10 +533,7 @@ class ImageEngine:
                 fast = "turbo" in lowered or "schnell" in lowered
                 default_steps = 4 if fast else 24
                 step_count = self.settings.image_steps or default_steps
-                if self.settings.image_guidance >= 0:
-                    guidance_value = self.settings.image_guidance
-                else:
-                    guidance_value = 0.0 if fast else 5.0
+                guidance_value = self.settings.image_guidance if self.settings.image_guidance >= 0 else 0.0 if fast else 5.0
                 generator = None
                 if seed is not None:
                     generator = torch.Generator(device=self.device).manual_seed(int(seed))
@@ -595,10 +579,7 @@ class AnimateEngine:
             import diffusers  # noqa: F401
             import torch  # noqa: F401
         except ImportError as exc:  # pragma: no cover - requires video extra
-            raise EngineError(
-                "Animation is not installed: add the worker 'video' extra "
-                "(diffusers, torch, imageio-ffmpeg)"
-            ) from exc
+            raise EngineError("Animation is not installed: add the worker 'video' extra (diffusers, torch, imageio-ffmpeg)") from exc
         try:
             import diffusers
             import torch
@@ -609,13 +590,9 @@ class AnimateEngine:
                 try:
                     pipe = pipeline_cls.from_pretrained(self.model_name, torch_dtype=dtype)
                 except Exception:
-                    pipe = diffusers.DiffusionPipeline.from_pretrained(
-                        self.model_name, torch_dtype=dtype
-                    )
+                    pipe = diffusers.DiffusionPipeline.from_pretrained(self.model_name, torch_dtype=dtype)
             else:
-                pipe = diffusers.DiffusionPipeline.from_pretrained(
-                    self.model_name, torch_dtype=dtype
-                )
+                pipe = diffusers.DiffusionPipeline.from_pretrained(self.model_name, torch_dtype=dtype)
             self._pipe = pipe.to(self.device)
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
             raise EngineError(f"Failed to load animation model: {exc.__class__.__name__}") from exc
@@ -631,11 +608,7 @@ class AnimateEngine:
                 import numpy as np
 
                 array = np.asarray(frame)
-                if (
-                    array.ndim == 3
-                    and array.shape[0] in (3, 4)
-                    and array.shape[-1] not in (3, 4)
-                ):
+                if array.ndim == 3 and array.shape[0] in (3, 4) and array.shape[-1] not in (3, 4):
                     array = np.transpose(array, (1, 2, 0))
                 if array.dtype != np.uint8:
                     if array.size and float(array.min()) < 0:
@@ -643,9 +616,7 @@ class AnimateEngine:
                     array = np.clip(array * 255.0, 0, 255).astype("uint8")
                 image = PILImage.fromarray(array).convert("RGB")
             except Exception as exc:
-                raise EngineError(
-                    "Animation model returned an unexpected frame format"
-                ) from exc
+                raise EngineError("Animation model returned an unexpected frame format") from exc
         if image.size != (width, height):
             image = image.resize((width, height), PILImage.Resampling.LANCZOS)
         return image
@@ -659,11 +630,7 @@ class AnimateEngine:
             frames = result
         if frames is None:
             return []
-        if (
-            isinstance(frames, (list, tuple))
-            and len(frames) > 0
-            and isinstance(frames[0], (list, tuple))
-        ):
+        if isinstance(frames, (list, tuple)) and len(frames) > 0 and isinstance(frames[0], (list, tuple)):
             frames = frames[0]
         try:
             frame_list = list(frames)
@@ -677,13 +644,9 @@ class AnimateEngine:
             import imageio.v2 as imageio
             import numpy as np
         except ImportError as exc:  # pragma: no cover - requires video extra
-            raise EngineError(
-                "Video encoding is not installed: add the worker 'video' extra "
-                "(imageio-ffmpeg)"
-            ) from exc
-        handle = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False)
-        target = Path(handle.name)
-        handle.close()
+            raise EngineError("Video encoding is not installed: add the worker 'video' extra (imageio-ffmpeg)") from exc
+        with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as handle:
+            target = Path(handle.name)
         try:
             try:
                 writer = imageio.get_writer(
@@ -741,9 +704,7 @@ class AnimateEngine:
                     raise EngineError("Reference photo is not a valid image") from exc
                 signature = inspect.signature(self._pipe.__call__)
                 params = signature.parameters
-                accepts_kwargs = any(
-                    param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
-                )
+                accepts_kwargs = any(param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values())
 
                 def accepts(name: str) -> bool:
                     return name in params or accepts_kwargs
@@ -767,9 +728,7 @@ class AnimateEngine:
                 if "num_inference_steps" in params:
                     kwargs["num_inference_steps"] = steps
                 if "generator" in params and seed is not None:
-                    kwargs["generator"] = torch.Generator(device=self.device).manual_seed(
-                        int(seed)
-                    )
+                    kwargs["generator"] = torch.Generator(device=self.device).manual_seed(int(seed))
                 if "fps" in params:
                     kwargs["fps"] = fps
                 if "decode_chunk_size" in params:
@@ -809,10 +768,7 @@ class VisionEngine:
             import torch  # noqa: F401
             import transformers
         except ImportError as exc:  # pragma: no cover - requires vision extra
-            raise EngineError(
-                "Vision is not installed: add the worker 'vision' extra "
-                "(transformers, torch, torchvision)"
-            ) from exc
+            raise EngineError("Vision is not installed: add the worker 'vision' extra (transformers, torch, torchvision)") from exc
         try:
             import torch
 
@@ -822,9 +778,7 @@ class VisionEngine:
             if model_cls is None:
                 model_cls = getattr(transformers, "AutoModelForImageTextToText", None)
             if model_cls is None:
-                raise EngineError(
-                    "Installed transformers has no image-text model class; upgrade transformers"
-                )
+                raise EngineError("Installed transformers has no image-text model class; upgrade transformers")
             processor = transformers.AutoProcessor.from_pretrained(self.model_name)
             dtype = torch.bfloat16 if self.device.startswith("cuda") else torch.float32
             model = model_cls.from_pretrained(self.model_name, torch_dtype=dtype)
@@ -881,28 +835,17 @@ class VisionEngine:
                     }
                 ]
                 try:
-                    chat_text = self._processor.apply_chat_template(
-                        messages, tokenize=False, add_generation_prompt=True
-                    )
+                    chat_text = self._processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
                 except TypeError:
-                    chat_text = self._processor.apply_chat_template(
-                        messages, add_generation_prompt=True
-                    )
-                inputs = self._processor(
-                    text=[chat_text], images=[image], padding=True, return_tensors="pt"
-                )
+                    chat_text = self._processor.apply_chat_template(messages, add_generation_prompt=True)
+                inputs = self._processor(text=[chat_text], images=[image], padding=True, return_tensors="pt")
                 if hasattr(inputs, "to"):
                     inputs = inputs.to(self.device)
                 else:
-                    inputs = {
-                        key: value.to(self.device) if hasattr(value, "to") else value
-                        for key, value in inputs.items()
-                    }
+                    inputs = {key: value.to(self.device) if hasattr(value, "to") else value for key, value in inputs.items()}
                 token_limit = int(max_new_tokens or self.settings.vision_max_new_tokens)
                 with torch.no_grad():
-                    output = self._model.generate(
-                        **inputs, max_new_tokens=token_limit, do_sample=False
-                    )
+                    output = self._model.generate(**inputs, max_new_tokens=token_limit, do_sample=False)
                 input_ids = inputs["input_ids"]
                 generated = output[:, input_ids.shape[1] :]
                 decoded = self._processor.batch_decode(generated, skip_special_tokens=True)
@@ -935,10 +878,7 @@ class SingEngine:
             import diffusers  # noqa: F401
             import torch  # noqa: F401
         except ImportError as exc:  # pragma: no cover - requires sing extra
-            raise EngineError(
-                "Singing is not installed: add the worker 'sing' extra "
-                "(diffusers, torch, torchaudio)"
-            ) from exc
+            raise EngineError("Singing is not installed: add the worker 'sing' extra (diffusers, torch, torchaudio)") from exc
         try:
             import diffusers
             import torch
@@ -949,13 +889,9 @@ class SingEngine:
                 try:
                     pipe = pipeline_cls.from_pretrained(self.model_name, torch_dtype=dtype)
                 except Exception:
-                    pipe = diffusers.DiffusionPipeline.from_pretrained(
-                        self.model_name, torch_dtype=dtype
-                    )
+                    pipe = diffusers.DiffusionPipeline.from_pretrained(self.model_name, torch_dtype=dtype)
             else:
-                pipe = diffusers.DiffusionPipeline.from_pretrained(
-                    self.model_name, torch_dtype=dtype
-                )
+                pipe = diffusers.DiffusionPipeline.from_pretrained(self.model_name, torch_dtype=dtype)
             self._pipe = pipe.to(self.device)
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
             raise EngineError(f"Failed to load music model: {exc.__class__.__name__}") from exc
@@ -983,10 +919,7 @@ class SingEngine:
                     mono = array[0]
             else:
                 squeezed = np.squeeze(array)
-                if squeezed.ndim == 2 and squeezed.shape[0] <= 2:
-                    mono = squeezed.mean(axis=0)
-                else:
-                    mono = squeezed.reshape(-1)
+                mono = squeezed.mean(axis=0) if squeezed.ndim == 2 and squeezed.shape[0] <= 2 else squeezed.reshape(-1)
             if mono.dtype.kind in {"i", "u"}:
                 scale = 32768.0 if mono.dtype.itemsize >= 2 else 128.0
                 mono = mono.astype(np.float32) / scale
@@ -1023,9 +956,7 @@ class SingEngine:
 
                 signature = inspect.signature(self._pipe.__call__)
                 params = signature.parameters
-                accepts_kwargs = any(
-                    param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
-                )
+                accepts_kwargs = any(param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values())
 
                 def accepts(name: str) -> bool:
                     return name in params or accepts_kwargs
@@ -1042,9 +973,7 @@ class SingEngine:
                 if "num_inference_steps" in params:
                     kwargs["num_inference_steps"] = int(self.settings.sing_steps or 30)
                 if "generator" in params and seed is not None:
-                    kwargs["generator"] = torch.Generator(device=self.device).manual_seed(
-                        int(seed)
-                    )
+                    kwargs["generator"] = torch.Generator(device=self.device).manual_seed(int(seed))
                 result = self._pipe(**kwargs)
                 audio: Any = None
                 for attribute in ("audios", "audio"):
@@ -1058,11 +987,7 @@ class SingEngine:
                     raise EngineError("Music model returned no audio")
                 if isinstance(audio, (list, tuple)) and len(audio) == 1:
                     audio = audio[0]
-                sample_rate = int(
-                    getattr(self._pipe, "sampling_rate", 0)
-                    or getattr(self._pipe, "sample_rate", 0)
-                    or 44100
-                )
+                sample_rate = int(getattr(self._pipe, "sampling_rate", 0) or getattr(self._pipe, "sample_rate", 0) or 44100)
                 return self._wav_from_audio(audio, sample_rate)
             except EngineError:
                 raise
@@ -1089,9 +1014,7 @@ class SoundEngine:
             import diffusers  # noqa: F401
             import torch  # noqa: F401
         except ImportError as exc:  # pragma: no cover - requires sound extra
-            raise EngineError(
-                "Sound generation is not installed: add the worker 'sound' extra (diffusers, torch)"
-            ) from exc
+            raise EngineError("Sound generation is not installed: add the worker 'sound' extra (diffusers, torch)") from exc
         try:
             import diffusers
             import torch
@@ -1102,13 +1025,9 @@ class SoundEngine:
                 try:
                     pipe = pipeline_cls.from_pretrained(self.model_name, torch_dtype=dtype)
                 except Exception:
-                    pipe = diffusers.DiffusionPipeline.from_pretrained(
-                        self.model_name, torch_dtype=dtype
-                    )
+                    pipe = diffusers.DiffusionPipeline.from_pretrained(self.model_name, torch_dtype=dtype)
             else:
-                pipe = diffusers.DiffusionPipeline.from_pretrained(
-                    self.model_name, torch_dtype=dtype
-                )
+                pipe = diffusers.DiffusionPipeline.from_pretrained(self.model_name, torch_dtype=dtype)
             self._pipe = pipe.to(self.device)
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
             raise EngineError(f"Failed to load audio model: {exc.__class__.__name__}") from exc
@@ -1124,9 +1043,7 @@ class SoundEngine:
 
                 signature = inspect.signature(self._pipe.__call__)
                 params = signature.parameters
-                accepts_kwargs = any(
-                    param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
-                )
+                accepts_kwargs = any(param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values())
 
                 def accepts(name: str) -> bool:
                     return name in params or accepts_kwargs
@@ -1141,9 +1058,7 @@ class SoundEngine:
                 if "num_inference_steps" in params:
                     kwargs["num_inference_steps"] = int(self.settings.sound_steps or 30)
                 if "generator" in params and seed is not None:
-                    kwargs["generator"] = torch.Generator(device=self.device).manual_seed(
-                        int(seed)
-                    )
+                    kwargs["generator"] = torch.Generator(device=self.device).manual_seed(int(seed))
                 result = self._pipe(**kwargs)
                 audio: Any = None
                 for attribute in ("audios", "audio"):
@@ -1157,11 +1072,7 @@ class SoundEngine:
                     raise EngineError("Audio model returned no audio")
                 if isinstance(audio, (list, tuple)) and len(audio) == 1:
                     audio = audio[0]
-                sample_rate = int(
-                    getattr(self._pipe, "sampling_rate", 0)
-                    or getattr(self._pipe, "sample_rate", 0)
-                    or 44100
-                )
+                sample_rate = int(getattr(self._pipe, "sampling_rate", 0) or getattr(self._pipe, "sample_rate", 0) or 44100)
                 return SingEngine._wav_from_audio(audio, sample_rate)
             except EngineError:
                 raise
@@ -1188,9 +1099,7 @@ class EnhanceEngine:
             import diffusers  # noqa: F401
             import torch  # noqa: F401
         except ImportError as exc:  # pragma: no cover - requires enhance extra
-            raise EngineError(
-                "Enhancement is not installed: add the worker 'enhance' extra (diffusers, torch)"
-            ) from exc
+            raise EngineError("Enhancement is not installed: add the worker 'enhance' extra (diffusers, torch)") from exc
         try:
             import diffusers
             import torch
@@ -1201,13 +1110,9 @@ class EnhanceEngine:
                 try:
                     pipe = pipeline_cls.from_pretrained(self.model_name, torch_dtype=dtype)
                 except Exception:
-                    pipe = diffusers.DiffusionPipeline.from_pretrained(
-                        self.model_name, torch_dtype=dtype
-                    )
+                    pipe = diffusers.DiffusionPipeline.from_pretrained(self.model_name, torch_dtype=dtype)
             else:
-                pipe = diffusers.DiffusionPipeline.from_pretrained(
-                    self.model_name, torch_dtype=dtype
-                )
+                pipe = diffusers.DiffusionPipeline.from_pretrained(self.model_name, torch_dtype=dtype)
             self._pipe = pipe.to(self.device)
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
             raise EngineError(f"Failed to load enhance model: {exc.__class__.__name__}") from exc
@@ -1228,9 +1133,7 @@ class EnhanceEngine:
                     raise EngineError("Picture is not a valid image") from exc
                 signature = inspect.signature(self._pipe.__call__)
                 params = signature.parameters
-                accepts_kwargs = any(
-                    param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
-                )
+                accepts_kwargs = any(param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values())
 
                 def accepts(name: str) -> bool:
                     return name in params or accepts_kwargs
@@ -1238,9 +1141,7 @@ class EnhanceEngine:
                 kwargs: dict[str, Any] = {"image": original}
                 if accepts("prompt"):
                     if mode == "colorize":
-                        kwargs["prompt"] = (
-                            "naturally colorized photograph, realistic colors, detailed"
-                        )
+                        kwargs["prompt"] = "naturally colorized photograph, realistic colors, detailed"
                     else:
                         kwargs["prompt"] = "high quality detailed photo, sharp focus"
                 if "num_inference_steps" in params:
@@ -1291,9 +1192,7 @@ class CutoutEngine:
         try:
             import rembg
         except ImportError as exc:  # pragma: no cover - requires cutout extra
-            raise EngineError(
-                "Cutout is not installed: add the worker 'cutout' extra (rembg)"
-            ) from exc
+            raise EngineError("Cutout is not installed: add the worker 'cutout' extra (rembg)") from exc
         try:
             self._session = rembg.new_session(self.model_name)
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
@@ -1346,13 +1245,9 @@ class SculptEngine:
             import torch  # noqa: F401
             from tsr.system import TSR
         except ImportError as exc:  # pragma: no cover - requires sculpt extra
-            raise EngineError(
-                "Sculpt is not installed: add the worker 'sculpt' extra (torch, tsr)"
-            ) from exc
+            raise EngineError("Sculpt is not installed: add the worker 'sculpt' extra (torch, tsr)") from exc
         try:
-            model = TSR.from_pretrained(
-                self.model_name, config_name="config.yaml", weight_name="model.ckpt"
-            )
+            model = TSR.from_pretrained(self.model_name, config_name="config.yaml", weight_name="model.ckpt")
             model.renderer.set_chunk_size(8192)
             model.to(self.device)
             self._model = model
@@ -1429,15 +1324,11 @@ class CleanEngine:
 
     def load(self) -> None:
         if not self.available():
-            raise EngineError(
-                "Clean is not installed: add the worker 'clean' extra (demucs, torchaudio)"
-            )
+            raise EngineError("Clean is not installed: add the worker 'clean' extra (demucs, torchaudio)")
         try:
             from demucs.pretrained import get_model
         except ImportError as exc:  # pragma: no cover - requires clean extra
-            raise EngineError(
-                "Clean is not installed: add the worker 'clean' extra (demucs, torchaudio)"
-            ) from exc
+            raise EngineError("Clean is not installed: add the worker 'clean' extra (demucs, torchaudio)") from exc
         try:
             self._model = get_model(self.model_name)
             self._model.to(self.device)
@@ -1468,13 +1359,9 @@ class CleanEngine:
                 if hasattr(self._model, "samplerate"):
                     target_rate = int(self._model.samplerate)
                     if sample_rate != target_rate:
-                        waveform = torchaudio.functional.resample(
-                            waveform, sample_rate, target_rate
-                        )
+                        waveform = torchaudio.functional.resample(waveform, sample_rate, target_rate)
                         sample_rate = target_rate
-                sources = apply_model(
-                    self._model, waveform[None], device=self.device, progress=False
-                )[0]
+                sources = apply_model(self._model, waveform[None], device=self.device, progress=False)[0]
                 names = list(getattr(self._model, "sources", ["drums", "bass", "other", "vocals"]))
                 by_name = {name: sources[index] for index, name in enumerate(names)}
                 if mode == "vocals":
@@ -1491,14 +1378,10 @@ class CleanEngine:
                         if name in {"vocals", "other"}:
                             output = output + stem
                 if sample_rate != int(getattr(self._model, "samplerate", sample_rate)):
-                    output = torchaudio.functional.resample(
-                        output, sample_rate, int(self._model.samplerate)
-                    )
+                    output = torchaudio.functional.resample(output, sample_rate, int(self._model.samplerate))
                     sample_rate = int(self._model.samplerate)
                 if reference.shape[-1] > 0 and output.shape[-1] != reference.shape[-1]:
-                    output = torchaudio.functional.resample(
-                        output, sample_rate, sample_rate
-                    )
+                    output = torchaudio.functional.resample(output, sample_rate, sample_rate)
                 buffer = io.BytesIO()
                 torchaudio.save(buffer, output.cpu(), sample_rate, format="wav")
                 if max_seconds <= 0:
@@ -1532,18 +1415,12 @@ class VoiceConvertEngine:
         voice_id: str = "default",
     ) -> bytes:
         if not self.available():
-            raise EngineError(
-                "Voice conversion is not installed: add the worker 'voice_convert' extra "
-                "(seed-vc / RVC)"
-            )
+            raise EngineError("Voice conversion is not installed: add the worker 'voice_convert' extra (seed-vc / RVC)")
         with self._lock:
             try:
                 import seed_vc  # type: ignore[import-not-found]
             except ImportError as exc:  # pragma: no cover - requires voice extra
-                raise EngineError(
-                    "Voice conversion is not installed: add the worker 'voice_convert' extra "
-                    "(seed-vc / RVC)"
-                ) from exc
+                raise EngineError("Voice conversion is not installed: add the worker 'voice_convert' extra (seed-vc / RVC)") from exc
             try:
                 converter = seed_vc.SeedVC(
                     model=self.model_name,

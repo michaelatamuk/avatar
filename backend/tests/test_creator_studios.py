@@ -48,7 +48,10 @@ def test_dub_studio_translate_edit_list_delete(tmp_path: Path) -> None:
 
         updated = client.put(
             f"/api/dub/jobs/{job['id']}",
-            json={"dub_script": "Hola a todos. Bienvenidos a nuestro nuevo estudio.", "voice_id": "aiden"},
+            json={
+                "dub_script": "Hola a todos. Bienvenidos a nuestro nuevo estudio.",
+                "voice_id": "aiden",
+            },
         )
         assert updated.status_code == 200
         assert updated.json()["dub_script"].startswith("Hola a todos")
@@ -195,14 +198,8 @@ def test_podcast_studio_interview_turns_finish_and_delete(tmp_path: Path) -> Non
         assert json_body["id"] == episode["id"]
         assert json_body["status"] == "ready"
         assert len(json_body["turns"]) == 3
-        assert (
-            client.get(f"/api/podcast/episodes/{episode['id']}/export?format=docx").status_code
-            == 422
-        )
-        assert (
-            client.get("/api/podcast/episodes/episode-missing/export?format=pdf").status_code
-            == 404
-        )
+        assert client.get(f"/api/podcast/episodes/{episode['id']}/export?format=docx").status_code == 422
+        assert client.get("/api/podcast/episodes/episode-missing/export?format=pdf").status_code == 404
 
         assert client.delete(f"/api/podcast/episodes/{episode['id']}").status_code == 204
         assert client.get(f"/api/podcast/episodes/{episode['id']}").status_code == 404

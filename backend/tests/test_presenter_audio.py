@@ -19,9 +19,7 @@ class AudioVoice:
         self.transcribe_error: Exception | None = None
         self.calls: list[dict[str, object]] = []
 
-    def transcribe(
-        self, data: bytes, filename: str = "", content_type: str = ""
-    ) -> dict[str, object]:
+    def transcribe(self, data: bytes, filename: str = "", content_type: str = "") -> dict[str, object]:
         if self.transcribe_error is not None:
             raise self.transcribe_error
         self.calls.append({"size": len(data), "filename": filename, "content_type": content_type})
@@ -63,9 +61,7 @@ def test_presenter_from_audio_transcript_audio_and_video(tmp_path: Path) -> None
         )
         assert response.status_code == 200, response.text
         body = response.json()
-        assert body["script"] == (
-            "Hello from the recording. This is a test of the dubbing workflow."
-        )
+        assert body["script"] == ("Hello from the recording. This is a test of the dubbing workflow.")
         assert body["source_chars"] == len(body["script"])
         assert body["title"] == "weekly-recording"
         assert body["language"] == "en"

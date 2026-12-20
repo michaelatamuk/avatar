@@ -238,12 +238,7 @@ def ensure_thumbnail(
     """Return a cached thumbnail (JPEG, or PNG with AIGC metadata) for a ready render."""
     target = thumbnail_path(settings, job.id, format)
     video = render_job_path(settings, job.id)
-    if (
-        not refresh
-        and target.is_file()
-        and target.stat().st_size > 0
-        and (not video.is_file() or target.stat().st_mtime >= video.stat().st_mtime)
-    ):
+    if not refresh and target.is_file() and target.stat().st_size > 0 and (not video.is_file() or target.stat().st_mtime >= video.stat().st_mtime):
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg = find_ffmpeg(settings)
@@ -305,9 +300,7 @@ def build_presenter_export(
             entry: dict[str, Any] = {
                 "id": job.id,
                 "title": job.title,
-                "persona": (
-                    {"id": persona.id, "name": persona.name} if persona is not None else None
-                ),
+                "persona": ({"id": persona.id, "name": persona.name} if persona is not None else None),
                 "status": job.status,
                 "aspect": job.aspect,
                 "captions": job.captions,

@@ -103,12 +103,8 @@ def update_settings(settings: Settings, changes: dict[str, Any]) -> dict[str, An
 
 def obs_auth_string(password: str, salt: str, challenge: str) -> str:
     """OBS WebSocket v5 authentication string."""
-    secret = base64.b64encode(hashlib.sha256((password + salt).encode("utf-8")).digest()).decode(
-        "ascii"
-    )
-    return base64.b64encode(hashlib.sha256((secret + challenge).encode("utf-8")).digest()).decode(
-        "ascii"
-    )
+    secret = base64.b64encode(hashlib.sha256((password + salt).encode("utf-8")).digest()).decode("ascii")
+    return base64.b64encode(hashlib.sha256((secret + challenge).encode("utf-8")).digest()).decode("ascii")
 
 
 def build_identify(hello: dict[str, Any], password: str) -> dict[str, Any]:
@@ -122,9 +118,7 @@ def build_identify(hello: dict[str, Any], password: str) -> dict[str, Any]:
     return {"op": 1, "d": payload}
 
 
-def build_request(
-    request_type: str, request_id: str | None = None, data: dict[str, Any] | None = None
-) -> dict[str, Any]:
+def build_request(request_type: str, request_id: str | None = None, data: dict[str, Any] | None = None) -> dict[str, Any]:
     return {
         "op": 6,
         "d": {
@@ -200,9 +194,7 @@ def _request_obs(
                     close()
 
 
-def probe_obs(
-    settings: Settings, *, transport: Any | None = None, timeout: float = 3.0
-) -> dict[str, Any]:
+def probe_obs(settings: Settings, *, transport: Any | None = None, timeout: float = 3.0) -> dict[str, Any]:
     try:
         data = _request_obs(settings, "GetVersion", transport=transport, timeout=timeout)
     except OBSUnavailable as exc:
@@ -220,17 +212,11 @@ def probe_obs(
 def list_obs_scenes(settings: Settings, *, transport: Any | None = None) -> dict[str, Any]:
     data = _request_obs(settings, "GetSceneList", transport=transport)
     scenes = data.get("scenes") or []
-    names = [
-        str(item.get("sceneName"))
-        for item in scenes
-        if isinstance(item, dict) and item.get("sceneName")
-    ]
+    names = [str(item.get("sceneName")) for item in scenes if isinstance(item, dict) and item.get("sceneName")]
     return {"scenes": names, "current_scene": data.get("currentProgramSceneName")}
 
 
-def set_obs_scene(
-    settings: Settings, scene: str, *, transport: Any | None = None
-) -> dict[str, Any]:
+def set_obs_scene(settings: Settings, scene: str, *, transport: Any | None = None) -> dict[str, Any]:
     clean = " ".join(scene.split())[:100]
     if not clean:
         raise ValueError("scene cannot be empty")
@@ -238,9 +224,7 @@ def set_obs_scene(
     return {"connected": True, "scene": clean}
 
 
-def set_obs_virtual_camera(
-    settings: Settings, enabled: bool, *, transport: Any | None = None
-) -> dict[str, Any]:
+def set_obs_virtual_camera(settings: Settings, enabled: bool, *, transport: Any | None = None) -> dict[str, Any]:
     request_type = "StartVirtualCam" if enabled else "StopVirtualCam"
     try:
         _request_obs(settings, request_type, transport=transport)
@@ -281,8 +265,5 @@ def build_whip_config(
         },
         "ingest_only": True,
         "viewer_playback": "read-only WHEP lane",
-        "note": (
-            "Store the bearer token in OBS; it is shown once and can be rotated "
-            "by restarting the relay path."
-        ),
+        "note": ("Store the bearer token in OBS; it is shown once and can be rotated by restarting the relay path."),
     }

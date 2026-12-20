@@ -27,9 +27,7 @@ def test_audit_event_filter_and_limit(tmp_path: Path) -> None:
         assert len(items) == 2
         assert {item["event"] for item in items} == {"memory_added"}
         wellbeing = client.get("/api/audit?event=wellbeing_settings_updated").json()
-        assert wellbeing and all(
-            item["event"] == "wellbeing_settings_updated" for item in wellbeing
-        )
+        assert wellbeing and all(item["event"] == "wellbeing_settings_updated" for item in wellbeing)
         assert client.get("/api/audit?event=no_such_event").json() == []
         assert len(client.get("/api/audit?event=memory_added&limit=1").json()) == 1
         assert client.get("/api/audit?limit=0").status_code == 422

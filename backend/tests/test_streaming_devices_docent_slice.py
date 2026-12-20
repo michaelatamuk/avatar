@@ -34,9 +34,7 @@ def _wav_bytes(seconds: float = 0.25, rate: int = 16000, value: int = 1000) -> b
 class FakeVoice:
     configured = True
 
-    def __init__(
-        self, *, fail_on: int | None = None, transcript: str = "Hello little friend"
-    ) -> None:
+    def __init__(self, *, fail_on: int | None = None, transcript: str = "Hello little friend") -> None:
         self.calls: list[dict[str, Any]] = []
         self.fail_on = fail_on
         self.transcript = transcript
@@ -56,12 +54,8 @@ class FakeVoice:
             raise VoiceUnavailable("worker offline")
         return _wav_bytes()
 
-    def transcribe(
-        self, data: bytes, filename: str = "a.webm", content_type: str = ""
-    ) -> dict[str, Any]:
-        self.calls.append(
-            {"transcribe_bytes": len(data), "filename": filename, "content_type": content_type}
-        )
+    def transcribe(self, data: bytes, filename: str = "a.webm", content_type: str = "") -> dict[str, Any]:
+        self.calls.append({"transcribe_bytes": len(data), "filename": filename, "content_type": content_type})
         return {"text": self.transcript, "language": "en"}
 
 
@@ -73,8 +67,7 @@ def test_streaming_tts_chunks_and_events(tmp_path: Path) -> None:
     else:
         raise AssertionError("empty text should raise")
     chunks = split_streaming_chunks(
-        "Hello there. This is a second sentence with several extra words, and a third clause "
-        "to make chunking clear! Final short one.",
+        "Hello there. This is a second sentence with several extra words, and a third clause to make chunking clear! Final short one.",
         max_chars=80,
         first_chars=40,
     )
@@ -110,8 +103,7 @@ def test_streaming_tts_chunks_and_events(tmp_path: Path) -> None:
         response = client.post(
             "/api/tts/stream",
             json={
-                "text": "Hello there. This is a second sentence with several extra words, and a "
-                "third clause to make chunking clear! Final short one.",
+                "text": "Hello there. This is a second sentence with several extra words, and a third clause to make chunking clear! Final short one.",
                 "language": "en",
                 "max_chars": 80,
                 "first_chars": 40,
@@ -141,16 +133,8 @@ def test_streaming_tts_chunks_and_events(tmp_path: Path) -> None:
         assert len(app.state.voice.calls) == len(chunk_events)
 
         assert client.post("/api/tts/stream", json={"text": "   "}).status_code == 422
-        assert (
-            client.post("/api/tts/stream", json={"text": "Hello", "max_chars": 10}).status_code
-            == 422
-        )
-        assert (
-            client.post(
-                "/api/tts/stream", json={"text": "Hello", "max_chars": 40, "first_chars": 80}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/tts/stream", json={"text": "Hello", "max_chars": 10}).status_code == 422
+        assert client.post("/api/tts/stream", json={"text": "Hello", "max_chars": 40, "first_chars": 80}).status_code == 422
         audit = client.get("/api/audit?event=tts_stream").json()
         assert audit and audit[0]["chunks"] == len(chunk_events)
 
@@ -189,9 +173,7 @@ def test_turn_spans_opt_in_stats_otlp_and_viewer(tmp_path: Path) -> None:
             {"stage": "audio_out", "start_ms": 1850, "end_ms": 2300},
         ]
         assert client.post("/api/traces/turns", json={"spans": full_spans}).status_code == 403
-        assert client.put("/api/traces/settings", json={"enabled": True}).json() == {
-            "enabled": True
-        }
+        assert client.put("/api/traces/settings", json={"enabled": True}).json() == {"enabled": True}
 
         created = client.post(
             "/api/traces/turns",
@@ -244,11 +226,7 @@ def test_turn_spans_opt_in_stats_otlp_and_viewer(tmp_path: Path) -> None:
         spans = otlp["resourceSpans"][0]["scopeSpans"][0]["spans"]
         assert len(spans) == 7 + 7 + 2
         assert all(len(span["traceId"]) == 32 and len(span["spanId"]) == 16 for span in spans)
-        assert any(
-            attr["key"] == "stage" and attr["value"]["stringValue"] == "first_frame"
-            for span in spans
-            for attr in span["attributes"]
-        )
+        assert any(attr["key"] == "stage" and attr["value"]["stringValue"] == "first_frame" for span in spans for attr in span["attributes"])
 
         page = client.get("/traces")
         assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
@@ -312,33 +290,15 @@ def test_device_bridge_pairing_offline_growth_and_guardian(tmp_path: Path) -> No
         assert device["personality"]["stage"] == "seedling"
         assert body["bridge"]["auth_header"] == "X-Device-Token"
         headers = {"X-Device-Token": token}
-        assert (
-            client.post("/api/devices/pair", json={"name": "Bad", "kind": "toaster"}).status_code
-            == 422
-        )
-        assert (
-            client.post(
-                "/api/devices/pair", json={"name": "Bad", "quiet_start": "22:00"}
-            ).status_code
-            == 422
-        )
+        assert client.post("/api/devices/pair", json={"name": "Bad", "kind": "toaster"}).status_code == 422
+        assert client.post("/api/devices/pair", json={"name": "Bad", "quiet_start": "22:00"}).status_code == 422
         listed = client.get("/api/devices").json()["devices"]
         assert len(listed) == 1 and "token_hash" not in listed[0]
 
         bridge_url = f"/api/devices/{device_id}/bridge"
         assert client.post(bridge_url, json={"text": "Hello"}).status_code == 401
-        assert (
-            client.post(
-                bridge_url, json={"text": "Hello"}, headers={"X-Device-Token": "wrong"}
-            ).status_code
-            == 401
-        )
-        assert (
-            client.post(
-                "/api/devices/dev-missing/bridge", json={"text": "Hi"}, headers=headers
-            ).status_code
-            == 404
-        )
+        assert client.post(bridge_url, json={"text": "Hello"}, headers={"X-Device-Token": "wrong"}).status_code == 401
+        assert client.post("/api/devices/dev-missing/bridge", json={"text": "Hi"}, headers=headers).status_code == 404
 
         first = client.post(
             bridge_url,
@@ -453,38 +413,20 @@ def test_docent_curator_approval_citations_report_and_transparency(tmp_path: Pat
         item_id = item["id"]
         assert item["approved"] is False and item["approved_by"] is None
 
-        before = client.post(
-            "/api/docent/ask", json={"question": "When was the tower built?"}
-        ).json()
+        before = client.post("/api/docent/ask", json={"question": "When was the tower built?"}).json()
         assert before["answered"] is False and before["citations"] == []
         assert before["fictional_character_label"].startswith("Fictional AI docent")
         assert before["ai_label"] == "AI-generated"
         assert "curator-approved answer" in before["answer"]
 
-        ticket = client.post(
-            "/api/docent/ask", json={"question": "What is the ticket price tonight?"}
-        ).json()
+        ticket = client.post("/api/docent/ask", json={"question": "What is the ticket price tonight?"}).json()
         assert ticket["answered"] is False
 
-        assert (
-            client.post(
-                f"/api/docent/corpus/{item_id}/approve", json={"curator_name": "  "}
-            ).status_code
-            == 422
-        )
-        approved = client.post(
-            f"/api/docent/corpus/{item_id}/approve", json={"curator_name": "Dr Curator"}
-        )
+        assert client.post(f"/api/docent/corpus/{item_id}/approve", json={"curator_name": "  "}).status_code == 422
+        approved = client.post(f"/api/docent/corpus/{item_id}/approve", json={"curator_name": "Dr Curator"})
         assert approved.status_code == 200
-        assert (
-            approved.json()["approved"] is True and approved.json()["approved_by"] == "Dr Curator"
-        )
-        assert (
-            client.post(
-                "/api/docent/corpus/missing/approve", json={"curator_name": "Dr Curator"}
-            ).status_code
-            == 404
-        )
+        assert approved.json()["approved"] is True and approved.json()["approved_by"] == "Dr Curator"
+        assert client.post("/api/docent/corpus/missing/approve", json={"curator_name": "Dr Curator"}).status_code == 404
 
         answer = client.post("/api/docent/ask", json={"question": "When was the tower built?"})
         assert answer.status_code == 200
@@ -508,9 +450,7 @@ def test_docent_curator_approval_citations_report_and_transparency(tmp_path: Pat
             },
         ).json()
         assert pending["approved"] is False
-        unapproved_answer = client.post(
-            "/api/docent/ask", json={"question": "Who painted the ceiling?"}
-        ).json()
+        unapproved_answer = client.post("/api/docent/ask", json={"question": "Who painted the ceiling?"}).json()
         assert unapproved_answer["answered"] is False
 
         report = client.get("/api/docent/report").json()
@@ -525,25 +465,17 @@ def test_docent_curator_approval_citations_report_and_transparency(tmp_path: Pat
         assert transparency.status_code == 200
         record = transparency.json()
         assert record["format"] == "avatar-docent-transparency-v1"
-        assert (
-            record["fictional_character"] is True
-            and record["never_real_staff_or_real_people"] is True
-        )
+        assert record["fictional_character"] is True and record["never_real_staff_or_real_people"] is True
         assert record["curator_review"] == {
             "required": True,
             "approved_items": 1,
             "pending_items": 1,
         }
         assert record["staff_visible_citations"] is True and record["offline_lan"] is True
-        assert (
-            record["data_leaves_site"] is False
-            and record["sources"][0]["source_title"] == "Curator guide"
-        )
+        assert record["data_leaves_site"] is False and record["sources"][0]["source_title"] == "Curator guide"
         assert record["top_questions"][0]["count"] == 3
 
-        entry = client.get(
-            "/api/docent/entry", params={"studio_url": "https://museum.example.test/"}
-        ).json()
+        entry = client.get("/api/docent/entry", params={"studio_url": "https://museum.example.test/"}).json()
         assert entry["entry_url"] == "https://museum.example.test/docent/main"
         assert entry["qr_payload"] == entry["entry_url"]
         assert entry["nfc_ndef_record"] == {
@@ -552,9 +484,7 @@ def test_docent_curator_approval_citations_report_and_transparency(tmp_path: Pat
             "payload": "https://museum.example.test/docent/main",
         }
         assert entry["offline_lan"] is True and entry["ai_label"] == "AI-generated"
-        assert (
-            client.get("/api/docent/entry", params={"studio_url": "ftp://bad"}).status_code == 422
-        )
+        assert client.get("/api/docent/entry", params={"studio_url": "ftp://bad"}).status_code == 422
 
         assert (
             client.post(
@@ -569,17 +499,10 @@ def test_docent_curator_approval_citations_report_and_transparency(tmp_path: Pat
             ).status_code
             == 422
         )
-        assert (
-            client.get("/api/docent/corpus", params={"approved_only": "true"}).json()["items"][0][
-                "id"
-            ]
-            == item_id
-        )
+        assert client.get("/api/docent/corpus", params={"approved_only": "true"}).json()["items"][0]["id"] == item_id
         assert client.delete(f"/api/docent/corpus/{item_id}").status_code == 204
         assert client.delete(f"/api/docent/corpus/{item_id}").status_code == 404
-        assert (
-            client.get("/api/docent/corpus", params={"approved_only": "true"}).json()["items"] == []
-        )
+        assert client.get("/api/docent/corpus", params={"approved_only": "true"}).json()["items"] == []
         events = {item["event"] for item in client.get("/api/audit?limit=100").json()}
         assert {
             "docent_item_added",
@@ -592,14 +515,9 @@ def test_docent_curator_approval_citations_report_and_transparency(tmp_path: Pat
 def test_china_vertical_packs_and_compliance(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
         listing = client.get("/api/china-packs").json()
-        assert {"tourism-audio-guide", "vocational-training", "elder-care"} == {
-            item["id"] for item in listing["packs"]
-        }
+        assert {"tourism-audio-guide", "vocational-training", "elder-care"} == {item["id"] for item in listing["packs"]}
         assert listing["ai_label"] == "AI \u751f\u6210"
-        assert (
-            listing["spoken_notice"]
-            == "\u672c\u5185\u5bb9\u7531\u4eba\u5de5\u667a\u80fd\u751f\u6210\u3002"
-        )
+        assert listing["spoken_notice"] == "\u672c\u5185\u5bb9\u7531\u4eba\u5de5\u667a\u80fd\u751f\u6210\u3002"
         assert all(item["offline_lan"] for item in listing["packs"])
 
         tourism = client.post(
@@ -611,10 +529,7 @@ def test_china_vertical_packs_and_compliance(tmp_path: Path) -> None:
         assert plan["pack_id"] == "tourism-audio-guide" and plan["language"] == "zh-CN"
         assert "West Lake Museum" in plan["title"] and len(plan["stops"]) == 2
         assert plan["compliance"]["ai_label"] == "AI \u751f\u6210"
-        assert (
-            plan["compliance"]["spoken_notice"]
-            == "\u672c\u5185\u5bb9\u7531\u4eba\u5de5\u667a\u80fd\u751f\u6210\u3002"
-        )
+        assert plan["compliance"]["spoken_notice"] == "\u672c\u5185\u5bb9\u7531\u4eba\u5de5\u667a\u80fd\u751f\u6210\u3002"
         assert plan["compliance"]["spoken_notice_required"] is True
         assert plan["compliance"]["visible_label_required"] is True
         assert plan["compliance"]["curator_approval_required"] is True
@@ -631,9 +546,7 @@ def test_china_vertical_packs_and_compliance(tmp_path: Path) -> None:
         ).json()
         assert vocational["pack_id"] == "vocational-training" and vocational["language"] == "en"
         assert vocational["compliance"]["curator_approval_required"] is False
-        assert any(
-            "certification" in claim for claim in vocational["compliance"]["prohibited_claims"]
-        )
+        assert any("certification" in claim for claim in vocational["compliance"]["prohibited_claims"])
         assert len(vocational["stops"]) == 2
 
         elder = client.post("/api/china-packs/elder-care/plan", json={}).json()
@@ -644,10 +557,7 @@ def test_china_vertical_packs_and_compliance(tmp_path: Path) -> None:
         assert elder["compliance"]["no_emotional_retention"] is True
 
         assert client.post("/api/china-packs/unknown/plan", json={}).status_code == 422
-        assert (
-            client.post("/api/china-packs/elder-care/plan", json={"language": "fr"}).status_code
-            == 422
-        )
+        assert client.post("/api/china-packs/elder-care/plan", json={"language": "fr"}).status_code == 422
         audit = client.get("/api/audit?event=china_pack_plan").json()
         assert len(audit) == 3 and {item["pack_id"] for item in audit} == {
             "tourism-audio-guide",

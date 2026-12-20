@@ -116,9 +116,7 @@ def _write_sessions(settings: Settings, items: list[dict[str, Any]]) -> None:
 
 
 def list_sessions(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_sessions(settings), key=lambda item: str(item.get("created_at", "")), reverse=True
-    )
+    return sorted(_read_sessions(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
 
 
 def image_path(settings: Settings, session_id: str) -> Path:
@@ -209,9 +207,7 @@ def _demo_persona_opening(persona: dict[str, Any] | None) -> str:
     name = str(persona.get("name") or "").strip()
     if not name:
         return ""
-    role = " ".join(
-        str(persona.get(key) or "") for key in ("role", "tagline", "purpose")
-    ).lower()
+    role = " ".join(str(persona.get(key) or "") for key in ("role", "tagline", "purpose")).lower()
     if any(word in role for word in ("coach", "teacher", "tutor", "speaking", "practice")):
         style = "Let's look at this together."
     elif any(word in role for word in ("companion", "friend", "buddy")):
@@ -225,9 +221,7 @@ def _demo_persona_opening(persona: dict[str, Any] | None) -> str:
     return f"I'm {name}. {style} "
 
 
-def _call_worker_vision(
-    settings: Settings, image_bytes: bytes, question: str, persona_text: str = ""
-) -> str | None:
+def _call_worker_vision(settings: Settings, image_bytes: bytes, question: str, persona_text: str = "") -> str | None:
     base_url = worker_base_url(settings)
     if not base_url:
         return None
@@ -287,9 +281,7 @@ def _call_local_vision(
         headers["Authorization"] = f"Bearer {api_key}"
     try:
         with httpx.Client(timeout=float(settings.vision_timeout_seconds)) as client:
-            response = client.post(
-                f"{base_url}/chat/completions", json=payload, headers=headers
-            )
+            response = client.post(f"{base_url}/chat/completions", json=payload, headers=headers)
     except httpx.HTTPError:
         return None
     if response.status_code >= 400:
@@ -300,9 +292,7 @@ def _call_local_vision(
     except (ValueError, KeyError, IndexError, TypeError):
         return None
     if isinstance(content, list):
-        content = " ".join(
-            str(item.get("text", "")) for item in content if isinstance(item, dict)
-        )
+        content = " ".join(str(item.get("text", "")) for item in content if isinstance(item, dict))
     if not isinstance(content, str) or not content.strip():
         return None
     return content.strip()
@@ -343,9 +333,7 @@ def _join_words(words: list[str]) -> str:
     return ", ".join(words[:-1]) + " and " + words[-1]
 
 
-def _demo_answer(
-    image: Image.Image, question: str, persona: dict[str, Any] | None = None
-) -> str:
+def _demo_answer(image: Image.Image, question: str, persona: dict[str, Any] | None = None) -> str:
     rgb = image.convert("RGB")
     width, height = rgb.size
     ratio = abs(width - height) / max(1, max(width, height))
@@ -374,17 +362,11 @@ def _demo_answer(
     else:
         colorfulness = "natural"
     palette = _join_words(_palette_names(rgb))
-    base = (
-        f"This is a {orientation} image ({width}×{height}) with {colorfulness} {palette} "
-        f"tones; the overall lighting looks {lighting}."
-    )
+    base = f"This is a {orientation} image ({width}×{height}) with {colorfulness} {palette} tones; the overall lighting looks {lighting}."
     opening = _demo_persona_opening(persona)
     lowered = question.lower()
     if any(word in lowered for word in READ_WORDS):
-        return (
-            f"{opening}{base} In local demo mode I cannot read writing in images yet — connect a "
-            "local vision model to read text, signs and documents."
-        )
+        return f"{opening}{base} In local demo mode I cannot read writing in images yet — connect a local vision model to read text, signs and documents."
     if any(word in lowered for word in COLOR_WORDS):
         return (
             f"{opening}The main colors are {palette}, and the overall palette looks "
@@ -428,10 +410,7 @@ def ask_look(
     answer: str | None = None
     source_name = "local-demo"
     model_name = "local-demo"
-    note = (
-        "Local demo inspector: it reads size, colors and lighting; connect a local vision "
-        "model for real image understanding."
-    )
+    note = "Local demo inspector: it reads size, colors and lighting; connect a local vision model for real image understanding."
 
     persona_text = _persona_instructions(persona)
     status = worker_status(settings)
@@ -446,9 +425,7 @@ def ask_look(
     if answer is None:
         endpoint = _local_endpoint(settings)
         if endpoint:
-            candidate = _call_local_vision(
-                settings, endpoint, png_bytes, cleaned, persona_text
-            )
+            candidate = _call_local_vision(settings, endpoint, png_bytes, cleaned, persona_text)
             if candidate:
                 answer = candidate
                 source_name = "local-vision"
@@ -574,9 +551,7 @@ def _extract_video_frames(settings: Settings, video_bytes: bytes, suffix: str) -
     return frames
 
 
-def _demo_video_answer(
-    frames: list[Image.Image], question: str, persona: dict[str, Any] | None
-) -> str:
+def _demo_video_answer(frames: list[Image.Image], question: str, persona: dict[str, Any] | None) -> str:
     middle = frames[len(frames) // 2]
     base = _demo_answer(middle, question, persona)
     if len(frames) >= 2:
@@ -586,10 +561,7 @@ def _demo_video_answer(
         motion = "noticeable" if diff > 18 else "gentle"
     else:
         motion = "unmeasured"
-    return (
-        f"{base} I sampled {len(frames)} frame(s) from the video; motion between them "
-        f"looks {motion}."
-    )
+    return f"{base} I sampled {len(frames)} frame(s) from the video; motion between them looks {motion}."
 
 
 def ask_look_video(
@@ -630,10 +602,7 @@ def ask_look_video(
     answer: str | None = None
     source_name = "local-demo"
     model_name = "local-demo"
-    note = (
-        "Local demo video inspector: it samples a few frames and reads size, colors and "
-        "lighting; connect a local vision model for real video understanding."
-    )
+    note = "Local demo video inspector: it samples a few frames and reads size, colors and lighting; connect a local vision model for real video understanding."
     if frames:
         frame_buffer = io.BytesIO()
         frames[len(frames) // 2].save(frame_buffer, format="PNG")
@@ -650,17 +619,12 @@ def ask_look_video(
         if answer is None:
             endpoint = _local_endpoint(settings)
             if endpoint:
-                candidate = _call_local_vision(
-                    settings, endpoint, frame_png, frame_question, persona_text
-                )
+                candidate = _call_local_vision(settings, endpoint, frame_png, frame_question, persona_text)
                 if candidate:
                     answer = candidate
                     source_name = "local-vision"
                     model_name = endpoint[1]
-                    note = (
-                        "Answered locally from sampled video frames by the configured vision "
-                        "model."
-                    )
+                    note = "Answered locally from sampled video frames by the configured vision model."
         if answer is None:
             answer = _demo_video_answer(frames, cleaned, persona)
     else:

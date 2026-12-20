@@ -13,8 +13,8 @@ from avatar_worker.engines import (
     VOICE_PRESETS,
     AnimateEngine,
     CleanEngine,
-    EngineError,
     CutoutEngine,
+    EngineError,
     EnhanceEngine,
     ImageEngine,
     SculptEngine,
@@ -326,9 +326,7 @@ class WorkerService:
                     state="ready" if self.gesture_available() else "not_loaded",
                     backend=self.settings.gesture_backend,
                     model=self.settings.gesture_model,
-                    error=None
-                    if self.gesture_available()
-                    else f"gesture module '{self.settings.gesture_module}' is not installed",
+                    error=None if self.gesture_available() else f"gesture module '{self.settings.gesture_module}' is not installed",
                 ),
             },
         )
@@ -435,9 +433,7 @@ class WorkerService:
             raise WorkerError("Image generation is not available on this worker")
         self._image_state.state = "loading"
         try:
-            edited = engine.edit(
-                image_bytes, instruction, strength=strength, seed=seed
-            )
+            edited = engine.edit(image_bytes, instruction, strength=strength, seed=seed)
         except EngineError as exc:
             self._image_state.state = "error"
             self._image_state.error = str(exc)
@@ -498,9 +494,7 @@ class WorkerService:
             raise WorkerError("Vision is not available on this worker")
         self._vision_state.state = "loading"
         try:
-            answer = engine.describe(
-                image_bytes, question, max_new_tokens=max_new_tokens, persona=persona
-            )
+            answer = engine.describe(image_bytes, question, max_new_tokens=max_new_tokens, persona=persona)
         except EngineError as exc:
             self._vision_state.state = "error"
             self._vision_state.error = str(exc)
@@ -625,9 +619,7 @@ class WorkerService:
             raise WorkerError("Voice conversion is not available on this worker")
         self._voice_convert_state.state = "loading"
         try:
-            result = engine.generate(
-                audio_bytes, reference_bytes=reference_bytes, voice_id=voice_id
-            )
+            result = engine.generate(audio_bytes, reference_bytes=reference_bytes, voice_id=voice_id)
         except EngineError as exc:
             self._voice_convert_state.state = "error"
             self._voice_convert_state.error = str(exc)
@@ -718,9 +710,7 @@ class WorkerService:
         with self._tts_lock:
             self._tts_state.state = "loading"
             try:
-                audio = self._tts.synthesize(
-                    text, language, voice_id, reference_audio_path, reference_text, instruct
-                )
+                audio = self._tts.synthesize(text, language, voice_id, reference_audio_path, reference_text, instruct)
             except EngineError as exc:
                 self._tts_state.state = "error"
                 self._tts_state.error = str(exc)

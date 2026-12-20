@@ -195,9 +195,7 @@ def test_brand_kit_draws_on_poster_thumbnail_and_preview_header(tmp_path: Path) 
                 },
             )
             assert saved.status_code == 200
-            branded_png = client.get(
-                f"/api/presenter/jobs/{job_id}/thumbnail?format=png&refresh=true"
-            )
+            branded_png = client.get(f"/api/presenter/jobs/{job_id}/thumbnail?format=png&refresh=true")
             assert branded_png.status_code == 200
             assert branded_png.content != plain_png.content
             with Image.open(io.BytesIO(branded_png.content)) as image:

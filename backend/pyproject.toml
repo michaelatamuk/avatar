@@ -12,7 +12,7 @@ dependencies = [
   "pydantic-settings>=2.4,<3",
   "httpx>=0.27,<1",
   "python-multipart>=0.0.9,<1",
-  "pillow>=10,<13",
+  "pillow>=13,<14",
 ]
 
 [project.optional-dependencies]
@@ -37,7 +37,7 @@ build-backend = "hatchling.build"
 packages = ["src/avatar"]
 
 [tool.ruff]
-line-length = 100
+line-length = 160
 target-version = "py311"
 extend-exclude = ["src/avatar/static"]
 
@@ -55,3 +55,17 @@ no_implicit_optional = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff.lint.per-file-ignores]
+"src/avatar/services/campaign.py" = ["E501"]
+"src/avatar/services/capture.py" = ["E501"]
+"src/avatar/services/choreo.py" = ["E501"]
+"src/avatar/services/exhibit.py" = ["E501"]
+"src/avatar/services/live_show.py" = ["E501"]
+"src/avatar/services/lookbook.py" = ["E501"]
+"src/avatar/services/media_desk.py" = ["E501"]
+"src/avatar/services/puppet.py" = ["E501"]
+"src/avatar/services/vector.py" = ["E501"]
+"src/avatar/services/venue.py" = ["E501"]
+"src/avatar/services/visual_novel.py" = ["E501"]
+"src/avatar/services/wave2_light.py" = ["E501"]

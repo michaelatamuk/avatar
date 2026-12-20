@@ -58,9 +58,7 @@ def export_persona_card(
             "role_label": getattr(persona, "role_label", "") or "",
             "purpose": getattr(persona, "purpose", "") or "",
             "enabled_jobs": effective_jobs,
-            "tools_enabled": bool(
-                getattr(persona, "tools_enabled", False) or "tools" in effective_jobs
-            ),
+            "tools_enabled": bool(getattr(persona, "tools_enabled", False) or "tools" in effective_jobs),
             "language": persona.language,
             "system_prompt": persona.system_prompt,
             "voice_id": persona.voice_id if persona.voice_id != "custom" else "",

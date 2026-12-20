@@ -60,11 +60,7 @@ def create_tryon(
         raise ValueError("Image is too large")
     worker = worker_status(settings)
     if not worker["worker_dress_available"]:
-        raise TryOnUnavailable(
-            "Virtual try-on needs local try-on worker; no fake try-on was produced and no "
-            "record was created"
-        )
+        raise TryOnUnavailable("Virtual try-on needs local try-on worker; no fake try-on was produced and no record was created")
     raise TryOnUnavailable(
-        "Local try-on worker advertises the capability but no inference adapter is configured "
-        "in Avatar; no fake try-on was produced and no record was created"
+        "Local try-on worker advertises the capability but no inference adapter is configured in Avatar; no fake try-on was produced and no record was created"
     )

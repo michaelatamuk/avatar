@@ -74,9 +74,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -93,9 +91,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -278,9 +274,7 @@ def delete_look(settings: Settings, project_id: str, look_id: str) -> bool:
     return True
 
 
-def generate_look_image(
-    settings: Settings, project_id: str, look_id: str
-) -> dict[str, Any] | None:
+def generate_look_image(settings: Settings, project_id: str, look_id: str) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -364,9 +358,7 @@ def cutout_look(
     uploaded = file_bytes is not None
     image_bytes = file_bytes if uploaded else _look_image_bytes(settings, look)
     if not image_bytes:
-        raise ValueError(
-            "Generate a look illustration or upload a look photo before running Cutout"
-        )
+        raise ValueError("Generate a look illustration or upload a look photo before running Cutout")
     result = cutout_service.generate_image(settings, image_bytes=image_bytes)
     look["cutout_id"] = result.get("id", "")
     look["cutout_url"] = result.get("image_url", "")
@@ -406,9 +398,7 @@ def tryon_look(
     else:
         resolved_person = _look_image_bytes(settings, look)
         if not resolved_person:
-            raise ValueError(
-                "Upload a person photo or generate the look image before trying on a garment"
-            )
+            raise ValueError("Upload a person photo or generate the look image before trying on a garment")
         resolved_person_name = "look-image.png"
     result = dress_service.create_tryon(
         settings,
@@ -428,9 +418,7 @@ def _image_b64(settings: Settings, look: dict[str, Any]) -> str | None:
     if not image_id:
         return None
     try:
-        return base64.b64encode(imagine_service.image_path(settings, image_id).read_bytes()).decode(
-            "ascii"
-        )
+        return base64.b64encode(imagine_service.image_path(settings, image_id).read_bytes()).decode("ascii")
     except Exception:
         return None
 
@@ -443,10 +431,7 @@ def export_html(settings: Settings, project_id: str) -> str | None:
     for index, look in enumerate(project.get("looks") or []):
         encoded = _image_b64(settings, look)
         if encoded:
-            image_html = (
-                f'<img src="data:image/png;base64,{encoded}" '
-                f'alt="{html.escape(str(look.get("title") or ""))}" />'
-            )
+            image_html = f'<img src="data:image/png;base64,{encoded}" alt="{html.escape(str(look.get("title") or ""))}" />'
             badge = '<span class="badge">AI-generated illustration</span>'
         else:
             image_html = '<div class="placeholder">No look illustration yet</div>'
@@ -457,16 +442,12 @@ def export_html(settings: Settings, project_id: str) -> str | None:
             '<article class="look">'
             f'<div class="frame">{image_html}</div>'
             f'<div class="meta"><span class="num">Look {index + 1}</span> {badge}'
-            f'<h2>{html.escape(str(look.get("title") or ""))}</h2>'
+            f"<h2>{html.escape(str(look.get('title') or ''))}</h2>"
             + (f'<p class="pieces">{pieces}</p>' if pieces else "")
             + (f'<p class="caption">{caption}</p>' if caption else "")
             + "</div></article>"
         )
-    body = (
-        "".join(cards)
-        if cards
-        else '<p class="placeholder">No looks yet. Add a look in Lookbook Studio.</p>'
-    )
+    body = "".join(cards) if cards else '<p class="placeholder">No looks yet. Add a look in Lookbook Studio.</p>'
     title = html.escape(str(project.get("title") or "Lookbook"))
     season = html.escape(str(project.get("season") or ""))
     intro = html.escape(str(project.get("intro") or ""))
@@ -577,7 +558,12 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
                     page.paste(fitted, (frame[0], frame[1]))
             except Exception:
                 draw.rectangle(frame, fill=(239, 231, 218), outline=(214, 200, 180))
-                draw.text((frame[0] + 16, frame[1] + 16), "Look image could not be read", font=_pdf_font(14), fill=(107, 90, 72))
+                draw.text(
+                    (frame[0] + 16, frame[1] + 16),
+                    "Look image could not be read",
+                    font=_pdf_font(14),
+                    fill=(107, 90, 72),
+                )
         else:
             draw.rectangle(frame, fill=(239, 231, 218), outline=(214, 200, 180))
             draw.text(

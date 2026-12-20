@@ -1,14 +1,47 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 import { CaptureTourPanel } from '../tools/CaptureTourPanel';
+import { DiagramPanel } from '../tools/DiagramPanel';
 import { DressTryOnPanel } from '../tools/DressTryOnPanel';
 import { GestureClipPanel } from '../tools/GestureClipPanel';
 import { MirrorMotionPanel } from '../tools/MirrorMotionPanel';
+import { MixMasterPanel } from '../tools/MixMasterPanel';
 import { RestyleClipPanel } from '../tools/RestyleClipPanel';
 import { ScanDocumentPanel } from '../tools/ScanDocumentPanel';
 import { ScribeTextPanel } from '../tools/ScribeTextPanel';
+import { VectorPanel } from '../tools/VectorPanel';
 import { VerifyMediaPanel } from '../tools/VerifyMediaPanel';
 import { RevoicePanel } from './RevoicePanel';
+
+const WAVE3_TOOLS = [
+  {
+    id: 'diagram',
+    anchor: 'tool-diagram',
+    eyebrow: 'Wave 3 - Diagram',
+    title: 'Turn an outline into a diagram',
+    description:
+      'Paste an outline with arrows or headings to render a clean local SVG flowchart or mind map. Deterministic, offline and ready to download as SVG or HTML.',
+    actionKey: 'tools.openDiagram',
+  },
+  {
+    id: 'vector',
+    anchor: 'tool-vector',
+    eyebrow: 'Wave 3 - Vector',
+    title: 'Make a vector badge or icon',
+    description:
+      'Describe an icon and get an editable template SVG badge, flat icon or spot illustration with colour presets. No model or cloud call needed.',
+    actionKey: 'tools.openVector',
+  },
+  {
+    id: 'mix-master',
+    anchor: 'tool-mix-master',
+    eyebrow: 'Wave 3 - Mix / Master',
+    title: 'Master audio locally',
+    description:
+      'Normalise an audio clip with local ffmpeg loudness or peak presets and download a WAV master. Says so honestly when ffmpeg is unavailable.',
+    actionKey: 'tools.openMixMaster',
+  },
+];
 
 const WAVE2_TOOLS = [
   {
@@ -276,6 +309,37 @@ export function OtherToolsView() {
       </div>
       <div className="tools-utility-panels" id="tool-dress">
         <DressTryOnPanel />
+      </div>
+      <header className="studios-shelf-head">
+        <p className="eyebrow">Wave 3 batch 1</p>
+        <h2>Diagram, vector and audio mastering</h2>
+        <p className="studios-shelf-sub">
+          CPU-first local creation helpers with deterministic fallbacks and honest notes. No cloud
+          service and no GPU worker required.
+        </p>
+      </header>
+      <div className="studios-card-grid">
+        {WAVE3_TOOLS.map((tool) => (
+          <article key={tool.id} className="studios-card" data-tool={tool.id}>
+            <span className="eyebrow">{tool.eyebrow}</span>
+            <h3>{tool.title}</h3>
+            <p>{tool.description}</p>
+            <div className="persona-action-row">
+              <a className="ui-button ui-button-primary" href={`#${tool.anchor}`}>
+                {t(tool.actionKey)}
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="tools-utility-panels" id="tool-diagram">
+        <DiagramPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-vector">
+        <VectorPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-mix-master">
+        <MixMasterPanel />
       </div>
     </div>
   );

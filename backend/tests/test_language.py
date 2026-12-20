@@ -61,14 +61,8 @@ def test_language_deck_phrases_and_flashcard_export(tmp_path: Path) -> None:
             ).status_code
             == 422
         )
-        assert (
-            client.post("/api/language/decks", json={"title": "Bad", "language": "xx"}).status_code
-            == 422
-        )
-        assert (
-            client.post("/api/language/decks", json={"title": "Bad", "level": "expert"}).status_code
-            == 422
-        )
+        assert client.post("/api/language/decks", json={"title": "Bad", "language": "xx"}).status_code == 422
+        assert client.post("/api/language/decks", json={"title": "Bad", "level": "expert"}).status_code == 422
         assert client.post("/api/language/decks", json={"title": "  "}).status_code == 422
 
         page = client.get(deck["page_url"])
@@ -113,12 +107,8 @@ def test_language_deck_phrases_and_flashcard_export(tmp_path: Path) -> None:
             "Good morning",
             "Where is the station?",
         ]
-        assert (
-            client.get("/api/language/decks/lng-missing/export?format=json").status_code == 404
-        )
-        assert (
-            client.get(f"/api/language/decks/{deck_id}/export?format=docx").status_code == 422
-        )
+        assert client.get("/api/language/decks/lng-missing/export?format=json").status_code == 404
+        assert client.get(f"/api/language/decks/{deck_id}/export?format=docx").status_code == 422
 
         listed = client.get("/api/language/decks")
         assert [item["id"] for item in listed.json()["decks"]] == [deck_id]
@@ -131,10 +121,7 @@ def test_language_deck_phrases_and_flashcard_export(tmp_path: Path) -> None:
             ).status_code
             == 404
         )
-        assert (
-            client.delete(f"/api/language/decks/{deck_id}/phrases/{phrase['id']}").status_code
-            == 204
-        )
+        assert client.delete(f"/api/language/decks/{deck_id}/phrases/{phrase['id']}").status_code == 204
         after = client.get(f"/api/language/decks/{deck_id}").json()
         assert [item["order"] for item in after["phrases"]] == [1]
         assert client.delete(f"/api/language/decks/{deck_id}").status_code == 204
@@ -169,20 +156,13 @@ def test_language_phrase_pronunciation_audio_and_flashcard_embed(tmp_path: Path)
     app = create_app(_settings(tmp_path))
     app.dependency_overrides[get_voice] = lambda: voice
     with TestClient(app) as client:
-        deck = client.post(
-            "/api/language/decks", json={"title": "Travel Spanish", "language": "es"}
-        ).json()
+        deck = client.post("/api/language/decks", json={"title": "Travel Spanish", "language": "es"}).json()
         phrase = client.post(
             f"/api/language/decks/{deck['id']}/phrases",
             json={"source": "Good morning", "target": "Buenos días"},
         ).json()
         assert phrase["narration_ready"] is False
-        assert (
-            client.get(
-                f"/api/language/decks/{deck['id']}/phrases/{phrase['id']}/narration"
-            ).status_code
-            == 404
-        )
+        assert client.get(f"/api/language/decks/{deck['id']}/phrases/{phrase['id']}/narration").status_code == 404
         narrated = client.post(
             f"/api/language/decks/{deck['id']}/phrases/{phrase['id']}/narration",
             json={"voice_id": "default"},
@@ -206,12 +186,7 @@ def test_language_phrase_pronunciation_audio_and_flashcard_embed(tmp_path: Path)
         assert "Synthetic speech (local TTS)" in page
         assert "event.stopPropagation()" in page
 
-        assert (
-            client.delete(
-                f"/api/language/decks/{deck['id']}/phrases/{phrase['id']}"
-            ).status_code
-            == 204
-        )
+        assert client.delete(f"/api/language/decks/{deck['id']}/phrases/{phrase['id']}").status_code == 204
         assert client.get(body["narration_url"]).status_code == 404
     app.dependency_overrides.clear()
 
@@ -239,9 +214,7 @@ def test_language_update_phrase_and_invalidate_stale_narration(tmp_path: Path) -
     app = create_app(_settings(tmp_path))
     app.dependency_overrides[get_voice] = lambda: FakeVoice()
     with TestClient(app) as client:
-        deck = client.post(
-            "/api/language/decks", json={"title": "Edit deck", "language": "es"}
-        ).json()
+        deck = client.post("/api/language/decks", json={"title": "Edit deck", "language": "es"}).json()
         deck_id = deck["id"]
         phrase = client.post(
             f"/api/language/decks/{deck_id}/phrases",
@@ -267,16 +240,12 @@ def test_language_update_phrase_and_invalidate_stale_narration(tmp_path: Path) -
         # A note-only edit keeps the existing pronunciation audio.
         assert noted.json()["narration_ready"] is True
 
-        renamed = client.put(
-            f"/api/language/decks/{deck_id}", json={"title": "Edit deck (renamed)"}
-        )
+        renamed = client.put(f"/api/language/decks/{deck_id}", json={"title": "Edit deck (renamed)"})
         assert renamed.status_code == 200
         assert renamed.json()["title"] == "Edit deck (renamed)"
         # Renaming keeps narration audio; changing the target language resets it.
         assert renamed.json()["phrases"][0]["narration_ready"] is True
-        relanguaged = client.put(
-            f"/api/language/decks/{deck_id}", json={"language": "fr"}
-        )
+        relanguaged = client.put(f"/api/language/decks/{deck_id}", json={"language": "fr"})
         assert relanguaged.status_code == 200
         assert relanguaged.json()["language_title"] == "French"
         assert relanguaged.json()["phrases"][0]["narration_ready"] is False
@@ -323,33 +292,21 @@ def test_language_update_phrase_and_invalidate_stale_narration(tmp_path: Path) -
         assert deck_body["level"] == "advanced"
         assert len(deck_body["phrases"]) == 1
         assert client.put(f"/api/language/decks/{deck_id}", json={"title": " "}).status_code == 422
-        assert (
-            client.put(f"/api/language/decks/{deck_id}", json={"language": "xx"}).status_code
-            == 422
-        )
-        assert (
-            client.put(f"/api/language/decks/{deck_id}", json={"level": "expert"}).status_code
-            == 422
-        )
+        assert client.put(f"/api/language/decks/{deck_id}", json={"language": "xx"}).status_code == 422
+        assert client.put(f"/api/language/decks/{deck_id}", json={"level": "expert"}).status_code == 422
         assert client.put("/api/language/decks/lng-missing", json={"title": "X"}).status_code == 404
     app.dependency_overrides.clear()
 
 
 def test_language_import_phrases_csv_appends_and_validates(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
-        deck = client.post(
-            "/api/language/decks", json={"title": "CSV deck", "language": "es"}
-        ).json()
+        deck = client.post("/api/language/decks", json={"title": "CSV deck", "language": "es"}).json()
         deck_id = deck["id"]
         client.post(
             f"/api/language/decks/{deck_id}/phrases",
             json={"source": "Hello", "target": "Hola", "note": "basic"},
         )
-        csv_text = (
-            "source,target,note\n"
-            "Good morning,Buenos dias,greeting\n"
-            "\"Good night\",\"Buenas noches\",\"evening, polite\"\n"
-        )
+        csv_text = 'source,target,note\nGood morning,Buenos dias,greeting\n"Good night","Buenas noches","evening, polite"\n'
         imported = client.post(
             f"/api/language/decks/{deck_id}/phrases/import-csv",
             json={"csv_text": csv_text},

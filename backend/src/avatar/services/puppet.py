@@ -79,9 +79,7 @@ def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(
-            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
@@ -98,9 +96,7 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -332,10 +328,7 @@ def animate_project(settings: Settings, project_id: str) -> dict[str, Any] | Non
     project = get_project(settings, project_id)
     if project is None:
         return None
-    raise ValueError(
-        "Puppet performance video needs local gesture/animation worker; no fake puppet "
-        "animation was produced"
-    )
+    raise ValueError("Puppet performance video needs local gesture/animation worker; no fake puppet animation was produced")
 
 
 def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -344,11 +337,7 @@ def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None
     project = get_project(settings, project_id)
     if project is None:
         return None
-    cast_names = {
-        str(item.get("id") or ""): str(item.get("name") or "")
-        for item in project.get("cast") or []
-        if isinstance(item, dict)
-    }
+    cast_names = {str(item.get("id") or ""): str(item.get("name") or "") for item in project.get("cast") or [] if isinstance(item, dict)}
     lines: list[str] = []
     for scene in project.get("scenes") or []:
         if not isinstance(scene, dict):
@@ -457,10 +446,7 @@ def render_scene_narration(
             "narration_bytes": len(wav),
             "narration_duration_seconds": _wav_duration(wav),
             "narration_rendered_at": _now_iso(),
-            "narration_note": (
-                "Synthetic narration generated locally with TTS from this scene's text. "
-                "Labelled synthetic; no child voice cloning."
-            ),
+            "narration_note": ("Synthetic narration generated locally with TTS from this scene's text. Labelled synthetic; no child voice cloning."),
             "narration_label": "Synthetic narration",
         }
     )
@@ -503,9 +489,9 @@ def export_html(settings: Settings, project_id: str) -> str | None:
     cast_cards = "".join(
         '<div class="puppet">'
         f'<span class="dot" style="background:{html.escape(str(item.get("color") or "#444"))}">'
-        f'{html.escape(str(item.get("name") or "P")[:1])}</span>'
-        f'<div><strong>{html.escape(str(item.get("name") or ""))}</strong>'
-        f'<small>{html.escape(str(item.get("trait") or ""))}</small></div></div>'
+        f"{html.escape(str(item.get('name') or 'P')[:1])}</span>"
+        f"<div><strong>{html.escape(str(item.get('name') or ''))}</strong>"
+        f"<small>{html.escape(str(item.get('trait') or ''))}</small></div></div>"
         for item in cast
     )
     story: list[dict[str, Any]] = []
@@ -709,9 +695,7 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
         lines(f"What we practice: {project.get('moral')}", _pdf_font(13), (107, 78, 46))
     y += 6
     cast = project.get("cast") or []
-    cast_line = "Cast: " + ", ".join(
-        f"{item.get('name') or ''} ({item.get('trait') or ''})" for item in cast
-    )
+    cast_line = "Cast: " + ", ".join(f"{item.get('name') or ''} ({item.get('trait') or ''})" for item in cast)
     if cast:
         lines(cast_line, _pdf_font(11), (122, 98, 71))
     y += 16

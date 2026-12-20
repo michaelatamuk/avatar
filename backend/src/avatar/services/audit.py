@@ -87,11 +87,7 @@ class AuditLog:
         lines: list[str] = []
         if self.path.is_file():
             try:
-                lines = [
-                    line
-                    for line in self.path.read_text(encoding="utf-8").splitlines()
-                    if line.strip()
-                ]
+                lines = [line for line in self.path.read_text(encoding="utf-8").splitlines() if line.strip()]
             except OSError:
                 lines = []
         tail_hash = None

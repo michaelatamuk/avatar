@@ -41,9 +41,7 @@ def _overall(checks: list[dict[str, str]]) -> str:
     return "ok"
 
 
-def _probe_worker(
-    settings: Settings, transport: httpx.BaseTransport | None
-) -> dict[str, Any] | None:
+def _probe_worker(settings: Settings, transport: httpx.BaseTransport | None) -> dict[str, Any] | None:
     headers = {"X-Avatar-Token": settings.worker_token} if settings.worker_token else {}
     try:
         with httpx.Client(timeout=5.0, transport=transport) as client:
@@ -209,8 +207,7 @@ def run_doctor(
                 "llm",
                 "Language model",
                 "warn",
-                "Mock provider: text chat works offline. Set AVATAR_LLM_PROVIDER + "
-                "AVATAR_LLM_BASE_URL/MODEL/API_KEY for real replies.",
+                "Mock provider: text chat works offline. Set AVATAR_LLM_PROVIDER + AVATAR_LLM_BASE_URL/MODEL/API_KEY for real replies.",
             )
         )
     elif not settings.llm_configured:
@@ -238,8 +235,7 @@ def run_doctor(
                 "llm",
                 "Language model",
                 "ok",
-                f"{settings.llm_provider} · {settings.llm_model} @ "
-                f"{url_host(settings.llm_base_url)}{extra}",
+                f"{settings.llm_provider} · {settings.llm_model} @ {url_host(settings.llm_base_url)}{extra}",
             )
         )
 
@@ -267,9 +263,7 @@ def run_doctor(
                 )
             )
         else:
-            checks.append(
-                _check("auth", "Accounts", "ok", f"Accounts mode · {users} registered user(s)")
-            )
+            checks.append(_check("auth", "Accounts", "ok", f"Accounts mode · {users} registered user(s)"))
         if settings.rate_limit_requests <= 0:
             checks.append(
                 _check(
@@ -285,8 +279,7 @@ def run_doctor(
                     "rate_limit",
                     "Rate limiting",
                     "ok",
-                    f"{settings.rate_limit_requests} req / "
-                    f"{settings.rate_limit_window_seconds}s per IP",
+                    f"{settings.rate_limit_requests} req / {settings.rate_limit_window_seconds}s per IP",
                 )
             )
     else:
@@ -297,8 +290,7 @@ def run_doctor(
                     "rate_limit",
                     "Rate limiting",
                     "ok",
-                    f"{settings.rate_limit_requests} req / "
-                    f"{settings.rate_limit_window_seconds}s per IP",
+                    f"{settings.rate_limit_requests} req / {settings.rate_limit_window_seconds}s per IP",
                 )
             )
         else:
@@ -356,19 +348,13 @@ def run_doctor(
     # Optional JiuwenSwarm service.
     bridge = SwarmBridge(settings, transport=transport)
     if not settings.swarm_url.strip():
-        checks.append(
-            _check(
-                "swarm", "JiuwenSwarm bridge", "skip", "Disabled (set AVATAR_SWARM_URL to enable)"
-            )
-        )
+        checks.append(_check("swarm", "JiuwenSwarm bridge", "skip", "Disabled (set AVATAR_SWARM_URL to enable)"))
     elif not probe:
         checks.append(_check("swarm", "JiuwenSwarm bridge", "skip", "Probe skipped (--no-probe)"))
     else:
         status = bridge.status()
         if status.get("reachable"):
-            checks.append(
-                _check("swarm", "JiuwenSwarm bridge", "ok", f"Reachable at {status.get('url')}")
-            )
+            checks.append(_check("swarm", "JiuwenSwarm bridge", "ok", f"Reachable at {status.get('url')}"))
         elif not egress_allowed(settings, settings.swarm_url):
             checks.append(
                 _check(

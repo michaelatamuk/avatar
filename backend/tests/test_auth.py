@@ -27,17 +27,10 @@ def test_local_mode_is_account_free(client: TestClient) -> None:
         "registration_open": True,
     }
     assert client.get("/api/personas").status_code == 200
-    register = client.post(
-        "/api/auth/register", json={"username": "alice", "password": "password123"}
-    )
+    register = client.post("/api/auth/register", json={"username": "alice", "password": "password123"})
     assert register.status_code == 400
     assert "disabled" in register.json()["detail"].lower()
-    assert (
-        client.post(
-            "/api/auth/login", json={"username": "alice", "password": "password123"}
-        ).status_code
-        == 400
-    )
+    assert client.post("/api/auth/login", json={"username": "alice", "password": "password123"}).status_code == 400
 
 
 def test_accounts_mode_requires_login_and_supports_register_login_logout(tmp_path: Path) -> None:
@@ -57,14 +50,10 @@ def test_accounts_mode_requires_login_and_supports_register_login_logout(tmp_pat
 
         weak = client.post("/api/auth/register", json={"username": "alice", "password": "short"})
         assert weak.status_code == 400
-        bad_name = client.post(
-            "/api/auth/register", json={"username": "a!", "password": "password123"}
-        )
+        bad_name = client.post("/api/auth/register", json={"username": "a!", "password": "password123"})
         assert bad_name.status_code == 400
 
-        registered = client.post(
-            "/api/auth/register", json={"username": "Alice", "password": "password123"}
-        )
+        registered = client.post("/api/auth/register", json={"username": "Alice", "password": "password123"})
         assert registered.status_code == 201
         assert registered.json()["username"] == "alice"
         assert registered.json()["role"] == "owner"
@@ -73,9 +62,7 @@ def test_accounts_mode_requires_login_and_supports_register_login_logout(tmp_pat
         assert client.get("/api/auth/status").json()["authenticated"] is True
         assert client.get("/api/auth/me").json()["username"] == "alice"
 
-        duplicate = client.post(
-            "/api/auth/register", json={"username": "alice", "password": "password123"}
-        )
+        duplicate = client.post("/api/auth/register", json={"username": "alice", "password": "password123"})
         assert duplicate.status_code == 409
 
         logout = client.post("/api/auth/logout")
@@ -84,9 +71,7 @@ def test_accounts_mode_requires_login_and_supports_register_login_logout(tmp_pat
 
         wrong = client.post("/api/auth/login", json={"username": "alice", "password": "wrongpass"})
         assert wrong.status_code == 401
-        logged_in = client.post(
-            "/api/auth/login", json={"username": "ALICE", "password": "password123"}
-        )
+        logged_in = client.post("/api/auth/login", json={"username": "ALICE", "password": "password123"})
         assert logged_in.status_code == 200
         assert logged_in.json()["role"] == "owner"
         assert client.get("/api/personas").status_code == 200
@@ -101,15 +86,11 @@ def test_registration_can_be_closed_after_first_owner(tmp_path: Path) -> None:
     settings = _settings(tmp_path, auth_mode="accounts", registration_open=False)
     with TestClient(create_app(settings)) as client:
         assert client.get("/api/auth/status").json()["registration_open"] is True
-        first = client.post(
-            "/api/auth/register", json={"username": "owner", "password": "password123"}
-        )
+        first = client.post("/api/auth/register", json={"username": "owner", "password": "password123"})
         assert first.status_code == 201
         assert client.get("/api/auth/status").json()["registration_open"] is False
         client.post("/api/auth/logout")
-        second = client.post(
-            "/api/auth/register", json={"username": "guest", "password": "password123"}
-        )
+        second = client.post("/api/auth/register", json={"username": "guest", "password": "password123"})
         assert second.status_code == 403
         assert "closed" in second.json()["detail"].lower()
 

@@ -8,6 +8,7 @@ HTML or multi-page PDF files built on this machine; no cloud service is called.
 from __future__ import annotations
 
 import base64
+import contextlib
 import csv
 import html
 import io
@@ -108,9 +109,7 @@ def _validate_style(style: str) -> str:
 
 
 def list_projects(settings: Settings) -> list[dict[str, Any]]:
-    return sorted(
-        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
-    )
+    return sorted(_read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True)
 
 
 def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
@@ -184,12 +183,7 @@ def create_project(
     if not cleaned_title:
         raise ValueError("Title cannot be empty")
     style_id = _validate_style(style)
-    panels = _reorder(
-        [
-            _make_panel(item, index + 1)
-            for index, item in enumerate(_split_script(cleaned_title, script))
-        ]
-    )
+    panels = _reorder([_make_panel(item, index + 1) for index, item in enumerate(_split_script(cleaned_title, script))])
     now = _now_iso()
     project: dict[str, Any] = {
         "id": _new_id("sb"),
@@ -307,13 +301,19 @@ def update_panel(
     if dialogue is not None:
         cleaned_dialogue = _clean(dialogue, 400)
         if cleaned_dialogue != str(panel.get("dialogue") or "") and panel.get("narration_ready"):
-            try:
+            with contextlib.suppress(KeyError):
                 panel_narration_path(settings, project_id, panel_id).unlink(missing_ok=True)
-            except KeyError:
-                pass
-            panel.update({"narration_ready": False, "narration_url": "", "narration_bytes": 0,
-                          "narration_language": "", "narration_voice_id": "", "narration_label": "",
-                          "narration_note": ""})
+            panel.update(
+                {
+                    "narration_ready": False,
+                    "narration_url": "",
+                    "narration_bytes": 0,
+                    "narration_language": "",
+                    "narration_voice_id": "",
+                    "narration_label": "",
+                    "narration_note": "",
+                }
+            )
         panel["dialogue"] = cleaned_dialogue
     if speaker is not None:
         panel["speaker"] = _clean(speaker, 60)
@@ -340,9 +340,7 @@ def delete_panel(settings: Settings, project_id: str, panel_id: str) -> bool:
     return True
 
 
-def generate_panel_image(
-    settings: Settings, project_id: str, panel_id: str
-) -> dict[str, Any] | None:
+def generate_panel_image(settings: Settings, project_id: str, panel_id: str) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
         return None
@@ -389,29 +387,18 @@ def export_html(settings: Settings, project_id: str) -> str | None:
         artwork = _panel_image_bytes(settings, panel)
         if artwork:
             encoded = base64.b64encode(artwork).decode("ascii")
-            image_html = (
-                f'<img src="data:image/png;base64,{encoded}" '
-                f'alt="{html.escape(str(panel.get("prompt") or ""))}" />'
-            )
+            image_html = f'<img src="data:image/png;base64,{encoded}" alt="{html.escape(str(panel.get("prompt") or ""))}" />'
         else:
-            image_html = (
-                '<div class="placeholder">No panel image yet '
-                f'({html.escape(str(panel.get("image_generator") or "generate it in Imagine"))})'
-                "</div>"
-            )
+            image_html = f'<div class="placeholder">No panel image yet ({html.escape(str(panel.get("image_generator") or "generate it in Imagine"))})</div>'
         speaker = html.escape(str(panel.get("speaker") or ""))
         dialogue = html.escape(str(panel.get("dialogue") or ""))
         prompt = html.escape(str(panel.get("prompt") or ""))
-        line = (
-            f'<p class="dialogue"><strong>{speaker}:</strong> {dialogue}</p>'
-            if dialogue
-            else ""
-        )
+        line = f'<p class="dialogue"><strong>{speaker}:</strong> {dialogue}</p>' if dialogue else ""
         cards.append(
             '<article class="panel">'
             f'<div class="frame">{image_html}</div>'
             f'<div class="meta"><span class="num">Panel {index + 1} - '
-            f'{int(panel.get("duration") or 3)}s</span>'
+            f"{int(panel.get('duration') or 3)}s</span>"
             f'<p class="prompt">{prompt}</p>{line}</div>'
             "</article>"
         )
@@ -447,7 +434,7 @@ footer {{ margin-top: 20px; font-size: 11px; color: #6b6685; }}
 <h1>{title}</h1>
 <p class="note">{note}</p>
 <section class="grid">
-{''.join(cards)}
+{"".join(cards)}
 </section>
 <footer>{AI_LABEL} - exported locally from Avatar Studio on {html.escape(_now_iso())}</footer>
 </body>
@@ -491,9 +478,7 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
             try:
                 with Image.open(io.BytesIO(artwork)) as opened:
                     size = (frame[2] - frame[0], frame[3] - frame[1])
-                    fitted = ImageOps.fit(
-                        opened.convert("RGB"), size, method=Image.Resampling.LANCZOS
-                    )
+                    fitted = ImageOps.fit(opened.convert("RGB"), size, method=Image.Resampling.LANCZOS)
                     page.paste(fitted, (frame[0], frame[1]))
             except Exception:
                 draw.rectangle(frame, fill=(234, 230, 250), outline=(196, 188, 230))
@@ -602,15 +587,17 @@ def render_panel_narration(
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
-    panel.update({
-        "narration_ready": True,
-        "narration_url": f"/api/storyboard/projects/{project_id}/panels/{panel_id}/narration",
-        "narration_bytes": len(wav),
-        "narration_language": lang,
-        "narration_voice_id": voice_key,
-        "narration_label": "Synthetic narration",
-        "narration_note": "Synthetic narration generated locally with TTS; labelled wherever it appears.",
-    })
+    panel.update(
+        {
+            "narration_ready": True,
+            "narration_url": f"/api/storyboard/projects/{project_id}/panels/{panel_id}/narration",
+            "narration_bytes": len(wav),
+            "narration_language": lang,
+            "narration_voice_id": voice_key,
+            "narration_label": "Synthetic narration",
+            "narration_note": "Synthetic narration generated locally with TTS; labelled wherever it appears.",
+        }
+    )
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return panel

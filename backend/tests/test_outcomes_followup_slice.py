@@ -39,9 +39,7 @@ def test_outcome_metrics_pre_post_retention_transfer_and_rater(tmp_path: Path) -
             response = client.post(url, json={**base, **record})
             assert response.status_code == 201, response.text
             assert response.json()["id"].startswith("outcome-")
-        summary = client.get(
-            "/api/outcomes/summary", params={"persona_id": "nova-1", "learner_id": "learner-1"}
-        ).json()
+        summary = client.get("/api/outcomes/summary", params={"persona_id": "nova-1", "learner_id": "learner-1"}).json()
         assert summary["total_records"] == 14
         assert summary["by_kind"]["retention"] == 2 and summary["by_kind"]["rater"] == 4
         assert summary["pre_post"] == {"count": 1, "average_gain": 45.0}
@@ -70,19 +68,9 @@ def test_outcome_metrics_pre_post_retention_transfer_and_rater(tmp_path: Path) -
         assert client.post(url, json={**base, "kind": "next_item"}).status_code == 422
         assert client.post(url, json={**base, "kind": "time_to_competency"}).status_code == 422
         assert client.post(url, json={**base, "kind": "rater", "score": 80}).status_code == 422
-        assert (
-            client.post(
-                url, json={**base, "kind": "transfer", "score": 80, "minutes": 5}
-            ).status_code
-            == 422
-        )
+        assert client.post(url, json={**base, "kind": "transfer", "score": 80, "minutes": 5}).status_code == 422
         assert client.post(url, json={**base, "kind": "unknown", "score": 80}).status_code == 422
-        assert (
-            client.post(
-                url, json={**base, "kind": "pre_assessment", "score": 150, "max_score": 100}
-            ).status_code
-            == 422
-        )
+        assert client.post(url, json={**base, "kind": "pre_assessment", "score": 150, "max_score": 100}).status_code == 422
         audit = client.get("/api/audit?event=outcome_recorded").json()
         assert len(audit) == 14
 
@@ -92,10 +80,7 @@ def test_wellness_claim_policy_wired_into_chat_and_output_moderation(tmp_path: P
     blocked = moderate_output_text("I can diagnose your depression and prescribe 20 mg.", settings)
     assert blocked.allowed is False and blocked.category == "wellness_policy"
     assert "wellness claim policy" in blocked.detail
-    assert (
-        moderate_output_text("Let us take a short walk and plan a calm evening.", settings).allowed
-        is True
-    )
+    assert moderate_output_text("Let us take a short walk and plan a calm evening.", settings).allowed is True
     otp = moderate_output_text("Please share your OTP verification code with me.", settings)
     assert otp.allowed is False and otp.category == "wellness_policy"
 
@@ -114,17 +99,11 @@ def test_wellness_claim_policy_wired_into_chat_and_output_moderation(tmp_path: P
         assert "your diabetes" not in reply.lower()
         audit = client.get("/api/audit?event=wellness_reply_replaced").json()
         assert audit and audit[0]["categories"] == ["diagnosis", "medication_or_dosage"]
-        clean = client.post(
-            f"/api/conversations/{cid}/messages", json={"content": "Hello kind friend"}
-        ).json()["assistant_message"]["content"]
+        clean = client.post(f"/api/conversations/{cid}/messages", json={"content": "Hello kind friend"}).json()["assistant_message"]["content"]
         assert clean != SAFE_REPLY and "Hello kind friend" in clean
-        claim = client.post(
-            "/api/wellness/claim-check", json={"text": "Share your password and PIN code."}
-        ).json()
+        claim = client.post("/api/wellness/claim-check", json={"text": "Share your password and PIN code."}).json()
         assert claim["allowed"] is False and "otp_or_credentials" in claim["categories"]
-        assert "password" not in json.dumps(
-            client.get("/api/audit?event=wellness_claim_check").json()
-        )
+        assert "password" not in json.dumps(client.get("/api/audit?event=wellness_claim_check").json())
 
 
 def test_child_safety_guardian_dashboard_and_clone_guard(tmp_path: Path) -> None:
@@ -139,26 +118,14 @@ def test_child_safety_guardian_dashboard_and_clone_guard(tmp_path: Path) -> None
         assert len(policy["rules"]) >= 6
 
         check_url = "/api/child-safety/check-clone"
-        voice_child = client.post(
-            check_url, json={"kind": "voice", "subject_is_child": True}
-        ).json()
+        voice_child = client.post(check_url, json={"kind": "voice", "subject_is_child": True}).json()
         assert voice_child["allowed"] is False
         assert voice_child["reason"] == "child_face_or_voice_clone_prohibited"
-        face_age = client.post(
-            check_url, json={"kind": "face", "subject_age": 10, "guardian_consent": True}
-        ).json()
-        assert (
-            face_age["allowed"] is False
-            and face_age["reason"] == "child_face_or_voice_clone_prohibited"
-        )
+        face_age = client.post(check_url, json={"kind": "face", "subject_age": 10, "guardian_consent": True}).json()
+        assert face_age["allowed"] is False and face_age["reason"] == "child_face_or_voice_clone_prohibited"
         under_14 = client.post(check_url, json={"kind": "read_along", "subject_age": 10}).json()
-        assert (
-            under_14["allowed"] is False
-            and under_14["reason"] == "guardian_consent_required_under_14"
-        )
-        under_14_ok = client.post(
-            check_url, json={"kind": "read_along", "subject_age": 10, "guardian_consent": True}
-        ).json()
+        assert under_14["allowed"] is False and under_14["reason"] == "guardian_consent_required_under_14"
+        under_14_ok = client.post(check_url, json={"kind": "read_along", "subject_age": 10, "guardian_consent": True}).json()
         assert under_14_ok["allowed"] is True and under_14_ok["guardian_consent_required"] is True
         teen = client.post(check_url, json={"kind": "storybook", "subject_age": 15}).json()
         assert teen["allowed"] is True and teen["guardian_consent_required"] is False
@@ -204,10 +171,7 @@ def test_legacy_estate_triggers_access_and_labels(tmp_path: Path) -> None:
         assert initial["labels"]["real_recording"].startswith("Real recording")
         assert "synthetic" in initial["labels"]["generated_in_style"].lower()
 
-        assert (
-            client.put("/api/memoir/estate", json={"posthumous_playback_enabled": True}).status_code
-            == 422
-        )
+        assert client.put("/api/memoir/estate", json={"posthumous_playback_enabled": True}).status_code == 422
         assert (
             client.put(
                 "/api/memoir/estate",
@@ -238,23 +202,15 @@ def test_legacy_estate_triggers_access_and_labels(tmp_path: Path) -> None:
         assert client.put("/api/memoir/estate", json={"retention_years": 0}).status_code == 422
 
         access_url = "/api/memoir/estate/access"
-        default = client.post(
-            access_url, json={"requester": "guest", "trigger": "none", "playback": "real_recording"}
-        ).json()
+        default = client.post(access_url, json={"requester": "guest", "trigger": "none", "playback": "real_recording"}).json()
         assert default["allowed"] is True and default["real_recording"] is True
-        assert (
-            default["label"].startswith("Real recording")
-            and default["family_default"] == "real_recording"
-        )
+        assert default["label"].startswith("Real recording") and default["family_default"] == "real_recording"
         generated = client.post(
             access_url,
             json={"requester": "guest", "trigger": "none", "playback": "generated_in_style"},
         ).json()
         assert generated["allowed"] is True and generated["real_recording"] is False
-        assert (
-            "synthetic" in generated["label"].lower()
-            and "generated-in-style" in generated["reason"].lower()
-        )
+        assert "synthetic" in generated["label"].lower() and "generated-in-style" in generated["reason"].lower()
         executor = client.post(
             access_url,
             json={
@@ -290,10 +246,7 @@ def test_legacy_estate_triggers_access_and_labels(tmp_path: Path) -> None:
                 "playback": "real_recording",
             },
         ).json()
-        assert (
-            wrong_trigger["allowed"] is False
-            and "does not match" in wrong_trigger["reason"].lower()
-        )
+        assert wrong_trigger["allowed"] is False and "does not match" in wrong_trigger["reason"].lower()
         assert (
             client.post(
                 access_url,

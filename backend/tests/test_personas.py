@@ -49,9 +49,7 @@ def test_persona_crud_roundtrip(client: TestClient) -> None:
 
 
 def test_persona_validation_rejects_bad_mode_and_empty_name(client: TestClient) -> None:
-    bad_mode = client.post(
-        "/api/personas", json={"name": "Bad", "mode": "wizard", "system_prompt": "x"}
-    )
+    bad_mode = client.post("/api/personas", json={"name": "Bad", "mode": "wizard", "system_prompt": "x"})
     assert bad_mode.status_code == 422
     empty_name = client.post("/api/personas", json={"name": "", "mode": "companion"})
     assert empty_name.status_code == 422

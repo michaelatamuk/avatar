@@ -39,9 +39,7 @@ def test_long_conversation_uses_rolling_summary(tmp_path: Path) -> None:
     llm = SummaryLLM()
     app.state.llm = llm
     with TestClient(app) as client:
-        persona_id = next(
-            p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova"
-        )
+        persona_id = next(p["id"] for p in client.get("/api/personas").json() if p["name"] == "Nova")
         conversation = client.post("/api/conversations", json={"persona_id": persona_id}).json()
         url = f"/api/conversations/{conversation['id']}/messages"
 
