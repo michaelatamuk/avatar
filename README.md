@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <img src="docs/assets/banner-hero-v7.png" alt="Avatar — The Living Studio" width="100%" />
 </p>
 
