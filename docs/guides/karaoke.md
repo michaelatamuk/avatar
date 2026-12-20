@@ -12,7 +12,8 @@ prepare a basic local backing track.
   cancellation makes a local backing track (`instrumental_ready`); the original audio is preserved.
   Other sources play as-is and the UI says so.
 - **Player:** original/instrumental toggle and timed lyric list that highlights the active line as
-  the audio plays.
+  the audio plays; clicking any lyric line jumps the audio to that line's start time and starts
+  playback (autoplay-blocked environments are silently ignored).
 - **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`) and SRT with line-to-line timings.
 - **Consent scaffold:** a consent checkbox is stored per project and can be toggled in the UI.
 - **Honest boundary:** AI cover voice conversion needs a local voice-conversion worker (RVC /

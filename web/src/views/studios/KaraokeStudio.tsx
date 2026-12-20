@@ -30,6 +30,7 @@ export function KaraokeStudio() {
   const [currentTime, setCurrentTime] = useState(0);
   const [savingConsent, setSavingConsent] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,6 +126,19 @@ export function KaraokeStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingConsent(false);
+    }
+  }
+
+  function seekToLine(seconds: number) {
+    const audio = audioRef.current;
+    setCurrentTime(seconds);
+    if (!audio) return;
+    try {
+      audio.currentTime = seconds;
+      const promise = audio.play();
+      if (promise && typeof promise.catch === 'function') void promise.catch(() => undefined);
+    } catch {
+      // Playback may be blocked in tests or by browser autoplay rules.
     }
   }
 
@@ -304,6 +318,7 @@ export function KaraokeStudio() {
           </div>
           <audio
             key={trackUrl}
+            ref={audioRef}
             className="mv-song-audio"
             controls
             src={trackUrl}
@@ -318,18 +333,27 @@ export function KaraokeStudio() {
           {selected.lines.length === 0 ? (
             <p className="field-hint">Paste lyrics to see synced lines here.</p>
           ) : (
-            <ol className="karaoke-lines">
-              {selected.lines.map((line, index) => (
-                <li
-                  key={line.id}
-                  className={index === activeIndex ? 'is-active' : undefined}
-                  data-start={line.start_seconds}
-                >
-                  <span>{line.start_seconds.toFixed(1)}s</span>
-                  <strong>{line.text}</strong>
-                </li>
-              ))}
-            </ol>
+            <>
+              <p className="field-hint">Click any lyric line to jump the audio there.</p>
+              <ol className="karaoke-lines">
+                {selected.lines.map((line, index) => (
+                  <li
+                    key={line.id}
+                    className={index === activeIndex ? 'is-active' : undefined}
+                    data-start={line.start_seconds}
+                  >
+                    <button
+                      type="button"
+                      className="karaoke-line-button"
+                      onClick={() => seekToLine(line.start_seconds)}
+                    >
+                      <span>{line.start_seconds.toFixed(1)}s</span>
+                      <strong>{line.text}</strong>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
           )}
           <div className="creator-note">
             <p>{selected.conversion_note}</p>

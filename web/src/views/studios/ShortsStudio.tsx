@@ -30,7 +30,9 @@ export function ShortsStudio() {
   const [clipEnd, setClipEnd] = useState('10');
   const [clipCaption, setClipCaption] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -149,6 +151,30 @@ export function ShortsStudio() {
       setError(errorMessage(caught));
     } finally {
       setBusy(null);
+    }
+  }
+
+  function previewClip(clip: { id: string; start_seconds: number; end_seconds: number }) {
+    const video = videoRef.current;
+    setPreviewingId(clip.id);
+    if (!video) return;
+    try {
+      video.currentTime = clip.start_seconds;
+      const promise = video.play();
+      if (promise && typeof promise.catch === 'function') void promise.catch(() => undefined);
+    } catch {
+      // Playback may be blocked in tests or by browser autoplay rules.
+    }
+  }
+
+  function handleVideoTime() {
+    const video = videoRef.current;
+    if (!video || !selected || !previewingId) return;
+    const clip = selected.clips.find((item) => item.id === previewingId);
+    if (!clip) return;
+    if (video.currentTime >= clip.end_seconds) {
+      video.pause();
+      setPreviewingId(null);
     }
   }
 
@@ -331,10 +357,12 @@ export function ShortsStudio() {
           </div>
           {selected.media_media_type.startsWith('video/') ? (
             <video
+              ref={videoRef}
               className="look-video"
               controls
               src={selected.media_url}
               aria-label={`Source video: ${selected.title}`}
+              onTimeUpdate={handleVideoTime}
             />
           ) : (
             <audio
@@ -358,6 +386,15 @@ export function ShortsStudio() {
                   </p>
                   {clip.caption && <p className="mv-scene-lyrics">{clip.caption}</p>}
                   <div className="creator-actions">
+                    {selected.media_media_type.startsWith('video/') && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => previewClip(clip)}
+                      >
+                        {previewingId === clip.id ? 'Playing preview…' : 'Preview clip'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="primary-button"

@@ -83,5 +83,11 @@ describe('Karaoke Studio', () => {
     expect(
       within(player).getByRole('button', { name: /Consent recorded/ }),
     ).toBeInTheDocument();
+
+    const secondLine = within(player).getByRole('button', { name: /Second line/ });
+    await user.click(secondLine);
+    expect(secondLine.closest('li')).toHaveClass('is-active');
+    const audio = within(player).getByLabelText('Karaoke audio: Lantern Song');
+    expect((audio as HTMLAudioElement).currentTime).toBe(12.5);
   });
 });

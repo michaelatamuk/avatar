@@ -86,5 +86,12 @@ describe('Shorts Studio', () => {
     );
     expect(within(workspace).getByRole('button', { name: 'Render 9:16 clip' })).toBeDisabled();
     expect(within(workspace).getByText(/ffmpeg not found/)).toBeInTheDocument();
+
+    await user.click(within(workspace).getByRole('button', { name: 'Preview clip' }));
+    const sourceVideo = within(workspace).getByLabelText(
+      'Source video: Long talk',
+    ) as HTMLVideoElement;
+    expect(sourceVideo.currentTime).toBe(10);
+    expect(within(workspace).getByRole('button', { name: 'Playing preview…' })).toBeInTheDocument();
   });
 });
