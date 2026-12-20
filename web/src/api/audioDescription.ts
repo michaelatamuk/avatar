@@ -8,6 +8,14 @@ export interface AudioDescriptionCue {
   text: string;
 }
 
+export interface AudioDescriptionInfo {
+  label: string;
+  local_only: boolean;
+  video_types: string[];
+  ffmpeg_available: boolean;
+  note: string;
+}
+
 export interface AudioDescriptionProject {
   id: string;
   title: string;
@@ -26,10 +34,28 @@ export interface AudioDescriptionProject {
   narration_language: string;
   narration_voice_id: string;
   narration_note: string;
+  muxed_ready: boolean;
+  muxed_url: string;
+  muxed_bytes: number;
+  muxed_rendered_at: string;
+  muxed_note: string;
   created_at: string;
   updated_at: string;
   video_url: string;
   srt_url: string;
+}
+
+export function audioDescriptionInfo(): Promise<AudioDescriptionInfo> {
+  return request<AudioDescriptionInfo>('/api/audio-description/info');
+}
+
+export function muxAudioDescriptionNarration(
+  projectId: string,
+): Promise<AudioDescriptionProject> {
+  return request<AudioDescriptionProject>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}/mux`,
+    { method: 'POST' },
+  );
 }
 
 export function audioDescriptionProjects(): Promise<{ projects: AudioDescriptionProject[] }> {

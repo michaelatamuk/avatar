@@ -14,9 +14,13 @@ narration track.
 - **Generate narration** - each cue text is synthesized with the local TTS helper (`VoiceClient`,
   local worker or built-in demo TTS) and placed at its cue start time in a 16-bit WAV description
   track. The download link returns `<project>-narration.wav`.
-- The narration track is **not muxed into the video yet**; the UI and API notes say so plainly and
-  suggest playing both together or combining them in an editor. If cues overlap, later narration
-  shifts after the previous line and the note mentions it.
+- **Mux narration into MP4 (local ffmpeg):** when local ffmpeg is available, `POST
+  /api/audio-description/projects/{id}/mux` mixes the narration track with the video's original
+  audio (or replaces audio when the clip has none), copies the video stream and stores
+  `<project>-described.mp4` (`GET .../muxed`). If local ffmpeg is missing, `GET .../info` reports
+  `ffmpeg_available: false`, the UI disables the mux button with an honest note and the API
+  returns a clear `422`; the narration WAV and SRT still work offline.
+- If cues overlap, later narration shifts after the previous line and the note mentions it.
 - No cloud service is called.
 
 ## API
@@ -30,6 +34,8 @@ narration track.
 - `GET /api/audio-description/projects/{id}/srt` - SRT download.
 - `POST /api/audio-description/projects/{id}/narration` (JSON `language`, `voice_id`) - render
   narration; `GET /api/audio-description/projects/{id}/narration` - WAV download.
+- `POST /api/audio-description/projects/{id}/mux` - mux narration into MP4 with local ffmpeg;
+  `GET /api/audio-description/projects/{id}/muxed` - download the described MP4.
 
 ## How it is wired
 

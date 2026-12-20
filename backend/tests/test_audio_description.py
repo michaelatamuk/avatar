@@ -56,7 +56,7 @@ def test_audio_description_project_cues_srt_and_narration(tmp_path: Path) -> Non
         assert info.status_code == 200
         body = info.json()
         assert body["local_only"] is True
-        assert "not muxed" in body["note"]
+        assert "mux" in body["note"].lower()
 
         created = client.post(
             "/api/audio-description/projects",
@@ -219,3 +219,71 @@ def test_audio_description_project_list_and_missing(tmp_path: Path) -> None:
             client.post("/api/audio-description/projects/ad-missing/narration", json={}).status_code
             == 404
         )
+
+
+def test_audio_description_mux_uses_local_ffmpeg_with_fallback(tmp_path: Path, monkeypatch) -> None:
+    from avatar.api import get_voice
+
+    calls: list[list[str]] = []
+
+    class Result:
+        def __init__(self, code: int) -> None:
+            self.returncode = code
+            self.stderr = b""
+
+    def fake_run(command, capture_output, timeout, check):
+        calls.append(list(command))
+        if len(calls) == 1:
+            return Result(1)
+        target = Path(command[-1])
+        target.write_bytes(b"fake-described-mp4")
+        return Result(0)
+
+    app = create_app(_settings(tmp_path))
+    app.dependency_overrides[get_voice] = lambda: FakeVoice()
+    with TestClient(app) as client:
+        monkeypatch.setattr("avatar.services.audio_description._ffmpeg_binary", lambda settings: "")
+        info = client.get("/api/audio-description/info").json()
+        assert info["ffmpeg_available"] is False
+        assert "ffmpeg was not found" in info["note"]
+
+        project = client.post(
+            "/api/audio-description/projects",
+            data={"title": "Mux test"},
+            files={"video": ("clip.mp4", b"fake-mp4", "video/mp4")},
+        ).json()
+        project_id = project["id"]
+        no_narration = client.post(f"/api/audio-description/projects/{project_id}/mux")
+        assert no_narration.status_code == 422
+        assert "narration" in no_narration.json()["detail"].lower()
+        client.post(
+            f"/api/audio-description/projects/{project_id}/cues",
+            json={"start_seconds": 1, "end_seconds": 3, "text": "A garden at dawn."},
+        )
+        client.post(f"/api/audio-description/projects/{project_id}/narration", json={})
+        no_ffmpeg = client.post(f"/api/audio-description/projects/{project_id}/mux")
+        assert no_ffmpeg.status_code == 422
+        assert "ffmpeg" in no_ffmpeg.json()["detail"].lower()
+
+        monkeypatch.setattr(
+            "avatar.services.audio_description._ffmpeg_binary", lambda settings: "ffmpeg"
+        )
+        monkeypatch.setattr("avatar.services.audio_description.subprocess.run", fake_run)
+        assert client.get("/api/audio-description/info").json()["ffmpeg_available"] is True
+        muxed = client.post(f"/api/audio-description/projects/{project_id}/mux")
+        assert muxed.status_code == 200
+        body = muxed.json()
+        assert body["muxed_ready"] is True
+        assert body["muxed_url"] == f"/api/audio-description/projects/{project_id}/muxed"
+        assert body["muxed_bytes"] == len(b"fake-described-mp4")
+        assert "mixed with" in body["muxed_note"].lower()
+        assert len(calls) == 2
+        assert "amix=inputs=2" in calls[0][calls[0].index("-filter_complex") + 1]
+        assert "1:a:0" in calls[1]
+        video = client.get(body["muxed_url"])
+        assert video.status_code == 200
+        assert video.headers["content-type"] == "video/mp4"
+        assert video.content == b"fake-described-mp4"
+        assert client.delete(f"/api/audio-description/projects/{project_id}").status_code == 204
+        assert client.get(body["muxed_url"]).status_code == 404
+    app.dependency_overrides.clear()

@@ -49,6 +49,16 @@ describe('Audio Description Studio', () => {
     };
     let cueBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
+      {
+        path: '/api/audio-description/info',
+        body: {
+          label: 'Synthetic narration',
+          local_only: true,
+          video_types: ['video/mp4'],
+          ffmpeg_available: false,
+          note: 'Local ffmpeg was not found, so muxing narration into an MP4 is disabled.',
+        },
+      },
       { path: '/api/audio-description/projects', body: { projects: [] } },
       {
         method: 'POST',
@@ -122,6 +132,9 @@ describe('Audio Description Studio', () => {
     expect(
       within(workspace).getByRole('link', { name: 'Download narration WAV' }),
     ).toHaveAttribute('href', '/api/audio-description/projects/ad-1/narration');
-    expect(within(workspace).getByText(/not muxed into the video yet/)).toBeInTheDocument();
+    expect(
+      within(workspace).getByRole('button', { name: 'Mux narration into MP4' }),
+    ).toBeDisabled();
+    expect(within(workspace).getByText(/Local ffmpeg was not found/)).toBeInTheDocument();
   });
 });

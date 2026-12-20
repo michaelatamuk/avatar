@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addAudioDescriptionCue,
+  audioDescriptionInfo,
   audioDescriptionProject,
   audioDescriptionProjects,
   createAudioDescriptionProject,
   deleteAudioDescriptionCue,
   deleteAudioDescriptionProject,
+  muxAudioDescriptionNarration,
   renderAudioDescriptionNarration,
   updateAudioDescriptionCue,
   type AudioDescriptionCue,
+  type AudioDescriptionInfo,
   type AudioDescriptionProject,
 } from '../../api/audioDescription';
 
@@ -124,8 +127,10 @@ function CueCard({
 }
 
 export function AudioDescriptionStudio() {
+  const [info, setInfo] = useState<AudioDescriptionInfo | null>(null);
   const [projects, setProjects] = useState<AudioDescriptionProject[]>([]);
   const [loading, setLoading] = useState(true);
+  const [muxing, setMuxing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -142,9 +147,10 @@ export function AudioDescriptionStudio() {
 
   useEffect(() => {
     let cancelled = false;
-    audioDescriptionProjects()
-      .then((data) => {
+    Promise.all([audioDescriptionInfo().catch(() => null), audioDescriptionProjects()])
+      .then(([infoData, data]) => {
         if (cancelled) return;
+        setInfo(infoData);
         setProjects(data.projects);
         setSelectedId((current) => current ?? data.projects[0]?.id ?? null);
       })
@@ -267,6 +273,19 @@ export function AudioDescriptionStudio() {
       setError(errorMessage(caught));
     } finally {
       setRendering(false);
+    }
+  }
+
+  async function handleMux() {
+    if (!selected || muxing || !selected.narration_ready) return;
+    setMuxing(true);
+    setError(null);
+    try {
+      replaceProject(await muxAudioDescriptionNarration(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setMuxing(false);
     }
   }
 
@@ -503,6 +522,38 @@ export function AudioDescriptionStudio() {
                     >
                       Download narration WAV
                     </a>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={muxing || !info?.ffmpeg_available}
+                      onClick={() => void handleMux()}
+                    >
+                      {muxing ? 'Muxing locally…' : 'Mux narration into MP4'}
+                    </button>
+                    <p className="field-hint">
+                      {info?.ffmpeg_available
+                        ? 'Local ffmpeg is available: mux the narration track into an MP4.'
+                        : 'Local ffmpeg was not found, so muxing into an MP4 is disabled; the narration WAV and SRT still work.'}
+                    </p>
+                    {selected.muxed_ready && (
+                      <div className="clean-result">
+                        <span className="field-label">Muxed described video</span>
+                        <video
+                          className="look-video"
+                          controls
+                          src={selected.muxed_url}
+                          aria-label={`Muxed described video: ${selected.title}`}
+                        />
+                        <p className="field-hint">{selected.muxed_note}</p>
+                        <a
+                          className="text-button"
+                          href={selected.muxed_url}
+                          download={`${selected.id}-described.mp4`}
+                        >
+                          Download described MP4
+                        </a>
+                      </div>
+                    )}
                   </>
                 ) : (
                   <p className="field-hint">

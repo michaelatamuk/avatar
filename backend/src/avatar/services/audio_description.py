@@ -13,6 +13,8 @@ import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import uuid
 import wave
 from datetime import UTC, datetime
@@ -172,6 +174,12 @@ def create_project(
         "narration_language": "en",
         "narration_voice_id": "default",
         "narration_note": "",
+        "muxed_ready": False,
+        "muxed_filename": "",
+        "muxed_url": "",
+        "muxed_bytes": 0,
+        "muxed_rendered_at": "",
+        "muxed_note": "",
         "created_at": now,
         "updated_at": now,
         "video_url": f"/api/audio-description/projects/{project_id}/video",
@@ -193,6 +201,9 @@ def delete_project(settings: Settings, project_id: str) -> bool:
     if record is not None and re.fullmatch(r"ad-[a-z0-9-]+", project_id):
         (_files_dir(settings) / str(record.get("video_filename") or "")).unlink(missing_ok=True)
         (_files_dir(settings) / f"{project_id}-narration.wav").unlink(missing_ok=True)
+        muxed_name = str(record.get("muxed_filename") or "")
+        if muxed_name:
+            (_files_dir(settings) / muxed_name).unlink(missing_ok=True)
     return True
 
 
@@ -452,6 +463,116 @@ def render_narration(
             "narration_language": language or "en",
             "narration_voice_id": voice_id or "default",
             "narration_note": note,
+            "updated_at": _now_iso(),
+        }
+    )
+    _replace(settings, project)
+    return project
+
+
+def _ffmpeg_binary(settings: Settings) -> str:
+    configured = settings.ffmpeg_path.strip()
+    if configured and Path(configured).is_file():
+        return configured
+    if configured:
+        found = shutil.which(configured)
+        if found:
+            return found
+    return shutil.which("ffmpeg") or ""
+
+
+def ffmpeg_available(settings: Settings) -> bool:
+    return bool(_ffmpeg_binary(settings))
+
+
+def muxed_path(settings: Settings, project_id: str) -> Path:
+    project = get_project(settings, project_id)
+    if project is None or not project.get("muxed_ready"):
+        raise KeyError("Muxed video not found")
+    path = _files_dir(settings) / str(project.get("muxed_filename") or "")
+    if not path.is_file():
+        raise KeyError("Muxed video not found")
+    return path
+
+
+def mux_narration(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if not project.get("narration_ready"):
+        raise ValueError("Generate narration before muxing it into the video")
+    ffmpeg = _ffmpeg_binary(settings)
+    if not ffmpeg:
+        raise ValueError(
+            "Local ffmpeg is needed to mux narration into an MP4. The narration WAV and SRT "
+            "still work offline."
+        )
+    try:
+        video_file, _media_type = video_path(settings, project_id)
+    except KeyError as exc:
+        raise ValueError("Stored video file is missing") from exc
+    narration_file = narration_path(settings, project_id)
+    filename = f"{project_id}-described.mp4"
+    directory = _files_dir(settings)
+    target = directory / filename
+    temp = directory / f".{project_id}-described.tmp.mp4"
+
+    def attempt(command: list[str]) -> bool:
+        try:
+            result = subprocess.run(command, capture_output=True, timeout=300, check=False)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return result.returncode == 0 and temp.is_file() and temp.stat().st_size > 0
+
+    base = [ffmpeg, "-y", "-loglevel", "error", "-i", str(video_file), "-i", str(narration_file)]
+    mixed = base + [
+        "-filter_complex",
+        "[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0[a]",
+        "-map",
+        "0:v:0",
+        "-map",
+        "[a]",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-shortest",
+        str(temp),
+    ]
+    muxed = False
+    if attempt(mixed):
+        muxed = True
+    else:
+        temp.unlink(missing_ok=True)
+        replace_audio = base + [
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-shortest",
+            str(temp),
+        ]
+        if attempt(replace_audio):
+            muxed = True
+    if not muxed:
+        temp.unlink(missing_ok=True)
+        raise ValueError("Local ffmpeg could not mux narration into this video")
+    os.replace(temp, target)
+    project.update(
+        {
+            "muxed_ready": True,
+            "muxed_filename": filename,
+            "muxed_url": f"/api/audio-description/projects/{project_id}/muxed",
+            "muxed_bytes": target.stat().st_size,
+            "muxed_rendered_at": _now_iso(),
+            "muxed_note": (
+                "Narration muxed into MP4 locally with ffmpeg (original audio mixed with the "
+                "synthetic narration when present, otherwise narration replaces audio)."
+            ),
             "updated_at": _now_iso(),
         }
     )

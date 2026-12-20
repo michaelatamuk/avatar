@@ -526,8 +526,11 @@ from avatar.services.audio_description import (
     delete_cue as audio_description_delete_cue,
     delete_project as audio_description_delete_project,
     export_srt as audio_description_export_srt,
+    ffmpeg_available as audio_description_ffmpeg_available,
     get_project as audio_description_get_project,
     list_projects as audio_description_list_projects,
+    mux_narration as audio_description_mux_narration,
+    muxed_path as audio_description_muxed_path,
     narration_path as audio_description_narration_path,
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
@@ -12076,16 +12079,22 @@ def karaoke_project_export(
 
 
 @router.get("/audio-description/info")
-def audio_description_info() -> dict[str, Any]:
+def audio_description_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    ffmpeg_ready = audio_description_ffmpeg_available(settings)
     return {
         "label": "Synthetic narration",
         "local_only": True,
         "video_types": sorted(AUDIO_DESCRIPTION_VIDEO_TYPES),
+        "ffmpeg_available": ffmpeg_ready,
         "note": (
             "Audio Description Studio runs only on this machine: cues are written by you, SRT "
-            "is exported locally and narration is synthesized with the local TTS voice. The "
-            "narration track is not muxed into the video yet; play both together or combine "
-            "them in an editor."
+            "is exported locally and narration is synthesized with the local TTS voice. "
+            + (
+                "Local ffmpeg is available, so narration can be muxed into an MP4."
+                if ffmpeg_ready
+                else "Local ffmpeg was not found, so muxing narration into an MP4 is disabled; "
+                "play the narration track together with the video or use an editor."
+            )
         ),
     }
 
@@ -12235,6 +12244,39 @@ def audio_description_narration(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
+
+
+@router.post("/audio-description/projects/{project_id}/mux")
+def audio_description_mux(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = audio_description_mux_narration(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.get("/audio-description/projects/{project_id}/muxed")
+def audio_description_muxed(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = audio_description_muxed_path(settings, project_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Muxed video not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type="video/mp4",
+        filename=f"{project_id}-described.mp4",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.get("/audio-description/projects/{project_id}/video")

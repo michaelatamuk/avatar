@@ -75,7 +75,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   honest disabled state offline, original preserved, tests backend/worker/web.
 - Audio Description Studio (`/studios/audio-description`, done, S7 core slices): uploaded clip,
   timed cue editing, SRT export and local TTS narration WAV built with cue-start timing.
-  Muxing narration into the video remains for a later slice and is labelled honestly.
+  Muxing narration into the video (done, S7 mux slice): local ffmpeg mixes original audio with
+  narration (or replaces audio), writes a described MP4 and is disabled honestly when ffmpeg is
+  missing; UI/API expose ffmpeg state.
 - Shorts / Clip Studio (`/studios/shorts`, done, S6 core slices): media upload, clip markers with
   captions, JSON plan and SRT exports offline, optional 9:16 MP4 render via local ffmpeg with an
   honest disabled state when ffmpeg is missing. Automatic transcript-based moment suggestions
