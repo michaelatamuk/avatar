@@ -12,6 +12,7 @@ import {
   type ReminiscenceStats,
   type ReminiscenceTheme,
 } from '../../api/studios';
+import { CleanRecording } from './PodcastStudio';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -257,6 +258,8 @@ export function CareRunner() {
           </form>
         </section>
       </div>
+
+      <CleanRecording />
 
       {lastSession && (
         <section className="care-handoff-card" aria-label="Handoff card" role="status">

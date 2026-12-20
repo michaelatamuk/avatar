@@ -264,6 +264,65 @@ describe('Podcast / Interview Studio', () => {
 });
 
 
+const cleanedClip = {
+  id: 'cln-1',
+  title: 'episode',
+  mode: 'denoise',
+  mode_title: 'Reduce noise (basic)',
+  original_bytes: 32044,
+  bytes: 32044,
+  duration_seconds: 2.5,
+  sample_rate: 16000,
+  channels: 1,
+  generator: 'local-demo',
+  model: 'local-demo',
+  label: 'Local edit',
+  note: 'Basic local filter: reduced background noise.',
+  created_at: NOW,
+  audio_url: '/api/clean/clips/cln-1',
+  original_url: '/api/clean/clips/cln-1/original',
+};
+
+describe('Podcast Studio recording cleanup', () => {
+  it('cleans an uploaded recording with the fixed denoise mode', async () => {
+    let cleanForm = null as FormData | null;
+    fetchMock = installFetchMock([
+      { path: '/api/podcast/episodes', body: { episodes: [] } },
+      {
+        method: 'POST',
+        path: '/api/clean/clips',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          cleanForm = request.body as FormData;
+          return cleanedClip;
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<PodcastStudio />, { route: '/studios/podcast' });
+    await screen.findByRole('heading', { name: 'Record an interview with a persona host' });
+    const button = screen.getByRole('button', { name: 'Clean recording' });
+    expect(button).toBeDisabled();
+    await user.upload(
+      screen.getByLabelText('Recording to clean'),
+      new File(['RIFFfake-wav'], 'episode.wav', { type: 'audio/wav' }),
+    );
+    expect(button).toBeEnabled();
+    await user.click(button);
+    expect(await screen.findByLabelText('Cleaned recording')).toHaveAttribute(
+      'src',
+      '/api/clean/clips/cln-1',
+    );
+    expect(screen.getByText('Local edit')).toBeInTheDocument();
+    expect(screen.getByText('Basic local filter: reduced background noise.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Download cleaned recording' })).toHaveAttribute(
+      'href',
+      '/api/clean/clips/cln-1?download=1',
+    );
+    expect(cleanForm?.get('mode')).toBe('denoise');
+    expect((cleanForm?.get('audio') as File).name).toBe('episode.wav');
+  });
+});
+
 describe('Dub Studio transcription upload', () => {
   it('fills the script from an uploaded clip using the local transcript endpoint', async () => {
     let uploadedName = '';

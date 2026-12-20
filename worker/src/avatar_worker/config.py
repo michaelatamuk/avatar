@@ -133,3 +133,6 @@ class WorkerSettings(BaseSettings):
         except (OSError, subprocess.SubprocessError):
             return "cpu"
         return "cuda" if probe.returncode == 0 and probe.stdout.strip() else "cpu"
+
+    # Optional local speech/text translation (Dub Studio): SeamlessM4T via transformers.
+    translate_model: str = "facebook/seamless-m4t-v2-large"

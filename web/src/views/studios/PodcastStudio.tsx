@@ -8,12 +8,83 @@ import {
   podcastEpisodes,
   type PodcastEpisode,
 } from '../../api/studios';
+import { createCleanClip, type CleanClip } from '../../api/clean';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
 import { triggerBlobDownload } from './utils';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+export function CleanRecording() {
+  const [audio, setAudio] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [clip, setClip] = useState<CleanClip | null>(null);
+
+  async function handleClean(event: React.FormEvent) {
+    event.preventDefault();
+    if (!audio || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setClip(await createCleanClip({ audio, mode: 'denoise' }));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="creator-card clean-recording" aria-label="Clean a recording">
+      <p className="eyebrow">Audio utility</p>
+      <h2>Clean a recording</h2>
+      <form className="creator-form" onSubmit={(event) => void handleClean(event)}>
+        <label className="field">
+          <span className="field-label">Recording to clean</span>
+          <input
+            type="file"
+            accept="audio/*"
+            onChange={(event) => {
+              setAudio(event.target.files?.[0] ?? null);
+              setError(null);
+            }}
+          />
+        </label>
+        <p className="field-hint">Mode: Reduce noise (basic local filter). Runs on this machine.</p>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="creator-actions">
+          <button type="submit" className="primary-button" disabled={!audio || busy}>
+            {busy ? 'Cleaning locally…' : 'Clean recording'}
+          </button>
+        </div>
+      </form>
+      {clip && (
+        <div className="creator-form">
+          <div className="creator-audio">
+            <audio controls src={clip.audio_url} aria-label="Cleaned recording" />
+          </div>
+          <span className="imagine-badge">{clip.label}</span>
+          <p className="creator-note">{clip.note}</p>
+          <div className="creator-actions">
+            <a
+              className="ui-button ui-button-secondary"
+              href={`${clip.audio_url}?download=1`}
+              download
+            >
+              Download cleaned recording
+            </a>
+          </div>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export function PodcastStudio() {
@@ -290,6 +361,8 @@ export function PodcastStudio() {
           )}
         </section>
       </div>
+
+      <CleanRecording />
 
       {selected && (
         <section className="creator-card creator-result" aria-label="Episode">

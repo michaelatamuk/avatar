@@ -1160,6 +1160,74 @@ describe('Care session runner', () => {
   });
 });
 
+describe('Care session runner recording cleanup', () => {
+  it('cleans a care recording locally with the basic denoise filter', async () => {
+    let cleanForm = null as FormData | null;
+    fetchMock = installFetchMock([
+      { path: '/api/reminiscence/themes', body: { themes: [reminTheme] } },
+      { path: '/api/reminiscence/settings', body: { transcript_retention: false, staff_name: '' } },
+      {
+        path: '/api/reminiscence/stats',
+        body: {
+          sessions_total: 0,
+          themes: {},
+          transcripts_retained: 0,
+          photos_processed: 0,
+          music_sessions: 0,
+          camera_recordings: 0,
+        },
+      },
+      { path: '/api/reminiscence/sessions', body: { sessions: [] } },
+      {
+        method: 'POST',
+        path: '/api/clean/clips',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          cleanForm = request.body as FormData;
+          return {
+            id: 'cln-care',
+            title: 'session',
+            mode: 'denoise',
+            mode_title: 'Reduce noise (basic)',
+            original_bytes: 16000,
+            bytes: 16000,
+            duration_seconds: 1.5,
+            sample_rate: 16000,
+            channels: 1,
+            generator: 'local-demo',
+            model: 'local-demo',
+            label: 'Local edit',
+            note: 'Basic local filter: reduced background noise.',
+            created_at: '2026-01-15T10:00:00Z',
+            audio_url: '/api/clean/clips/cln-care',
+            original_url: '/api/clean/clips/cln-care/original',
+          };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<CareRunner />, { route: '/studios/care' });
+    expect(await screen.findByRole('radio', { name: /Childhood/ })).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Clean recording' });
+    expect(button).toBeDisabled();
+    await user.upload(
+      screen.getByLabelText('Recording to clean'),
+      new File(['RIFFfake-wav'], 'session.wav', { type: 'audio/wav' }),
+    );
+    await user.click(button);
+    expect(await screen.findByLabelText('Cleaned recording')).toHaveAttribute(
+      'src',
+      '/api/clean/clips/cln-care',
+    );
+    expect(screen.getByText('Local edit')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Download cleaned recording' })).toHaveAttribute(
+      'href',
+      '/api/clean/clips/cln-care?download=1',
+    );
+    expect(cleanForm?.get('mode')).toBe('denoise');
+    expect((cleanForm?.get('audio') as File).name).toBe('session.wav');
+  });
+});
+
 describe('Shared memoir chapter page', () => {
   it('shows the real recording label, audio, photos and transcript without an AI label', async () => {
     fetchMock = installFetchMock([
