@@ -146,6 +146,43 @@ def test_choreo_routine_moves_timing_and_exports(tmp_path: Path) -> None:
         )
         assert client.put("/api/choreo/projects/cho-missing", json={"bpm": 100}).status_code == 404
 
+        edited_move = client.put(
+            f"/api/choreo/projects/{project_id}/moves/{first_body['id']}",
+            json={
+                "name": "Step touch 2",
+                "counts": 4,
+                "instruction": "Four count step",
+                "formation": "Two lines",
+            },
+        )
+        assert edited_move.status_code == 200
+        move_json = edited_move.json()
+        assert move_json["name"] == "Step touch 2"
+        assert move_json["counts"] == 4
+        assert move_json["instruction"] == "Four count step"
+        assert move_json["formation"] == "Two lines"
+        assert (
+            client.put(
+                f"/api/choreo/projects/{project_id}/moves/{first_body['id']}",
+                json={"name": " "},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/choreo/projects/{project_id}/moves/{first_body['id']}",
+                json={"counts": 0},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/choreo/projects/{project_id}/moves/chm-missing",
+                json={"name": "X"},
+            ).status_code
+            == 404
+        )
+
         listed = client.get("/api/choreo/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/choreo/projects/cho-missing").status_code == 404

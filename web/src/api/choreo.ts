@@ -85,6 +85,26 @@ export function addChoreoMove(
   });
 }
 
+export function updateChoreoMove(
+  projectId: string,
+  moveId: string,
+  input: { name?: string; counts?: number; instruction?: string; formation?: string },
+): Promise<ChoreoMove> {
+  return request<ChoreoMove>(
+    `/api/choreo/projects/${encodeURIComponent(projectId)}/moves/${encodeURIComponent(moveId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: input.name,
+        counts: input.counts,
+        instruction: input.instruction,
+        formation: input.formation,
+      }),
+    },
+  );
+}
+
 export function deleteChoreoMove(projectId: string, moveId: string): Promise<void> {
   return request<void>(
     `/api/choreo/projects/${encodeURIComponent(projectId)}/moves/${encodeURIComponent(moveId)}`,

@@ -43,7 +43,20 @@ const project = {
 describe('Live Show Studio', () => {
   it('creates a rundown with a timed overlay cue and links exports', async () => {
     let showBody: Record<string, unknown> | null = null;
+    let cueBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
+      {
+        method: 'PUT',
+        path: '/api/live-show/projects/lvs-1/cues/lsc-1',
+        body: (request: RecordedRequest) => {
+          cueBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...cue,
+            title: 'Welcome back',
+            duration_seconds: 240,
+          };
+        },
+      },
       { path: '/api/live-show/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/live-show/projects', status: 201, body: project },
       {
@@ -103,6 +116,33 @@ describe('Live Show Studio', () => {
       title: 'Friday Workshop Live',
       host: 'Mara and Sam',
       intro: 'A longer live session.',
+    });
+
+    await user.click(within(board).getByRole('button', { name: 'Edit cue' }));
+    expect(within(board).getByLabelText('Cue title')).toHaveValue('Welcome');
+    expect(within(board).getByLabelText('Offset (s)')).toHaveValue(0);
+    expect(within(board).getByLabelText('Duration (s)')).toHaveValue(300);
+    expect(within(board).getByLabelText('Kind')).toHaveValue('intro');
+    expect(within(board).getByLabelText('Overlay text')).toHaveValue(
+      'Welcome to Friday Workshop',
+    );
+    await user.clear(within(board).getByLabelText('Cue title'));
+    await user.type(within(board).getByLabelText('Cue title'), 'Welcome back');
+    const durationField = within(board).getByLabelText('Duration (s)');
+    await user.clear(durationField);
+    await user.type(durationField, '240');
+    await user.click(within(board).getByRole('button', { name: 'Save cue' }));
+    expect(await within(board).findByText(/Welcome back/)).toBeInTheDocument();
+    expect(
+      within(board).getByText((content) => content.includes('00:00') && content.includes('04:00')),
+    ).toBeInTheDocument();
+    expect(cueBody).toEqual({
+      title: 'Welcome back',
+      offset_seconds: 0,
+      duration_seconds: 240,
+      kind: 'intro',
+      overlay_text: 'Welcome to Friday Workshop',
+      notes: '',
     });
   });
 });

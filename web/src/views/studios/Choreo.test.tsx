@@ -41,7 +41,21 @@ const project = {
 describe('Choreo Studio', () => {
   it('creates a routine with counts timing and links the routine sheet', async () => {
     let projectBody: Record<string, unknown> | null = null;
+    let moveBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
+      {
+        method: 'PUT',
+        path: '/api/choreo/projects/cho-1/moves/chm-1',
+        body: (request: RecordedRequest) => {
+          moveBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...move,
+            name: 'Step touch 2',
+            counts: 4,
+            instruction: 'Four count step',
+          };
+        },
+      },
       { path: '/api/choreo/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/choreo/projects', status: 201, body: project },
       {
@@ -106,6 +120,30 @@ describe('Choreo Studio', () => {
       song_title: 'Paper Lanterns',
       bpm: 132,
       style: 'stage',
+    });
+
+    await user.click(within(board).getByRole('button', { name: 'Edit move' }));
+    expect(within(board).getByLabelText('Move name')).toHaveValue('Step touch');
+    expect(within(board).getByLabelText('Counts')).toHaveValue(8);
+    expect(within(board).getByLabelText('Instruction')).toHaveValue(
+      'Right then left, arms swing.',
+    );
+    expect(within(board).getByLabelText('Formation')).toHaveValue('Two lines');
+    await user.clear(within(board).getByLabelText('Move name'));
+    await user.type(within(board).getByLabelText('Move name'), 'Step touch 2');
+    const editCounts = within(board).getByLabelText('Counts');
+    await user.clear(editCounts);
+    await user.type(editCounts, '4');
+    await user.clear(within(board).getByLabelText('Instruction'));
+    await user.type(within(board).getByLabelText('Instruction'), 'Four count step');
+    await user.click(within(board).getByRole('button', { name: 'Save move' }));
+    expect(await within(board).findByText(/Step touch 2/)).toBeInTheDocument();
+    expect(within(board).getByText(/Four count step/)).toBeInTheDocument();
+    expect(moveBody).toEqual({
+      name: 'Step touch 2',
+      counts: 4,
+      instruction: 'Four count step',
+      formation: 'Two lines',
     });
   });
 });

@@ -193,6 +193,14 @@ export function ShortsStudio() {
     }
   }
 
+  function handleSrtFile(file: File | null) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setSrtText(String(reader.result ?? ''));
+    reader.onerror = () => setError('Could not read that SRT file.');
+    reader.readAsText(file);
+  }
+
   async function handleImportSrt() {
     if (!selected || importingSrt) return;
     if (!srtText.trim()) {
@@ -487,6 +495,14 @@ export function ShortsStudio() {
             />
           )}
           <div className="creator-form">
+            <label className="field">
+              <span className="field-label">Choose SRT file (optional)</span>
+              <input
+                type="file"
+                accept=".srt,text/plain"
+                onChange={(event) => handleSrtFile(event.target.files?.[0] ?? null)}
+              />
+            </label>
             <label className="field">
               <span className="field-label">SRT captions</span>
               <textarea

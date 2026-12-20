@@ -96,6 +96,35 @@ export function addLiveShowCue(
   );
 }
 
+export function updateLiveShowCue(
+  projectId: string,
+  cueId: string,
+  input: {
+    title: string;
+    offsetSeconds: number;
+    durationSeconds: number;
+    kind: string;
+    overlayText?: string;
+    notes?: string;
+  },
+): Promise<LiveShowCue> {
+  return request<LiveShowCue>(
+    `/api/live-show/projects/${encodeURIComponent(projectId)}/cues/${encodeURIComponent(cueId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        offset_seconds: input.offsetSeconds,
+        duration_seconds: input.durationSeconds,
+        kind: input.kind,
+        overlay_text: input.overlayText ?? '',
+        notes: input.notes ?? '',
+      }),
+    },
+  );
+}
+
 export function deleteLiveShowCue(projectId: string, cueId: string): Promise<void> {
   return request<void>(
     `/api/live-show/projects/${encodeURIComponent(projectId)}/cues/${encodeURIComponent(cueId)}`,

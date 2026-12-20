@@ -157,6 +157,7 @@ from avatar.schemas import (
     LiveShowCueCreate,
     LiveShowCueUpdate,
     ChoreoMoveCreate,
+    ChoreoMoveUpdate,
     ChoreoProjectCreate,
     ChoreoProjectUpdate,
     LiveShowProjectCreate,
@@ -594,6 +595,7 @@ from avatar.services.choreo import (
     info as choreo_info,
     list_projects as choreo_list_projects,
     timeline as choreo_timeline,
+    update_move as choreo_update_move,
     update_project as choreo_update_project,
 )
 from avatar.services.puppet import (
@@ -11805,6 +11807,26 @@ def choreo_move_add(
         ) from exc
     if move is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return move
+
+
+@router.put("/choreo/projects/{project_id}/moves/{move_id}")
+def choreo_move_update(
+    project_id: str,
+    move_id: str,
+    payload: ChoreoMoveUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        move = choreo_update_move(
+            settings, project_id, move_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if move is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Move not found")
     return move
 
 

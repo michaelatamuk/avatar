@@ -183,5 +183,17 @@ describe('Shorts Studio', () => {
     expect(srtBody).toEqual({
       srt: '1\n00:00:12,000 --> 00:00:16,000\nImported moment.',
     });
+
+    await user.upload(
+      within(workspace).getByLabelText(/Choose SRT file/),
+      new File(['1\n00:00:20,000 --> 00:00:24,000\nFrom a file.'], 'clips.srt', {
+        type: 'text/plain',
+      }),
+    );
+    await waitFor(() =>
+      expect(within(workspace).getByLabelText('SRT captions')).toHaveValue(
+        '1\n00:00:20,000 --> 00:00:24,000\nFrom a file.',
+      ),
+    );
   });
 });

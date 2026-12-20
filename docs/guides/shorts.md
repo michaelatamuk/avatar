@@ -24,6 +24,8 @@ file and renders 9:16 MP4 clips when local ffmpeg is available.
   (`{ "srt": "..." }`) parses SRT cues locally and replaces pending `suggestions` with one clip
   idea per cue (first six words as title, cue range as start/end, cue text as caption; up to 100
   cues, invalid SRT → `422`). No clips are created automatically - review them and use Add as clip.
+  The panel also has **Choose SRT file (optional)** to load a local `.srt`/text file into the
+  textarea in the browser (FileReader).
 - **9:16 render:** `POST /api/shorts/projects/{id}/clips/{clip_id}/render` cuts the range with
   local ffmpeg, scales/crops to 1080×1920 H.264/AAC MP4 and offers a download link.
 - **Honest ffmpeg state:** `GET /api/shorts/info` reports `ffmpeg_available`. Without local ffmpeg

@@ -215,6 +215,45 @@ def add_move(
     return move
 
 
+def update_move(
+    settings: Settings,
+    project_id: str,
+    move_id: str,
+    *,
+    name: str | None = None,
+    counts: int | None = None,
+    instruction: str | None = None,
+    formation: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    moves = project.get("moves") if isinstance(project.get("moves"), list) else []
+    move = next((item for item in moves if item.get("id") == move_id), None)
+    if move is None:
+        return None
+    if name is not None:
+        cleaned_name = _clean(name, 120)
+        if not cleaned_name:
+            raise ValueError("Move name cannot be empty")
+        move["name"] = cleaned_name
+    if counts is not None:
+        try:
+            count_value = int(counts)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("counts must be a whole number between 1 and 128") from exc
+        if count_value < 1 or count_value > 128:
+            raise ValueError("counts must be between 1 and 128")
+        move["counts"] = count_value
+    if instruction is not None:
+        move["instruction"] = _clean_multiline(instruction, 1000)
+    if formation is not None:
+        move["formation"] = _clean(formation, 160)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return move
+
+
 def delete_move(settings: Settings, project_id: str, move_id: str) -> bool:
     project = get_project(settings, project_id)
     if project is None:

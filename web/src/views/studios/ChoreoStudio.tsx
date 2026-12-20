@@ -6,6 +6,7 @@ import {
   createChoreoProject,
   deleteChoreoMove,
   deleteChoreoProject,
+  updateChoreoMove,
   updateChoreoProject,
   type ChoreoProject,
 } from '../../api/choreo';
@@ -35,6 +36,12 @@ export function ChoreoStudio() {
   const [eRoutineBpm, setERoutineBpm] = useState('100');
   const [eRoutineStyle, setERoutineStyle] = useState('');
   const [savingProject, setSavingProject] = useState(false);
+  const [editingMoveId, setEditingMoveId] = useState<string | null>(null);
+  const [emName, setEmName] = useState('');
+  const [emCounts, setEmCounts] = useState('8');
+  const [emInstruction, setEmInstruction] = useState('');
+  const [emFormation, setEmFormation] = useState('');
+  const [savingMove, setSavingMove] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,6 +161,44 @@ export function ChoreoStudio() {
       setError(errorMessage(caught));
     } finally {
       setAdding(false);
+    }
+  }
+
+  function startEditMove(move: {
+    id: string;
+    name: string;
+    counts: number;
+    instruction: string;
+    formation: string;
+  }) {
+    setEditingMoveId(move.id);
+    setEmName(move.name);
+    setEmCounts(String(move.counts));
+    setEmInstruction(move.instruction);
+    setEmFormation(move.formation);
+  }
+
+  async function handleSaveMove(moveId: string) {
+    if (!selected || savingMove) return;
+    if (!emName.trim()) return;
+    setSavingMove(true);
+    setError(null);
+    try {
+      const updated = await updateChoreoMove(selected.id, moveId, {
+        name: emName.trim(),
+        counts: Number(emCounts) || 1,
+        instruction: emInstruction,
+        formation: emFormation,
+      });
+      replaceProject({
+        ...selected,
+        moves: selected.moves.map((item) => (item.id === moveId ? updated : item)),
+      });
+      setEditingMoveId(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingMove(false);
     }
   }
 
@@ -462,11 +507,76 @@ export function ChoreoStudio() {
                     {move.formation ? ` · ${move.formation}` : ''}
                   </p>
                   {move.instruction && <p className="mv-scene-lyrics">{move.instruction}</p>}
-                  <div className="creator-actions">
-                    <button type="button" className="text-button" onClick={() => void handleDeleteMove(move.id)}>
-                      Remove move
-                    </button>
-                  </div>
+                  {editingMoveId === move.id ? (
+                    <div className="creator-form">
+                      <label className="field">
+                        <span className="field-label">Move name</span>
+                        <input
+                          value={emName}
+                          maxLength={120}
+                          onChange={(event) => setEmName(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Counts</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={128}
+                          value={emCounts}
+                          onChange={(event) => setEmCounts(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Instruction</span>
+                        <textarea
+                          rows={2}
+                          value={emInstruction}
+                          maxLength={1000}
+                          onChange={(event) => setEmInstruction(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Formation</span>
+                        <input
+                          value={emFormation}
+                          maxLength={160}
+                          onChange={(event) => setEmFormation(event.target.value)}
+                        />
+                      </label>
+                      <div className="creator-actions">
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={savingMove || !emName.trim()}
+                          onClick={() => void handleSaveMove(move.id)}
+                        >
+                          {savingMove ? 'Saving...' : 'Save move'}
+                        </button>
+                        <button
+                          type="button"
+                          className="text-button"
+                          disabled={savingMove}
+                          onClick={() => setEditingMoveId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="creator-actions">
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => startEditMove(move)}
+                      >
+                        Edit move
+                      </button>
+                      <button type="button" className="text-button" onClick={() => void handleDeleteMove(move.id)}>
+                        Remove move
+                      </button>
+                    </div>
+                  )}
                 </article>
               ))}
             </div>

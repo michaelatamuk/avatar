@@ -6,7 +6,9 @@ import {
   deleteLiveShowCue,
   deleteLiveShowProject,
   liveShowProjects,
+  updateLiveShowCue,
   updateLiveShowProject,
+  type LiveShowCue,
   type LiveShowProject,
 } from '../../api/liveShow';
 
@@ -28,6 +30,176 @@ function clock(seconds: number) {
   const minutes = Math.floor(total / 60);
   const secs = total % 60;
   return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function CueCard({
+  projectId,
+  cue,
+  onUpdated,
+  onDeleted,
+  onError,
+}: {
+  projectId: string;
+  cue: LiveShowCue;
+  onUpdated: (cue: LiveShowCue) => void;
+  onDeleted: (cueId: string) => void;
+  onError: (message: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [cTitle, setCTitle] = useState(cue.title);
+  const [cOffset, setCOffset] = useState(String(cue.offset_seconds));
+  const [cDuration, setCDuration] = useState(String(cue.duration_seconds));
+  const [cKind, setCKind] = useState(cue.kind);
+  const [cOverlay, setCOverlay] = useState(cue.overlay_text);
+  const [cNotes, setCNotes] = useState(cue.notes);
+  const [busy, setBusy] = useState(false);
+
+  function startEdit() {
+    setEditing(true);
+    setCTitle(cue.title);
+    setCOffset(String(cue.offset_seconds));
+    setCDuration(String(cue.duration_seconds));
+    setCKind(cue.kind);
+    setCOverlay(cue.overlay_text);
+    setCNotes(cue.notes);
+  }
+
+  async function handleSave() {
+    if (busy || !cTitle.trim()) return;
+    setBusy(true);
+    try {
+      const saved = await updateLiveShowCue(projectId, cue.id, {
+        title: cTitle.trim(),
+        offsetSeconds: Number(cOffset) || 0,
+        durationSeconds: Number(cDuration) || 60,
+        kind: cKind,
+        overlayText: cOverlay,
+        notes: cNotes,
+      });
+      onUpdated(saved);
+      setEditing(false);
+    } catch (caught) {
+      onError(errorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await deleteLiveShowCue(projectId, cue.id);
+      onDeleted(cue.id);
+    } catch (caught) {
+      onError(errorMessage(caught));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <article className="clean-result ad-cue" data-cue={cue.id}>
+      <div className="mv-scene-head">
+        <strong>
+          {cue.order}. {cue.title}
+        </strong>
+        <span className="imagine-badge">{cue.kind_title}</span>
+      </div>
+      <p className="field-hint">
+        {clock(cue.offset_seconds)} – {clock(cue.offset_seconds + cue.duration_seconds)}
+      </p>
+      {cue.overlay_text && <p className="mv-scene-lyrics">Overlay: {cue.overlay_text}</p>}
+      {cue.notes && <p className="field-hint">{cue.notes}</p>}
+      {editing ? (
+        <div className="creator-form">
+          <label className="field">
+            <span className="field-label">Cue title</span>
+            <input
+              value={cTitle}
+              maxLength={120}
+              onChange={(event) => setCTitle(event.target.value)}
+            />
+          </label>
+          <div className="mv-scene-row">
+            <label className="field">
+              <span className="field-label">Offset (s)</span>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={cOffset}
+                onChange={(event) => setCOffset(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Duration (s)</span>
+              <input
+                type="number"
+                min={1}
+                step={1}
+                value={cDuration}
+                onChange={(event) => setCDuration(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Kind</span>
+              <select value={cKind} onChange={(event) => setCKind(event.target.value)}>
+                {KINDS.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="field">
+            <span className="field-label">Overlay text</span>
+            <input
+              value={cOverlay}
+              maxLength={160}
+              onChange={(event) => setCOverlay(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Notes</span>
+            <textarea
+              rows={2}
+              value={cNotes}
+              maxLength={1000}
+              onChange={(event) => setCNotes(event.target.value)}
+            />
+          </label>
+          <div className="creator-actions">
+            <button
+              type="button"
+              className="primary-button"
+              disabled={busy || !cTitle.trim()}
+              onClick={() => void handleSave()}
+            >
+              {busy ? 'Saving...' : 'Save cue'}
+            </button>
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy}
+              onClick={() => setEditing(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="creator-actions">
+          <button type="button" className="secondary-button" onClick={startEdit}>
+            Edit cue
+          </button>
+          <button type="button" className="text-button" onClick={() => void handleDelete()}>
+            Remove cue
+          </button>
+        </div>
+      )}
+    </article>
+  );
 }
 
 export function LiveShowStudio() {
@@ -166,22 +338,6 @@ export function LiveShowStudio() {
       setError(errorMessage(caught));
     } finally {
       setAdding(false);
-    }
-  }
-
-  async function handleDeleteCue(cueId: string) {
-    if (!selected) return;
-    setError(null);
-    try {
-      await deleteLiveShowCue(selected.id, cueId);
-      replaceProject({
-        ...selected,
-        cues: selected.cues
-          .filter((cue) => cue.id !== cueId)
-          .map((cue, index) => ({ ...cue, order: index + 1 })),
-      });
-    } catch (caught) {
-      setError(errorMessage(caught));
     }
   }
 
@@ -416,24 +572,28 @@ export function LiveShowStudio() {
           ) : (
             <div className="mv-scene-grid">
               {selected.cues.map((cue) => (
-                <article key={cue.id} className="clean-result ad-cue">
-                  <div className="mv-scene-head">
-                    <strong>
-                      {cue.order}. {cue.title}
-                    </strong>
-                    <span className="imagine-badge">{cue.kind_title}</span>
-                  </div>
-                  <p className="field-hint">
-                    {clock(cue.offset_seconds)} – {clock(cue.offset_seconds + cue.duration_seconds)}
-                  </p>
-                  {cue.overlay_text && <p className="mv-scene-lyrics">Overlay: {cue.overlay_text}</p>}
-                  {cue.notes && <p className="field-hint">{cue.notes}</p>}
-                  <div className="creator-actions">
-                    <button type="button" className="text-button" onClick={() => void handleDeleteCue(cue.id)}>
-                      Remove cue
-                    </button>
-                  </div>
-                </article>
+                <CueCard
+                  key={cue.id}
+                  projectId={selected.id}
+                  cue={cue}
+                  onUpdated={(updated) =>
+                    replaceProject({
+                      ...selected,
+                      cues: selected.cues.map((item) =>
+                        item.id === updated.id ? updated : item,
+                      ),
+                    })
+                  }
+                  onDeleted={(cueId) =>
+                    replaceProject({
+                      ...selected,
+                      cues: selected.cues
+                        .filter((item) => item.id !== cueId)
+                        .map((item, index) => ({ ...item, order: index + 1 })),
+                    })
+                  }
+                  onError={setError}
+                />
               ))}
             </div>
           )}

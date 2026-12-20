@@ -8,6 +8,9 @@ and overlay text.
 - Create a show with title, host and short intro.
 - Add cues with title, offset/duration in seconds, kind (Intro, Segment, Interview, Music, Break,
   Outro), overlay text and notes; cues are kept sorted by offset time and can be removed.
+- **Edit cue:** each cue card has **Edit cue** (title, offset, duration, kind, overlay text,
+  notes) saved via `PUT /api/live-show/projects/{id}/cues/{cue_id}`; cues re-sort by start time
+  after saving.
 - **Edit show:** **Edit show** opens show title, host and short intro and saves via
   `PUT /api/live-show/projects/{id}`; updated fields appear in the HTML/PDF/JSON rundown exports.
 - **Download PDF rundown** (`GET .../export?format=pdf`) produces a multi-page cue sheet with
