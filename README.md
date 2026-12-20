@@ -32,7 +32,7 @@ Avatar is built from **three pillars**, and every project is a mix of them:
 In one formula: **Persona + Apps = Studio** — all local on this computer, on the same Avatar API and `~/.avatar` data folder.
 
 <p align="center">
-  <img src="docs/assets/architecture/avatar-three-pillars.svg?v=23" alt="The Avatar Triangle: Avatar Studios sits on top; Personas &amp; Casting Room and Avatar Apps feed it, and Personas also powers Avatar Apps. The formula in the centre is Persona + Apps = Studio." width="100%" />
+  <img src="docs/assets/architecture/avatar-three-pillars.svg?v=24" alt="The Avatar Triangle: Avatar Studios sits on top; Personas &amp; Casting Room and Avatar Apps feed it, and Personas also powers Avatar Apps. The formula in the centre is Persona + Apps = Studio." width="100%" />
 </p>
 
 <p align="center"><i>Three pillars, one character: Personas give it a face, voice and memory; Avatar Apps are the single abilities it can use; Avatar Studios combine them into finished projects.</i></p>
@@ -61,7 +61,7 @@ The first pillar answers **who it is**. A persona is one character with a photo,
 | **Document guide** | Answer from your own documents with sources and approved local tools. |
 | **Build from scratch** | Configure photo, voice, memory and prompt yourself. |
 
-Ready-made personas such as **Nova** (Companion), **Vera** (Speaking coach), **Lyra** (Presenter) and **Atlas** (Document guide) appear in Casting Room. Voice cloning stays consented and local, and any persona can be reused by every app and studio.
+Ready-made personas such as **Nova** (Companion), **Vera** (Speaking coach), **Lyra** (Presenter) and **Atlas** (Document guide) appear in Casting Room — or you can create your own persona from scratch. Voice cloning stays consented and local, and any persona can be reused by every app and studio.
 
 ## Avatar Apps
 
