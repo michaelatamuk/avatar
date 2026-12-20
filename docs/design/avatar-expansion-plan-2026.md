@@ -1,7 +1,8 @@
 # Avatar expansion plan: new model abilities, apps and studios
 
-Status: **planned** (ideas captured for the next build cycles; nothing in this document is
-implemented yet unless it is listed under "Already built").
+Status: **implemented with honest boundaries** — see "Already built" and "Build progress" below
+for what shipped (26/26 studios available, 9 Apps, 9 Other tools); Wave 2 abilities and Wave 3
+candidates that are not listed there remain unimplemented.
 
 Date: 20 December 2026.
 
@@ -31,9 +32,9 @@ acceptance checks.
 Practice Studio, Storybook Studio, Memoir Studio, Dub Studio, Lesson Studio,
 Podcast / Interview Studio (`/studios/...`).
 
-### Other tools (7)
+### Other tools (9)
 
-Curator Docent, Care sessions, Ask, Enhance, Cutout, Library, Settings & Labs (`/tools`). They do
+Curator Docent, Care sessions, Ask, Enhance, Cutout, Clean, Sculpt, Library, Settings & Labs (`/tools`). They do
 not use a persona, face or voice; they share local storage, LLM, search, shares, trust and
 settings. Enhance (`/enhance`) and Cutout (`/cutout`) run Pillow fallbacks offline and use optional
 local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
@@ -89,6 +90,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Media Desk gained an Edit record details form (title/creator/source/licence/notes/status);
+  Language, Family Archive and Venue studios gained client-side shelf filters (phrases, photos,
+  spots); Visual Novel catalog copy now reflects branching choices; plan header refreshed.
 - Language Studio gained CSV phrase import (`POST /api/language/decks/{id}/phrases/import-csv`)
   with file picker; Media Desk gained a **Copy SHA-256** button; Dub, Lesson and Podcast studios
   gained JSON exports (`...?format=json`) with matching UI links.

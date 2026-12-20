@@ -71,6 +71,25 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
         assert updated.status_code == 200
         assert updated.json()["title"] == "Winter market photo (edited)"
         assert updated.json()["disclosure_title"] == "AI-assisted"
+        details = client.put(
+            f"/api/provenance/records/{record_id}",
+            json={
+                "creator": "Mara Chen",
+                "source": "Local camera card",
+                "licence": "CC BY-SA 4.0",
+                "notes": "Edited ledger notes.",
+            },
+        )
+        assert details.status_code == 200
+        assert details.json()["creator"] == "Mara Chen"
+        assert details.json()["source"] == "Local camera card"
+        assert details.json()["licence"] == "CC BY-SA 4.0"
+        assert details.json()["notes"] == "Edited ledger notes."
+        assert details.json()["sha256"] == record["sha256"]
+        assert (
+            client.put(f"/api/provenance/records/{record_id}", json={"title": "   "}).status_code
+            == 422
+        )
         assert (
             client.put(
                 f"/api/provenance/records/{record_id}", json={"disclosure_status": "rumour"}
@@ -106,7 +125,8 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
         assert "Winter market photo (edited)" in document
         assert record["sha256"] in document
         assert "AI-assisted" in document
-        assert "CC BY 4.0" in document
+        assert "Mara Chen" in document
+        assert "CC BY-SA 4.0" in document
         assert "not a C2PA signature" in document
         exported = client.get(record["export_url"])
         assert exported.status_code == 200

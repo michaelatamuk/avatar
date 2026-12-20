@@ -34,6 +34,9 @@ flashcard page from your own phrase pairs.
   `source,translation,note`) is skipped, quoted fields and commas work, each row appends one
   phrase with a fresh `lnp-` id and existing phrases stay. Rows missing source or target → `422`,
   more than 500 phrases per deck → `422`, unknown deck → `404`.
+- **Filter phrases:** the phrase list has a local **Filter phrases** search box matching source,
+  translation or note (client-side, with a "No phrases match this filter." empty state); the quiz
+  and CSV import keep using the full deck.
 - **Download phrasebook CSV** (`GET .../export?format=csv`): plain CSV with columns
   `source,target,note` for every phrase (useful for spreadsheets or flashcard import).
 - **Download phrasebook PDF** (`GET .../export?format=pdf`): printable phrasebook with deck

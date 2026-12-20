@@ -239,5 +239,13 @@ describe('Language Studio', () => {
     expect(csvBody).toEqual({
       csv_text: 'source,target,note\nGood night,Buenas noches,evening',
     });
+
+    const phraseFilter = screen.getByLabelText('Filter phrases');
+    await user.type(phraseFilter, 'no such phrase');
+    expect(within(board).getByText('No phrases match this filter.')).toBeInTheDocument();
+    await user.clear(phraseFilter);
+    await user.type(phraseFilter, 'Buenas noches');
+    expect(within(board).getByText('Good night')).toBeInTheDocument();
+    expect(within(board).queryByText('Buenas tardes')).not.toBeInTheDocument();
   });
 });

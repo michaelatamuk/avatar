@@ -10,6 +10,8 @@ accessible text version.
 - Add ordered spots with title, caption and image prompt; remove spots (order renumbers).
 - Generate spot images via the local Imagine service at 16:9 (local diffusers worker or
   deterministic Pillow demo renderer); images carry `AI-generated` labels.
+- **Filter spots:** the spots shelf has a local **Filter spots** search box matching title,
+  caption or image prompt (client-side, with a "No spots match this filter." empty state).
 - **Edit spot:** each spot card has **Edit spot** (spot title, caption, image prompt) saved via
   `PUT /api/venue/projects/{id}/spots/{spot_id}`. Changing the title or caption removes the old
   local narration audio and resets narration fields; prompt-only edits keep the narration.

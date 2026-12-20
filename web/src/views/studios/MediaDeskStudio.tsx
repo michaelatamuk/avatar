@@ -80,13 +80,72 @@ export function MediaDeskStudio() {
     );
   }, [records, filter]);
   const [editStatus, setEditStatus] = useState('unknown');
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editCreator, setEditCreator] = useState('');
+  const [editSource, setEditSource] = useState('');
+  const [editLicence, setEditLicence] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+  const [savingDetails, setSavingDetails] = useState(false);
   useEffect(() => {
-    if (selected) setEditStatus(selected.disclosure_status);
-  }, [selected?.id, selected?.disclosure_status]);
+    if (!selected) return;
+    setEditStatus(selected.disclosure_status);
+    setEditTitle(selected.title);
+    setEditCreator(selected.creator ?? '');
+    setEditSource(selected.source ?? '');
+    setEditLicence(selected.licence ?? '');
+    setEditNotes(selected.notes ?? '');
+  }, [
+    selected?.id,
+    selected?.disclosure_status,
+    selected?.title,
+    selected?.creator,
+    selected?.source,
+    selected?.licence,
+    selected?.notes,
+  ]);
   useEffect(() => {
     setVerification(null);
     setCopiedHash(false);
+    setEditingDetails(false);
   }, [selected?.id]);
+
+  function startEditDetails() {
+    if (!selected) return;
+    setEditTitle(selected.title);
+    setEditCreator(selected.creator ?? '');
+    setEditSource(selected.source ?? '');
+    setEditLicence(selected.licence ?? '');
+    setEditNotes(selected.notes ?? '');
+    setEditingDetails(true);
+  }
+
+  async function handleSaveDetails() {
+    if (!selected || savingDetails) return;
+    if (!editTitle.trim()) {
+      setError('Title cannot be empty.');
+      return;
+    }
+    setSavingDetails(true);
+    setError(null);
+    try {
+      replaceRecord(
+        await updateProvenanceRecord(selected.id, {
+          title: editTitle.trim(),
+          creator: editCreator.trim(),
+          source: editSource.trim(),
+          licence: editLicence.trim(),
+          disclosureStatus: editStatus,
+          notes: editNotes.trim(),
+        }),
+      );
+      setEditingDetails(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingDetails(false);
+    }
+  }
 
   async function handleCopyHash() {
     if (!selected) return;
@@ -343,6 +402,83 @@ export function MediaDeskStudio() {
                   {saving ? 'Saving…' : 'Save status'}
                 </button>
               </div>
+              {!editingDetails ? (
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={startEditDetails}
+                  >
+                    Edit record details
+                  </button>
+                </div>
+              ) : (
+                <div className="creator-form">
+                  <h3>Edit record details</h3>
+                  <label className="field">
+                    <span className="field-label">Record title</span>
+                    <input
+                      value={editTitle}
+                      maxLength={160}
+                      onChange={(event) => setEditTitle(event.target.value)}
+                    />
+                  </label>
+                  <div className="mv-scene-row">
+                    <label className="field">
+                      <span className="field-label">Record creator</span>
+                      <input
+                        value={editCreator}
+                        maxLength={120}
+                        onChange={(event) => setEditCreator(event.target.value)}
+                      />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">Record licence</span>
+                      <input
+                        value={editLicence}
+                        maxLength={160}
+                        placeholder="e.g. CC BY 4.0"
+                        onChange={(event) => setEditLicence(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <label className="field">
+                    <span className="field-label">Record source</span>
+                    <input
+                      value={editSource}
+                      maxLength={300}
+                      onChange={(event) => setEditSource(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Record notes</span>
+                    <textarea
+                      rows={2}
+                      value={editNotes}
+                      maxLength={2000}
+                      onChange={(event) => setEditNotes(event.target.value)}
+                    />
+                  </label>
+                  <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={savingDetails || !editTitle.trim()}
+                      onClick={() => void handleSaveDetails()}
+                    >
+                      {savingDetails ? 'Saving…' : 'Save details'}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={savingDetails}
+                      onClick={() => setEditingDetails(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="creator-actions">
                 <a className="primary-button" href={selected.export_url} download={`${selected.id}-disclosure.html`}>
                   Download disclosure HTML

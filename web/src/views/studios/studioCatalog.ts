@@ -121,7 +121,7 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
     title: 'Interactive Story / Visual Novel Studio',
     headline: 'Write an illustrated story',
     description:
-      'Write ordered scenes with speaker text, generate local scene illustrations and export a self-contained playable HTML reader with Next/Back; branching choices are not applied yet.',
+      'Write ordered scenes with speaker text, simple branching choices (up to 6 per scene), generate local scene illustrations and export a self-contained playable HTML reader with Next/Back, arrow keys and number-key choices.',
     category: 'stories-memory',
     status: 'available',
     to: '/studios/visual-novel',

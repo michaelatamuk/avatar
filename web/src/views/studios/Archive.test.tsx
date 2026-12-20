@@ -182,5 +182,12 @@ describe('Family Archive Studio', () => {
       people: 'Grandmother',
       memory: 'We picked berries behind the new fence.',
     });
+
+    const filterInput = screen.getByLabelText('Filter photos');
+    await user.type(filterInput, 'no such photo');
+    expect(screen.getByText('No photos match this filter.')).toBeInTheDocument();
+    await user.clear(filterInput);
+    await user.type(filterInput, 'new fence');
+    expect(screen.getByRole('button', { name: /Summer garden/ })).toBeInTheDocument();
   });
 });

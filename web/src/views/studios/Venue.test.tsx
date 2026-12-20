@@ -228,5 +228,12 @@ describe('Venue Studio', () => {
       access_note: 'Step-free entrance on the east side.',
       style: 'neon',
     });
+
+    const spotFilter = within(board).getByLabelText('Filter spots');
+    await user.type(spotFilter, 'no such spot');
+    expect(within(board).getByText('No spots match this filter.')).toBeInTheDocument();
+    await user.clear(spotFilter);
+    await user.type(spotFilter, 'lanterns');
+    expect(within(board).getByText('Entrance')).toBeInTheDocument();
   });
 });

@@ -15,6 +15,9 @@ restores them locally while preserving the untouched original, and exports a sli
   Upscale A-2, Upscale A-4): a local worker model when available, otherwise the built-in Pillow
   fallback. The archive copies the result into its own `-restored.png` file and removes the
   temporary Enhance gallery record, so the shelf owns both files.
+- **Filter photos:** the archive shelf has a local **Filter photos** search box matching title,
+  caption, date, people or memory text (client-side, with a "No photos match this filter." empty
+  state); the selected preview and export links stay open.
 - Originals are never overwritten. Restored copies are always labelled **Local restore** or
   **AI-assisted restore** in the API, UI, HTML and PDF exports.
 - Export a **self-contained HTML slideshow** (photos embedded as base64 data URIs, badges and

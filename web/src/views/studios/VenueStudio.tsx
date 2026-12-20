@@ -56,6 +56,7 @@ export function VenueStudio() {
   const [sPrompt, setSPrompt] = useState('');
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [spotFilter, setSpotFilter] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -80,6 +81,17 @@ export function VenueStudio() {
     () => projects.find((project) => project.id === selectedId) ?? null,
     [projects, selectedId],
   );
+  const filteredSpots = useMemo(() => {
+    if (!selected) return [];
+    const query = spotFilter.trim().toLowerCase();
+    if (!query) return selected.spots;
+    return selected.spots.filter((spot) =>
+      [spot.title, spot.caption, spot.prompt].join(' ').toLowerCase().includes(query),
+    );
+  }, [selected, spotFilter]);
+  useEffect(() => {
+    setSpotFilter('');
+  }, [selectedId]);
 
   function replaceProject(updated: VenueProject) {
     setProjects((previous) =>
@@ -518,11 +530,24 @@ export function VenueStudio() {
               )}
             </select>
           </label>
+          {selected.spots.length > 0 && (
+            <label className="field" style={{ maxWidth: 320 }}>
+              <span className="field-label">Filter spots</span>
+              <input
+                type="search"
+                value={spotFilter}
+                placeholder="Title, caption or prompt"
+                onChange={(event) => setSpotFilter(event.target.value)}
+              />
+            </label>
+          )}
           {selected.spots.length === 0 ? (
             <p className="field-hint">No spots yet. Add the first stop above.</p>
+          ) : filteredSpots.length === 0 ? (
+            <p className="field-hint">No spots match this filter.</p>
           ) : (
             <div className="mv-scene-grid">
-              {selected.spots.map((spot) => (
+              {filteredSpots.map((spot) => (
                 <article key={spot.id} className="mv-scene-card" data-spot={spot.id}>
                   <div className="mv-scene-frame">
                     {spot.image_url ? (

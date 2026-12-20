@@ -10,6 +10,10 @@ builder for incoming media.
 - The service stores a local copy, computes **SHA-256**, records bytes/media type and keeps the
   record in `<AVATAR_HOME>/provenance/`; update title/creator/source/licence/notes/status or
   delete a record (deleting removes the stored copy).
+- **Edit record details:** **Edit record details** opens fields for record title, creator,
+  licence, source and notes plus disclosure status; **Save details** sends
+  `PUT /api/provenance/records/{id}` (blank title blocks saving, hash and stored file stay
+  untouched). The quick **Save status** control remains for status-only updates.
 - **Filter ledger:** the ledger list has a local **Filter ledger** search box matching title,
   creator, source, licence, disclosure title, original filename or SHA-256 (purely client-side;
   the selected record and details stay open).

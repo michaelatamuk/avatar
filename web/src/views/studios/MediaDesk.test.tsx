@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { MediaDeskStudio } from './MediaDeskStudio';
 
@@ -37,6 +37,7 @@ const record = {
 
 describe('Media Desk Studio', () => {
   it('registers a file, shows its hash and links the disclosure page', async () => {
+    let detailsBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       {
         path: '/api/provenance/info',
@@ -55,6 +56,23 @@ describe('Media Desk Studio', () => {
       },
       { path: '/api/provenance/records', body: { records: [] } },
       { method: 'POST', path: '/api/provenance/records', status: 201, body: record },
+      {
+        method: 'PUT',
+        path: '/api/provenance/records/prv-1',
+        body: (request: RecordedRequest) => {
+          detailsBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...record,
+            title: 'Winter market photo (edited)',
+            creator: 'Mara Chen',
+            source: 'Local camera card',
+            licence: 'CC BY-SA 4.0',
+            notes: 'Edited ledger notes.',
+            disclosure_status: 'ai-assisted',
+            disclosure_title: 'AI-assisted',
+          };
+        },
+      },
       {
         method: 'POST',
         path: '/api/provenance/records/prv-1/verify',
@@ -122,5 +140,36 @@ describe('Media Desk Studio', () => {
     await user.click(within(details).getByRole('button', { name: 'Copy SHA-256' }));
     expect(writeText).toHaveBeenCalledWith('a'.repeat(64));
     expect(await within(details).findByText('SHA-256 copied')).toBeInTheDocument();
+
+    await user.click(within(details).getByRole('button', { name: 'Edit record details' }));
+    expect(within(details).getByLabelText('Record title')).toHaveValue('Winter market photo');
+    expect(within(details).getByLabelText('Record creator')).toHaveValue('Mara');
+    expect(within(details).getByLabelText('Record licence')).toHaveValue('CC BY 4.0');
+    expect(within(details).getByLabelText('Record source')).toHaveValue('Local camera card');
+    expect(within(details).getByLabelText('Record notes')).toHaveValue('Taken at the winter market.');
+    await user.clear(within(details).getByLabelText('Record title'));
+    expect(within(details).getByRole('button', { name: 'Save details' })).toBeDisabled();
+    await user.type(within(details).getByLabelText('Record title'), 'Winter market photo (edited)');
+    await user.clear(within(details).getByLabelText('Record creator'));
+    await user.type(within(details).getByLabelText('Record creator'), 'Mara Chen');
+    await user.clear(within(details).getByLabelText('Record licence'));
+    await user.type(within(details).getByLabelText('Record licence'), 'CC BY-SA 4.0');
+    await user.selectOptions(within(details).getByLabelText('Update disclosure status'), 'ai-assisted');
+    await user.clear(within(details).getByLabelText('Record notes'));
+    await user.type(within(details).getByLabelText('Record notes'), 'Edited ledger notes.');
+    await user.click(within(details).getByRole('button', { name: 'Save details' }));
+    expect(
+      await within(details).findByText('Winter market photo (edited)'),
+    ).toBeInTheDocument();
+    expect(within(details).getByText(/Mara Chen/)).toBeInTheDocument();
+    expect(detailsBody).toEqual({
+      title: 'Winter market photo (edited)',
+      creator: 'Mara Chen',
+      source: 'Local camera card',
+      licence: 'CC BY-SA 4.0',
+      disclosure_status: 'ai-assisted',
+      notes: 'Edited ledger notes.',
+    });
+    expect(within(details).getAllByText('AI-assisted').length).toBeGreaterThan(0);
   });
 });

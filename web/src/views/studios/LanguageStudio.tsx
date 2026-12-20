@@ -68,6 +68,7 @@ export function LanguageStudio() {
   const [quizDone, setQuizDone] = useState(false);
   const [csvText, setCsvText] = useState('');
   const [importingCsv, setImportingCsv] = useState(false);
+  const [phraseFilter, setPhraseFilter] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +93,14 @@ export function LanguageStudio() {
     () => decks.find((deck) => deck.id === selectedId) ?? null,
     [decks, selectedId],
   );
+  const filteredPhrases = useMemo(() => {
+    if (!selected) return [];
+    const query = phraseFilter.trim().toLowerCase();
+    if (!query) return selected.phrases;
+    return selected.phrases.filter((phrase) =>
+      [phrase.source, phrase.target, phrase.note].join(' ').toLowerCase().includes(query),
+    );
+  }, [selected, phraseFilter]);
 
   function replaceDeck(updated: LanguageDeck) {
     setDecks((previous) => previous.map((deck) => (deck.id === updated.id ? updated : deck)));
@@ -105,6 +114,7 @@ export function LanguageStudio() {
     setQuizCorrect(null);
     setQuizScore(0);
     setQuizDone(false);
+    setPhraseFilter('');
   }, [selectedId]);
 
   function startQuiz() {
@@ -614,11 +624,24 @@ export function LanguageStudio() {
               )}
             </select>
           </label>
+          {selected.phrases.length > 0 && (
+            <label className="field" style={{ maxWidth: 320 }}>
+              <span className="field-label">Filter phrases</span>
+              <input
+                type="search"
+                value={phraseFilter}
+                placeholder="Source, translation or note"
+                onChange={(event) => setPhraseFilter(event.target.value)}
+              />
+            </label>
+          )}
           {selected.phrases.length === 0 ? (
             <p className="field-hint">No phrases yet. Add the first pair above.</p>
+          ) : filteredPhrases.length === 0 ? (
+            <p className="field-hint">No phrases match this filter.</p>
           ) : (
             <div className="mv-scene-grid">
-              {selected.phrases.map((phrase) => {
+              {filteredPhrases.map((phrase) => {
                 const show = Boolean(revealed[phrase.id]);
                 if (editingId === phrase.id) {
                   return (

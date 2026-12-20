@@ -41,6 +41,7 @@ export function ArchiveStudio() {
   const [ePeople, setEPeople] = useState('');
   const [eMemory, setEMemory] = useState('');
   const [savingEntry, setSavingEntry] = useState(false);
+  const [filter, setFilter] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -68,6 +69,16 @@ export function ArchiveStudio() {
     () => entries.find((entry) => entry.id === selectedId) ?? entries[0] ?? null,
     [entries, selectedId],
   );
+  const filteredEntries = useMemo(() => {
+    const query = filter.trim().toLowerCase();
+    if (!query) return entries;
+    return entries.filter((entry) =>
+      [entry.title, entry.caption, entry.date_label, entry.people, entry.memory]
+        .join(' ')
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [entries, filter]);
 
   function choosePhoto(file: File | null) {
     setError(null);
@@ -286,11 +297,24 @@ export function ArchiveStudio() {
           </form>
 
           <p className="eyebrow mv-list-label">Archive shelf</p>
+          {entries.length > 0 && (
+            <label className="field">
+              <span className="field-label">Filter photos</span>
+              <input
+                type="search"
+                value={filter}
+                placeholder="Caption, date, people or memory"
+                onChange={(event) => setFilter(event.target.value)}
+              />
+            </label>
+          )}
           {entries.length === 0 && !loading ? (
             <p className="field-hint">No photos yet. Add the first one above.</p>
+          ) : filteredEntries.length === 0 ? (
+            <p className="field-hint">No photos match this filter.</p>
           ) : (
             <ul className="mv-project-list">
-              {entries.map((entry) => (
+              {filteredEntries.map((entry) => (
                 <li key={entry.id}>
                   <button
                     type="button"
