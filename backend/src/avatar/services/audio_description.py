@@ -207,6 +207,9 @@ def delete_project(settings: Settings, project_id: str) -> bool:
         muxed_name = str(record.get("muxed_filename") or "")
         if muxed_name:
             (_files_dir(settings) / muxed_name).unlink(missing_ok=True)
+        muxed_name = str(record.get("muxed_filename") or "")
+        if muxed_name:
+            (_files_dir(settings) / muxed_name).unlink(missing_ok=True)
     return True
 
 
@@ -215,6 +218,37 @@ def _sort_cues(cues: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for index, cue in enumerate(ordered):
         cue["order"] = index + 1
     return ordered
+
+
+def _invalidate_renders(
+    settings: Settings, project: dict[str, Any], *, narration: bool = True
+) -> None:
+    if narration:
+        if project.get("narration_ready"):
+            (_files_dir(settings) / f"{project.get('id')}-narration.wav").unlink(missing_ok=True)
+        project.update(
+            {
+                "narration_ready": False,
+                "narration_url": "",
+                "narration_bytes": 0,
+                "narration_duration_seconds": 0.0,
+                "narration_rendered_at": "",
+                "narration_note": "",
+            }
+        )
+    muxed_name = str(project.get("muxed_filename") or "")
+    if muxed_name:
+        (_files_dir(settings) / muxed_name).unlink(missing_ok=True)
+    project.update(
+        {
+            "muxed_ready": False,
+            "muxed_filename": "",
+            "muxed_url": "",
+            "muxed_bytes": 0,
+            "muxed_rendered_at": "",
+            "muxed_note": "",
+        }
+    )
 
 
 def add_cue(
@@ -247,6 +281,7 @@ def add_cue(
     }
     cues.append(cue)
     project["cues"] = _sort_cues(cues)
+    _invalidate_renders(settings, project)
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return cue
@@ -284,6 +319,7 @@ def update_cue(
     cue["start_seconds"] = round(start, 2)
     cue["end_seconds"] = round(end, 2)
     project["cues"] = _sort_cues(cues)
+    _invalidate_renders(settings, project)
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return cue
@@ -298,6 +334,7 @@ def delete_cue(settings: Settings, project_id: str, cue_id: str) -> bool:
     if len(remaining) == len(cues):
         return False
     project["cues"] = _sort_cues(remaining)
+    _invalidate_renders(settings, project)
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return True
@@ -454,6 +491,7 @@ def render_narration(
     )
     if overlap_shifted:
         note += " Some cues overlapped; later cues shifted after the previous narration."
+    _invalidate_renders(settings, project, narration=False)
     project.update(
         {
             "narration_ready": True,
@@ -727,5 +765,6 @@ def import_srt(
         for cue in imported
     ]
     project["cues"] = _sort_cues(combined)
+    _invalidate_renders(settings, project)
     project["updated_at"] = _now_iso()
     return _replace(settings, project)

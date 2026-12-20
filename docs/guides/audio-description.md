@@ -24,6 +24,10 @@ narration track.
   (`HH:MM:SS,mmm --> HH:MM:SS,mmm`, multi-line text joined) and
   appends them to existing cues sorted by start time, or replaces all cues when `append` is
   `false`. Invalid/backwards timestamps, empty files and over-100-cue results return `422`.
+- **Stale renders are cleared:** adding, editing, removing or SRT-importing cues resets
+  `narration_ready`/`muxed_ready` and deletes the old local narration WAV and muxed MP4, so the
+  page never offers a track that no longer matches the cues. Re-rendering narration also clears
+  the previous muxed MP4.
 - **Generate narration** - each cue text is synthesized with the local TTS helper (`VoiceClient`,
   local worker or built-in demo TTS) and placed at its cue start time in a 16-bit WAV description
   track. The download link returns `<project>-narration.wav`. A **Narration voice (local TTS)**

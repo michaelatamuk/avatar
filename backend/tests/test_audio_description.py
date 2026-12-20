@@ -301,6 +301,31 @@ def test_audio_description_mux_uses_local_ffmpeg_with_fallback(tmp_path: Path, m
         assert video.status_code == 200
         assert video.headers["content-type"] == "video/mp4"
         assert video.content == b"fake-described-mp4"
+
+        rerendered = client.post(
+            f"/api/audio-description/projects/{project_id}/narration",
+            json={"language": "en", "voice_id": "default"},
+        )
+        assert rerendered.status_code == 200
+        rerendered_body = rerendered.json()
+        assert rerendered_body["narration_ready"] is True
+        assert rerendered_body["muxed_ready"] is False
+        assert rerendered_body["muxed_url"] == ""
+        assert client.get(f"/api/audio-description/projects/{project_id}/muxed").status_code == 404
+
+        new_cue = client.post(
+            f"/api/audio-description/projects/{project_id}/cues",
+            json={"start_seconds": 9, "end_seconds": 11, "text": "A new cue added after muxing."},
+        )
+        assert new_cue.status_code == 201
+        after_cue = client.get(f"/api/audio-description/projects/{project_id}").json()
+        assert after_cue["narration_ready"] is False
+        assert after_cue["narration_url"] == ""
+        assert after_cue["muxed_ready"] is False
+        assert after_cue["muxed_url"] == ""
+        assert client.get(f"/api/audio-description/projects/{project_id}/narration").status_code == 404
+        assert client.get(f"/api/audio-description/projects/{project_id}/muxed").status_code == 404
+
         assert client.delete(f"/api/audio-description/projects/{project_id}").status_code == 204
         assert client.get(body["muxed_url"]).status_code == 404
     app.dependency_overrides.clear()
