@@ -12,6 +12,7 @@ import {
   musicVideoProjects,
   musicVideoRenders,
   renderMusicVideoProject,
+  renderMusicVideoProjectUnified,
   updateMusicVideoProject,
   updateMusicVideoScene,
   type MusicVideoPresets,
@@ -20,6 +21,7 @@ import {
   type MusicVideoScene,
 } from '../../api/musicVideo';
 import { createSingClip, singSongs, type SingSong } from '../../api/sing';
+import { soundClips, type SoundClip } from '../../api/sound';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { triggerBlobDownload } from './utils';
 
@@ -227,6 +229,7 @@ export function MusicVideoStudio() {
   const [presets, setPresets] = useState<MusicVideoPresets | null>(null);
   const [projects, setProjects] = useState<MusicVideoProject[]>([]);
   const [songs, setSongs] = useState<SingSong[]>([]);
+  const [soundClipOptions, setSoundClipOptions] = useState<SoundClip[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -240,6 +243,11 @@ export function MusicVideoStudio() {
   const [adding, setAdding] = useState(false);
   const [renders, setRenders] = useState<MusicVideoRender[]>([]);
   const [rendering, setRendering] = useState(false);
+  const [unifiedRendering, setUnifiedRendering] = useState(false);
+  const [unifiedError, setUnifiedError] = useState<string | null>(null);
+  const [soundIds, setSoundIds] = useState<string[]>([]);
+  const [savingSound, setSavingSound] = useState(false);
+  const [soundError, setSoundError] = useState<string | null>(null);
   const [lipSync, setLipSync] = useState<{ projectId: string; url: string; blob: Blob } | null>(
     null,
   );
@@ -258,14 +266,16 @@ export function MusicVideoStudio() {
       musicVideoPresets().catch(() => null),
       musicVideoProjects(),
       singSongs().catch(() => ({ songs: [] as SingSong[] })),
+      soundClips().catch(() => ({ clips: [] as SoundClip[] })),
     ])
-      .then(([presetData, projectData, songData]) => {
+      .then(([presetData, projectData, songData, soundData]) => {
         if (cancelled) return;
         setPresets(presetData);
         if (presetData?.styles?.[0]?.id) setStyle(presetData.styles[0].id);
         setProjects(projectData.projects);
         setSelectedId((current) => current ?? projectData.projects[0]?.id ?? null);
         setSongs(songData.songs);
+        setSoundClipOptions(soundData.clips);
       })
       .catch((caught) => {
         if (!cancelled) setError(errorMessage(caught));
@@ -301,6 +311,12 @@ export function MusicVideoStudio() {
     });
     setEditingProject(false);
     setSceneFilter('');
+  }, [selectedId]);
+
+  useEffect(() => {
+    setSoundIds(selected?.sound_ids ?? []);
+    setSoundError(null);
+    setUnifiedError(null);
   }, [selectedId]);
 
   useEffect(() => {
@@ -434,6 +450,53 @@ export function MusicVideoStudio() {
       setError(errorMessage(caught));
     } finally {
       setRendering(false);
+    }
+  }
+
+  async function handleRenderUnified() {
+    if (!selected || unifiedRendering || selected.scenes.length === 0) return;
+    if (!selected.persona_id) {
+      setUnifiedError(
+        'Choose a performer persona for this project before rendering scenes with lip-sync.',
+      );
+      return;
+    }
+    setUnifiedRendering(true);
+    setUnifiedError(null);
+    try {
+      const record = await renderMusicVideoProjectUnified(selected.id, selected.persona_id);
+      setRenders((previous) => [record, ...previous]);
+    } catch (caught) {
+      setUnifiedError(errorMessage(caught));
+    } finally {
+      setUnifiedRendering(false);
+    }
+  }
+
+  function handleToggleSound(clipId: string) {
+    setSoundError(null);
+    setSoundIds((previous) => {
+      if (previous.includes(clipId)) {
+        return previous.filter((id) => id !== clipId);
+      }
+      if (previous.length >= 3) return previous;
+      return [...previous, clipId];
+    });
+  }
+
+  async function handleSaveSoundBacking() {
+    if (!selected || savingSound) return;
+    setSavingSound(true);
+    setSoundError(null);
+    const nextIds = soundIds;
+    try {
+      const updated = await updateMusicVideoProject(selected.id, { soundIds: nextIds });
+      replaceProject(updated);
+      setSoundIds(updated.sound_ids ?? nextIds);
+    } catch (caught) {
+      setSoundError(errorMessage(caught));
+    } finally {
+      setSavingSound(false);
     }
   }
 
@@ -668,6 +731,14 @@ export function MusicVideoStudio() {
               >
                 {rendering ? 'Rendering locally…' : 'Render preview'}
               </button>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={unifiedRendering || selected.scenes.length === 0}
+                onClick={() => void handleRenderUnified()}
+              >
+                {unifiedRendering ? 'Rendering scenes + lip-sync…' : 'Render scenes + lip-sync'}
+              </button>
               <a
                 className="text-button"
                 href={musicVideoBundleUrl(selected.id)}
@@ -679,6 +750,62 @@ export function MusicVideoStudio() {
           </div>
 
           <p className="creator-note">{selected.note}</p>
+          {unifiedError && (
+            <p className="inline-error" role="alert">
+              {unifiedError}
+            </p>
+          )}
+
+          <fieldset className="field" aria-label="Sound backing">
+            <legend className="field-label">Sound backing</legend>
+            {soundClipOptions.length === 0 ? (
+              <p className="field-hint">
+                No sound clips available yet. Create a clip in Sound Studio to add backing audio.
+              </p>
+            ) : (
+              <>
+                <div className="mv-scene-row">
+                  {soundClipOptions.map((clip) => {
+                    const checked = soundIds.includes(clip.id);
+                    const disabled = savingSound || (!checked && soundIds.length >= 3);
+                    return (
+                      <label
+                        key={clip.id}
+                        className="field"
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={() => handleToggleSound(clip.id)}
+                        />
+                        <span>{clip.title || clip.preset_title || clip.id}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <span className="field-hint">
+                  Choose up to 3 clips ({soundIds.length}/3 selected).
+                </span>
+                <div className="mv-scene-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={savingSound}
+                    onClick={() => void handleSaveSoundBacking()}
+                  >
+                    {savingSound ? 'Saving…' : 'Save sound backing'}
+                  </button>
+                </div>
+              </>
+            )}
+            {soundError && (
+              <p className="inline-error" role="alert">
+                {soundError}
+              </p>
+            )}
+          </fieldset>
 
           {editingProject && (
             <div className="creator-form">
@@ -857,8 +984,8 @@ export function MusicVideoStudio() {
                       {latest.label} ·{' '}
                       {latest.audio_included
                         ? 'Song audio included'
-                        : 'No audio muxed — play the song alongside'}{' '}
-                      · {latest.note}
+                        : 'No audio muxed — play the song alongside'}
+                      {latest.lip_sync_included ? ' · Lip-sync included' : ''} · {latest.note}
                     </p>
                     {renders.length > 1 && (
                       <p className="field-hint">

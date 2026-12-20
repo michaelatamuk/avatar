@@ -7,6 +7,7 @@ import {
   deleteExhibitProject,
   exhibitProjects,
   renderExhibitNarration,
+  renderExhibitObjectSculpt,
   updateExhibitObject,
   updateExhibitProject,
   type ExhibitObject,
@@ -34,7 +35,8 @@ function ObjectCard({
   const [caption, setCaption] = useState(object.caption);
   const [facts, setFacts] = useState(object.facts);
   const [source, setSource] = useState(object.source);
-  const [busy, setBusy] = useState<'save' | 'approve' | 'narration' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<'save' | 'approve' | 'narration' | 'sculpt' | 'delete' | null>(null);
+  const [sculptMode, setSculptMode] = useState<'turntable' | 'model'>('turntable');
 
   async function save(nextApproved = object.approved) {
     const saved = await updateExhibitObject(projectId, object.id, {
@@ -47,7 +49,10 @@ function ObjectCard({
     onUpdated(saved);
   }
 
-  async function run(kind: 'save' | 'approve' | 'narration' | 'delete', action: () => Promise<void>) {
+  async function run(
+    kind: 'save' | 'approve' | 'narration' | 'sculpt' | 'delete',
+    action: () => Promise<void>,
+  ) {
     if (busy) return;
     setBusy(kind);
     try {
@@ -134,6 +139,34 @@ function ObjectCard({
           >
             {busy === 'narration' ? 'Synthesizing…' : 'Generate narration'}
           </button>
+          <label className="field" style={{ maxWidth: 180 }}>
+            <span className="field-label">3D preview mode</span>
+            <select
+              value={sculptMode}
+              onChange={(event) =>
+                setSculptMode(event.target.value === 'model' ? 'model' : 'turntable')
+              }
+            >
+              <option value="turntable">Turntable preview</option>
+              <option value="model">GLB model</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={busy !== null}
+            onClick={() =>
+              void run('sculpt', async () =>
+                onUpdated(await renderExhibitObjectSculpt(projectId, object.id, sculptMode)),
+              )
+            }
+          >
+            {busy === 'sculpt'
+              ? 'Rendering 3D…'
+              : sculptMode === 'model'
+                ? 'Make 3D model (GLB)'
+                : 'Make 3D preview'}
+          </button>
           <button
             type="button"
             className="text-button"
@@ -164,6 +197,30 @@ function ObjectCard({
             >
               Download narration WAV
             </a>
+          </div>
+        )}
+        {(object.sculpt_ready || object.sculpt_glb_url) && (
+          <div className="clean-result">
+            <span className="field-label">{object.sculpt_label || '3D preview'}</span>
+            {object.sculpt_ready && object.sculpt_preview_url ? (
+              <img src={object.sculpt_preview_url} alt="3D preview" loading="lazy" />
+            ) : (
+              <p className="field-hint">
+                {object.sculpt_ready
+                  ? '3D preview ready, but no preview image is available.'
+                  : '3D model file ready.'}
+              </p>
+            )}
+            {object.sculpt_note && <p className="field-hint">{object.sculpt_note}</p>}
+            {object.sculpt_glb_url && (
+              <a
+                className="text-button"
+                href={object.sculpt_glb_url}
+                download={`${projectId}-${object.id}-sculpt.glb`}
+              >
+                Download GLB
+              </a>
+            )}
           </div>
         )}
       </div>
@@ -350,8 +407,8 @@ export function ExhibitStudio() {
           <h1>Build a small curator-approved exhibit</h1>
           <p className="studio-lede">
             Add object photos with facts and sources, approve what may be published, synthesize
-            labelled local guide narration and export a self-contained exhibit page. The 3D
-            viewer is not applied yet; use Sculpt separately for GLB files.
+            labelled local guide narration, make a local 2.5D turntable preview (or GLB model when
+            a local TripoSR worker is available) and export a self-contained exhibit page.
           </p>
         </div>
         <Link className="text-button" to="/studios">

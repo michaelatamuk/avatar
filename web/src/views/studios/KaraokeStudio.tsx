@@ -4,6 +4,7 @@ import {
   createKaraokeProject,
   deleteKaraokeProject,
   generateKaraokeCover,
+  generateKaraokeLipsync,
   karaokeInfo,
   karaokeProjects,
   updateKaraokeProject,
@@ -11,6 +12,10 @@ import {
   type KaraokeProject,
 } from '../../api/karaoke';
 import { singSongs, type SingSong } from '../../api/sing';
+import { usePersonasOptional } from '../../state/PersonasProvider';
+import type { Persona } from '../../types';
+
+const NO_PERSONAS: Persona[] = [];
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -24,6 +29,7 @@ function formatLrcTimestamp(seconds: number): string {
 }
 
 export function KaraokeStudio() {
+  const personas = usePersonasOptional()?.personas ?? NO_PERSONAS;
   const [projects, setProjects] = useState<KaraokeProject[]>([]);
   const [songs, setSongs] = useState<SingSong[]>([]);
   const [info, setInfo] = useState<KaraokeInfo | null>(null);
@@ -48,6 +54,8 @@ export function KaraokeStudio() {
   const [copyingLrc, setCopyingLrc] = useState(false);
   const [copiedLrc, setCopiedLrc] = useState(false);
   const [generatingCover, setGeneratingCover] = useState(false);
+  const [lipSyncPersonaId, setLipSyncPersonaId] = useState('');
+  const [generatingLipSync, setGeneratingLipSync] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
@@ -81,10 +89,40 @@ export function KaraokeStudio() {
     [projects, selectedId],
   );
 
+  useEffect(() => {
+    setLipSyncPersonaId((current) => {
+      if (current && personas.some((persona) => persona.id === current)) return current;
+      if (
+        selected?.clip_persona_id &&
+        personas.some((persona) => persona.id === selected.clip_persona_id)
+      ) {
+        return selected.clip_persona_id;
+      }
+      return personas[0]?.id ?? '';
+    });
+  }, [selected?.id, selected?.clip_persona_id, personas]);
+
   function replaceProject(updated: KaraokeProject) {
     setProjects((previous) =>
       previous.map((project) => (project.id === updated.id ? updated : project)),
     );
+  }
+
+  async function handleGenerateLipSync() {
+    if (!selected || generatingLipSync) return;
+    if (!lipSyncPersonaId) {
+      setError('Choose a persona before making a lip-sync clip.');
+      return;
+    }
+    setGeneratingLipSync(true);
+    setError(null);
+    try {
+      replaceProject(await generateKaraokeLipsync(selected.id, lipSyncPersonaId));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setGeneratingLipSync(false);
+    }
   }
 
   async function handleGenerateCover() {
@@ -503,6 +541,58 @@ export function KaraokeStudio() {
               ? selected.instrumental_note
               : selected.instrumental_note}
           </p>
+          <div className="clean-result" aria-label="Lip-sync video clip">
+            <span className="field-label">Lip-sync video clip</span>
+            {personas.length === 0 ? (
+              <p className="field-hint">
+                Create a persona first to make a lip-sync clip.
+              </p>
+            ) : (
+              <label className="field" style={{ maxWidth: 320 }}>
+                <span className="field-label">Lip-sync persona</span>
+                <select
+                  value={lipSyncPersonaId}
+                  onChange={(event) => setLipSyncPersonaId(event.target.value)}
+                >
+                  {personas.map((persona) => (
+                    <option key={persona.id} value={persona.id}>
+                      {persona.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={generatingLipSync || !lipSyncPersonaId}
+                onClick={() => void handleGenerateLipSync()}
+              >
+                {generatingLipSync ? 'Rendering lip-sync…' : 'Make lip-sync clip'}
+              </button>
+            </div>
+            {selected.clip_ready && selected.clip_url && (
+              <>
+                <video
+                  controls
+                  src={`${selected.clip_url}?t=${selected.clip_rendered_at ?? ''}`}
+                  aria-label={`AI-generated lip-sync: ${selected.title}`}
+                />
+                <span className="field-label">
+                  {selected.clip_label || 'AI-generated lip-sync'}
+                </span>
+                {selected.clip_note && <p className="field-hint">{selected.clip_note}</p>}
+                <a
+                  className="text-button"
+                  href={selected.clip_url}
+                  download={`${selected.id}-lipsync.mp4`}
+                >
+                  Download lip-sync clip
+                </a>
+              </>
+            )}
+          </div>
           {selected.lines.length === 0 ? (
             <p className="field-hint">Paste lyrics to see synced lines here.</p>
           ) : (

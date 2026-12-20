@@ -269,6 +269,13 @@ def add_object(
         "narration_language": "en",
         "narration_voice_id": "default",
         "narration_note": "",
+        "sculpt_ready": False,
+        "sculpt_model_id": "",
+        "sculpt_preview_url": "",
+        "sculpt_glb_url": "",
+        "sculpt_generator": "",
+        "sculpt_label": "",
+        "sculpt_note": "",
         "label": AI_LABEL if facts.strip() else "",
         "note": (
             "Uploaded photo kept locally. Facts and sources are shown only after curator "
@@ -640,3 +647,39 @@ def export_csv(settings: Settings, project_id: str) -> str | None:
             ]
         )
     return buffer.getvalue()
+
+
+def create_object_sculpt(
+    settings: Settings,
+    project_id: str,
+    object_id: str,
+    *,
+    mode: str = "turntable",
+) -> dict[str, Any] | None:
+    from avatar.services import sculpt as sculpt_service
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    objects = project.get("objects") if isinstance(project.get("objects"), list) else []
+    obj = next((item for item in objects if item.get("id") == object_id), None)
+    if obj is None:
+        return None
+    try:
+        path = object_image_path(settings, project_id, object_id)
+    except KeyError as exc:
+        raise ValueError("Object photo is missing") from exc
+    record = sculpt_service.create_model(settings, image_bytes=path.read_bytes(), mode=mode)
+    is_glb = record.get("format") == "glb"
+    obj.update({
+        "sculpt_ready": True,
+        "sculpt_model_id": record.get("id", ""),
+        "sculpt_preview_url": record.get("download_url", "") if not is_glb else "",
+        "sculpt_glb_url": record.get("download_url", "") if is_glb else "",
+        "sculpt_generator": record.get("generator", "local-demo"),
+        "sculpt_label": record.get("label", "AI-generated"),
+        "sculpt_note": record.get("note", ""),
+    })
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return obj

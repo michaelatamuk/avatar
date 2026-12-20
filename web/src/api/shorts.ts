@@ -32,6 +32,7 @@ export interface ShortsProject {
   transcript?: string;
   transcript_language?: string;
   suggestions?: ShortsSuggestion[];
+  visual_analysis_note?: string;
   ffmpeg_available: boolean;
   label: string;
   note: string;
@@ -78,6 +79,17 @@ export function transcribeShortsProject(projectId: string): Promise<ShortsProjec
     `/api/shorts/projects/${encodeURIComponent(projectId)}/transcribe`,
     { method: 'POST' },
   );
+}
+
+export function analyzeShortsProject(projectId: string): Promise<ShortsProject> {
+  return request<ShortsProject>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/analyze`,
+    { method: 'POST' },
+  );
+}
+
+export function shortsPackUrl(projectId: string): string {
+  return `/api/shorts/projects/${encodeURIComponent(projectId)}/pack`;
 }
 
 export function importShortsSrtSuggestions(

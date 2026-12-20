@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addShortsClip,
+  analyzeShortsProject,
   clearShortsSuggestions,
   createShortsProject,
   importShortsSrtSuggestions,
@@ -9,6 +10,7 @@ import {
   deleteShortsProject,
   renderShortsClip,
   shortsInfo,
+  shortsPackUrl,
   shortsProjects,
   transcribeShortsProject,
   updateShortsClip,
@@ -38,6 +40,7 @@ export function ShortsStudio() {
   const [busy, setBusy] = useState<string | null>(null);
   const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [transcribing, setTranscribing] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
   const [srtText, setSrtText] = useState('');
   const [importingSrt, setImportingSrt] = useState(false);
   const [editingClipId, setEditingClipId] = useState<string | null>(null);
@@ -195,6 +198,19 @@ export function ShortsStudio() {
       setError(errorMessage(caught));
     } finally {
       setTranscribing(false);
+    }
+  }
+
+  async function handleAnalyzeVisuals() {
+    if (!selected || analyzing) return;
+    setAnalyzing(true);
+    setError(null);
+    try {
+      replaceProject(await analyzeShortsProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAnalyzing(false);
     }
   }
 
@@ -564,6 +580,14 @@ export function ShortsStudio() {
               >
                 {transcribing ? 'Transcribing locally…' : 'Transcribe & suggest clips'}
               </button>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={analyzing}
+                onClick={() => void handleAnalyzeVisuals()}
+              >
+                {analyzing ? 'Analyzing visuals…' : 'Analyze visuals (Look)'}
+              </button>
               <a className="secondary-button" href={selected.plan_url} download>
                 Download clip plan JSON
               </a>
@@ -644,6 +668,9 @@ export function ShortsStudio() {
               </button>
             </div>
           </div>
+          {selected.visual_analysis_note && (
+            <p className="field-hint">{selected.visual_analysis_note}</p>
+          )}
           {(selected.suggestions ?? []).length > 0 && (
             <div className="clean-result">
               <div className="mv-scene-head">
@@ -695,6 +722,25 @@ export function ShortsStudio() {
               </div>
             </div>
           )}
+          <div className="creator-form">
+            <h3>Share &amp; Dub pack</h3>
+            <p className="field-hint">
+              Download one JSON share pack with clips, captions SRT, transcript and dub script.
+              Transcript and captions can be used as a dub script in Dub Studio.
+            </p>
+            <div className="creator-actions">
+              <a
+                className="secondary-button"
+                href={shortsPackUrl(selected.id)}
+                download
+              >
+                Download share pack (JSON)
+              </a>
+              <Link className="secondary-button" to="/studios/dub">
+                Open Dub Studio
+              </Link>
+            </div>
+          </div>
           {selected.clips.length === 0 ? (
             <p className="field-hint">No clips yet. Mark the first moment above.</p>
           ) : (

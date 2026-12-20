@@ -568,3 +568,90 @@ def export_csv(settings: Settings, project_id: str) -> str | None:
             ]
         )
     return buffer.getvalue()
+
+
+def _demo_visual_caption(index: int, frame: Any) -> str:
+    try:
+        small = frame.resize((1, 1))
+        r, g, b = small.getpixel((0, 0))[:3]
+        if max(r, g, b) - min(r, g, b) < 22:
+            tone = "neutral tones"
+        elif r >= g and r >= b:
+            tone = "warm tones"
+        elif b >= r and b >= g:
+            tone = "cool blue tones"
+        else:
+            tone = "green tones"
+        brightness = (r + g + b) / 3
+        light = "bright" if brightness > 165 else ("dark" if brightness < 75 else "mid-lit")
+        return f"Scene {index}: {light} frame with {tone}."
+    except Exception:
+        return f"Scene {index}."
+
+
+def analyze_visual_suggestions(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services import look as look_service
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    source, _media_type = media_path(settings, project_id)
+    suffix = source.suffix.lower().lstrip(".")[:6] or "mp4"
+    frames = look_service._extract_video_frames(settings, source.read_bytes(), suffix)
+    if not frames:
+        raise ValueError(
+            "Visual analysis needs local ffmpeg to sample frames from this video; "
+            "the transcript-based suggestions still work offline with local STT."
+        )
+    duration = float(project.get("duration_seconds") or 0)
+    if duration <= 0:
+        duration = float(len(frames) * 4)
+    count = len(frames)
+    span = duration / max(1, count)
+    suggestions: list[dict[str, Any]] = []
+    for index, frame in enumerate(frames):
+        start = round(index * span, 2)
+        end = round(min(duration, (index + 1) * span), 2)
+        if end <= start:
+            end = round(start + 1.0, 2)
+        caption = _demo_visual_caption(index + 1, frame)
+        suggestions.append({
+            "id": _new_id("shs"),
+            "order": index + 1,
+            "title": f"Scene {index + 1}",
+            "start_seconds": start,
+            "end_seconds": end,
+            "caption": caption[:500],
+        })
+    project["suggestions"] = suggestions
+    project["visual_analysis_note"] = (
+        "Local demo visual analysis from sampled frames (brightness and palette); "
+        "connect a local vision model for richer descriptions."
+    )
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def export_pack(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    clips = project.get("clips") if isinstance(project.get("clips"), list) else []
+    srt = export_srt(settings, project_id) or ""
+    transcript = str(project.get("transcript") or "")
+    if not transcript:
+        transcript = "\n".join(str(clip.get("caption") or "") for clip in clips if clip.get("caption"))
+    return {
+        "format": "avatar-shorts-share-pack-v1",
+        "project_id": project_id,
+        "title": project.get("title", "Shorts"),
+        "exported_at": _now_iso(),
+        "label": "Local share pack",
+        "note": "Share pack assembled locally; generated clips and captions remain labelled where media allows.",
+        "clips": clips,
+        "srt": srt,
+        "transcript": transcript,
+        "dub_script": transcript,
+        "dub_note": "Paste this script into Dub Studio to translate and voice it in another language.",
+        "dub_url": "/studios/dub",
+    }

@@ -24,6 +24,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from avatar.config import Settings
 from avatar.services import imagine as imagine_service
 from avatar.services import sing as sing_service
+from avatar.services import sound as sound_service
 
 STYLES: list[dict[str, str]] = [
     {"id": "cinematic", "title": "Cinematic"},
@@ -258,6 +259,7 @@ def create_project(
             "built-in Pillow demo renderer. Video render is not applied yet."
         ),
         "scenes": scenes,
+        "sound_ids": [],
         "created_at": now,
         "updated_at": now,
     }
@@ -285,6 +287,7 @@ def update_project(
     song_id: str | None = None,
     persona_id: str | None = None,
     style: str | None = None,
+    sound_ids: list[str] | None = None,
 ) -> dict[str, Any] | None:
     project = get_project(settings, project_id)
     if project is None:
@@ -300,6 +303,9 @@ def update_project(
         project["persona_id"] = _clean(persona_id, 80)
     if style is not None:
         project["style"] = _validate_style(style)
+    if sound_ids is not None:
+        cleaned_ids = [str(item).strip() for item in sound_ids if str(item).strip()][:3]
+        project["sound_ids"] = cleaned_ids
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 
@@ -654,6 +660,7 @@ def _encode_mp4(
     frames: list[Image.Image],
     audio_path: Path | None,
     target: Path,
+    backing_path: Path | None = None,
 ) -> bool:
     ffmpeg = _ffmpeg_binary(settings)
     if not ffmpeg or not frames:
@@ -672,8 +679,12 @@ def _encode_mp4(
             "-i",
             str(folder / "frame_%04d.jpg"),
         ]
-        if audio_path is not None and audio_path.is_file():
+        has_song = audio_path is not None and audio_path.is_file()
+        has_backing = backing_path is not None and backing_path.is_file()
+        if has_song:
             command += ["-i", str(audio_path)]
+        if has_backing:
+            command += ["-i", str(backing_path)]
         command += [
             "-c:v",
             "libx264",
@@ -682,7 +693,11 @@ def _encode_mp4(
             "-movflags",
             "+faststart",
         ]
-        if audio_path is not None and audio_path.is_file():
+        if has_song and has_backing:
+            command += ["-filter_complex", "[1:a][2:a]amix=inputs=2:duration=first:dropout_transition=0", "-c:a", "aac", "-shortest"]
+        elif has_song:
+            command += ["-c:a", "aac", "-shortest"]
+        elif has_backing:
             command += ["-c:a", "aac", "-shortest"]
         command.append(str(target))
         try:
@@ -719,6 +734,13 @@ def render_project(settings: Settings, project_id: str) -> dict[str, Any] | None
             audio_path = sing_service.audio_path(settings, song_id)
         except KeyError:
             audio_path = None
+    backing_paths: list[Path] = []
+    for sound_id in (project.get("sound_ids") or [])[:3]:
+        try:
+            backing_paths.append(sound_service.audio_path(settings, str(sound_id)))
+        except KeyError:
+            continue
+    backing_path: Path | None = backing_paths[0] if backing_paths else None
     directory = _renders_dir(settings)
     directory.mkdir(parents=True, exist_ok=True)
     render_id = _new_id("mvr")
@@ -734,16 +756,22 @@ def render_project(settings: Settings, project_id: str) -> dict[str, Any] | None
     if ffmpeg:
         temp_mp4 = directory / f".{render_id}.mp4.tmp"
         try:
-            if _encode_mp4(settings, frames, audio_path, temp_mp4):
+            encoded = (
+                _encode_mp4(settings, frames, audio_path, temp_mp4, backing_path)
+                if backing_path is not None
+                else _encode_mp4(settings, frames, audio_path, temp_mp4)
+            )
+            if encoded:
                 final_mp4 = directory / f"{render_id}.mp4"
                 os.replace(temp_mp4, final_mp4)
                 media_type = "video/mp4"
                 format_name = "mp4"
-                audio_included = audio_path is not None
+                audio_included = audio_path is not None or backing_path is not None
                 note = (
                     "Local demo render: scene images animated with your motion hints into an MP4"
-                    + (" with the Sing song audio." if audio_included else ".")
-                    + " Lip-sync of a talking persona is not applied in this slice."
+                    + (" with the Sing song audio" if audio_path is not None else "")
+                    + (" plus Sound backing." if backing_path is not None else ("." if audio_path is None else "."))
+                    + " Lip-sync of a talking persona is a separate clip unless exported with Render scenes + lip-sync."
                 )
         finally:
             temp_mp4.unlink(missing_ok=True)
@@ -809,3 +837,87 @@ def delete_render(settings: Settings, render_id: str) -> bool:
     if record is not None:
         (_renders_dir(settings) / str(record.get("filename") or "")).unlink(missing_ok=True)
     return True
+
+
+def render_unified_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    voice: Any,
+    photo_bytes: bytes,
+    photo_filename: str,
+    photo_content_type: str,
+) -> dict[str, Any] | None:
+    """Render a single MP4: lip-sync singing clip followed by animated scenes (needs ffmpeg + worker)."""
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    song_id = str(project.get("song_id") or "")
+    if not song_id:
+        raise ValueError("Choose a Sing song before unified export")
+    try:
+        song_path = sing_service.audio_path(settings, song_id)
+    except KeyError as exc:
+        raise ValueError("Song audio file is missing") from exc
+    ffmpeg = _ffmpeg_binary(settings)
+    if not ffmpeg:
+        raise ValueError(
+            "Unified scene + lip-sync export needs local ffmpeg and the local lip-sync worker. "
+            "Scene renders and the separate lip-sync clip still work offline."
+        )
+    video = voice.lipsync(
+        photo_bytes,
+        photo_filename or "avatar.png",
+        photo_content_type or "image/png",
+        song_path.read_bytes(),
+        "song.wav",
+        "audio/wav",
+    )
+    if not video:
+        raise ValueError("The lip-sync worker returned an empty video")
+    scene_render = render_project(settings, project_id)
+    if scene_render is None or scene_render.get("format") != "mp4":
+        raise ValueError("Unified export needs a local MP4 scene render; enable local ffmpeg")
+    directory = _renders_dir(settings)
+    render_id = _new_id("mvu")
+    lip_path = directory / f".{render_id}-lipsync.mp4"
+    scenes_path = directory / f".{render_id}-scenes.mp4"
+    target = directory / f"{render_id}.mp4"
+    concat_file = directory / f".{render_id}-concat.txt"
+    try:
+        lip_path.write_bytes(video)
+        scenes_source = render_path(settings, str(scene_render.get("id")))[0]
+        scenes_path.write_bytes(scenes_source.read_bytes())
+        concat_file.write_text(
+            f"file '{lip_path.as_posix()}'\nfile '{scenes_path.as_posix()}'\n", encoding="utf-8"
+        )
+        command = [
+            ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+            "-i", str(concat_file), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-movflags", "+faststart", str(target),
+        ]
+        result = subprocess.run(command, capture_output=True, timeout=300, check=False)
+        if result.returncode != 0 or not target.is_file() or target.stat().st_size == 0:
+            raise ValueError("Local ffmpeg could not combine the lip-sync clip and scenes")
+    finally:
+        for temp in (lip_path, scenes_path, concat_file):
+            temp.unlink(missing_ok=True)
+    record = {
+        "id": render_id,
+        "project_id": project_id,
+        "filename": target.name,
+        "format": "mp4",
+        "media_type": "video/mp4",
+        "bytes": target.stat().st_size,
+        "seconds": 0.0,
+        "audio_included": True,
+        "lip_sync_included": True,
+        "generator": "worker-model",
+        "label": AI_LABEL,
+        "note": "Unified local export: lip-sync singing clip followed by animated scenes with song audio and any Sound backing.",
+        "created_at": _now_iso(),
+    }
+    renders = _read_renders(settings)
+    renders.insert(0, record)
+    _write_renders(settings, renders[:100])
+    return record

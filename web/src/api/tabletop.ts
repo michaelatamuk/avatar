@@ -46,6 +46,33 @@ export interface TabletopLogEntry {
   npc_id?: string;
 }
 
+export interface TabletopIllustration {
+  id: string;
+  kind: 'scene' | 'portrait' | string;
+  npc_id: string;
+  prompt: string;
+  image_id: string;
+  image_url: string;
+  generator: string;
+  label: string;
+  note: string;
+  created_at: string;
+}
+
+export interface TabletopAmbience {
+  id: string;
+  clip_id: string;
+  title: string;
+  prompt: string;
+  preset: string;
+  duration: number;
+  audio_url: string;
+  generator: string;
+  label: string;
+  note: string;
+  created_at: string;
+}
+
 export interface TabletopCampaign {
   id: string;
   name: string;
@@ -55,6 +82,8 @@ export interface TabletopCampaign {
   notes: TabletopNote[];
   log: TabletopLogEntry[];
   rules: string;
+  illustrations?: TabletopIllustration[];
+  ambience?: TabletopAmbience[];
 }
 
 export function tabletopNpcs(): Promise<{ npcs: TabletopNpcPreset[]; rules: string }> {
@@ -171,5 +200,43 @@ export function deleteTabletopNote(campaignId: string, noteId: string): Promise<
   return request<void>(
     `/api/tabletop/campaigns/${encodeURIComponent(campaignId)}/notes/${encodeURIComponent(noteId)}`,
     { method: 'DELETE' },
+  );
+}
+
+export function tabletopIllustrate(
+  campaignId: string,
+  input: { prompt: string; kind: 'scene' | 'portrait'; npcId?: string },
+): Promise<TabletopCampaign> {
+  const body: { prompt: string; kind: 'scene' | 'portrait'; npc_id?: string } = {
+    prompt: input.prompt,
+    kind: input.kind,
+  };
+  if (input.npcId) body.npc_id = input.npcId;
+  return request<TabletopCampaign>(
+    `/api/tabletop/campaigns/${encodeURIComponent(campaignId)}/illustrations`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+  );
+}
+
+export function tabletopAmbience(
+  campaignId: string,
+  input: { prompt: string; preset?: string; duration?: number },
+): Promise<TabletopCampaign> {
+  const body: { prompt: string; preset?: string; duration?: number } = {
+    prompt: input.prompt,
+  };
+  if (input.preset !== undefined) body.preset = input.preset;
+  if (input.duration !== undefined) body.duration = input.duration;
+  return request<TabletopCampaign>(
+    `/api/tabletop/campaigns/${encodeURIComponent(campaignId)}/ambience`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
   );
 }

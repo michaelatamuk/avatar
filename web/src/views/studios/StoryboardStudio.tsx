@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addStoryboardPanel,
@@ -6,6 +6,7 @@ import {
   deleteStoryboardPanel,
   deleteStoryboardProject,
   generateStoryboardPanelImage,
+  renderStoryboardPanelNarration,
   storyboardExportUrl,
   storyboardInfo,
   storyboardProjects,
@@ -34,6 +35,7 @@ function PanelCard({
   projectId,
   panel,
   durations,
+  active,
   onUpdated,
   onDeleted,
   onError,
@@ -41,6 +43,7 @@ function PanelCard({
   projectId: string;
   panel: StoryboardPanel;
   durations: number[];
+  active?: boolean;
   onUpdated: (panel: StoryboardPanel) => void;
   onDeleted: (panelId: string) => void;
   onError: (message: string) => void;
@@ -49,7 +52,7 @@ function PanelCard({
   const [speaker, setSpeaker] = useState(panel.speaker);
   const [dialogue, setDialogue] = useState(panel.dialogue);
   const [duration, setDuration] = useState(panel.duration);
-  const [busy, setBusy] = useState<'save' | 'image' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<'save' | 'image' | 'delete' | 'narration' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function save(): Promise<StoryboardPanel> {
@@ -110,8 +113,31 @@ function PanelCard({
     }
   }
 
+  async function handleNarrate() {
+    if (busy) return;
+    setBusy('narration');
+    setNotice(null);
+    try {
+      const updated = await renderStoryboardPanelNarration(projectId, panel.id);
+      onUpdated(updated);
+      setNotice(updated.narration_note || 'Panel narration ready.');
+    } catch (caught) {
+      onError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const narrationSrc =
+    panel.narration_ready && panel.narration_url
+      ? `${panel.narration_url}?t=${panel.narration_bytes || Date.now()}`
+      : null;
+
   return (
-    <article className="mv-scene-card" data-panel={panel.id}>
+    <article
+      className={`mv-scene-card ${active ? 'is-active' : ''}`.trim()}
+      data-panel={panel.id}
+    >
       <div className="mv-scene-frame">
         {panel.image_url ? (
           <img src={panel.image_url} alt={`Panel ${panel.order} artwork`} loading="lazy" />
@@ -196,6 +222,14 @@ function PanelCard({
           </button>
           <button
             type="button"
+            className="secondary-button"
+            disabled={busy !== null}
+            onClick={() => void handleNarrate()}
+          >
+            {busy === 'narration' ? 'Narrating…' : 'Narrate panel'}
+          </button>
+          <button
+            type="button"
             className="text-button"
             disabled={busy !== null}
             onClick={() => void handleDelete()}
@@ -203,6 +237,15 @@ function PanelCard({
             {busy === 'delete' ? 'Removing…' : 'Remove'}
           </button>
         </div>
+        {narrationSrc && (
+          <div className="field">
+            <span className="field-label">Synthetic narration</span>
+            <audio controls src={narrationSrc} />
+          </div>
+        )}
+        {panel.narration_ready && panel.narration_note && panel.narration_note !== notice && (
+          <p className="field-hint">{panel.narration_note}</p>
+        )}
         {notice && <p className="field-hint">{notice}</p>}
       </div>
     </article>
@@ -231,6 +274,10 @@ export function StoryboardStudio() {
   const [savingBoard, setSavingBoard] = useState(false);
   const [copiedShots, setCopiedShots] = useState(false);
   const [panelFilter, setPanelFilter] = useState('');
+  const [animaticIndex, setAnimaticIndex] = useState<number | null>(null);
+  const animaticAudioRef = useRef<HTMLAudioElement | null>(null);
+  const animaticTimerRef = useRef<number | null>(null);
+  const animaticTokenRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -272,6 +319,107 @@ export function StoryboardStudio() {
   }, [selected?.id, selected?.panels, selected?.title, selected?.style]);
   useEffect(() => {
     setPanelFilter('');
+  }, [selectedId]);
+
+  function haltAnimatic() {
+    animaticTokenRef.current += 1;
+    if (animaticTimerRef.current !== null) {
+      window.clearTimeout(animaticTimerRef.current);
+      animaticTimerRef.current = null;
+    }
+    const audio = animaticAudioRef.current;
+    animaticAudioRef.current = null;
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      try {
+        audio.pause();
+      } catch {
+        // Ignore media cleanup failures.
+      }
+    }
+  }
+
+  function stopAnimatic() {
+    haltAnimatic();
+    setAnimaticIndex(null);
+  }
+
+  function playAnimaticFrom(panels: StoryboardPanel[], index: number, token: number) {
+    if (token !== animaticTokenRef.current) return;
+    if (index >= panels.length) {
+      animaticAudioRef.current = null;
+      setAnimaticIndex(null);
+      return;
+    }
+    setAnimaticIndex(index);
+    const panel = panels[index];
+    const advance = () => {
+      if (token !== animaticTokenRef.current) return;
+      if (animaticTimerRef.current !== null) {
+        window.clearTimeout(animaticTimerRef.current);
+      }
+      animaticTimerRef.current = window.setTimeout(() => {
+        animaticTimerRef.current = null;
+        playAnimaticFrom(panels, index + 1, token);
+      }, 0);
+    };
+    const scheduleTimedFallback = () => {
+      if (token !== animaticTokenRef.current) return;
+      const delaySeconds = panel.duration > 0 ? panel.duration : 3;
+      animaticTimerRef.current = window.setTimeout(() => {
+        animaticTimerRef.current = null;
+        playAnimaticFrom(panels, index + 1, token);
+      }, delaySeconds * 1000);
+    };
+    if (panel.narration_ready && panel.narration_url && typeof Audio !== 'undefined') {
+      const audio = new Audio(
+        `${panel.narration_url}?t=${panel.narration_bytes || Date.now()}`,
+      );
+      animaticAudioRef.current = audio;
+      let settled = false;
+      const fallback = () => {
+        if (settled) return;
+        settled = true;
+        if (animaticAudioRef.current === audio) animaticAudioRef.current = null;
+        scheduleTimedFallback();
+      };
+      audio.onended = () => {
+        if (settled) return;
+        settled = true;
+        if (animaticAudioRef.current === audio) animaticAudioRef.current = null;
+        advance();
+      };
+      audio.onerror = fallback;
+      try {
+        const started = audio.play();
+        if (started && typeof started.catch === 'function') {
+          started.catch(fallback);
+        }
+      } catch {
+        fallback();
+      }
+    } else {
+      scheduleTimedFallback();
+    }
+  }
+
+  function startAnimatic() {
+    if (!selected || selected.panels.length === 0) return;
+    stopAnimatic();
+    const token = animaticTokenRef.current;
+    const panels = [...selected.panels].sort((a, b) => a.order - b.order);
+    playAnimaticFrom(panels, 0, token);
+  }
+
+  useEffect(() => {
+    return () => {
+      haltAnimatic();
+    };
+  }, []);
+
+  useEffect(() => {
+    stopAnimatic();
   }, [selectedId]);
 
   function buildShotList(): string {
@@ -409,7 +557,16 @@ export function StoryboardStudio() {
       .filter((panel) => panel.id !== panelId)
       .map((panel, index) => ({ ...panel, order: index + 1 }));
     replaceProject({ ...selected, panels: remaining });
+    stopAnimatic();
   }
+
+  const animaticPanels = selected
+    ? [...selected.panels].sort((a, b) => a.order - b.order)
+    : [];
+  const activePanelId =
+    animaticIndex !== null && animaticIndex < animaticPanels.length
+      ? animaticPanels[animaticIndex].id
+      : null;
 
   return (
     <div className="studio-page mv-studio">
@@ -671,6 +828,34 @@ export function StoryboardStudio() {
           <p className="creator-note">{selected.note}</p>
 
           {selected.panels.length > 0 && (
+            <div className="mv-scene-actions" role="group" aria-label="Voiced animatic">
+              {animaticIndex === null ? (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={startAnimatic}
+                >
+                  Play voiced animatic
+                </button>
+              ) : (
+                <>
+                  <button type="button" className="secondary-button" onClick={stopAnimatic}>
+                    Stop
+                  </button>
+                  <span className="field-hint">
+                    Panel {animaticIndex + 1} of {animaticPanels.length}
+                  </span>
+                </>
+              )}
+              {selected.panels.every((panel) => !panel.narration_ready) && (
+                <span className="field-hint">
+                  No narrated panels yet — playback falls back to each panel duration.
+                </span>
+              )}
+            </div>
+          )}
+
+          {selected.panels.length > 0 && (
             <label className="field" style={{ maxWidth: 320 }}>
               <span className="field-label">Filter panels</span>
               <input
@@ -693,6 +878,7 @@ export function StoryboardStudio() {
                   projectId={selected.id}
                   panel={panel}
                   durations={durations}
+                  active={panel.id === activePanelId}
                   onUpdated={handlePanelUpdated}
                   onDeleted={handlePanelDeleted}
                   onError={setError}

@@ -290,6 +290,118 @@ describe('Music Video Studio', () => {
 });
 
 
+describe('Music Video sound backing and unified render', () => {
+  const soundClip = (id: string, title: string) => ({
+    id,
+    title,
+    prompt: '',
+    preset: '',
+    preset_title: '',
+    duration: 3,
+    sample_rate: 16000,
+    generator: 'local-demo',
+    model: 'local-demo',
+    label: 'AI-generated',
+    note: '',
+    created_at: NOW,
+    audio_url: `/api/sound/clips/${id}`,
+  });
+
+  it('saves sound backing and renders scenes with lip-sync', async () => {
+    let soundUpdateBody: Record<string, unknown> | null = null;
+    const captured: { unifiedBody?: BodyInit | null } = {};
+    const withPersona = { ...project, persona_id: 'persona-1' };
+    const unifiedRender = {
+      ...renderRecord,
+      id: 'mvr-unified',
+      format: 'mp4',
+      media_type: 'video/mp4',
+      filename: 'mvr-unified.mp4',
+      download_url: '/api/music-video/renders/mvr-unified/download',
+      lip_sync_included: true,
+    };
+    fetchMock = installFetchMock([
+      { path: '/api/music-video/presets', body: presets },
+      { path: '/api/music-video/projects', body: { projects: [withPersona] } },
+      { path: '/api/sing/songs', body: { songs: [song] } },
+      {
+        path: '/api/sound/clips',
+        body: {
+          clips: [
+            soundClip('snd-1', 'Rain'),
+            soundClip('snd-2', 'Thunder'),
+            soundClip('snd-3', 'Wind'),
+            soundClip('snd-4', 'Birds'),
+          ],
+        },
+      },
+      {
+        method: 'PUT',
+        path: '/api/music-video/projects/mv-1',
+        body: (request: RecordedRequest) => {
+          soundUpdateBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return { ...withPersona, sound_ids: soundUpdateBody.sound_ids };
+        },
+      },
+      { path: '/api/music-video/projects/mv-1/renders', body: { renders: [] } },
+      {
+        method: 'POST',
+        path: '/api/music-video/projects/mv-1/render-unified',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          captured.unifiedBody = request.body;
+          return unifiedRender;
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<MusicVideoStudio />, {
+      route: '/studios/music-video',
+    });
+    const board = await screen.findByRole('region', { name: 'Scene board' });
+    const soundGroup = await within(board).findByRole('group', { name: 'Sound backing' });
+    await user.click(within(soundGroup).getByRole('checkbox', { name: 'Rain' }));
+    await user.click(within(soundGroup).getByRole('checkbox', { name: 'Thunder' }));
+    await user.click(within(soundGroup).getByRole('button', { name: 'Save sound backing' }));
+    await waitFor(() =>
+      expect(soundUpdateBody).toEqual({ sound_ids: ['snd-1', 'snd-2'] }),
+    );
+
+    await user.click(within(board).getByRole('button', { name: 'Render scenes + lip-sync' }));
+    const renderPanel = await screen.findByLabelText('Latest render');
+    expect(captured.unifiedBody).toBeInstanceOf(FormData);
+    expect((captured.unifiedBody as FormData).get('persona_id')).toBe('persona-1');
+    expect(within(renderPanel).getByText(/Lip-sync included/)).toBeInTheDocument();
+    expect(
+      within(renderPanel).getByRole('link', { name: 'Download MP4' }),
+    ).toHaveAttribute('href', '/api/music-video/renders/mvr-unified/download');
+  });
+
+  it('shows the server error when unified rendering fails', async () => {
+    const withPersona = { ...project, persona_id: 'persona-1' };
+    fetchMock = installFetchMock([
+      { path: '/api/music-video/presets', body: presets },
+      { path: '/api/music-video/projects', body: { projects: [withPersona] } },
+      { path: '/api/sing/songs', body: { songs: [song] } },
+      { path: '/api/sound/clips', body: { clips: [] } },
+      { path: '/api/music-video/projects/mv-1/renders', body: { renders: [] } },
+      {
+        method: 'POST',
+        path: '/api/music-video/projects/mv-1/render-unified',
+        status: 500,
+        body: { detail: 'Unified render needs ffmpeg and a lip-sync worker.' },
+      },
+    ]);
+    const { user } = renderWithProviders(<MusicVideoStudio />, {
+      route: '/studios/music-video',
+    });
+    const board = await screen.findByRole('region', { name: 'Scene board' });
+    await user.click(within(board).getByRole('button', { name: 'Render scenes + lip-sync' }));
+    expect(
+      await within(board).findByText('Unified render needs ffmpeg and a lip-sync worker.'),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('Music Video lip-sync clip', () => {
   it('renders a lip-sync singing clip for a project with song and persona', async () => {
     let clipRequested = false;

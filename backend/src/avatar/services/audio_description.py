@@ -811,3 +811,51 @@ def export_csv(settings: Settings, project_id: str) -> str | None:
             ]
         )
     return buffer.getvalue()
+
+
+def draft_cues_from_look(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services import look as look_service
+    from avatar.services.shorts import _demo_visual_caption
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    try:
+        source, _media_type = video_path(settings, project_id)
+    except KeyError as exc:
+        raise ValueError("Upload a video before drafting cues") from exc
+    suffix = source.suffix.lower().lstrip(".")[:6] or "mp4"
+    frames = look_service._extract_video_frames(settings, source.read_bytes(), suffix)
+    if not frames:
+        raise ValueError(
+            "Automatic cue drafts need local ffmpeg to sample frames from this video; "
+            "you can still add cues manually and import SRT."
+        )
+    duration = float(project.get("duration_seconds") or 0)
+    if duration <= 0:
+        duration = float(len(frames) * 5)
+    span = duration / max(1, len(frames))
+    existing = project.get("cues") if isinstance(project.get("cues"), list) else []
+    created: list[dict[str, Any]] = []
+    for index, frame in enumerate(frames):
+        start = round(index * span, 2)
+        end = round(min(duration, start + min(4.0, max(1.0, span * 0.6))), 2)
+        if end <= start:
+            end = round(start + 0.8, 2)
+        text = _demo_visual_caption(index + 1, frame) + " Add the key visual details for listeners."
+        cue = {
+            "id": _new_id("adc"),
+            "order": len(existing) + len(created) + 1,
+            "start_seconds": start,
+            "end_seconds": end,
+            "text": text[:1000],
+        }
+        created.append(cue)
+    project["cues"] = _sort_cues([*existing, *created])
+    project["draft_note"] = (
+        "Demo cues drafted locally from sampled frames (brightness and palette); review and edit "
+        "before publishing. Connect a local vision model for richer descriptions."
+    )
+    _invalidate_renders(settings, project)
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)

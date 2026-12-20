@@ -20,6 +20,13 @@ export interface ExhibitObject {
   narration_note: string;
   label: string;
   note: string;
+  sculpt_ready?: boolean;
+  sculpt_model_id?: string;
+  sculpt_preview_url?: string;
+  sculpt_glb_url?: string;
+  sculpt_generator?: string;
+  sculpt_label?: string;
+  sculpt_note?: string;
 }
 
 export interface ExhibitProject {
@@ -137,6 +144,20 @@ export function renderExhibitNarration(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ language: 'en', voice_id: 'default' }),
+    },
+  );
+}
+
+export function renderExhibitObjectSculpt(
+  projectId: string,
+  objectId: string,
+  mode: 'turntable' | 'model' = 'turntable',
+): Promise<ExhibitObject> {
+  const query = mode === 'model' ? '?mode=model' : '';
+  return request<ExhibitObject>(
+    `/api/exhibit/projects/${encodeURIComponent(projectId)}/objects/${encodeURIComponent(objectId)}/sculpt${query}`,
+    {
+      method: 'POST',
     },
   );
 }

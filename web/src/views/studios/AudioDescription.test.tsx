@@ -110,6 +110,24 @@ describe('Audio Description Studio', () => {
       },
       {
         method: 'POST',
+        path: '/api/audio-description/projects/ad-1/draft-cues',
+        body: {
+          ...state,
+          cues: [
+            cue,
+            {
+              id: 'adc-look',
+              order: 2,
+              start_seconds: 9,
+              end_seconds: 11,
+              text: 'Drafted from sampled frames.',
+            },
+          ],
+          draft_note: 'Look sampled frames locally and drafted 1 cue.',
+        },
+      },
+      {
+        method: 'POST',
         path: '/api/audio-description/projects/ad-1/narration',
         body: {
           ...state,
@@ -266,5 +284,11 @@ describe('Audio Description Studio', () => {
       .reverse()
       .find((call) => call.method === 'PUT' && call.url === '/api/audio-description/projects/ad-1');
     expect(JSON.parse(String(renameCall?.body))).toEqual({ title: 'Garden film evening' });
+
+    await user.click(within(form).getByRole('button', { name: 'Draft cues with Look' }));
+    expect(
+      await within(workspace).findByText('Look sampled frames locally and drafted 1 cue.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('Drafted from sampled frames.')).toBeInTheDocument();
   });
 });

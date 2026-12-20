@@ -23,6 +23,13 @@ export interface StoryboardPanel {
   image_id: string;
   image_url: string;
   image_generator: string;
+  narration_ready?: boolean;
+  narration_url?: string;
+  narration_bytes?: number;
+  narration_language?: string;
+  narration_voice_id?: string;
+  narration_label?: string;
+  narration_note?: string;
 }
 
 export interface StoryboardProject {
@@ -138,6 +145,20 @@ export function generateStoryboardPanelImage(
   return request<StoryboardPanel>(
     `/api/storyboard/projects/${encodeURIComponent(projectId)}/panels/${encodeURIComponent(panelId)}/image`,
     { method: 'POST' },
+  );
+}
+
+export function renderStoryboardPanelNarration(
+  projectId: string,
+  panelId: string,
+): Promise<StoryboardPanel> {
+  return request<StoryboardPanel>(
+    `/api/storyboard/projects/${encodeURIComponent(projectId)}/panels/${encodeURIComponent(panelId)}/narration`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: 'en', voice_id: 'default' }),
+    },
   );
 }
 

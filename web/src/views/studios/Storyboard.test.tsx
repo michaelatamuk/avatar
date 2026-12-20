@@ -218,4 +218,49 @@ describe('Storyboard Studio', () => {
       persona_id: '',
     });
   });
+
+  it('narrates a panel and toggles the voiced animatic player', async () => {
+    let narrationBody: Record<string, unknown> | null = null;
+    const narrated = {
+      ...panelOne,
+      narration_ready: true,
+      narration_url: '/api/storyboard/projects/sb-1/panels/sbp-1/narration',
+      narration_bytes: 1234,
+      narration_language: 'en',
+      narration_voice_id: 'default',
+      narration_note: 'Synthetic narration generated locally.',
+    };
+    fetchMock = installFetchMock([
+      { path: '/api/storyboard/info', body: info },
+      { path: '/api/storyboard/projects', body: { projects: [project] } },
+      {
+        method: 'POST',
+        path: '/api/storyboard/projects/sb-1/panels/sbp-1/narration',
+        body: (request: RecordedRequest) => {
+          narrationBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return narrated;
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<StoryboardStudio />, {
+      route: '/studios/storyboard',
+    });
+    const board = await screen.findByRole('region', { name: 'Storyboard panels' });
+
+    await user.click(within(board).getByRole('button', { name: 'Play voiced animatic' }));
+    expect(within(board).getByText('Panel 1 of 2')).toBeInTheDocument();
+    await user.click(within(board).getByRole('button', { name: 'Stop' }));
+    expect(within(board).getByRole('button', { name: 'Play voiced animatic' })).toBeInTheDocument();
+
+    const first = board.querySelector('[data-panel="sbp-1"]') as HTMLElement;
+    await user.click(within(first).getByRole('button', { name: 'Narrate panel' }));
+    expect(narrationBody).toEqual({ language: 'en', voice_id: 'default' });
+    expect(await within(first).findByText('Synthetic narration generated locally.')).toBeInTheDocument();
+    expect(within(first).getByText('Synthetic narration')).toBeInTheDocument();
+    const audio = first.querySelector('audio') as HTMLAudioElement;
+    expect(audio).not.toBeNull();
+    expect(audio.getAttribute('src')).toBe(
+      '/api/storyboard/projects/sb-1/panels/sbp-1/narration?t=1234',
+    );
+  });
 });

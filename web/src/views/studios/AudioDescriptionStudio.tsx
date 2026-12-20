@@ -8,6 +8,7 @@ import {
   createAudioDescriptionProject,
   deleteAudioDescriptionCue,
   deleteAudioDescriptionProject,
+  draftAudioDescriptionCues,
   importAudioDescriptionSrt,
   muxAudioDescriptionNarration,
   renderAudioDescriptionNarration,
@@ -190,6 +191,7 @@ export function AudioDescriptionStudio() {
   const [srtText, setSrtText] = useState('');
   const [srtAppend, setSrtAppend] = useState(true);
   const [importingSrt, setImportingSrt] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   const [rendering, setRendering] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [eTitle, setETitle] = useState('');
@@ -309,6 +311,19 @@ export function AudioDescriptionStudio() {
       setError(errorMessage(caught));
     } finally {
       setAddingCue(false);
+    }
+  }
+
+  async function handleDraftCues() {
+    if (!selected || drafting) return;
+    setDrafting(true);
+    setError(null);
+    try {
+      replaceProject(await draftAudioDescriptionCues(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setDrafting(false);
     }
   }
 
@@ -631,6 +646,25 @@ export function AudioDescriptionStudio() {
           )}
           {selected && (
             <div className="creator-form">
+              <h3>Draft from visuals</h3>
+              <p className="field-hint">
+                Sample local frames with Look to draft timed description cues. Requires local
+                ffmpeg; review and edit each cue before generating narration.
+              </p>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={drafting}
+                  onClick={() => void handleDraftCues()}
+                >
+                  {drafting ? 'Drafting cues…' : 'Draft cues with Look'}
+                </button>
+              </div>
+            </div>
+          )}
+          {selected && (
+            <div className="creator-form">
               <h3>Import SRT</h3>
               <label className="field">
                 <span className="field-label">Choose SRT file (optional)</span>
@@ -740,6 +774,7 @@ export function AudioDescriptionStudio() {
                 </button>
               </div>
             </div>
+            {selected.draft_note && <p className="field-hint">{selected.draft_note}</p>}
             {renaming && (
               <div className="creator-form">
                 <label className="field">

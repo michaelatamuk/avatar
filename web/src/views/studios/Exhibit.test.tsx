@@ -187,4 +187,64 @@ describe('Exhibit Studio', () => {
     await user.type(objectFilter, 'rice paper');
     expect(within(shelf).getByDisplayValue('Paper lantern')).toBeInTheDocument();
   });
+
+  it('makes a local 3D preview and a GLB model from an object card', async () => {
+    const previewed = {
+      ...object,
+      sculpt_ready: true,
+      sculpt_preview_url: '/api/exhibit/projects/exh-1/objects/exo-1/sculpt/preview',
+      sculpt_glb_url: '/api/exhibit/projects/exh-1/objects/exo-1/sculpt/model.glb',
+      sculpt_generator: 'pillow-turntable',
+      sculpt_label: 'Local 2.5D turntable preview',
+      sculpt_note: 'Turntable preview made locally with Pillow.',
+    };
+    const modeled = {
+      ...previewed,
+      sculpt_generator: 'triposr-worker',
+      sculpt_label: 'Local 3D model',
+      sculpt_note: 'GLB made locally with the TripoSR worker.',
+    };
+    fetchMock = installFetchMock([
+      { path: '/api/exhibit/projects', body: { projects: [project] } },
+      {
+        method: 'POST',
+        path: '/api/exhibit/projects/exh-1/objects/exo-1/sculpt',
+        body: (request: RecordedRequest) =>
+          request.url.includes('mode=model') ? modeled : previewed,
+      },
+    ]);
+    const { user } = renderWithProviders(<ExhibitStudio />, {
+      route: '/studios/exhibit',
+    });
+    const shelf = await screen.findByRole('region', { name: 'Exhibit objects' });
+    const card = (await within(shelf).findByDisplayValue('Paper lantern')).closest(
+      'article',
+    ) as HTMLElement;
+
+    await user.click(within(card).getByRole('button', { name: 'Make 3D preview' }));
+    const preview = await within(card).findByAltText('3D preview');
+    expect(preview).toHaveAttribute(
+      'src',
+      '/api/exhibit/projects/exh-1/objects/exo-1/sculpt/preview',
+    );
+    expect(within(card).getByText('Local 2.5D turntable preview')).toBeInTheDocument();
+    expect(
+      within(card).getByText('Turntable preview made locally with Pillow.'),
+    ).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Download GLB' })).toHaveAttribute(
+      'href',
+      '/api/exhibit/projects/exh-1/objects/exo-1/sculpt/model.glb',
+    );
+
+    await user.selectOptions(within(card).getByLabelText('3D preview mode'), 'model');
+    await user.click(within(card).getByRole('button', { name: 'Make 3D model (GLB)' }));
+    expect(await within(card).findByText('GLB made locally with the TripoSR worker.')).toBeInTheDocument();
+    expect(
+      fetchMock.calls.some(
+        (call) =>
+          call.method === 'POST' &&
+          call.url === '/api/exhibit/projects/exh-1/objects/exo-1/sculpt?mode=model',
+      ),
+    ).toBe(true);
+  });
 });

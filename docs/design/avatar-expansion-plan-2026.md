@@ -41,6 +41,14 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
 
 ### Build progress
 
+- Wave 1 studio leftovers batch (done): Storyboard panel TTS narration + voiced animatic
+  player; Tabletop Imagine scene/portrait illustrations + Sound ambience; Music Video Sound
+  backing (`sound_ids`) and unified scene + lip-sync export (needs local ffmpeg + lipsync
+  worker, honest 422 otherwise); Family Archive synthetic voice memory + living portrait;
+  Exhibit Sculpt integration (2.5D turntable preview, optional TripoSR GLB); Shorts local
+  visual-frame analysis suggestions + share/Dub JSON pack; Audio Description draft cues from
+  local frame sampling; Karaoke consent-gated lip-sync clip via local MuseTalk worker.
+  Frame-sampling paths use local ffmpeg and fall back honestly when it is absent.
 - Navigation slice batch (done): `/apps` hub with search, category filters, pinned Quick apps
   (max 4) and Recently used; compact sidebar `Home · Apps · Studios · Other tools` + Quick apps;
   reduced Home app shelf; 5-item mobile bottom nav with Search; command palette indexes apps and

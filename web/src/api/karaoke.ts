@@ -35,6 +35,14 @@ export interface KaraokeProject {
   cover_label?: string;
   cover_note?: string;
   cover_voice_id?: string;
+  clip_ready?: boolean;
+  clip_url?: string;
+  clip_bytes?: number;
+  clip_label?: string;
+  clip_persona_id?: string;
+  clip_persona_name?: string;
+  clip_note?: string;
+  clip_rendered_at?: string;
 }
 
 export interface KaraokeInfo {
@@ -63,6 +71,18 @@ export function generateKaraokeCover(
   form.append('voice_id', voiceId);
   return request<KaraokeProject>(
     `/api/karaoke/projects/${encodeURIComponent(projectId)}/cover`,
+    { method: 'POST', body: form },
+  );
+}
+
+export function generateKaraokeLipsync(
+  projectId: string,
+  personaId: string,
+): Promise<KaraokeProject> {
+  const form = new FormData();
+  form.append('persona_id', personaId);
+  return request<KaraokeProject>(
+    `/api/karaoke/projects/${encodeURIComponent(projectId)}/lipsync`,
     { method: 'POST', body: form },
   );
 }

@@ -38,6 +38,18 @@ export interface ArchiveEntry {
   restored_url: string;
   label: string;
   note: string;
+  voice_ready?: boolean;
+  voice_url?: string;
+  voice_label?: string;
+  voice_note?: string;
+  voice_text?: string;
+  voice_bytes?: number;
+  living_ready?: boolean;
+  living_url?: string;
+  living_generator?: string;
+  living_label?: string;
+  living_note?: string;
+  living_video_id?: string;
 }
 
 export function archiveInfo(): Promise<ArchiveInfo> {
@@ -95,6 +107,24 @@ export function deleteArchiveEntry(entryId: string): Promise<void> {
   return request<void>(`/api/archive/entries/${encodeURIComponent(entryId)}`, {
     method: 'DELETE',
   });
+}
+
+export function renderArchiveVoice(entryId: string, text = ''): Promise<ArchiveEntry> {
+  return request<ArchiveEntry>(
+    `/api/archive/entries/${encodeURIComponent(entryId)}/voice`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    },
+  );
+}
+
+export function renderArchiveLivingPortrait(entryId: string): Promise<ArchiveEntry> {
+  return request<ArchiveEntry>(
+    `/api/archive/entries/${encodeURIComponent(entryId)}/living-portrait`,
+    { method: 'POST' },
+  );
 }
 
 export function archiveSlideshowUrl(format: 'html' | 'pdf'): string {

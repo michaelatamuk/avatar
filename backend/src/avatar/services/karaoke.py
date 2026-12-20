@@ -513,6 +513,7 @@ def create_project(
         "updated_at": now,
         "lrc_url": f"/api/karaoke/projects/{project_id}/export?format=lrc",
         "srt_url": f"/api/karaoke/projects/{project_id}/export?format=srt",
+        **_clip_defaults(),
     }
     _write_projects(settings, [project, *_read_projects(settings)])
     return project
@@ -554,7 +555,7 @@ def delete_project(settings: Settings, project_id: str) -> bool:
         return False
     _write_projects(settings, remaining)
     if record is not None and re.fullmatch(r"kar-[a-z0-9-]+", project_id):
-        for key in ("audio_filename", "instrumental_filename", "cover_filename"):
+        for key in ("audio_filename", "instrumental_filename", "cover_filename", "clip_filename"):
             name = str(record.get(key) or "")
             if name:
                 (_files_dir(settings) / name).unlink(missing_ok=True)
@@ -640,3 +641,79 @@ def export_json(settings: Settings, item_id: str) -> str | None:
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)
+
+
+def _clip_defaults() -> dict[str, Any]:
+    return {
+        "clip_ready": False,
+        "clip_filename": "",
+        "clip_url": "",
+        "clip_bytes": 0,
+        "clip_label": "AI-generated lip-sync",
+        "clip_persona_id": "",
+        "clip_persona_name": "",
+        "clip_note": "",
+        "clip_rendered_at": "",
+    }
+
+
+def clip_video_path(settings: Settings, project_id: str) -> tuple[Path, str]:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError(project_id)
+    name = str(project.get("clip_filename") or "")
+    path = _files_dir(settings) / name if name else Path("")
+    if not name or not path.is_file():
+        raise KeyError(project_id)
+    return path, "video/mp4"
+
+
+def render_lipsync_clip(
+    settings: Settings,
+    project_id: str,
+    *,
+    voice: Any,
+    persona_id: str,
+    photo_bytes: bytes,
+    photo_filename: str,
+    photo_content_type: str,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    try:
+        source, _media_type = audio_path(settings, project_id, instrumental=bool(project.get("instrumental_ready")))
+    except KeyError as exc:
+        raise ValueError("Karaoke audio file is missing") from exc
+    suffix = source.suffix.lower()
+    audio_type = "audio/wav" if suffix == ".wav" else "audio/mpeg"
+    video = voice.lipsync(
+        photo_bytes,
+        photo_filename or "avatar.png",
+        photo_content_type or "image/png",
+        source.read_bytes(),
+        f"karaoke{suffix or '.wav'}",
+        audio_type,
+    )
+    if not video:
+        raise ValueError("The lip-sync worker returned an empty video")
+    filename = f"{project_id}-clip.mp4"
+    target = _files_dir(settings) / filename
+    temp = _files_dir(settings) / f".{filename}.tmp"
+    try:
+        temp.write_bytes(video)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    project.update({
+        "clip_ready": True,
+        "clip_filename": filename,
+        "clip_url": f"/api/karaoke/projects/{project_id}/clip",
+        "clip_bytes": len(video),
+        "clip_label": "AI-generated lip-sync",
+        "clip_persona_id": _clean(persona_id, 80),
+        "clip_persona_name": "",
+        "clip_note": "AI-generated lip-sync clip rendered locally with the MuseTalk worker from the selected persona photo and this karaoke audio.",
+        "clip_rendered_at": _now_iso(),
+    })
+    return _replace(settings, project)

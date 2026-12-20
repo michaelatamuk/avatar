@@ -8,6 +8,8 @@ import {
   archiveSlideshowUrl,
   createArchiveEntry,
   deleteArchiveEntry,
+  renderArchiveLivingPortrait,
+  renderArchiveVoice,
   restoreArchiveEntry,
   updateArchiveEntry,
   type ArchiveEntry,
@@ -43,6 +45,9 @@ export function ArchiveStudio() {
   const [eMemory, setEMemory] = useState('');
   const [savingEntry, setSavingEntry] = useState(false);
   const [filter, setFilter] = useState('');
+  const [voiceText, setVoiceText] = useState('');
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [livingBusy, setLivingBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -80,6 +85,10 @@ export function ArchiveStudio() {
         .includes(query),
     );
   }, [entries, filter]);
+
+  useEffect(() => {
+    setVoiceText(selected?.memory || selected?.caption || '');
+  }, [selected?.id, selected?.memory, selected?.caption]);
 
   function choosePhoto(file: File | null) {
     setError(null);
@@ -194,6 +203,39 @@ export function ArchiveStudio() {
       setError(errorMessage(caught));
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleVoiceMemory(entryId: string) {
+    if (voiceBusy) return;
+    setVoiceBusy(true);
+    setError(null);
+    try {
+      const updated = await renderArchiveVoice(entryId, voiceText);
+      setEntries((previous) =>
+        previous.map((entry) => (entry.id === updated.id ? updated : entry)),
+      );
+      if (updated.voice_text) setVoiceText(updated.voice_text);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setVoiceBusy(false);
+    }
+  }
+
+  async function handleLivingPortrait(entryId: string) {
+    if (livingBusy) return;
+    setLivingBusy(true);
+    setError(null);
+    try {
+      const updated = await renderArchiveLivingPortrait(entryId);
+      setEntries((previous) =>
+        previous.map((entry) => (entry.id === updated.id ? updated : entry)),
+      );
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setLivingBusy(false);
     }
   }
 
@@ -457,6 +499,99 @@ export function ArchiveStudio() {
               {selected.restored_note && (
                 <p className="creator-note">{selected.restored_note}</p>
               )}
+              <section className="creator-form" aria-label="Voice memory">
+                <p className="eyebrow">Voice memory</p>
+                <label className="field">
+                  <span className="field-label">Voice memory text</span>
+                  <textarea
+                    rows={2}
+                    value={voiceText}
+                    maxLength={1000}
+                    placeholder={
+                      selected.memory ||
+                      selected.caption ||
+                      'Describe the memory to narrate'
+                    }
+                    onChange={(event) => setVoiceText(event.target.value)}
+                  />
+                </label>
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={voiceBusy}
+                    onClick={() => void handleVoiceMemory(selected.id)}
+                  >
+                    {voiceBusy ? 'Making voice memory…' : 'Make synthetic voice memory'}
+                  </button>
+                </div>
+                {selected.voice_ready && selected.voice_url && (
+                  <div className="clean-compare">
+                    <div>
+                      <p className="field-label">
+                        {selected.voice_label || 'Synthetic narration'}
+                      </p>
+                      <audio
+                        className="mv-song-audio"
+                        controls
+                        src={selected.voice_url}
+                        aria-label="Synthetic narration"
+                      />
+                      {selected.voice_note && (
+                        <p className="creator-note">{selected.voice_note}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+                <div aria-label="Living portrait">
+                  <div className="creator-actions">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={livingBusy}
+                      onClick={() => void handleLivingPortrait(selected.id)}
+                    >
+                      {livingBusy ? 'Making living portrait…' : 'Make living portrait'}
+                    </button>
+                  </div>
+                  {selected.living_ready && selected.living_url && (
+                    <div className="clean-compare">
+                      <div>
+                        <p className="field-label">
+                          {selected.living_label || 'AI-generated living portrait'}
+                        </p>
+                        {/\.gif(\?|$)/i.test(selected.living_url) ? (
+                          <img
+                            className="mv-render-media"
+                            src={selected.living_url}
+                            alt={selected.living_label || 'Living portrait'}
+                          />
+                        ) : (
+                          <video
+                            className="mv-render-media"
+                            controls
+                            loop
+                            muted
+                            autoPlay
+                            playsInline
+                            src={selected.living_url}
+                          />
+                        )}
+                        <a
+                          className="secondary-button"
+                          href={selected.living_url}
+                          download
+                        >
+                          Download living portrait
+                        </a>
+                        {selected.living_note && (
+                          <p className="creator-note">{selected.living_note}</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
             </div>
           ) : (
             <p className="field-hint">Add or pick a photo to restore it.</p>

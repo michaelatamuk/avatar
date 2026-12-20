@@ -24,6 +24,7 @@ export interface AudioDescriptionProject {
   video_bytes: number;
   duration_seconds: number;
   cues: AudioDescriptionCue[];
+  draft_note?: string;
   label: string;
   note: string;
   narration_ready: boolean;
@@ -118,6 +119,15 @@ export function addAudioDescriptionCue(
         text: input.text,
       }),
     },
+  );
+}
+
+export function draftAudioDescriptionCues(
+  projectId: string,
+): Promise<AudioDescriptionProject> {
+  return request<AudioDescriptionProject>(
+    `/api/audio-description/projects/${encodeURIComponent(projectId)}/draft-cues`,
+    { method: 'POST' },
   );
 }
 

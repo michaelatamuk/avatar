@@ -518,3 +518,89 @@ def export_json(settings: Settings, item_id: str) -> str | None:
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)
+
+
+def illustrate_campaign(
+    settings: Settings,
+    campaign_id: str,
+    *,
+    prompt: str,
+    kind: str = "scene",
+    npc_id: str = "",
+) -> dict[str, Any] | None:
+    from avatar.services import imagine as imagine_service
+
+    campaigns = _load(settings)
+    campaign = _find(campaigns, campaign_id)
+    if campaign is None:
+        return None
+    cleaned = " ".join(str(prompt or "").split())[:500]
+    if not cleaned:
+        raise ValueError("Describe the scene or portrait to illustrate")
+    art_kind = "portrait" if str(kind or "").strip().lower() == "portrait" else "scene"
+    image = imagine_service.generate_image(
+        settings,
+        prompt=cleaned,
+        style="portrait" if art_kind == "portrait" else "cinematic",
+        aspect="1:1" if art_kind == "portrait" else "16:9",
+    )
+    item = {
+        "id": f"tti-{uuid.uuid4().hex[:10]}",
+        "kind": art_kind,
+        "npc_id": " ".join(str(npc_id or "").split())[:80],
+        "prompt": cleaned,
+        "image_id": image.get("id", ""),
+        "image_url": image.get("image_url", ""),
+        "generator": image.get("generator", "local-demo"),
+        "label": image.get("label", "AI-generated"),
+        "note": image.get("note", ""),
+        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    illustrations = campaign.get("illustrations") if isinstance(campaign.get("illustrations"), list) else []
+    illustrations.insert(0, item)
+    campaign["illustrations"] = illustrations[:30]
+    campaign["updated_at"] = item["created_at"]
+    _save(settings, campaigns)
+    return campaign
+
+
+def add_campaign_ambience(
+    settings: Settings,
+    campaign_id: str,
+    *,
+    prompt: str = "",
+    preset: str = "",
+    duration: int = 5,
+) -> dict[str, Any] | None:
+    from avatar.services import sound as sound_service
+
+    campaigns = _load(settings)
+    campaign = _find(campaigns, campaign_id)
+    if campaign is None:
+        return None
+    clip = sound_service.create_clip(
+        settings,
+        title=f"{campaign.get('name', 'Campaign')} ambience",
+        prompt=prompt,
+        preset=preset,
+        duration=duration,
+    )
+    item = {
+        "id": f"tta-{uuid.uuid4().hex[:10]}",
+        "clip_id": clip.get("id", ""),
+        "title": clip.get("title", "Ambience"),
+        "prompt": clip.get("prompt", ""),
+        "preset": clip.get("preset", ""),
+        "duration": clip.get("duration", duration),
+        "audio_url": clip.get("audio_url", ""),
+        "generator": clip.get("generator", "local-demo"),
+        "label": clip.get("label", "AI-generated"),
+        "note": clip.get("note", ""),
+        "created_at": clip.get("created_at", ""),
+    }
+    ambience = campaign.get("ambience") if isinstance(campaign.get("ambience"), list) else []
+    ambience.insert(0, item)
+    campaign["ambience"] = ambience[:20]
+    campaign["updated_at"] = item["created_at"] or datetime.now(UTC).isoformat(timespec="seconds")
+    _save(settings, campaigns)
+    return campaign

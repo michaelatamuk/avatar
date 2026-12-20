@@ -55,6 +55,8 @@ describe('Family Archive Studio', () => {
     let createForm: FormData | null = null;
     let restoreBody: Record<string, unknown> | null = null;
     let editBody: Record<string, unknown> | null = null;
+    let voiceBody: Record<string, unknown> | null = null;
+    let livingCalled = false;
     const restoredEntry = {
       ...entry,
       restored: true,
@@ -69,6 +71,7 @@ describe('Family Archive Studio', () => {
       restored_at: NOW,
       restored_url: '/api/archive/entries/arc-1/restored',
     };
+    let current: Record<string, unknown> = entry;
     fetchMock = installFetchMock([
       { path: '/api/archive/info', body: info },
       { path: '/api/archive/entries', body: { entries: [] } },
@@ -78,7 +81,8 @@ describe('Family Archive Studio', () => {
         status: 201,
         body: (request: RecordedRequest) => {
           createForm = request.body as FormData;
-          return entry;
+          current = entry;
+          return current;
         },
       },
       {
@@ -86,7 +90,7 @@ describe('Family Archive Studio', () => {
         path: '/api/archive/entries/arc-1',
         body: (request: RecordedRequest) => {
           editBody = JSON.parse(String(request.body)) as Record<string, unknown>;
-          return {
+          current = {
             ...restoredEntry,
             caption: 'Summer garden',
             title: 'Summer garden',
@@ -94,6 +98,7 @@ describe('Family Archive Studio', () => {
             people: 'Grandmother',
             memory: 'We picked berries behind the new fence.',
           };
+          return current;
         },
       },
       {
@@ -101,7 +106,43 @@ describe('Family Archive Studio', () => {
         path: '/api/archive/entries/arc-1/restore',
         body: (request: RecordedRequest) => {
           restoreBody = JSON.parse(String(request.body)) as Record<string, unknown>;
-          return restoredEntry;
+          current = restoredEntry;
+          return current;
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/archive/entries/arc-1/voice',
+        body: (request: RecordedRequest) => {
+          voiceBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          current = {
+            ...current,
+            voice_ready: true,
+            voice_url: '/api/archive/entries/arc-1/voice',
+            voice_label: 'Synthetic narration',
+            voice_note:
+              'Synthetic voice memory generated locally with TTS from this photo\'s memory text.',
+            voice_text: voiceBody.text,
+            voice_bytes: 2048,
+          };
+          return current;
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/archive/entries/arc-1/living-portrait',
+        body: () => {
+          livingCalled = true;
+          current = {
+            ...current,
+            living_ready: true,
+            living_url: '/api/animate/videos/vid-1',
+            living_generator: 'local-demo',
+            living_label: 'AI-generated living portrait',
+            living_note: 'Local living portrait made from the original photo.',
+            living_video_id: 'vid-1',
+          };
+          return current;
         },
       },
     ]);
@@ -158,6 +199,38 @@ describe('Family Archive Studio', () => {
     expect(screen.getByText(/Basic local enhance/)).toBeInTheDocument();
 
     const restoreRegion = screen.getByRole('region', { name: 'Restore and export' });
+    const voiceArea = within(restoreRegion).getByRole('region', { name: 'Voice memory' });
+    expect(within(voiceArea).getByLabelText('Voice memory text')).toHaveValue(
+      'We picked berries behind the old fence.',
+    );
+    await user.clear(within(voiceArea).getByLabelText('Voice memory text'));
+    await user.type(
+      within(voiceArea).getByLabelText('Voice memory text'),
+      'A summer memory in Grandma\'s garden.',
+    );
+    await user.click(
+      within(voiceArea).getByRole('button', { name: 'Make synthetic voice memory' }),
+    );
+    const audio = await within(voiceArea).findByLabelText('Synthetic narration');
+    expect(audio).toHaveAttribute('src', '/api/archive/entries/arc-1/voice');
+    expect(audio.tagName).toBe('AUDIO');
+    expect(voiceBody).toEqual({ text: 'A summer memory in Grandma\'s garden.' });
+    expect(
+      within(voiceArea).getByText(/Synthetic voice memory generated locally/),
+    ).toBeInTheDocument();
+
+    await user.click(within(voiceArea).getByRole('button', { name: 'Make living portrait' }));
+    const video = await within(voiceArea).findByText('AI-generated living portrait');
+    expect(video).toBeInTheDocument();
+    expect(livingCalled).toBe(true);
+    const livingVideo = restoreRegion.querySelector('video');
+    expect(livingVideo).toHaveAttribute('src', '/api/animate/videos/vid-1');
+    const livingLink = within(voiceArea).getByRole('link', {
+      name: 'Download living portrait',
+    });
+    expect(livingLink).toHaveAttribute('href', '/api/animate/videos/vid-1');
+    expect(livingLink).toHaveAttribute('download');
+    expect(within(voiceArea).getByText(/Local living portrait made/)).toBeInTheDocument();
     await user.click(within(restoreRegion).getByRole('button', { name: 'Edit photo details' }));
     expect(within(restoreRegion).getByLabelText('Caption')).toHaveValue("Grandmother's garden");
     expect(within(restoreRegion).getByLabelText('Date')).toHaveValue('Summer 1968');

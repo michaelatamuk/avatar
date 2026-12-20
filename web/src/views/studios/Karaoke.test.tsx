@@ -2,6 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
+
+const personaMocks = vi.hoisted(() => ({
+  state: null as null | { personas: { id: string; name: string }[] },
+}));
+
+vi.mock('../../state/PersonasProvider', () => ({
+  usePersonasOptional: () => personaMocks.state,
+}));
+
 import { KaraokeStudio } from './KaraokeStudio';
 
 let fetchMock: FetchMock | null = null;
@@ -9,6 +18,7 @@ let fetchMock: FetchMock | null = null;
 afterEach(() => {
   fetchMock?.restore();
   fetchMock = null;
+  personaMocks.state = null;
 });
 
 const NOW = '2026-01-15T10:00:00Z';
@@ -254,5 +264,89 @@ describe('Karaoke AI cover', () => {
           call.method === 'POST' && call.url === '/api/karaoke/projects/kar-1/cover',
       ),
     ).toBe(true);
+  });
+});
+
+describe('Karaoke lip-sync clip', () => {
+  it('generates a lip-sync clip for a persona and shows the video and download link', async () => {
+    personaMocks.state = {
+      personas: [
+        { id: 'per-1', name: 'Mara' },
+        { id: 'per-2', name: 'Noor' },
+      ],
+    };
+    let lipSyncForm: FormData | null = null;
+    const withClip = {
+      ...project,
+      clip_ready: true,
+      clip_url: '/api/karaoke/projects/kar-1/clip',
+      clip_bytes: 64000,
+      clip_label: 'AI-generated lip-sync',
+      clip_persona_id: 'per-2',
+      clip_persona_name: 'Noor',
+      clip_note: 'Lip-sync clip rendered locally with the MuseTalk worker.',
+      clip_rendered_at: NOW,
+    };
+    fetchMock = installFetchMock([
+      {
+        path: '/api/karaoke/info',
+        body: {
+          audio_types: ['audio/wav'],
+          label: 'Karaoke - local',
+          local_only: true,
+          conversion_available: false,
+          note: 'Karaoke runs locally.',
+        },
+      },
+      { path: '/api/karaoke/projects', body: { projects: [project] } },
+      { path: '/api/sing/songs', body: { songs: [] } },
+      {
+        method: 'POST',
+        path: '/api/karaoke/projects/kar-1/lipsync',
+        body: (request: RecordedRequest) => {
+          lipSyncForm = request.body as FormData;
+          return withClip;
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<KaraokeStudio />, { route: '/studios/karaoke' });
+    const player = await screen.findByRole('region', { name: 'Karaoke player' });
+    const personaSelect = within(player).getByLabelText('Lip-sync persona');
+    expect(within(personaSelect).getByRole('option', { name: 'Mara' })).toBeInTheDocument();
+    await user.selectOptions(personaSelect, 'per-2');
+    await user.click(within(player).getByRole('button', { name: 'Make lip-sync clip' }));
+
+    const video = await within(player).findByLabelText('AI-generated lip-sync: Lantern Song');
+    expect(video).toHaveAttribute('src', `/api/karaoke/projects/kar-1/clip?t=${NOW}`);
+    expect(lipSyncForm).not.toBeNull();
+    expect(lipSyncForm!.get('persona_id')).toBe('per-2');
+    expect(
+      fetchMock.calls.some(
+        (call) =>
+          call.method === 'POST' && call.url === '/api/karaoke/projects/kar-1/lipsync',
+      ),
+    ).toBe(true);
+    expect(within(player).getByText('AI-generated lip-sync')).toBeInTheDocument();
+    expect(
+      within(player).getByText('Lip-sync clip rendered locally with the MuseTalk worker.'),
+    ).toBeInTheDocument();
+    const download = within(player).getByRole('link', { name: 'Download lip-sync clip' });
+    expect(download).toHaveAttribute('href', '/api/karaoke/projects/kar-1/clip');
+    expect(download).toHaveAttribute('download', 'kar-1-lipsync.mp4');
+  });
+
+  it('shows a hint when there are no personas for lip-sync', async () => {
+    personaMocks.state = { personas: [] };
+    fetchMock = installFetchMock([
+      { path: '/api/karaoke/info', status: 500, body: { detail: 'offline' } },
+      { path: '/api/karaoke/projects', body: { projects: [project] } },
+      { path: '/api/sing/songs', body: { songs: [] } },
+    ]);
+    renderWithProviders(<KaraokeStudio />, { route: '/studios/karaoke' });
+    const player = await screen.findByRole('region', { name: 'Karaoke player' });
+    expect(
+      within(player).getByText('Create a persona first to make a lip-sync clip.'),
+    ).toBeInTheDocument();
+    expect(within(player).getByRole('button', { name: 'Make lip-sync clip' })).toBeDisabled();
   });
 });

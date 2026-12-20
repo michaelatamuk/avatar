@@ -17340,3 +17340,292 @@ async def live_call(websocket: WebSocket, conversation_id: str) -> None:
             resource_id=conversation_id,
             duration_seconds=max(0.0, time.monotonic() - started_at),
         )
+
+
+# ------------------------------------------------- Wave 1 leftovers: local studio integrations
+
+from avatar.schemas import (
+    ArchiveVoiceRequest,
+    StoryboardNarrationRequest,
+    TabletopAmbienceRequest,
+    TabletopIllustrationRequest,
+)
+
+
+@router.post("/storyboard/projects/{project_id}/panels/{panel_id}/narration")
+def storyboard_panel_narration(
+    project_id: str,
+    panel_id: str,
+    data: StoryboardNarrationRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    from avatar.services.storyboard import render_panel_narration
+
+    try:
+        panel = render_panel_narration(
+            settings, project_id, panel_id, voice=voice,
+            language=data.language, voice_id=data.voice_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    if panel is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Panel not found")
+    return panel
+
+
+@router.get("/storyboard/projects/{project_id}/panels/{panel_id}/narration")
+def storyboard_panel_narration_file(
+    project_id: str, panel_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    from avatar.services.storyboard import panel_narration_path
+
+    try:
+        path = panel_narration_path(settings, project_id, panel_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found") from exc
+    if not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found")
+    return FileResponse(path, media_type="audio/wav", filename=f"{panel_id}-narration.wav")
+
+
+@router.post("/tabletop/campaigns/{campaign_id}/illustrations")
+def tabletop_campaign_illustration(
+    campaign_id: str,
+    data: TabletopIllustrationRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services.tabletop import illustrate_campaign
+
+    try:
+        campaign = illustrate_campaign(
+            settings, campaign_id, prompt=data.prompt, kind=data.kind, npc_id=data.npc_id
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if campaign is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return campaign
+
+
+@router.post("/tabletop/campaigns/{campaign_id}/ambience")
+def tabletop_campaign_ambience(
+    campaign_id: str,
+    data: TabletopAmbienceRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services.tabletop import add_campaign_ambience
+
+    try:
+        campaign = add_campaign_ambience(
+            settings, campaign_id, prompt=data.prompt, preset=data.preset, duration=data.duration
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if campaign is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return campaign
+
+
+@router.post("/archive/entries/{entry_id}/voice")
+def archive_entry_voice(
+    entry_id: str,
+    data: ArchiveVoiceRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    from avatar.services.archive import render_voice_memory
+
+    try:
+        entry = render_voice_memory(
+            settings, entry_id, voice=voice, text=data.text,
+            language=data.language, voice_id=data.voice_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    return entry
+
+
+@router.get("/archive/entries/{entry_id}/voice")
+def archive_entry_voice_file(
+    entry_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    from avatar.services.archive import voice_memory_path
+
+    try:
+        path = voice_memory_path(settings, entry_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Voice memory not found") from exc
+    if not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Voice memory not found")
+    return FileResponse(path, media_type="audio/wav", filename=f"{entry_id}-memory.wav")
+
+
+@router.post("/archive/entries/{entry_id}/living-portrait")
+def archive_entry_living_portrait(
+    entry_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    from avatar.services.archive import render_living_portrait
+
+    try:
+        entry = render_living_portrait(settings, entry_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    return entry
+
+
+@router.post("/exhibit/projects/{project_id}/objects/{object_id}/sculpt")
+def exhibit_object_sculpt(
+    project_id: str,
+    object_id: str,
+    mode: str = "turntable",
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services.exhibit import create_object_sculpt
+
+    try:
+        obj = create_object_sculpt(settings, project_id, object_id, mode=mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if obj is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Object not found")
+    return obj
+
+
+@router.post("/shorts/projects/{project_id}/analyze")
+def shorts_project_analyze(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    from avatar.services.shorts import analyze_visual_suggestions
+
+    try:
+        project = analyze_visual_suggestions(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.get("/shorts/projects/{project_id}/pack")
+def shorts_project_pack(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> JSONResponse:
+    from avatar.services.shorts import export_pack
+
+    pack = export_pack(settings, project_id)
+    if pack is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return JSONResponse(
+        content=pack,
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-share-pack.json"'},
+    )
+
+
+@router.post("/audio-description/projects/{project_id}/draft-cues")
+def audio_description_draft_cues(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    from avatar.services.audio_description import draft_cues_from_look
+
+    try:
+        project = draft_cues_from_look(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/karaoke/projects/{project_id}/lipsync", status_code=status.HTTP_201_CREATED)
+def karaoke_project_lipsync(
+    project_id: str,
+    persona_id: str = Form(...),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    from avatar.services.karaoke import render_lipsync_clip
+
+    persona = _get_persona(session, persona_id.strip())
+    if not persona.photo_path:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Add a photo to this persona to make a lip-sync clip")
+    media_root = settings.media_root.resolve()
+    photo_path = (settings.media_root / persona.photo_path).resolve()
+    if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Persona photo not found")
+    suffix = photo_path.suffix.lower()
+    photo_type = "image/png" if suffix == ".png" else ("image/webp" if suffix == ".webp" else "image/jpeg")
+    try:
+        project = render_lipsync_clip(
+            settings, project_id, voice=voice, persona_id=persona.id,
+            photo_bytes=photo_path.read_bytes(), photo_filename=f"avatar{suffix or '.png'}",
+            photo_content_type=photo_type,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    if persona.name:
+        project["clip_persona_name"] = persona.name
+        from avatar.services.karaoke import _replace as karaoke_replace
+        karaoke_replace(settings, project)
+    return project
+
+
+@router.get("/karaoke/projects/{project_id}/clip")
+def karaoke_project_clip_file(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    from avatar.services.karaoke import clip_video_path
+
+    try:
+        path, media_type = clip_video_path(settings, project_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lip-sync clip not found") from exc
+    return FileResponse(path, media_type=media_type, filename=f"{project_id}-clip.mp4")
+
+
+@router.post("/music-video/projects/{project_id}/render-unified", status_code=status.HTTP_201_CREATED)
+def music_video_project_render_unified(
+    project_id: str,
+    persona_id: str = Form(...),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    from avatar.services.music_video import render_unified_project
+
+    if music_video_get_project(settings, project_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    persona = _get_persona(session, persona_id.strip())
+    if not persona.photo_path:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Add a photo to this persona to make a lip-sync clip")
+    media_root = settings.media_root.resolve()
+    photo_path = (settings.media_root / persona.photo_path).resolve()
+    if not photo_path.is_relative_to(media_root) or not photo_path.is_file():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Persona photo not found")
+    suffix = photo_path.suffix.lower()
+    photo_type = "image/png" if suffix == ".png" else ("image/webp" if suffix == ".webp" else "image/jpeg")
+    try:
+        record = render_unified_project(
+            settings, project_id, voice=voice, photo_bytes=photo_path.read_bytes(),
+            photo_filename=f"avatar{suffix or '.png'}", photo_content_type=photo_type,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return record

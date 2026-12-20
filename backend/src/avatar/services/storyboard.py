@@ -156,6 +156,13 @@ def _make_panel(raw: dict[str, Any], order: int) -> dict[str, Any]:
         "image_id": "",
         "image_url": "",
         "image_generator": "",
+        "narration_ready": False,
+        "narration_url": "",
+        "narration_bytes": 0,
+        "narration_language": "",
+        "narration_voice_id": "",
+        "narration_label": "",
+        "narration_note": "",
     }
 
 
@@ -298,7 +305,16 @@ def update_panel(
             raise ValueError("Panel prompt cannot be empty")
         panel["prompt"] = cleaned
     if dialogue is not None:
-        panel["dialogue"] = _clean(dialogue, 400)
+        cleaned_dialogue = _clean(dialogue, 400)
+        if cleaned_dialogue != str(panel.get("dialogue") or "") and panel.get("narration_ready"):
+            try:
+                panel_narration_path(settings, project_id, panel_id).unlink(missing_ok=True)
+            except KeyError:
+                pass
+            panel.update({"narration_ready": False, "narration_url": "", "narration_bytes": 0,
+                          "narration_language": "", "narration_voice_id": "", "narration_label": "",
+                          "narration_note": ""})
+        panel["dialogue"] = cleaned_dialogue
     if speaker is not None:
         panel["speaker"] = _clean(speaker, 60)
     if duration is not None:
@@ -546,3 +562,55 @@ def export_csv(settings: Settings, project_id: str) -> str | None:
             ]
         )
     return buffer.getvalue()
+
+
+def panel_narration_path(settings: Settings, project_id: str, panel_id: str) -> Path:
+    if not re.fullmatch(r"sb-[a-z0-9-]+", project_id) or not re.fullmatch(r"sbp-[a-z0-9-]+", panel_id):
+        raise KeyError(panel_id)
+    return settings.home / "storyboard" / project_id / "narration" / f"{panel_id}.wav"
+
+
+def render_panel_narration(
+    settings: Settings,
+    project_id: str,
+    panel_id: str,
+    *,
+    voice: Any,
+    language: str = "en",
+    voice_id: str = "default",
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    panels = project.get("panels") if isinstance(project.get("panels"), list) else []
+    panel = next((item for item in panels if item.get("id") == panel_id), None)
+    if panel is None:
+        return None
+    text = str(panel.get("dialogue") or "").strip()
+    if not text:
+        raise ValueError("Add dialogue to this panel before making narration")
+    voice_key = (voice_id or "default").strip() or "default"
+    lang = (language or "en").strip() or "en"
+    wav = voice.synthesize(text[:1000], language=lang, voice_id=voice_key)
+    if not wav:
+        raise ValueError("Local TTS returned no audio")
+    path = panel_narration_path(settings, project_id, panel_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.tmp")
+    try:
+        temp.write_bytes(wav)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+    panel.update({
+        "narration_ready": True,
+        "narration_url": f"/api/storyboard/projects/{project_id}/panels/{panel_id}/narration",
+        "narration_bytes": len(wav),
+        "narration_language": lang,
+        "narration_voice_id": voice_key,
+        "narration_label": "Synthetic narration",
+        "narration_note": "Synthetic narration generated locally with TTS; labelled wherever it appears.",
+    })
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return panel

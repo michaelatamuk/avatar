@@ -41,6 +41,7 @@ export interface MusicVideoProject {
   label: string;
   note: string;
   scenes: MusicVideoScene[];
+  sound_ids?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -75,7 +76,13 @@ export function createMusicVideoProject(input: {
 
 export function updateMusicVideoProject(
   projectId: string,
-  input: { title?: string; songId?: string; personaId?: string; style?: string },
+  input: {
+    title?: string;
+    songId?: string;
+    personaId?: string;
+    style?: string;
+    soundIds?: string[];
+  },
 ): Promise<MusicVideoProject> {
   return request<MusicVideoProject>(`/api/music-video/projects/${encodeURIComponent(projectId)}`, {
     method: 'PUT',
@@ -85,6 +92,7 @@ export function updateMusicVideoProject(
       song_id: input.songId,
       persona_id: input.personaId,
       style: input.style,
+      sound_ids: input.soundIds,
     }),
   });
 }
@@ -177,12 +185,25 @@ export interface MusicVideoRender {
   note: string;
   created_at: string;
   download_url: string;
+  lip_sync_included?: boolean;
 }
 
 export function renderMusicVideoProject(projectId: string): Promise<MusicVideoRender> {
   return request<MusicVideoRender>(
     `/api/music-video/projects/${encodeURIComponent(projectId)}/render`,
     { method: 'POST' },
+  );
+}
+
+export function renderMusicVideoProjectUnified(
+  projectId: string,
+  personaId: string,
+): Promise<MusicVideoRender> {
+  const form = new FormData();
+  form.append('persona_id', personaId);
+  return request<MusicVideoRender>(
+    `/api/music-video/projects/${encodeURIComponent(projectId)}/render-unified`,
+    { method: 'POST', body: form },
   );
 }
 

@@ -88,6 +88,24 @@ describe('Shorts Studio', () => {
       { path: '/api/shorts/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/shorts/projects', status: 201, body: project },
       { method: 'POST', path: '/api/shorts/projects/sh-1/transcribe', body: transcribed },
+      {
+        method: 'POST',
+        path: '/api/shorts/projects/sh-1/analyze',
+        body: {
+          ...project,
+          visual_analysis_note: 'Look sampled 4 frames locally and suggested visual moments.',
+          suggestions: [
+            {
+              id: 'shs-visual',
+              order: 1,
+              title: 'Visual opening',
+              start_seconds: 3,
+              end_seconds: 7,
+              caption: 'Close-up on the whiteboard.',
+            },
+          ],
+        },
+      },
       { method: 'POST', path: '/api/shorts/projects/sh-1/clips', status: 201, body: suggestionClip },
       {
         method: 'DELETE',
@@ -257,5 +275,23 @@ describe('Shorts Studio', () => {
       end_seconds: 30,
       caption: 'New caption.',
     });
+
+    await user.click(within(workspace).getByRole('button', { name: 'Analyze visuals (Look)' }));
+    expect(
+      await within(workspace).findByText(
+        'Look sampled 4 frames locally and suggested visual moments.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(workspace).getByText('Visual opening')).toBeInTheDocument();
+    const analyzeCall = [...fetchMock.calls]
+      .reverse()
+      .find((call) => call.method === 'POST' && call.url.endsWith('/analyze'));
+    expect(analyzeCall).toBeTruthy();
+    expect(
+      within(workspace).getByRole('link', { name: 'Download share pack (JSON)' }),
+    ).toHaveAttribute('href', '/api/shorts/projects/sh-1/pack');
+    expect(
+      within(workspace).getByRole('link', { name: 'Open Dub Studio' }),
+    ).toHaveAttribute('href', '/studios/dub');
   });
 });

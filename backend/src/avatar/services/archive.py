@@ -195,6 +195,20 @@ def create_entry(
         "restored_label": "",
         "restored_note": "",
         "restored_at": "",
+        "voice_ready": False,
+        "voice_url": "",
+        "voice_label": "",
+        "voice_note": "",
+        "voice_text": "",
+        "voice_language": "",
+        "voice_voice_id": "",
+        "voice_bytes": 0,
+        "living_ready": False,
+        "living_url": "",
+        "living_generator": "",
+        "living_label": "",
+        "living_note": "",
+        "living_video_id": "",
         "created_at": _now_iso(),
         "original_url": f"/api/archive/entries/{entry_id}/original",
         "restored_url": "",
@@ -295,8 +309,15 @@ def delete_entry(settings: Settings, entry_id: str) -> bool:
         return False
     _write_entries(settings, remaining)
     if re.fullmatch(r"arc-[a-z0-9-]+", entry_id):
-        for suffix in ("-original.png", "-restored.png"):
+        for suffix in ("-original.png", "-restored.png", "-memory.wav"):
             (_images_dir(settings) / f"{entry_id}{suffix}").unlink(missing_ok=True)
+        record = next((item for item in items if item.get("id") == entry_id), None)
+        if record and record.get("living_video_id"):
+            try:
+                from avatar.services import animate as animate_service
+                animate_service.delete_video(settings, str(record.get("living_video_id")))
+            except Exception:
+                pass
     return True
 
 
@@ -535,3 +556,81 @@ def export_csv(settings: Settings) -> str:
             ]
         )
     return buffer.getvalue()
+
+
+def voice_memory_path(settings: Settings, entry_id: str) -> Path:
+    if not re.fullmatch(r"arc-[a-z0-9-]+", entry_id):
+        raise KeyError(entry_id)
+    return _images_dir(settings) / f"{entry_id}-memory.wav"
+
+
+def render_voice_memory(
+    settings: Settings,
+    entry_id: str,
+    *,
+    voice: Any,
+    text: str = "",
+    language: str = "en",
+    voice_id: str = "default",
+) -> dict[str, Any] | None:
+    entry = get_entry(settings, entry_id)
+    if entry is None:
+        return None
+    spoken = " ".join(str(text or "").split())[:1000]
+    if not spoken:
+        spoken = " ".join(str(entry.get("memory") or entry.get("caption") or "").split())[:1000]
+    if not spoken:
+        raise ValueError("Add a memory or caption before making a voice memory")
+    voice_key = (voice_id or "default").strip() or "default"
+    lang = (language or "en").strip() or "en"
+    wav = voice.synthesize(spoken, language=lang, voice_id=voice_key)
+    if not wav:
+        raise ValueError("Local TTS returned no audio")
+    path = voice_memory_path(settings, entry_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.tmp")
+    try:
+        temp.write_bytes(wav)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+    entry.update({
+        "voice_ready": True,
+        "voice_url": f"/api/archive/entries/{entry_id}/voice",
+        "voice_label": "Synthetic narration",
+        "voice_note": "Synthetic voice memory generated locally with TTS from this photo's memory text; labelled synthetic, not a real recording.",
+        "voice_text": spoken,
+        "voice_language": lang,
+        "voice_voice_id": voice_key,
+        "voice_bytes": len(wav),
+    })
+    _write_entries(settings, [entry if item.get("id") == entry_id else item for item in _read_entries(settings)])
+    return entry
+
+
+def render_living_portrait(settings: Settings, entry_id: str) -> dict[str, Any] | None:
+    from avatar.services import animate as animate_service
+
+    entry = get_entry(settings, entry_id)
+    if entry is None:
+        return None
+    try:
+        original_path = entry_image_path(settings, entry_id, restored=False)
+    except KeyError as exc:
+        raise ValueError("Original photo file is missing") from exc
+    video = animate_service.generate_video(
+        settings,
+        motion="alive",
+        aspect="1:1",
+        reference_image=original_path.read_bytes(),
+    )
+    entry.update({
+        "living_ready": True,
+        "living_url": video.get("video_url", ""),
+        "living_generator": video.get("generator", "local-demo"),
+        "living_label": video.get("label", "AI-generated"),
+        "living_note": video.get("note", ""),
+        "living_video_id": video.get("id", ""),
+    })
+    _write_entries(settings, [entry if item.get("id") == entry_id else item for item in _read_entries(settings)])
+    return entry

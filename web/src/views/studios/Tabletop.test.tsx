@@ -43,6 +43,8 @@ describe('Tabletop Studio', () => {
       notes: [] as Record<string, unknown>[],
       log: [] as Record<string, unknown>[],
       rules: 'local dice, shared inventory and campaign notes; no per-line cloud calls',
+      illustrations: [] as Record<string, unknown>[],
+      ambience: [] as Record<string, unknown>[],
     };
     let createBody: Record<string, unknown> | null = null;
     let rollBody: Record<string, unknown> | null = null;
@@ -50,6 +52,8 @@ describe('Tabletop Studio', () => {
     let noteBody: Record<string, unknown> | null = null;
     let campaignEditBody: Record<string, unknown> | null = null;
     let gmBody: Record<string, unknown> | null = null;
+    let artBody: Record<string, unknown> | null = null;
+    let ambienceBody: Record<string, unknown> | null = null;
 
     fetchMock = installFetchMock([
       { path: '/api/tabletop/npcs', body: { npcs, rules: 'local-first' } },
@@ -130,6 +134,47 @@ describe('Tabletop Studio', () => {
         },
       },
       {
+        method: 'POST',
+        path: '/api/tabletop/campaigns/campaign-1/illustrations',
+        body: (request: RecordedRequest) => {
+          artBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          (state.illustrations as Record<string, unknown>[]).unshift({
+            id: 'tti-1',
+            kind: 'portrait',
+            npc_id: 'Mara the Innkeeper',
+            prompt: 'Tavern at dusk',
+            image_id: 'img-1',
+            image_url: '/api/tabletop/campaigns/campaign-1/illustrations/tti-1',
+            generator: 'local-demo',
+            label: 'AI-generated',
+            note: 'Made locally with Imagine.',
+            created_at: NOW,
+          });
+          return state;
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/tabletop/campaigns/campaign-1/ambience',
+        body: (request: RecordedRequest) => {
+          ambienceBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          (state.ambience as Record<string, unknown>[]).unshift({
+            id: 'tta-1',
+            clip_id: 'clip-1',
+            title: 'The Lantern Road ambience',
+            prompt: 'Rain on a tavern roof',
+            preset: '',
+            duration: 10,
+            audio_url: '/api/sound/clips/clip-1/audio',
+            generator: 'local-demo',
+            label: 'AI-generated',
+            note: '',
+            created_at: NOW,
+          });
+          return state;
+        },
+      },
+      {
         method: 'DELETE',
         path: '/api/tabletop/campaigns/campaign-1/notes/note-1',
         status: 204,
@@ -176,6 +221,31 @@ describe('Tabletop Studio', () => {
       '/api/tabletop/campaigns/campaign-1/export?format=json',
     );
     expect(createBody).toEqual({ name: 'The Lantern Road', npcs: ['innkeeper', 'guard-captain'] });
+
+    const art = await within(sheet).findByRole('region', { name: 'Campaign art & ambience' });
+    await user.type(within(art).getByLabelText('Illustration prompt'), 'Tavern at dusk');
+    await user.selectOptions(within(art).getByLabelText('Illustration kind'), 'portrait');
+    await user.type(
+      within(art).getByLabelText('Portrait NPC (optional)'),
+      'Mara the Innkeeper',
+    );
+    await user.click(within(art).getByRole('button', { name: 'Illustrate portrait' }));
+    expect(
+      await within(art).findByRole('img', { name: /Tavern at dusk/ }),
+    ).toHaveAttribute('src', '/api/tabletop/campaigns/campaign-1/illustrations/tti-1');
+    expect(within(art).getByText('AI-generated')).toBeInTheDocument();
+    expect(artBody).toEqual({
+      prompt: 'Tavern at dusk',
+      kind: 'portrait',
+      npc_id: 'Mara the Innkeeper',
+    });
+
+    await user.type(within(art).getByLabelText('Ambience prompt'), 'Rain on a tavern roof');
+    await user.selectOptions(within(art).getByLabelText('Ambience duration'), '10');
+    await user.click(within(art).getByRole('button', { name: 'Add ambience' }));
+    const audio = await within(art).findByLabelText('Ambience: The Lantern Road ambience');
+    expect(audio).toHaveAttribute('src', '/api/sound/clips/clip-1/audio');
+    expect(ambienceBody).toEqual({ prompt: 'Rain on a tavern roof', duration: 10 });
 
     const gm = screen.getByRole('region', { name: 'Game master turn' });
     await user.type(within(gm).getByLabelText('Player action'), 'Ask about the lantern road');

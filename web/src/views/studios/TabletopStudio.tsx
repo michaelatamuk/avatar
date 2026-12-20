@@ -6,8 +6,10 @@ import {
   deleteTabletopCampaign,
   deleteTabletopNote,
   rollTabletopDice,
+  tabletopAmbience,
   tabletopCampaign,
   tabletopCampaigns,
+  tabletopIllustrate,
   tabletopNpcs,
   tabletopTurn,
   updateTabletopCampaign,
@@ -85,6 +87,14 @@ export function TabletopStudio() {
   const [gmNpcId, setGmNpcId] = useState('');
   const [gmBusy, setGmBusy] = useState(false);
   const [lastGm, setLastGm] = useState<string | null>(null);
+
+  const [artPrompt, setArtPrompt] = useState('');
+  const [artKind, setArtKind] = useState<'scene' | 'portrait'>('scene');
+  const [artNpc, setArtNpc] = useState('');
+  const [artBusy, setArtBusy] = useState(false);
+  const [ambiencePrompt, setAmbiencePrompt] = useState('');
+  const [ambienceDuration, setAmbienceDuration] = useState(5);
+  const [ambienceBusy, setAmbienceBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -310,6 +320,45 @@ export function TabletopStudio() {
       );
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  async function handleIllustrate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || artBusy || !artPrompt.trim()) return;
+    setArtBusy(true);
+    setError(null);
+    try {
+      const updated = await tabletopIllustrate(selected.id, {
+        prompt: artPrompt.trim(),
+        kind: artKind,
+        npcId: artKind === 'portrait' && artNpc.trim() ? artNpc.trim() : undefined,
+      });
+      replaceCampaign(updated);
+      setArtPrompt('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setArtBusy(false);
+    }
+  }
+
+  async function handleAmbience(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || ambienceBusy || !ambiencePrompt.trim()) return;
+    setAmbienceBusy(true);
+    setError(null);
+    try {
+      const updated = await tabletopAmbience(selected.id, {
+        prompt: ambiencePrompt.trim(),
+        duration: ambienceDuration,
+      });
+      replaceCampaign(updated);
+      setAmbiencePrompt('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAmbienceBusy(false);
     }
   }
 
@@ -627,6 +676,155 @@ export function TabletopStudio() {
                 );
               })}
             </div>
+            <section className="mv-render-panel" aria-label="Campaign art & ambience">
+              <div className="mv-render-head">
+                <div>
+                  <p className="eyebrow">Campaign art &amp; ambience</p>
+                  <h3>Illustrate and score the table</h3>
+                </div>
+              </div>
+              <div className="creator-grid tt-grid">
+                <form className="creator-form" onSubmit={(event) => void handleIllustrate(event)}>
+                  <label className="field">
+                    <span className="field-label">Illustration prompt</span>
+                    <input
+                      type="text"
+                      value={artPrompt}
+                      maxLength={500}
+                      placeholder="e.g. A lantern-lit tavern at dusk"
+                      onChange={(event) => setArtPrompt(event.target.value)}
+                    />
+                  </label>
+                  <div className="tt-inline">
+                    <label className="field">
+                      <span className="field-label">Illustration kind</span>
+                      <select
+                        value={artKind}
+                        onChange={(event) =>
+                          setArtKind(event.target.value === 'portrait' ? 'portrait' : 'scene')
+                        }
+                      >
+                        <option value="scene">Scene</option>
+                        <option value="portrait">Portrait</option>
+                      </select>
+                    </label>
+                    {artKind === 'portrait' && (
+                      <label className="field">
+                        <span className="field-label">Portrait NPC (optional)</span>
+                        <input
+                          type="text"
+                          list="tt-portrait-npcs"
+                          value={artNpc}
+                          maxLength={80}
+                          placeholder="e.g. Mara the Innkeeper"
+                          onChange={(event) => setArtNpc(event.target.value)}
+                        />
+                        <datalist id="tt-portrait-npcs">
+                          {selected.npcs.map((npc) => (
+                            <option key={npc.id} value={npc.name} />
+                          ))}
+                        </datalist>
+                      </label>
+                    )}
+                  </div>
+                  <div className="creator-actions">
+                    <button
+                      type="submit"
+                      className="secondary-button"
+                      disabled={artBusy || !artPrompt.trim()}
+                    >
+                      {artBusy
+                        ? 'Illustrating…'
+                        : artKind === 'portrait'
+                          ? 'Illustrate portrait'
+                          : 'Illustrate scene'}
+                    </button>
+                  </div>
+                </form>
+                <form className="creator-form" onSubmit={(event) => void handleAmbience(event)}>
+                  <label className="field">
+                    <span className="field-label">Ambience prompt</span>
+                    <input
+                      type="text"
+                      value={ambiencePrompt}
+                      maxLength={400}
+                      placeholder="e.g. Rain on a tavern roof"
+                      onChange={(event) => setAmbiencePrompt(event.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Ambience duration</span>
+                    <select
+                      value={ambienceDuration}
+                      onChange={(event) => setAmbienceDuration(Number(event.target.value) || 5)}
+                    >
+                      <option value={3}>3 seconds</option>
+                      <option value={5}>5 seconds</option>
+                      <option value={10}>10 seconds</option>
+                    </select>
+                  </label>
+                  <div className="creator-actions">
+                    <button
+                      type="submit"
+                      className="secondary-button"
+                      disabled={ambienceBusy || !ambiencePrompt.trim()}
+                    >
+                      {ambienceBusy ? 'Adding ambience…' : 'Add ambience'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+              {(selected.illustrations ?? []).length > 0 && (
+                <div className="mv-scene-grid">
+                  {(selected.illustrations ?? []).map((art) => (
+                    <figure key={art.id} className="mv-scene-card">
+                      <div className="mv-scene-frame">
+                        {art.image_url && (
+                          <img
+                            src={art.image_url}
+                            alt={`${art.label || 'Campaign illustration'}${
+                              art.prompt ? `: ${art.prompt}` : ''
+                            }`}
+                          />
+                        )}
+                      </div>
+                      <figcaption className="mv-scene-body">
+                        <span className="eyebrow">
+                          {art.kind === 'portrait' ? 'Portrait' : 'Scene'}
+                        </span>
+                        <strong>{art.label || 'AI-generated'}</strong>
+                        {art.prompt && <p className="mv-scene-lyrics">{art.prompt}</p>}
+                        {art.note && <small className="field-hint">{art.note}</small>}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              )}
+              {(selected.ambience ?? []).length > 0 && (
+                <div className="clean-compare">
+                  {(selected.ambience ?? []).map((clip) => {
+                    const title = clip.title || clip.prompt || 'Campaign ambience';
+                    return (
+                      <div key={clip.id}>
+                        <strong>{title}</strong>
+                        <span className="field-hint">
+                          {' '}
+                          · {clip.label || 'AI-generated'} · {clip.duration}s
+                        </span>
+                        {clip.audio_url && (
+                          <audio
+                            className="mv-song-audio"
+                            controls
+                            src={clip.audio_url}
+                            aria-label={`Ambience: ${title}`}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </section>
 
           <div className="creator-grid tt-grid">

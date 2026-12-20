@@ -2157,6 +2157,7 @@ class MusicVideoProjectUpdate(BaseModel):
     song_id: str | None = Field(default=None, max_length=80)
     persona_id: str | None = Field(default=None, max_length=80)
     style: str | None = Field(default=None, max_length=24)
+    sound_ids: list[str] | None = None
 
 
 class MusicVideoSceneCreate(BaseModel):
@@ -2181,3 +2182,26 @@ class SoundClipCreate(BaseModel):
     prompt: str = Field(default="", max_length=400)
     preset: str = Field(default="", max_length=40)
     duration: int = Field(default=5, ge=1, le=30)
+
+
+class StoryboardNarrationRequest(BaseModel):
+    language: str = Field(default="en", max_length=16)
+    voice_id: str = Field(default="default", max_length=80)
+
+
+class TabletopIllustrationRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=500)
+    kind: str = Field(default="scene", max_length=20)
+    npc_id: str = Field(default="", max_length=80)
+
+
+class TabletopAmbienceRequest(BaseModel):
+    prompt: str = Field(default="", max_length=400)
+    preset: str = Field(default="", max_length=40)
+    duration: int = Field(default=5, ge=1, le=30)
+
+
+class ArchiveVoiceRequest(BaseModel):
+    text: str = Field(default="", max_length=1000)
+    language: str = Field(default="en", max_length=16)
+    voice_id: str = Field(default="default", max_length=80)
