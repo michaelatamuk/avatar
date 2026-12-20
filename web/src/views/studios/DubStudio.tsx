@@ -431,6 +431,13 @@ export function DubStudio() {
             >
               Download script PDF
             </a>
+            <a
+              className="ui-button ui-button-secondary"
+              href={`/api/dub/jobs/${encodeURIComponent(selected.id)}/export?format=json`}
+              download={`${slug}-${selected.target_language}-script.json`}
+            >
+              Download script JSON
+            </a>
           </div>
           {savedMessage && (
             <p className="settings-saved" role="status">

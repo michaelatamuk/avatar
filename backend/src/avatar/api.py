@@ -184,6 +184,7 @@ from avatar.schemas import (
     BriefingProjectUpdate,
     LanguageDeckCreate,
     ProvenanceRecordUpdate,
+    LanguageCsvImport,
     LanguageDeckUpdate,
     LanguagePhraseCreate,
     LanguagePhraseNarrationRequest,
@@ -525,8 +526,11 @@ from avatar.services.creator_studios import (
     delete_lesson,
     delete_podcast_episode,
     dub_languages,
+    export_dub_json,
     export_dub_pdf,
+    export_lesson_json,
     export_lesson_pdf,
+    export_podcast_json,
     export_podcast_pdf,
     finish_podcast_episode,
     get_lesson,
@@ -724,6 +728,7 @@ from avatar.services.language import (
     create_deck as language_create_deck,
     delete_deck as language_delete_deck,
     delete_phrase as language_delete_phrase,
+    import_phrases_csv as language_import_phrases_csv,
     update_deck as language_update_deck,
     update_phrase as language_update_phrase,
     export_csv as language_export_csv,
@@ -13460,6 +13465,23 @@ def language_phrase_add(
     return phrase
 
 
+@router.post("/language/decks/{deck_id}/phrases/import-csv")
+def language_phrase_import_csv(
+    deck_id: str,
+    payload: LanguageCsvImport,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        deck = language_import_phrases_csv(settings, deck_id, payload.csv_text)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if deck is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return deck
+
+
 @router.put("/language/decks/{deck_id}/phrases/{phrase_id}")
 def language_phrase_update(
     deck_id: str,
@@ -16665,9 +16687,20 @@ def dub_job_export(
     format: str = Query(default="pdf", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "pdf":
+    cleaned = format.strip().lower()
+    if cleaned not in {"pdf", "json"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be pdf or json",
+        )
+    if cleaned == "json":
+        document = export_dub_json(settings, job_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dub job not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{job_id}-dub-script.json"'},
         )
     pdf = export_dub_pdf(settings, job_id)
     if pdf is None:
@@ -16725,9 +16758,20 @@ def lesson_export(
     format: str = Query(default="pdf", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "pdf":
+    cleaned = format.strip().lower()
+    if cleaned not in {"pdf", "json"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be pdf or json",
+        )
+    if cleaned == "json":
+        document = export_lesson_json(settings, lesson_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lesson not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{lesson_id}-lesson.json"'},
         )
     pdf = export_lesson_pdf(settings, lesson_id)
     if pdf is None:
@@ -16817,9 +16861,20 @@ def podcast_episode_export(
     format: str = Query(default="pdf", max_length=8),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if format.strip().lower() != "pdf":
+    cleaned = format.strip().lower()
+    if cleaned not in {"pdf", "json"}:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be pdf"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be pdf or json",
+        )
+    if cleaned == "json":
+        document = export_podcast_json(settings, episode_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Episode not found")
+        return Response(
+            content=document,
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{episode_id}-episode.json"'},
         )
     pdf = export_podcast_pdf(settings, episode_id)
     if pdf is None:

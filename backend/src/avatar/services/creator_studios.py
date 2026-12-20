@@ -993,3 +993,26 @@ def export_dub_pdf(settings: Settings, job_id: str) -> bytes | None:
     buffer = io.BytesIO()
     pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
     return buffer.getvalue()
+
+
+def export_lesson_json(settings: Settings, lesson_id: str) -> str | None:
+    try:
+        lesson = get_lesson(settings, lesson_id)
+    except KeyError:
+        return None
+    return json.dumps(lesson, ensure_ascii=False, indent=2)
+
+
+def export_podcast_json(settings: Settings, episode_id: str) -> str | None:
+    try:
+        episode = get_podcast_episode(settings, episode_id)
+    except KeyError:
+        return None
+    return json.dumps(episode, ensure_ascii=False, indent=2)
+
+
+def export_dub_json(settings: Settings, job_id: str) -> str | None:
+    job = next((item for item in list_dub_jobs(settings) if item.get("id") == job_id), None)
+    if job is None:
+        return None
+    return json.dumps(job, ensure_ascii=False, indent=2)

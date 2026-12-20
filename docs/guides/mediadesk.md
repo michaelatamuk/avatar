@@ -13,6 +13,9 @@ builder for incoming media.
 - **Filter ledger:** the ledger list has a local **Filter ledger** search box matching title,
   creator, source, licence, disclosure title, original filename or SHA-256 (purely client-side;
   the selected record and details stay open).
+- **Copy SHA-256:** the selected record's details include a **Copy SHA-256** button that copies
+  the hash to the clipboard (the button changes to "SHA-256 copied" until another record is
+  selected); failures show an honest error instead of claiming success.
 - **Download ledger CSV** (`GET /api/provenance/ledger.csv`) exports every ledger record (oldest
   first) with id, title, creator, source, licence, disclosure status/title, original filename,
   media type, bytes, SHA-256 and timestamps - a plain local CSV, not a signature.

@@ -114,6 +114,10 @@ describe('Dub Studio', () => {
       'href',
       '/api/dub/jobs/dub-1/export?format=pdf',
     );
+    expect(screen.getByRole('link', { name: 'Download script JSON' })).toHaveAttribute(
+      'href',
+      '/api/dub/jobs/dub-1/export?format=json',
+    );
   });
 });
 
@@ -169,6 +173,10 @@ describe('Lesson Studio', () => {
     expect(screen.getByRole('link', { name: 'Download handout PDF' })).toHaveAttribute(
       'href',
       '/api/lessons/lesson-1/export?format=pdf',
+    );
+    expect(screen.getByRole('link', { name: 'Download lesson JSON' })).toHaveAttribute(
+      'href',
+      '/api/lessons/lesson-1/export?format=json',
     );
     expect(screen.getByText('Plants use sunlight.')).toBeInTheDocument();
 
@@ -247,6 +255,10 @@ describe('Podcast / Interview Studio', () => {
     expect(screen.getByRole('link', { name: 'Download notebook PDF' })).toHaveAttribute(
       'href',
       '/api/podcast/episodes/episode-1/export?format=pdf',
+    );
+    expect(screen.getByRole('link', { name: 'Download notebook JSON' })).toHaveAttribute(
+      'href',
+      '/api/podcast/episodes/episode-1/export?format=json',
     );
   });
 });

@@ -32,6 +32,7 @@ export function MediaDeskStudio() {
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState('');
+  const [copiedHash, setCopiedHash] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [verification, setVerification] = useState<ProvenanceVerification | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -84,7 +85,18 @@ export function MediaDeskStudio() {
   }, [selected?.id, selected?.disclosure_status]);
   useEffect(() => {
     setVerification(null);
+    setCopiedHash(false);
   }, [selected?.id]);
+
+  async function handleCopyHash() {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(selected.sha256);
+      setCopiedHash(true);
+    } catch {
+      setError('Could not copy the SHA-256 hash to the clipboard.');
+    }
+  }
 
   async function handleVerifyHash() {
     if (!selected || verifying) return;
@@ -301,6 +313,15 @@ export function MediaDeskStudio() {
               <p className="field-hint">
                 {selected.media_type} · {selected.bytes} bytes · SHA-256 <code>{selected.sha256}</code>
               </p>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => void handleCopyHash()}
+                >
+                  {copiedHash ? 'SHA-256 copied' : 'Copy SHA-256'}
+                </button>
+              </div>
               {selected.notes && <p className="mv-scene-lyrics">{selected.notes}</p>}
               <div className="mv-scene-row">
                 <label className="field">

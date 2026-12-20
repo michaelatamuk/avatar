@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Language Studio gained CSV phrase import (`POST /api/language/decks/{id}/phrases/import-csv`)
+  with file picker; Media Desk gained a **Copy SHA-256** button; Dub, Lesson and Podcast studios
+  gained JSON exports (`...?format=json`) with matching UI links.
 - Audio Description, Karaoke and Tabletop studios gained project/campaign JSON exports
   (`GET .../export?format=json`) with matching UI download links.
 - Language Studio gained an in-app Practice quiz (type the translation, local case-insensitive

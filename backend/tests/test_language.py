@@ -320,3 +320,64 @@ def test_language_update_phrase_and_invalidate_stale_narration(tmp_path: Path) -
         )
         assert client.put("/api/language/decks/lng-missing", json={"title": "X"}).status_code == 404
     app.dependency_overrides.clear()
+
+
+def test_language_import_phrases_csv_appends_and_validates(tmp_path: Path) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        deck = client.post(
+            "/api/language/decks", json={"title": "CSV deck", "language": "es"}
+        ).json()
+        deck_id = deck["id"]
+        client.post(
+            f"/api/language/decks/{deck_id}/phrases",
+            json={"source": "Hello", "target": "Hola", "note": "basic"},
+        )
+        csv_text = (
+            "source,target,note\n"
+            "Good morning,Buenos dias,greeting\n"
+            "\"Good night\",\"Buenas noches\",\"evening, polite\"\n"
+        )
+        imported = client.post(
+            f"/api/language/decks/{deck_id}/phrases/import-csv",
+            json={"csv_text": csv_text},
+        )
+        assert imported.status_code == 200
+        body = imported.json()
+        assert [item["order"] for item in body["phrases"]] == [1, 2, 3]
+        assert [item["source"] for item in body["phrases"]] == [
+            "Hello",
+            "Good morning",
+            "Good night",
+        ]
+        assert body["phrases"][2]["target"] == "Buenas noches"
+        assert body["phrases"][2]["note"] == "evening, polite"
+        assert body["phrases"][2]["id"].startswith("lnp-")
+
+        appended = client.post(
+            f"/api/language/decks/{deck_id}/phrases/import-csv",
+            json={"csv_text": "Where is the station?,Donde esta la estacion?"},
+        )
+        assert appended.status_code == 200
+        assert len(appended.json()["phrases"]) == 4
+        assert appended.json()["phrases"][3]["order"] == 4
+        assert (
+            client.post(
+                f"/api/language/decks/{deck_id}/phrases/import-csv",
+                json={"csv_text": "Only source without target"},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                f"/api/language/decks/{deck_id}/phrases/import-csv",
+                json={"csv_text": "source,target\n"},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/api/language/decks/lng-missing/phrases/import-csv",
+                json={"csv_text": "Hello,Hola"},
+            ).status_code
+            == 404
+        )

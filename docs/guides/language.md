@@ -29,6 +29,11 @@ flashcard page from your own phrase pairs.
   one: type the translation, **Check answer** compares it locally and case-insensitively with
   the stored translation, shows "Correct!" or the right answer, tracks the score and offers
   **Restart quiz** at the end. Nothing leaves the browser.
+- **Import CSV phrases** (`POST /api/language/decks/{id}/phrases/import-csv`): paste CSV rows or
+  pick a local `.csv` file in **Import CSV**; the optional header row (`source,target,note` or
+  `source,translation,note`) is skipped, quoted fields and commas work, each row appends one
+  phrase with a fresh `lnp-` id and existing phrases stay. Rows missing source or target → `422`,
+  more than 500 phrases per deck → `422`, unknown deck → `404`.
 - **Download phrasebook CSV** (`GET .../export?format=csv`): plain CSV with columns
   `source,target,note` for every phrase (useful for spreadsheets or flashcard import).
 - **Download phrasebook PDF** (`GET .../export?format=pdf`): printable phrasebook with deck

@@ -64,6 +64,13 @@ def test_dub_studio_translate_edit_list_delete(tmp_path: Path) -> None:
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/dub/jobs/{job['id']}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == job["id"]
+        assert json_body["title"] == job["title"]
         assert client.get(f"/api/dub/jobs/{job['id']}/export?format=docx").status_code == 422
         assert client.get("/api/dub/jobs/dub-missing/export?format=pdf").status_code == 404
 
@@ -111,6 +118,13 @@ def test_lesson_studio_creates_structured_lesson_with_quiz(tmp_path: Path) -> No
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/lessons/{lesson['id']}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == lesson["id"]
+        assert len(json_body["quiz"]) == 3
         assert client.get(f"/api/lessons/{lesson['id']}/export?format=docx").status_code == 422
         assert client.get("/api/lessons/lesson-missing/export?format=pdf").status_code == 404
 
@@ -173,6 +187,14 @@ def test_podcast_studio_interview_turns_finish_and_delete(tmp_path: Path) -> Non
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        json_export = client.get(f"/api/podcast/episodes/{episode['id']}/export?format=json")
+        assert json_export.status_code == 200
+        assert json_export.headers["content-type"].startswith("application/json")
+        assert "attachment" in json_export.headers["content-disposition"]
+        json_body = json_export.json()
+        assert json_body["id"] == episode["id"]
+        assert json_body["status"] == "ready"
+        assert len(json_body["turns"]) == 3
         assert (
             client.get(f"/api/podcast/episodes/{episode['id']}/export?format=docx").status_code
             == 422

@@ -272,6 +272,13 @@ export function LessonStudio() {
               >
                 Download handout PDF
               </a>
+              <a
+                className="ui-button ui-button-secondary"
+                href={`/api/lessons/${encodeURIComponent(selected.id)}/export?format=json`}
+                download={`${slug}.json`}
+              >
+                Download lesson JSON
+              </a>
               <button
                 type="button"
                 className="text-button danger-text"

@@ -40,7 +40,8 @@ Plan and implementation:
    when a real provider is available; otherwise it returns an editable demo draft clearly marked
    `Demo translation`.
 4. **UI:** form for title, languages and script; saved dubs list; result editor with voice picker,
-   “Play dub audio” (WAV, also downloadable), “Save dub”, and “Render talking-head video”.
+   “Play dub audio” (WAV, also downloadable), “Save dub”, “Render talking-head video”,
+   “Download script PDF” and “Download script JSON” (`GET /api/dub/jobs/{id}/export?format=json`).
 5. **Test:** `backend/tests/test_creator_studios.py` covers language list, creation, same-language
    validation, editing, listing and deletion.
 
@@ -59,8 +60,9 @@ Plan and implementation:
 3. **Narration script:** the stored lesson includes a ≤ 2000-character `narration_script` for TTS and
    Presenter renders.
 4. **UI:** form for topic, level and notes; saved lessons list; lesson view with sections, key points,
-   interactive quiz with explanations, practice task, voice picker, “Listen to lesson” and
-   “Render lesson video”.
+   interactive quiz with explanations, practice task, voice picker, “Listen to lesson”,
+   “Render lesson video”, “Download handout PDF” and “Download lesson JSON”
+   (`GET /api/lessons/{id}/export?format=json`).
 5. **Test:** creation with notes, validation of level, detail, list and delete.
 
 ## 3. Podcast / Interview Studio (`/studios/podcast`)
@@ -80,7 +82,8 @@ Plan and implementation:
    episodes reject further turns.
 4. **UI:** start form (topic, host persona, guest name); saved episodes grouped In progress /
    Finished; transcript; “Play latest question” with the host persona's voice; answer box; finish
-   action; summary, show notes, clip ideas and Markdown transcript download.
+   action; summary, show notes, clip ideas, Markdown transcript download, “Download notebook PDF”
+   and “Download notebook JSON” (`GET /api/podcast/episodes/{id}/export?format=json`).
 5. **Test:** opening question, guest answer + follow-up, finish output, rejection after finish, list
    and delete.
 

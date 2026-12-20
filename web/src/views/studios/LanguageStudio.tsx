@@ -5,6 +5,7 @@ import {
   createLanguageDeck,
   deleteLanguageDeck,
   deleteLanguagePhrase,
+  importLanguagePhrasesCsv,
   languageDecks,
   renderLanguagePhraseAudio,
   updateLanguageDeck,
@@ -65,6 +66,8 @@ export function LanguageStudio() {
   const [quizCorrect, setQuizCorrect] = useState<boolean | null>(null);
   const [quizScore, setQuizScore] = useState(0);
   const [quizDone, setQuizDone] = useState(false);
+  const [csvText, setCsvText] = useState('');
+  const [importingCsv, setImportingCsv] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -187,6 +190,32 @@ export function LanguageStudio() {
       setError(errorMessage(caught));
     } finally {
       setAdding(false);
+    }
+  }
+
+  function handleCsvFile(file: File | null) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setCsvText(String(reader.result ?? ''));
+    reader.onerror = () => setError('Could not read that CSV file.');
+    reader.readAsText(file);
+  }
+
+  async function handleImportCsv() {
+    if (!selected || importingCsv) return;
+    if (!csvText.trim()) {
+      setError('Paste CSV rows or choose a CSV file to import');
+      return;
+    }
+    setImportingCsv(true);
+    setError(null);
+    try {
+      replaceDeck(await importLanguagePhrasesCsv(selected.id, csvText));
+      setCsvText('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setImportingCsv(false);
     }
   }
 
@@ -425,6 +454,42 @@ export function LanguageStudio() {
             </form>
           ) : (
             <p className="field-hint">Create or pick a deck first.</p>
+          )}
+          {selected && (
+            <div className="creator-form">
+              <h3>Import CSV</h3>
+              <label className="field">
+                <span className="field-label">Choose CSV file (optional)</span>
+                <input
+                  type="file"
+                  accept=".csv,text/csv,text/plain"
+                  onChange={(event) => handleCsvFile(event.target.files?.[0] ?? null)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">CSV phrases</span>
+                <textarea
+                  rows={4}
+                  value={csvText}
+                  placeholder={'source,target,note\nGood morning,Buenos dias,greeting'}
+                  onChange={(event) => setCsvText(event.target.value)}
+                />
+              </label>
+              <p className="field-hint">
+                Header row is optional; each row adds one phrase to the deck and existing phrases
+                stay.
+              </p>
+              <div className="creator-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={importingCsv || !csvText.trim()}
+                  onClick={() => void handleImportCsv()}
+                >
+                  {importingCsv ? 'Importing...' : 'Import CSV phrases'}
+                </button>
+              </div>
+            </div>
           )}
           {selected && <p className="creator-note">{selected.note}</p>}
         </section>

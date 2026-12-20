@@ -47,6 +47,7 @@ describe('Language Studio', () => {
     };
     let updateBody: Record<string, unknown> | null = null;
     let deckBody: Record<string, unknown> | null = null;
+    let csvBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       {
         path: '/api/voices',
@@ -77,6 +78,30 @@ describe('Language Studio', () => {
             language_title: 'Portuguese',
             level: 'advanced',
             phrases: [{ ...phrase, source: 'Good evening', target: 'Buenas tardes', note: 'evening' }],
+          };
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/language/decks/lng-1/phrases/import-csv',
+        body: (request: RecordedRequest) => {
+          csvBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...deck,
+            title: 'Evening Spanish',
+            language: 'pt',
+            language_title: 'Portuguese',
+            level: 'advanced',
+            phrases: [
+              { ...phrase, source: 'Good evening', target: 'Buenas tardes', note: 'evening' },
+              {
+                id: 'lnp-2',
+                order: 2,
+                source: 'Good night',
+                target: 'Buenas noches',
+                note: 'evening',
+              },
+            ],
           };
         },
       },
@@ -198,5 +223,21 @@ describe('Language Studio', () => {
     expect(within(quiz).getByText('Correct!')).toBeInTheDocument();
     await user.click(within(quiz).getByRole('button', { name: 'Finish quiz' }));
     expect(within(quiz).getByText('You scored 1 of 1.')).toBeInTheDocument();
+
+    const csvField = screen.getByLabelText('CSV phrases');
+    await user.upload(
+      screen.getByLabelText(/Choose CSV file/),
+      new File(['source,target,note\nGood night,Buenas noches,evening'], 'phrases.csv', {
+        type: 'text/csv',
+      }),
+    );
+    await waitFor(() =>
+      expect(csvField).toHaveValue('source,target,note\nGood night,Buenas noches,evening'),
+    );
+    await user.click(screen.getByRole('button', { name: 'Import CSV phrases' }));
+    expect(await within(board).findByText('Good night')).toBeInTheDocument();
+    expect(csvBody).toEqual({
+      csv_text: 'source,target,note\nGood night,Buenas noches,evening',
+    });
   });
 });

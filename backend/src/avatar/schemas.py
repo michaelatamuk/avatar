@@ -1936,6 +1936,10 @@ class LanguageDeckUpdate(BaseModel):
     level: str | None = Field(default=None, max_length=20)
 
 
+class LanguageCsvImport(BaseModel):
+    csv_text: str = Field(min_length=1, max_length=200000)
+
+
 class LanguagePhraseUpdate(BaseModel):
     source: str | None = Field(default=None, max_length=300)
     target: str | None = Field(default=None, max_length=300)

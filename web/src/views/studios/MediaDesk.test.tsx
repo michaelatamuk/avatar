@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type FetchMock } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
@@ -71,6 +71,7 @@ describe('Media Desk Studio', () => {
     const { user } = renderWithProviders(<MediaDeskStudio />, {
       route: '/studios/provenance',
     });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await screen.findByRole('heading', { name: 'Keep a local media ledger and disclosure pages' });
     expect(screen.getByRole('link', { name: 'Download ledger CSV' })).toHaveAttribute(
       'href',
@@ -117,5 +118,9 @@ describe('Media Desk Studio', () => {
     ).toBeInTheDocument();
     await user.clear(filterInput);
     expect(within(registerRegion).getByText('Winter market photo')).toBeInTheDocument();
+
+    await user.click(within(details).getByRole('button', { name: 'Copy SHA-256' }));
+    expect(writeText).toHaveBeenCalledWith('a'.repeat(64));
+    expect(await within(details).findByText('SHA-256 copied')).toBeInTheDocument();
   });
 });

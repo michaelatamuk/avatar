@@ -413,6 +413,13 @@ export function PodcastStudio() {
                 >
                   Download notebook PDF
                 </a>
+                <a
+                  className="ui-button ui-button-secondary"
+                  href={`/api/podcast/episodes/${encodeURIComponent(selected.id)}/export?format=json`}
+                  download={`${selected.id}-notebook.json`}
+                >
+                  Download notebook JSON
+                </a>
               </div>
             </>
           )}

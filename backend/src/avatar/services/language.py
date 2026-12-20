@@ -631,3 +631,56 @@ def export_csv(settings: Settings, deck_id: str) -> str | None:
             ]
         )
     return buffer.getvalue()
+
+
+def import_phrases_csv(settings: Settings, deck_id: str, csv_text: str) -> dict[str, Any] | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    raw = str(csv_text or "").replace("\r\n", "\n").replace("\r", "\n").lstrip("\ufeff").strip()
+    if not raw:
+        raise ValueError("CSV text is empty")
+    rows = [
+        row
+        for row in csv.reader(io.StringIO(raw))
+        if row and any(str(cell).strip() for cell in row)
+    ]
+    if not rows:
+        raise ValueError("CSV has no rows")
+    if (
+        len(rows[0]) >= 2
+        and rows[0][0].strip().lower() == "source"
+        and rows[0][1].strip().lower() in {"target", "translation"}
+    ):
+        rows = rows[1:]
+    if not rows:
+        raise ValueError("CSV has no phrases")
+    phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    if len(phrases) + len(rows) > 500:
+        raise ValueError("A deck can have at most 500 phrases")
+    for index, row in enumerate(rows):
+        cleaned_source = _clean(row[0] if len(row) > 0 else "", 300)
+        cleaned_target = _clean(row[1] if len(row) > 1 else "", 300)
+        cleaned_note = _clean(row[2] if len(row) > 2 else "", 300)
+        if not cleaned_source or not cleaned_target:
+            raise ValueError(f"Row {index + 1} needs both source and target phrases")
+        phrases.append(
+            {
+                "id": _new_id("lnp"),
+                "order": len(phrases) + 1,
+                "source": cleaned_source,
+                "target": cleaned_target,
+                "note": cleaned_note,
+                "narration_ready": False,
+                "narration_filename": "",
+                "narration_url": "",
+                "narration_bytes": 0,
+                "narration_duration_seconds": 0.0,
+                "narration_rendered_at": "",
+                "narration_note": "",
+                "narration_label": "Synthetic speech",
+            }
+        )
+    deck["phrases"] = phrases
+    deck["updated_at"] = _now_iso()
+    return _replace(settings, deck)

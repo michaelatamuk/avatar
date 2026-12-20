@@ -77,6 +77,20 @@ export function addLanguagePhrase(
   });
 }
 
+export function importLanguagePhrasesCsv(
+  deckId: string,
+  csvText: string,
+): Promise<LanguageDeck> {
+  return request<LanguageDeck>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/phrases/import-csv`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ csv_text: csvText }),
+    },
+  );
+}
+
 export function updateLanguagePhrase(
   deckId: string,
   phraseId: string,
