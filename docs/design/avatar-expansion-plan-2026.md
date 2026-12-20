@@ -90,10 +90,11 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
-- Apps hub refreshed for readability and a 2026 visual style: hero band with live app/group/quick
-  stats, glass search/category toolbar, colorful category accents and bento cards with larger
-  sans-serif titles/descriptions, explicit Open app affordance and responsive single-column mobile
-  layout.
+- Apps hub refreshed into a readable editorial studio index: one unified 3-column app grid (2
+  columns tablet, 1 mobile) with no sparse category rows, compact category filter chips + search,
+  quiet recently-used strip, compact cards with tinted icon tiles, sans-serif titles and
+  descriptions, hover/focus states, and shell/main width fixes so content centers instead of being
+  squeezed to the right.
 - Tabletop Studio gained a GM turn loop (`POST /api/tabletop/campaigns/{id}/turn`,
   deterministic demo GM fallback or configured LLM reply, saved as a `gm` log entry with UI
   NPC picker/action form).

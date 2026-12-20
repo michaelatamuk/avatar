@@ -12,16 +12,16 @@ afterEach(() => {
 });
 
 describe('Apps hub', () => {
-  it('groups all apps by category, shows planned modes and links every app', () => {
+  it('renders one readable grid of all apps with working category filters', () => {
     renderWithProviders(<AppsHubView />, { route: '/apps' });
 
     expect(screen.getByRole('heading', { name: 'Pick what you want to do.' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Stage & talk' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Visual' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Motion & 3D' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Vision & documents' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Audio & music' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Identity' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Stage & talk/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Visual/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Motion & 3D/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Vision & documents/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Audio & music/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Identity/ })).toBeInTheDocument();
 
     const links = screen.getAllByRole('link');
     const hrefs = links.map((link) => link.getAttribute('href'));
@@ -39,9 +39,7 @@ describe('Apps hub', () => {
       expect(hrefs).toContain(href);
     }
     expect(screen.getByRole('button', { name: /All apps/ })).toHaveTextContent('All apps 9');
-    expect(screen.getByText(/Later in this group: Edit · Cutout · Restyle/)).toBeInTheDocument();
-    expect(screen.getByText(/Later in this group: Mirror · Gesture · Sculpt · Capture/)).toBeInTheDocument();
-    expect(screen.getByText(/Later in this group: Clean · Revoice/)).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Apps')).getAllByRole('article')).toHaveLength(9);
   });
 
   it('filters by category and search through URL state', async () => {
@@ -80,8 +78,7 @@ describe('Apps hub', () => {
     expect(window.localStorage.getItem('avatar.pinnedApps.v1')).toContain('"look"');
     expect(window.localStorage.getItem('avatar.pinnedApps.v1')).not.toContain('"imagine"');
 
-    const visual = screen.getByRole('region', { name: 'Visual' });
-    expect(within(visual).getByText(/Cutout/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Visual/ })).toHaveTextContent('Visual 1');
     expect(screen.getByRole('button', { name: /All apps/ })).toHaveAttribute('aria-pressed', 'true');
   });
 

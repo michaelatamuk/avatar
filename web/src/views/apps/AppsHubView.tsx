@@ -55,22 +55,20 @@ function AppCard({
       <Link className="apps-card-main" to={app.to}>
         <span className="apps-card-top">
           <span className="apps-card-icon" aria-hidden="true">
-            <Icon name={app.icon} size={compact ? 18 : 24} />
+            <Icon name={app.icon} size={compact ? 18 : 21} />
           </span>
           <span className="apps-card-cat">{categoryTitle}</span>
+          <span className="apps-card-arrow" aria-hidden="true">
+            <Icon name="arrowRight" size={17} />
+          </span>
         </span>
         <span className="apps-card-copy">
           <strong>{app.title}</strong>
           {!compact && <span className="apps-card-desc">{app.description}</span>}
         </span>
-        <span className="apps-card-open">
-          Open app
-          <Icon name="arrowRight" size={15} />
-        </span>
       </Link>
       {!compact && (
         <div className="apps-card-foot">
-          <span className="apps-card-foot-note">Runs locally on this machine</span>
           <button
             type="button"
             className="apps-pin"
@@ -153,20 +151,6 @@ export function AppsHubView() {
             modes and apps appear here as they ship.
           </p>
         </div>
-        <div className="apps-hub-stats" aria-hidden="true">
-          <div className="apps-stat">
-            <strong>{APP_CATALOG.length}</strong>
-            <span>local apps</span>
-          </div>
-          <div className="apps-stat">
-            <strong>{APP_CATEGORIES.length}</strong>
-            <span>groups</span>
-          </div>
-          <div className="apps-stat">
-            <strong>{MAX_PINNED_APPS}</strong>
-            <span>quick slots</span>
-          </div>
-        </div>
       </header>
 
       <div className="apps-controls">
@@ -196,6 +180,7 @@ export function AppsHubView() {
               type="button"
               className={`apps-chip ${category === item.id ? 'is-active' : ''}`.trim()}
               aria-pressed={category === item.id}
+              title={item.description}
               onClick={() => updateParams(item.id, query)}
             >
               {item.title} <span className="apps-chip-count">{categoryCounts[item.id] ?? 0}</span>
@@ -216,7 +201,7 @@ export function AppsHubView() {
           <div className="apps-recent-row">
             {recentApps.map((app) => (
               <Link key={app.id} className="apps-recent-link" to={app.to}>
-                <Icon name={app.icon} size={16} />
+                <Icon name={app.icon} size={15} />
                 {app.title}
               </Link>
             ))}
@@ -225,55 +210,21 @@ export function AppsHubView() {
       )}
 
       {hasResults ? (
-        <div className={`apps-sections-bento ${showOverview ? '' : 'is-filtered'}`.trim()}>
-          {APP_CATEGORIES.map((cat) => {
-            const apps = visibleApps.filter((app) => app.category === cat.id);
-            if (apps.length === 0) return null;
-            return (
-              <section
-                key={cat.id}
-                className="apps-section"
-                data-category={cat.id}
-                aria-label={cat.title}
-              >
-              <div className="apps-section-head">
-                <div className="apps-section-head-copy">
-                  <span className="apps-section-index">
-                    {String(APP_CATEGORIES.findIndex((item) => item.id === cat.id) + 1).padStart(2, '0')}
-                  </span>
-                  <div>
-                    <h2>{cat.title}</h2>
-                    <p>{cat.description}</p>
-                  </div>
-                </div>
-                <div className="apps-section-meta">
-                  <span className="apps-section-count">
-                    {apps.length} {apps.length === 1 ? 'app' : 'apps'}
-                  </span>
-                  {cat.plannedModes.length > 0 && (
-                    <p className="apps-planned">
-                      Later in this group: {cat.plannedModes.join(' · ')}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className="apps-grid">
-                {apps.map((app) => {
-                  const pinned = pinnedIds.includes(app.id);
-                  return (
-                    <AppCard
-                      key={app.id}
-                      app={app}
-                      pinned={pinned}
-                      pinDisabled={!pinned && pinnedIds.length >= MAX_PINNED_APPS}
-                      onPin={handlePin}
-                    />
-                  );
-                })}
-                </div>
-              </section>
-            );
-          })}
+        <div className="apps-index">
+          <div className="apps-grid" aria-label="Apps">
+            {visibleApps.map((app) => {
+              const pinned = pinnedIds.includes(app.id);
+              return (
+                <AppCard
+                  key={app.id}
+                  app={app}
+                  pinned={pinned}
+                  pinDisabled={!pinned && pinnedIds.length >= MAX_PINNED_APPS}
+                  onPin={handlePin}
+                />
+              );
+            })}
+          </div>
         </div>
       ) : (
         <div className="apps-empty">
