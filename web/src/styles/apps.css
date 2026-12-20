@@ -1108,3 +1108,32 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Family Archive */
+
+.archive-export-actions {
+  margin-top: 10px;
+}
+
+.archive-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.archive-compare figure,
+.archive-single {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.archive-compare img,
+.archive-single img {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--ds-line);
+  background: var(--ds-subtle);
+  object-fit: contain;
+  max-height: 420px;
+}

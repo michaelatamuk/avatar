@@ -83,11 +83,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'family-archive',
     title: 'Family Archive / Restoration Studio',
+    headline: 'Keep family photos and restore them locally',
     description:
-      'Collect old photos, restore and colourise them, record real memories in your own voice and make a book or slideshow film.',
+      'Collect old photos with dates, people and memories, restore them locally while preserving the original, and export a self-contained HTML or PDF slideshow.',
     category: 'stories-memory',
-    status: 'planned',
-    keywords: 'archive restore enhance colorize photos family',
+    status: 'available',
+    to: '/studios/archive',
+    actionKey: 'studios.openArchive',
+    keywords: 'archive restore enhance colorize photos family slideshow',
   },
   {
     id: 'documentary',

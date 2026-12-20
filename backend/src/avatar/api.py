@@ -135,6 +135,7 @@ from avatar.schemas import (
     DocentPackUpdate,
     DubJobCreate,
     DubJobUpdate,
+    ArchiveRestoreRequest,
     LessonCreate,
     MusicVideoProjectCreate,
     MusicVideoProjectUpdate,
@@ -507,6 +508,17 @@ from avatar.services.enhance import (
     list_images as enhance_list_images,
     list_modes as enhance_list_modes,
     worker_status as enhance_worker_status,
+)
+from avatar.services.archive import (
+    create_entry as archive_create_entry,
+    delete_entry as archive_delete_entry,
+    entry_image_path as archive_image_path,
+    export_html as archive_export_html,
+    export_pdf as archive_export_pdf,
+    get_entry as archive_get_entry,
+    list_entries as archive_list_entries,
+    list_modes as archive_list_modes,
+    restore_entry as archive_restore_entry,
 )
 from avatar.services.storyboard import (
     add_panel as storyboard_add_panel,
@@ -11377,6 +11389,145 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/archive/info")
+def archive_info() -> dict[str, Any]:
+    return {
+        "modes": archive_list_modes(),
+        "label": "Real photo",
+        "restore_labels": ["Local restore", "AI-assisted restore"],
+        "local_only": True,
+        "note": (
+            "Family Archive keeps the original photo untouched and stores restored copies "
+            "beside it. Restore runs locally with Pillow or the local Enhance worker; slideshow "
+            "HTML and PDF exports are built on this machine. No cloud service is called."
+        ),
+    }
+
+
+@router.post("/archive/entries", status_code=status.HTTP_201_CREATED)
+async def archive_entry_create(
+    image: UploadFile = File(...),
+    caption: str = Form(default="", max_length=120),
+    date_label: str = Form(default="", max_length=60),
+    people: str = Form(default="", max_length=160),
+    memory: str = Form(default="", max_length=1000),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    content_type = (image.content_type or "").lower()
+    if content_type and content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Photo must be JPEG, PNG or WebP",
+        )
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Photo is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Photo is empty")
+    try:
+        return await run_in_threadpool(
+            archive_create_entry,
+            settings,
+            image_bytes=data,
+            caption=caption,
+            date_label=date_label,
+            people=people,
+            memory=memory,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/archive/entries")
+def archive_entries_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"entries": archive_list_entries(settings)}
+
+
+@router.get("/archive/entries/{entry_id}")
+def archive_entry_read(
+    entry_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    entry = archive_get_entry(settings, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entry not found")
+    return entry
+
+
+@router.post("/archive/entries/{entry_id}/restore")
+def archive_entry_restore(
+    entry_id: str,
+    payload: ArchiveRestoreRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        entry = archive_restore_entry(settings, entry_id, mode=payload.mode)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entry not found")
+    return entry
+
+
+@router.get("/archive/entries/{entry_id}/original")
+def archive_entry_original(
+    entry_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = archive_image_path(settings, entry_id, restored=False)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entry not found") from exc
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/archive/entries/{entry_id}/restored")
+def archive_entry_restored(
+    entry_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = archive_image_path(settings, entry_id, restored=True)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restored photo not found") from exc
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.delete("/archive/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+def archive_entry_delete(entry_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not archive_delete_entry(settings, entry_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entry not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/archive/slideshow")
+def archive_slideshow(
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    cleaned = format.strip().lower()
+    if cleaned not in {"html", "pdf"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="format must be html or pdf",
+        )
+    if cleaned == "html":
+        return Response(
+            content=archive_export_html(settings),
+            media_type="text/html; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="family-archive.html"'},
+        )
+    return Response(
+        content=archive_export_pdf(settings),
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="family-archive.pdf"'},
+    )
 
 
 @router.get("/storyboard/info")

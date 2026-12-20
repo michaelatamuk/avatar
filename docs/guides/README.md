@@ -53,3 +53,4 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Clean](clean.md) - local audio denoise and basic stereo vocal/instrumental separation with WAV output.
 - [Tabletop Studio](tabletop.md) - local tabletop campaigns with NPC cast, dice, inventory and session notes.
 - [Storyboard Studio](storyboard.md) - local script panels, Imagine artwork and HTML/PDF storyboard exports.
+- [Family Archive Studio](archive.md) - local family photo shelf, labelled restore copies and HTML/PDF slideshow exports.

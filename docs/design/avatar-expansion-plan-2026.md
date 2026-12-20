@@ -44,7 +44,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   (max 4) and Recently used; compact sidebar `Home · Apps · Studios · Other tools` + Quick apps;
   reduced Home app shelf; 5-item mobile bottom nav with Search; command palette indexes apps and
   studios; Studios shelf grouped into five categories with search/filter and available/planned
-  status (9 available, 17 planned).
+  status (10 available, 16 planned).
 - Sound app (done, Wave 1 slice): backend/worker/UI/tests/guides + built-in synth; `/sound` added
   to `/apps` (9 apps).
 - Enhance and Cutout tools (done, Wave 1/2 helper slices): `/enhance` and `/cutout` other-tool pages,
@@ -66,6 +66,10 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
 - Storyboard / Animatic Studio (`/studios/storyboard`, done, S3 slices 1-3): project CRUD,
   script-to-panel split with speaker/dialogue parsing, per-panel Imagine artwork, self-contained
   HTML and multi-page PDF exports. Voiced animatic playback remains for a later slice.
+- Family Archive / Restoration Studio (`/studios/archive`, done, S2 core slices): photo shelf with
+  captions/dates/people/memories, local Enhance restore copy with untouched original, labelled
+  restore copies, self-contained HTML and multi-page PDF slideshow exports. Voice memories reuse
+  Memoir and AI colourisation remains future work.
 
 ### Shared local-worker foundation
 
@@ -92,7 +96,7 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   cards plus quick links and a Studios band instead of a card wall; the mobile bottom nav has five
   items (Home, Apps, Studios, Other tools, Search); `Ctrl+K` indexes apps, studios and categories.
   The Studios shelf is grouped into five categories with search/filter URL state, available vs
-  planned status (9 available, 17 planned) and an honest "Planned studio" badge.
+  planned status (10 available, 16 planned) and an honest "Planned studio" badge.
 
 ## Product rules for every new ability
 

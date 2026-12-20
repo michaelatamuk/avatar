@@ -253,8 +253,8 @@ describe('Studios shelf', () => {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     }
     expect(container.querySelectorAll('[data-studio]')).toHaveLength(26);
-    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(9);
-    expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(17);
+    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(10);
+    expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(16);
     expect(screen.getAllByText('Planned studio').length).toBeGreaterThan(0);
 
     expect(screen.getByRole('link', { name: 'Open Memoir Studio' })).toHaveAttribute(
@@ -299,6 +299,10 @@ describe('Studios shelf', () => {
     expect(screen.getByRole('link', { name: 'Open Storyboard Studio' })).toHaveAttribute(
       'href',
       '/studios/storyboard',
+    );
+    expect(screen.getByRole('link', { name: 'Open Family Archive' })).toHaveAttribute(
+      'href',
+      '/studios/archive',
     );
   });
 

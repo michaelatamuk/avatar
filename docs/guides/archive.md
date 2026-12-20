@@ -1,0 +1,35 @@
+# Family Archive / Restoration Studio
+
+Family Archive (`/studios/archive`) keeps family photos with dates, people and written memories,
+restores them locally while preserving the untouched original, and exports a slideshow.
+
+## What works today
+
+- Add a photo (JPEG, PNG or WebP) with caption, date label, people and a memory/story text.
+- Each entry stores an untouched original PNG under `<AVATAR_HOME>/archive/images/` and keeps
+  its original dimensions.
+- **Restore photo** runs the local Enhance service in the chosen mode (Sharpen & restore,
+  Upscale A-2, Upscale A-4): a local worker model when available, otherwise the built-in Pillow
+  fallback. The archive copies the result into its own `-restored.png` file and removes the
+  temporary Enhance gallery record, so the shelf owns both files.
+- Originals are never overwritten. Restored copies are always labelled **Local restore** or
+  **AI-assisted restore** in the API, UI, HTML and PDF exports.
+- Export a **self-contained HTML slideshow** (photos embedded as base64 data URIs, badges and
+  memories included) or a **multi-page PDF** built with Pillow.
+- Real-voice memories stay in Memoir Studio; the archive stores real photos and written
+  memories and says so in the UI. AI colourisation is not applied yet and is not claimed.
+
+## API
+
+- `GET /api/archive/info` - restore modes, labels and local-only note.
+- `POST /api/archive/entries` (multipart `image`, `caption`, `date_label`, `people`, `memory`),
+  `GET /api/archive/entries`, `GET/DELETE /api/archive/entries/{id}`.
+- `GET /api/archive/entries/{id}/original` and `/restored` - PNG files.
+- `POST /api/archive/entries/{id}/restore` (JSON `{ "mode": "restore" | "upscale2" | "upscale4" }`).
+- `GET /api/archive/slideshow?format=html|pdf` - download the slideshow.
+
+## How it is wired
+
+- Backend service: `backend/src/avatar/services/archive.py`; routes in `backend/src/avatar/api.py`.
+- Web client and page: `web/src/api/archive.ts`, `web/src/views/studios/ArchiveStudio.tsx`.
+- Tests: `backend/tests/test_archive.py` and `web/src/views/studios/Archive.test.tsx`.

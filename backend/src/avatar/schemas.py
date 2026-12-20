@@ -1712,6 +1712,10 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class ArchiveRestoreRequest(BaseModel):
+    mode: str = Field(default="restore", max_length=24)
+
+
 class StoryboardProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     script: str = Field(default="", max_length=6000)
