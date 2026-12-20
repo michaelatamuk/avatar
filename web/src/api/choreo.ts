@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { ScribeResult } from './scribe';
 
 export interface ChoreoMove {
   id: string;
@@ -16,6 +17,7 @@ export interface ChoreoProject {
   bpm: number;
   style: string;
   moves: ChoreoMove[];
+  scribe?: ScribeResult | null;
   label: string;
   note: string;
   created_at: string;
@@ -60,6 +62,12 @@ export function updateChoreoProject(
       bpm: input.bpm,
       style: input.style,
     }),
+  });
+}
+
+export function scribeChoreoProject(projectId: string): Promise<ChoreoProject> {
+  return request<ChoreoProject>(`/api/choreo/projects/${encodeURIComponent(projectId)}/scribe`, {
+    method: 'POST',
   });
 }
 

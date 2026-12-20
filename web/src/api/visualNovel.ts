@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { ScribeResult } from './scribe';
 
 export interface VisualNovelChoice {
   id: string;
@@ -26,6 +27,7 @@ export interface VisualNovelProject {
   premise: string;
   style: string;
   scenes: VisualNovelScene[];
+  scribe?: ScribeResult | null;
   label: string;
   note: string;
   created_at: string;
@@ -52,6 +54,13 @@ export function createVisualNovelProject(input: {
       style: input.style ?? 'watercolor',
     }),
   });
+}
+
+export function scribeVisualNovelProject(projectId: string): Promise<VisualNovelProject> {
+  return request<VisualNovelProject>(
+    `/api/visual-novel/projects/${encodeURIComponent(projectId)}/scribe`,
+    { method: 'POST' },
+  );
 }
 
 export function deleteVisualNovelProject(projectId: string): Promise<void> {

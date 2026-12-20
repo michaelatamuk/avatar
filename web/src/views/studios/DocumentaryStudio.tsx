@@ -8,6 +8,7 @@ import {
   deleteDocumentaryProject,
   deleteDocumentarySource,
   documentaryProjects,
+  scanDocumentaryProject,
   scribeDocumentaryProject,
   updateDocumentaryChapter,
   updateDocumentaryProject,
@@ -62,6 +63,9 @@ export function DocumentaryStudio() {
   const [savingSource, setSavingSource] = useState(false);
   const [copiedOutline, setCopiedOutline] = useState(false);
   const [scribing, setScribing] = useState(false);
+  const [scanFile, setScanFile] = useState<File | null>(null);
+  const [scanReplace, setScanReplace] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -236,6 +240,22 @@ export function DocumentaryStudio() {
       });
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  async function handleScan() {
+    if (!selected || !scanFile || scanning) return;
+    setScanning(true);
+    setError(null);
+    try {
+      const updated = await scanDocumentaryProject(selected.id, scanFile, scanReplace);
+      replaceProject(updated);
+      setScanFile(null);
+      setScanReplace(false);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScanning(false);
     }
   }
 
@@ -461,6 +481,7 @@ export function DocumentaryStudio() {
             <p className="eyebrow">Step 2 · Real sources</p>
             <h2>Add interview or archive notes</h2>
             {selected ? (
+              <>
               <form className="creator-form" onSubmit={(event) => void handleAddSource(event)}>
                 <label className="field">
                   <span className="field-label">Source title</span>
@@ -508,6 +529,48 @@ export function DocumentaryStudio() {
                   </button>
                 </div>
               </form>
+              <div className="creator-form">
+                <h3>Scan a document into a source</h3>
+                <label className="field">
+                  <span className="field-label">Source document</span>
+                  <input
+                    type="file"
+                    accept=".txt,.md,.csv,.docx,.pdf,image/*,text/plain,text/markdown,text/csv"
+                    disabled={scanning}
+                    onChange={(event) => setScanFile(event.target.files?.[0] ?? null)}
+                  />
+                  {scanFile && <span className="field-hint">{scanFile.name}</span>}
+                </label>
+                <label className="field-hint">
+                  <input
+                    type="checkbox"
+                    checked={scanReplace}
+                    onChange={(event) => setScanReplace(event.target.checked)}
+                  />{' '}
+                  Replace the previously scanned source transcript instead of adding another
+                </label>
+                <div className="creator-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={scanning || !scanFile}
+                    onClick={() => void handleScan()}
+                  >
+                    {scanning ? 'Scanning document...' : 'Scan document'}
+                  </button>
+                </div>
+                {selected.scan && (
+                  <div className="clean-result" aria-label="Documentary scan preview">
+                    <p className="field-hint">
+                      Scanned {selected.scan.filename}: {selected.scan.chars} chars -{' '}
+                      {selected.scan.words} words - {selected.scan.source_title || 'source'}.
+                      {selected.scan.replaced ? ' Replaced the scanned source transcript.' : ''}
+                    </p>
+                    <pre className="scan-text">{selected.scan.text.slice(0, 600)}</pre>
+                  </div>
+                )}
+              </div>
+              </>
             ) : (
               <p className="field-hint">Create or pick a project first.</p>
             )}

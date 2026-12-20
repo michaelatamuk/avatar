@@ -118,6 +118,7 @@ def create_project(
         "bpm": tempo,
         "style": _clean(style, 80),
         "moves": [],
+        "scribe": None,
         "label": "Local routine sheet",
         "note": (
             "Local-only choreography sheet: moves and counts are yours. Motion transfer, AI dance "
@@ -268,6 +269,31 @@ def delete_move(settings: Settings, project_id: str, move_id: str) -> bool:
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return True
+
+
+def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    lines: list[str] = []
+    for move in project.get("moves") or []:
+        if not isinstance(move, dict):
+            continue
+        parts = [
+            str(move.get("name") or "").strip(),
+            str(move.get("instruction") or "").strip(),
+            str(move.get("formation") or "").strip(),
+        ]
+        line = " - ".join(part for part in parts if part)
+        if line:
+            lines.append(line)
+    if not lines:
+        raise ValueError("Add moves with names or notes before labeling speakers")
+    project["scribe"] = scribe_analyze("\n".join(lines))
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
 
 
 def timeline(project: dict[str, Any]) -> list[dict[str, Any]]:

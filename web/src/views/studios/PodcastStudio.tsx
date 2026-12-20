@@ -12,6 +12,7 @@ import {
 import { createCleanClip, type CleanClip } from '../../api/clean';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
+import { RevoicePanel } from './RevoicePanel';
 import { triggerBlobDownload } from './utils';
 
 function errorMessage(error: unknown): string {
@@ -381,6 +382,13 @@ export function PodcastStudio() {
       </div>
 
       <CleanRecording />
+
+      <details className="creator-card podcast-revoice-card" aria-label="Revoice a guest clip">
+        <summary>
+          <strong>Revoice a guest clip</strong>
+        </summary>
+        <RevoicePanel />
+      </details>
 
       {selected && (
         <section className="creator-card creator-result" aria-label="Episode">

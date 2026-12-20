@@ -6,11 +6,13 @@ import {
   deleteVisualNovelProject,
   deleteVisualNovelScene,
   generateVisualNovelSceneImage,
+  scribeVisualNovelProject,
   updateVisualNovelScene,
   visualNovelProjects,
   type VisualNovelProject,
   type VisualNovelScene,
 } from '../../api/visualNovel';
+import { ScribeSummary } from './ScribeSummary';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -186,6 +188,7 @@ export function VisualNovelStudio() {
   const [savingScene, setSavingScene] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
   const [sceneFilter, setSceneFilter] = useState('');
+  const [scribing, setScribing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -305,6 +308,19 @@ export function VisualNovelStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceProject(await scribeVisualNovelProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -568,6 +584,14 @@ export function VisualNovelStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={scribing || selected.scenes.every((scene) => !scene.text.trim())}
+                onClick={() => void handleScribe()}
+              >
+                {scribing ? 'Labeling speakers...' : 'Label speakers & chapters'}
+              </button>
               <a className="primary-button" href={selected.export_url} download={`${selected.id}-story.html`}>
                 Download story HTML
               </a>
@@ -597,6 +621,9 @@ export function VisualNovelStudio() {
               </a>
             </div>
           </div>
+          {selected.scribe && (
+            <ScribeSummary result={selected.scribe} label="Visual Novel scribe" />
+          )}
           {selected.scenes.length > 0 && (
             <label className="field" style={{ maxWidth: 320 }}>
               <span className="field-label">Filter scenes</span>

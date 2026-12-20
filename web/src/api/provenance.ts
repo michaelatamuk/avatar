@@ -1,5 +1,17 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
 import type { VerifyMediaResult } from './trust';
+
+export interface ProvenanceScanSuggestion {
+  title: string;
+  source: string;
+  notes: string;
+  excerpt: string;
+  scan: ScanDocumentResult;
+  label: string;
+  note: string;
+  created: boolean;
+}
 
 export interface ProvenanceStatus {
   id: string;
@@ -56,6 +68,15 @@ export function verifyProvenanceRecord(recordId: string): Promise<ProvenanceVeri
     `/api/provenance/records/${encodeURIComponent(recordId)}/verify`,
     { method: 'POST' },
   );
+}
+
+export function scanProvenanceDocument(file: File): Promise<ProvenanceScanSuggestion> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return request<ProvenanceScanSuggestion>('/api/provenance/scan', {
+    method: 'POST',
+    body: form,
+  });
 }
 
 export function provenanceInfo(): Promise<MediaDeskInfo> {

@@ -1,5 +1,12 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
 import type { ScribeResult } from './scribe';
+
+export interface DocumentaryScan extends ScanDocumentResult {
+  source_id?: string;
+  source_title?: string;
+  replaced?: boolean;
+}
 
 export interface DocumentarySource {
   id: string;
@@ -32,6 +39,7 @@ export interface DocumentaryProject {
   sources: DocumentarySource[];
   chapters: DocumentaryChapter[];
   scribe?: ScribeResult | null;
+  scan?: DocumentaryScan | null;
   label: string;
   note: string;
   created_at: string;
@@ -82,6 +90,20 @@ export function scribeDocumentaryProject(projectId: string): Promise<Documentary
   return request<DocumentaryProject>(
     `/api/documentary/projects/${encodeURIComponent(projectId)}/scribe`,
     { method: 'POST' },
+  );
+}
+
+export function scanDocumentaryProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<DocumentaryProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<DocumentaryProject>(
+    `/api/documentary/projects/${encodeURIComponent(projectId)}/scan`,
+    { method: 'POST', body: form },
   );
 }
 

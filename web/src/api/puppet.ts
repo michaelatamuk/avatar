@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { ScribeResult } from './scribe';
 
 export interface PuppetCastMember {
   id: string;
@@ -28,6 +29,7 @@ export interface PuppetProject {
   moral: string;
   cast: PuppetCastMember[];
   scenes: PuppetScene[];
+  scribe?: ScribeResult | null;
   label: string;
   note: string;
   created_at: string;
@@ -72,6 +74,12 @@ export function updatePuppetProject(
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title: input.title, moral: input.moral }),
+  });
+}
+
+export function scribePuppetProject(projectId: string): Promise<PuppetProject> {
+  return request<PuppetProject>(`/api/puppet/projects/${encodeURIComponent(projectId)}/scribe`, {
+    method: 'POST',
   });
 }
 

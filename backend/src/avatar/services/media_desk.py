@@ -293,6 +293,29 @@ def verify_integrity(settings: Settings, record_id: str) -> dict[str, Any] | Non
     }
 
 
+def scan_for_record(file_bytes: bytes, filename: str, media_type: str) -> dict[str, Any]:
+    from avatar.services.wave2_light import scan_document
+
+    result = scan_document(file_bytes, filename, media_type)
+    text = _clean_multiline(str(result.get("text") or ""), 2000)
+    if not text:
+        raise ValueError("No readable text found in this document")
+    path = Path(filename or "document")
+    return {
+        "title": (path.stem[:160] or "Scanned document"),
+        "source": (path.name[:300] or "document"),
+        "notes": text,
+        "excerpt": _clean(text, 240),
+        "scan": result,
+        "label": "Suggested record fields",
+        "note": (
+            "Suggestion only - no ledger record was created. Review these fields, choose the "
+            "media file, then register it."
+        ),
+        "created": False,
+    }
+
+
 def export_ledger_csv(settings: Settings) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer)

@@ -137,6 +137,7 @@ def create_project(
         "source_text": _clean_multiline(source_text, 30000),
         "lines": lines,
         "scan": None,
+        "scribe": None,
         "label": "Easy-read draft",
         "note": (
             "Local-only easy-read builder: the starting lines come from a deterministic "
@@ -169,7 +170,10 @@ def update_project(
             raise ValueError("Title cannot be empty")
         project["title"] = cleaned
     if source_text is not None:
-        project["source_text"] = _clean_multiline(source_text, 30000)
+        cleaned_source = _clean_multiline(source_text, 30000)
+        if cleaned_source != str(project.get("source_text") or ""):
+            project["scribe"] = None
+        project["source_text"] = cleaned_source
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 
@@ -258,6 +262,7 @@ def scan_into_project(
         raise ValueError("No readable text found in this document")
     if replace or not str(project.get("source_text") or "").strip():
         project["source_text"] = text
+        project["scribe"] = None
     project["scan"] = {
         "filename": result.get("filename", ""),
         "source": result.get("source", ""),
@@ -269,6 +274,20 @@ def scan_into_project(
         "note": result.get("note", ""),
         "created_at": result.get("created_at", ""),
     }
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    source_text = str(project.get("source_text") or "")
+    if not source_text.strip():
+        raise ValueError("Paste or scan source text before labeling speakers")
+    project["scribe"] = scribe_analyze(source_text)
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 

@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { ScanDocumentResult } from './scan';
 
 export interface VenueSpot {
   id: string;
@@ -25,6 +26,7 @@ export interface VenueProject {
   access_note: string;
   style: string;
   spots: VenueSpot[];
+  scan?: ScanDocumentResult | null;
   label: string;
   note: string;
   created_at: string;
@@ -71,6 +73,20 @@ export function updateVenueProject(
       access_note: input.accessNote,
       style: input.style,
     }),
+  });
+}
+
+export function scanVenueProject(
+  projectId: string,
+  file: File,
+  replace = false,
+): Promise<VenueProject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('replace', replace ? 'true' : 'false');
+  return request<VenueProject>(`/api/venue/projects/${encodeURIComponent(projectId)}/scan`, {
+    method: 'POST',
+    body: form,
   });
 }
 

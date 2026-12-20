@@ -143,6 +143,7 @@ def create_project(
             for puppet_id in cleaned_cast
         ],
         "scenes": [],
+        "scribe": None,
         "label": "Illustrated puppet play",
         "note": (
             "Local-only kids puppet play: cast members are built-in puppet presets only, with no "
@@ -322,6 +323,33 @@ def delete_scene(settings: Settings, project_id: str, scene_id: str) -> bool:
         if name:
             (_narration_dir(settings) / name).unlink(missing_ok=True)
     return True
+
+
+def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cast_names = {
+        str(item.get("id") or ""): str(item.get("name") or "")
+        for item in project.get("cast") or []
+        if isinstance(item, dict)
+    }
+    lines: list[str] = []
+    for scene in project.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        text = str(scene.get("text") or "").strip()
+        if not text:
+            continue
+        speaker = cast_names.get(str(scene.get("speaker_id") or ""), "") or "Narrator"
+        lines.append(f"{speaker}: {text}")
+    if not lines:
+        raise ValueError("Add scenes before labeling speakers")
+    project["scribe"] = scribe_analyze("\n".join(lines))
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
 
 
 def _wav_duration(data: bytes) -> float:

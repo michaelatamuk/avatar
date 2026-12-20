@@ -8,12 +8,14 @@ import {
   PUPPET_PRESETS,
   puppetProjects,
   renderPuppetSceneNarration,
+  scribePuppetProject,
   updatePuppetProject,
   updatePuppetScene,
   type PuppetProject,
   type PuppetScene,
 } from '../../api/puppet';
 import { useLocalVoices } from '../../state/useLocalVoices';
+import { ScribeSummary } from './ScribeSummary';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -47,6 +49,7 @@ export function PuppetStudio() {
   const [savingPlay, setSavingPlay] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
   const [sceneFilter, setSceneFilter] = useState('');
+  const [scribing, setScribing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -161,6 +164,19 @@ export function PuppetStudio() {
       if (selectedId === projectId) setSelectedId(remaining[0]?.id ?? null);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceProject(await scribePuppetProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -459,6 +475,14 @@ export function PuppetStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={scribing || selected.scenes.length === 0}
+                onClick={() => void handleScribe()}
+              >
+                {scribing ? 'Labeling speakers...' : 'Label speakers & chapters'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 disabled={editingPlay}
                 onClick={startEditPlay}
               >
@@ -545,6 +569,9 @@ export function PuppetStudio() {
               )}
             </select>
           </label>
+          {selected.scribe && (
+            <ScribeSummary result={selected.scribe} label="Puppet scribe" />
+          )}
           <div className="tt-cast-grid">
             {selected.cast.map((member) => (
               <article key={member.id} className="tt-cast-card">

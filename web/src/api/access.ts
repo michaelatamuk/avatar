@@ -1,5 +1,6 @@
 import { request } from './http';
 import type { ScanDocumentResult } from './scan';
+import type { ScribeResult } from './scribe';
 
 export interface AccessLine {
   id: string;
@@ -13,6 +14,7 @@ export interface AccessProject {
   source_text: string;
   lines: AccessLine[];
   scan?: ScanDocumentResult | null;
+  scribe?: ScribeResult | null;
   label: string;
   note: string;
   created_at: string;
@@ -59,6 +61,13 @@ export function scanAccessProject(
     method: 'POST',
     body: form,
   });
+}
+
+export function scribeAccessProject(projectId: string): Promise<AccessProject> {
+  return request<AccessProject>(
+    `/api/access/projects/${encodeURIComponent(projectId)}/scribe`,
+    { method: 'POST' },
+  );
 }
 
 export function deleteAccessProject(projectId: string): Promise<void> {

@@ -115,6 +115,7 @@ def create_project(
         "host": _clean(host, 120),
         "intro": _clean_multiline(intro, 1200),
         "cues": [],
+        "scribe": None,
         "label": "Local show rundown",
         "note": (
             "Local-only show rundown: cues, timings and overlay text are yours. Live switching, "
@@ -280,6 +281,34 @@ def delete_cue(settings: Settings, project_id: str, cue_id: str) -> bool:
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return True
+
+
+def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    lines: list[str] = []
+    for cue in project.get("cues") or []:
+        if not isinstance(cue, dict):
+            continue
+        text = (
+            str(cue.get("notes") or "").strip()
+            or str(cue.get("overlay_text") or "").strip()
+            or str(cue.get("title") or "").strip()
+        )
+        if text:
+            lines.append(text)
+    if not lines:
+        intro = str(project.get("intro") or "").strip()
+        if intro:
+            lines.append(intro)
+    if not lines:
+        raise ValueError("Add show cues or notes before labeling speakers")
+    project["scribe"] = scribe_analyze("\n".join(lines))
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
 
 
 def _clock(seconds: float) -> str:

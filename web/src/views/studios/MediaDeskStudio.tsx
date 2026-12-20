@@ -5,10 +5,12 @@ import {
   deleteProvenanceRecord,
   provenanceInfo,
   provenanceRecords,
+  scanProvenanceDocument,
   updateProvenanceRecord,
   verifyProvenanceRecord,
   type MediaDeskInfo,
   type MediaDeskRecord,
+  type ProvenanceScanSuggestion,
   type ProvenanceVerification,
 } from '../../api/provenance';
 
@@ -35,6 +37,9 @@ export function MediaDeskStudio() {
   const [copiedHash, setCopiedHash] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [verification, setVerification] = useState<ProvenanceVerification | null>(null);
+  const [scanDocFile, setScanDocFile] = useState<File | null>(null);
+  const [scanningDoc, setScanningDoc] = useState(false);
+  const [scanSuggestion, setScanSuggestion] = useState<ProvenanceScanSuggestion | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -176,6 +181,23 @@ export function MediaDeskStudio() {
     );
   }
 
+  async function handleScanDocument() {
+    if (!scanDocFile || scanningDoc) return;
+    setScanningDoc(true);
+    setError(null);
+    try {
+      const suggestion = await scanProvenanceDocument(scanDocFile);
+      setScanSuggestion(suggestion);
+      setTitle(suggestion.title);
+      setSource(suggestion.source);
+      setNotes(suggestion.notes);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScanningDoc(false);
+    }
+  }
+
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault();
     if (!file || creating) return;
@@ -263,6 +285,46 @@ export function MediaDeskStudio() {
         <section className="creator-card" aria-label="Register media">
           <p className="eyebrow">Step 1</p>
           <h2>Register a file</h2>
+          <div className="creator-form">
+            <h3>Scan a document for a new record</h3>
+            <label className="field">
+              <span className="field-label">Document to scan</span>
+              <input
+                type="file"
+                accept=".txt,.md,.csv,.docx,.pdf,image/*,text/plain,text/markdown,text/csv"
+                disabled={scanningDoc}
+                onChange={(event) => setScanDocFile(event.target.files?.[0] ?? null)}
+              />
+              {scanDocFile && <span className="field-hint">{scanDocFile.name}</span>}
+            </label>
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={scanningDoc || !scanDocFile}
+                onClick={() => void handleScanDocument()}
+              >
+                {scanningDoc ? 'Scanning document...' : 'Scan document'}
+              </button>
+            </div>
+            {scanSuggestion && (
+              <div className="clean-result" aria-label="Scanned record suggestion">
+                <div className="creator-result-head">
+                  <div>
+                    <strong>{scanSuggestion.title}</strong>
+                    <p className="field-hint">
+                      {scanSuggestion.scan.filename} - {scanSuggestion.scan.words} words -{' '}
+                      {scanSuggestion.label}
+                    </p>
+                  </div>
+                </div>
+                <p className="creator-note">{scanSuggestion.note}</p>
+                <pre className="scan-text" aria-label="Extracted document text">
+                  {scanSuggestion.scan.text.slice(0, 2000)}
+                </pre>
+              </div>
+            )}
+          </div>
           <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
             <label className="field">
               <span className="field-label">File</span>

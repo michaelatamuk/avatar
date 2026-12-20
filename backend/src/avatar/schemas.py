@@ -1955,6 +1955,11 @@ class LanguagePhraseNarrationRequest(BaseModel):
     voice_id: str = Field(default="default", max_length=80)
 
 
+class LanguagePronunciationRequest(BaseModel):
+    spoken_text: str = Field(default="", max_length=500)
+    text: str = Field(default="", max_length=500)
+
+
 class VisualNovelProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     premise: str = Field(default="", max_length=1200)

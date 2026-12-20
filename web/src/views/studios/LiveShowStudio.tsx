@@ -6,11 +6,13 @@ import {
   deleteLiveShowCue,
   deleteLiveShowProject,
   liveShowProjects,
+  scribeLiveShowProject,
   updateLiveShowCue,
   updateLiveShowProject,
   type LiveShowCue,
   type LiveShowProject,
 } from '../../api/liveShow';
+import { ScribeSummary } from './ScribeSummary';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -223,6 +225,7 @@ export function LiveShowStudio() {
   const [eShowHost, setEShowHost] = useState('');
   const [eShowIntro, setEShowIntro] = useState('');
   const [savingShow, setSavingShow] = useState(false);
+  const [scribing, setScribing] = useState(false);
   const [copiedRundown, setCopiedRundown] = useState(false);
 
   useEffect(() => {
@@ -351,6 +354,19 @@ export function LiveShowStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingShow(false);
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceProject(await scribeLiveShowProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -536,6 +552,14 @@ export function LiveShowStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={scribing || (selected.cues.length === 0 && !selected.intro.trim())}
+                onClick={() => void handleScribe()}
+              >
+                {scribing ? 'Labeling speakers...' : 'Label speakers & chapters'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 disabled={editingShow}
                 onClick={startEditShow}
               >
@@ -614,6 +638,9 @@ export function LiveShowStudio() {
                 </button>
               </div>
             </div>
+          )}
+          {selected.scribe && (
+            <ScribeSummary result={selected.scribe} label="Live Show scribe" />
           )}
           {selected.cues.length === 0 ? (
             <p className="field-hint">No cues yet. Add the intro cue above.</p>

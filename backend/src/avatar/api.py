@@ -189,6 +189,7 @@ from avatar.schemas import (
     LanguagePhraseCreate,
     LanguagePhraseNarrationRequest,
     LanguagePhraseUpdate,
+    LanguagePronunciationRequest,
     ShortsClipCreate,
     ShortsSrtImport,
     ShortsClipUpdate,
@@ -609,6 +610,7 @@ from avatar.services.choreo import (
     get_project as choreo_get_project,
     info as choreo_info,
     list_projects as choreo_list_projects,
+    scribe_project as choreo_scribe_project,
     timeline as choreo_timeline,
     update_move as choreo_update_move,
     update_project as choreo_update_project,
@@ -628,6 +630,7 @@ from avatar.services.puppet import (
     list_projects as puppet_list_projects,
     narration_path as puppet_narration_path,
     render_scene_narration as puppet_render_scene_narration,
+    scribe_project as puppet_scribe_project,
 )
 from avatar.services.venue import (
     add_spot as venue_add_spot,
@@ -644,6 +647,7 @@ from avatar.services.venue import (
     list_projects as venue_list_projects,
     narration_path as venue_narration_path,
     render_spot_narration as venue_render_spot_narration,
+    scan_into_project as venue_scan_into_project,
     update_project as venue_update_project,
     update_spot as venue_update_spot,
 )
@@ -657,6 +661,7 @@ from avatar.services.live_show import (
     get_project as live_show_get_project,
     info as live_show_info,
     list_projects as live_show_list_projects,
+    scribe_project as live_show_scribe_project,
     update_cue as live_show_update_cue,
     update_project as live_show_update_project,
 )
@@ -698,6 +703,7 @@ from avatar.services.access import (
     info as access_info,
     list_projects as access_list_projects,
     scan_into_project as access_scan_into_project,
+    scribe_project as access_scribe_project,
     update_line as access_update_line,
     update_project as access_update_project,
 )
@@ -712,6 +718,7 @@ from avatar.services.media_desk import (
     get_record as provenance_get_record,
     info as provenance_info,
     list_records as provenance_list_records,
+    scan_for_record as provenance_scan_for_record,
     update_record as provenance_update_record,
     verify_integrity as provenance_verify_integrity,
 )
@@ -732,6 +739,7 @@ from avatar.services.briefing import (
 )
 from avatar.services.language import (
     add_phrase as language_add_phrase,
+    check_pronunciation as language_check_pronunciation,
     create_deck as language_create_deck,
     delete_deck as language_delete_deck,
     delete_phrase as language_delete_phrase,
@@ -759,6 +767,7 @@ from avatar.services.visual_novel import (
     generate_scene_image as visual_novel_generate_scene_image,
     get_project as visual_novel_get_project,
     list_projects as visual_novel_list_projects,
+    scribe_project as visual_novel_scribe_project,
     styles as visual_novel_styles,
     update_project as visual_novel_update_project,
     update_scene as visual_novel_update_scene,
@@ -777,6 +786,7 @@ from avatar.services.documentary import (
     export_pdf as documentary_export_pdf,
     get_project as documentary_get_project,
     list_projects as documentary_list_projects,
+    scan_into_project as documentary_scan_into_project,
     scribe_project as documentary_scribe_project,
     update_project as documentary_update_project,
 )
@@ -11890,6 +11900,21 @@ def choreo_project_delete(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.post("/choreo/projects/{project_id}/scribe")
+def choreo_project_scribe(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = choreo_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.post("/choreo/projects/{project_id}/moves", status_code=status.HTTP_201_CREATED)
 def choreo_move_add(
     project_id: str,
@@ -12056,6 +12081,21 @@ def puppet_project_delete(
     if not puppet_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/puppet/projects/{project_id}/scribe")
+def puppet_project_scribe(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = puppet_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.post("/puppet/projects/{project_id}/scenes", status_code=status.HTTP_201_CREATED)
@@ -12277,6 +12317,39 @@ def venue_project_delete(
     if not venue_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/venue/projects/{project_id}/scan")
+async def venue_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            venue_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.post("/venue/projects/{project_id}/spots", status_code=status.HTTP_201_CREATED)
@@ -12513,6 +12586,21 @@ def live_show_project_delete(
     if not live_show_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/live-show/projects/{project_id}/scribe")
+def live_show_project_scribe(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = live_show_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.post("/live-show/projects/{project_id}/cues", status_code=status.HTTP_201_CREATED)
@@ -13070,6 +13158,21 @@ async def access_project_scan(
     return project
 
 
+@router.post("/access/projects/{project_id}/scribe")
+def access_project_scribe(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = access_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 @router.get("/access/projects/{project_id}/page")
 def access_project_page(
     project_id: str, settings: Settings = Depends(get_settings)
@@ -13123,6 +13226,28 @@ def access_project_export(
 @router.get("/provenance/info")
 def provenance_studio_info() -> dict[str, Any]:
     return provenance_info()
+
+
+@router.post("/provenance/scan")
+async def provenance_scan_document(file: UploadFile = File(...)) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        return await run_in_threadpool(
+            provenance_scan_for_record,
+            data,
+            filename,
+            file.content_type or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
 
 
 @router.post("/provenance/records", status_code=status.HTTP_201_CREATED)
@@ -13694,6 +13819,29 @@ def language_phrase_narration_file(
     )
 
 
+@router.post("/language/decks/{deck_id}/phrases/{phrase_id}/pronunciation")
+def language_phrase_pronunciation(
+    deck_id: str,
+    phrase_id: str,
+    payload: LanguagePronunciationRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        result = language_check_pronunciation(
+            settings,
+            deck_id,
+            phrase_id,
+            spoken_text=payload.spoken_text or payload.text,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
+    return result
+
+
 @router.get("/language/decks/{deck_id}/page")
 def language_deck_page(deck_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = language_export_html(settings, deck_id)
@@ -13822,6 +13970,21 @@ def visual_novel_project_delete(
     if not visual_novel_delete_project(settings, project_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/visual-novel/projects/{project_id}/scribe")
+def visual_novel_project_scribe(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        project = visual_novel_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.post("/visual-novel/projects/{project_id}/scenes", status_code=status.HTTP_201_CREATED)
@@ -14136,6 +14299,39 @@ def documentary_project_scribe(
 ) -> dict[str, Any]:
     try:
         project = documentary_scribe_project(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/documentary/projects/{project_id}/scan")
+async def documentary_project_scan(
+    project_id: str,
+    file: UploadFile = File(...),
+    replace: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    filename = (file.filename or "document.txt")[:200]
+    data = await file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Document is too large",
+        )
+    try:
+        project = await run_in_threadpool(
+            documentary_scan_into_project,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=filename,
+            media_type=file.content_type or "",
+            replace=replace,
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)

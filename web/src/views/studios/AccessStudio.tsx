@@ -7,10 +7,12 @@ import {
   deleteAccessLine,
   deleteAccessProject,
   scanAccessProject,
+  scribeAccessProject,
   updateAccessLine,
   updateAccessProject,
   type AccessProject,
 } from '../../api/access';
+import { ScribeSummary } from './ScribeSummary';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -100,6 +102,7 @@ export function AccessStudio() {
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [scanReplace, setScanReplace] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [scribing, setScribing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -202,6 +205,19 @@ export function AccessStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingPage(false);
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceProject(await scribeAccessProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -398,6 +414,14 @@ export function AccessStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={scribing || !selected.source_text.trim()}
+                onClick={() => void handleScribe()}
+              >
+                {scribing ? 'Labeling speakers...' : 'Label speakers & chapters'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 disabled={editingPage}
                 onClick={startEditPage}
               >
@@ -478,6 +502,9 @@ export function AccessStudio() {
                 </button>
               </div>
             </div>
+          )}
+          {selected.scribe && (
+            <ScribeSummary result={selected.scribe} label="Access scribe" />
           )}
           {selected.lines.length === 0 ? (
             <p className="field-hint">No lines yet. Add the first short sentence above.</p>

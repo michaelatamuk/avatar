@@ -133,6 +133,7 @@ def create_project(
         "premise": _clean_multiline(premise, 1200),
         "style": style_id,
         "scenes": [],
+        "scribe": None,
         "label": "Illustrated story",
         "note": (
             "Local-only visual novel: scenes are written by you, scene illustrations use the "
@@ -337,6 +338,28 @@ def generate_scene_image(
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return scene
+
+
+def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scribe_analyze
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    lines: list[str] = []
+    for scene in project.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        text = str(scene.get("text") or "").strip()
+        if not text:
+            continue
+        speaker = str(scene.get("speaker") or "").strip()
+        lines.append(f"{speaker}: {text}" if speaker else text)
+    if not lines:
+        raise ValueError("Add scene text before labeling speakers")
+    project["scribe"] = scribe_analyze("\n".join(lines))
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
 
 
 def _scene_image_b64(settings: Settings, scene: dict[str, Any]) -> str | None:

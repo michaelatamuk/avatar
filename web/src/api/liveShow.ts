@@ -1,4 +1,5 @@
 import { request } from './http';
+import type { ScribeResult } from './scribe';
 
 export interface LiveShowCue {
   id: string;
@@ -18,6 +19,7 @@ export interface LiveShowProject {
   host: string;
   intro: string;
   cues: LiveShowCue[];
+  scribe?: ScribeResult | null;
   label: string;
   note: string;
   created_at: string;
@@ -66,6 +68,13 @@ export function deleteLiveShowProject(projectId: string): Promise<void> {
   return request<void>(`/api/live-show/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',
   });
+}
+
+export function scribeLiveShowProject(projectId: string): Promise<LiveShowProject> {
+  return request<LiveShowProject>(
+    `/api/live-show/projects/${encodeURIComponent(projectId)}/scribe`,
+    { method: 'POST' },
+  );
 }
 
 export function addLiveShowCue(

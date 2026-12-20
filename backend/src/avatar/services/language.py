@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import base64
 import csv
+import difflib
 import html
 import io
 import json
 import os
 import re
 import textwrap
+import unicodedata
 import uuid
 import wave
 from datetime import UTC, datetime
@@ -322,6 +324,71 @@ def delete_phrase(settings: Settings, deck_id: str, phrase_id: str) -> bool:
         if name:
             (_audio_dir(settings) / name).unlink(missing_ok=True)
     return True
+
+
+def _normalize_speech_text(value: str) -> str:
+    text = unicodedata.normalize("NFKD", str(value or "")).casefold()
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    text = re.sub(r"[^\w]+", " ", text, flags=re.UNICODE)
+    return " ".join(text.split())
+
+
+def check_pronunciation(
+    settings: Settings, deck_id: str, phrase_id: str, *, spoken_text: str
+) -> dict[str, Any] | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    phrase = next((item for item in phrases if item.get("id") == phrase_id), None)
+    if phrase is None:
+        return None
+    spoken = _clean_multiline(spoken_text, 500)
+    if not spoken:
+        raise ValueError("Enter the text you would say before checking pronunciation")
+    target = str(phrase.get("target") or "")
+    normalized_target = _normalize_speech_text(target)
+    normalized_spoken = _normalize_speech_text(spoken)
+    if normalized_target and normalized_spoken:
+        score = int(
+            round(
+                100
+                * difflib.SequenceMatcher(
+                    None, normalized_target, normalized_spoken, autojunk=False
+                ).ratio()
+            )
+        )
+    else:
+        score = 0
+    score = max(0, min(100, score))
+    if score >= 95:
+        feedback = "Excellent match - the typed text matches the phrase closely."
+    elif score >= 80:
+        feedback = "Close match - check spelling and any missing words."
+    elif score >= 50:
+        feedback = "Partial match - some words are missing or different."
+    else:
+        feedback = "Not matched yet - compare with the target phrase and try again."
+    result = {
+        "deck_id": deck_id,
+        "phrase_id": phrase_id,
+        "target": target,
+        "spoken_text": spoken,
+        "score": score,
+        "matched": score >= 80,
+        "feedback": feedback,
+        "method": "normalized-text-similarity",
+        "label": "Local text comparison",
+        "note": (
+            "Deterministic text similarity on typed words only - no audio is recorded or "
+            "analysed. Real pronunciation scoring needs a local speech/phoneme model."
+        ),
+        "created_at": _now_iso(),
+    }
+    phrase["pronunciation"] = result
+    deck["updated_at"] = _now_iso()
+    _replace(settings, deck)
+    return result
 
 
 def _wav_duration(data: bytes) -> float:

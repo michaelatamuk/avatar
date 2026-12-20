@@ -239,6 +239,8 @@ describe('Podcast / Interview Studio', () => {
     ]);
     const { user } = renderWithProviders(<PodcastStudio />, { route: '/studios/podcast' });
     expect(await screen.findByRole('heading', { name: 'Record an interview with a persona host' })).toBeInTheDocument();
+    expect(screen.getByText('Revoice a guest clip')).toBeInTheDocument();
+    expect(screen.getByText('Revoice a speech clip')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Episode topic'), 'Local AI studios');
     await user.click(screen.getByRole('button', { name: 'Start episode' }));
     expect(await screen.findByText(/What got you interested in it\?/)).toBeInTheDocument();

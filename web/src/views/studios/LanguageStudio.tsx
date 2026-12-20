@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addLanguagePhrase,
+  checkLanguagePronunciation,
   createLanguageDeck,
   deleteLanguageDeck,
   deleteLanguagePhrase,
@@ -12,6 +13,7 @@ import {
   updateLanguagePhrase,
   type LanguageDeck,
   type LanguagePhrase,
+  type LanguagePronunciationResult,
 } from '../../api/language';
 import { useLocalVoices } from '../../state/useLocalVoices';
 
@@ -32,6 +34,77 @@ const LANGUAGES = [
   ['zh', 'Chinese'],
 ];
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
+
+function PronunciationCheck({
+  deckId,
+  phrase,
+  onResult,
+}: {
+  deckId: string;
+  phrase: LanguagePhrase;
+  onResult: (result: LanguagePronunciationResult) => void;
+}) {
+  const [text, setText] = useState(phrase.pronunciation?.spoken_text ?? '');
+  const [result, setResult] = useState<LanguagePronunciationResult | null>(
+    phrase.pronunciation ?? null,
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleCheck() {
+    if (busy || !text.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await checkLanguagePronunciation(deckId, phrase.id, text.trim());
+      setResult(next);
+      onResult(next);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="creator-form">
+      <label className="field">
+        <span className="field-label">Type what you would say</span>
+        <input
+          value={text}
+          maxLength={500}
+          placeholder={phrase.target}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </label>
+      <div className="creator-actions">
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={busy || !text.trim()}
+          onClick={() => void handleCheck()}
+        >
+          {busy ? 'Checking...' : 'Check pronunciation'}
+        </button>
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {result && (
+        <div className="clean-result" aria-label="Pronunciation check result">
+          <strong>Text match score: {result.score}/100</strong>
+          <p className="field-hint">
+            {result.matched ? 'Close match' : 'Needs practice'} - {result.label}
+          </p>
+          <p>{result.feedback}</p>
+          <p className="creator-note">{result.note}</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function LanguageStudio() {
   const { voices, voiceId, setVoiceId } = useLocalVoices();
@@ -802,6 +875,19 @@ export function LanguageStudio() {
                         </a>
                       </div>
                     )}
+                    <PronunciationCheck
+                      key={`${phrase.id}-${phrase.target}`}
+                      deckId={selected.id}
+                      phrase={phrase}
+                      onResult={(result) =>
+                        replaceDeck({
+                          ...selected,
+                          phrases: selected.phrases.map((item) =>
+                            item.id === phrase.id ? { ...item, pronunciation: result } : item,
+                          ),
+                        })
+                      }
+                    />
                   </article>
                 );
               })}

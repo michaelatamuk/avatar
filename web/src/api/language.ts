@@ -1,11 +1,26 @@
 import { request } from './http';
 
+export interface LanguagePronunciationResult {
+  deck_id: string;
+  phrase_id: string;
+  target: string;
+  spoken_text: string;
+  score: number;
+  matched: boolean;
+  feedback: string;
+  method: string;
+  label: string;
+  note: string;
+  created_at: string;
+}
+
 export interface LanguagePhrase {
   id: string;
   order: number;
   source: string;
   target: string;
   note: string;
+  pronunciation?: LanguagePronunciationResult | null;
   narration_ready?: boolean;
   narration_url?: string;
   narration_bytes?: number;
@@ -117,6 +132,21 @@ export function renderLanguagePhraseAudio(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ voice_id: voiceId || 'default' }),
+    },
+  );
+}
+
+export function checkLanguagePronunciation(
+  deckId: string,
+  phraseId: string,
+  spokenText: string,
+): Promise<LanguagePronunciationResult> {
+  return request<LanguagePronunciationResult>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/phrases/${encodeURIComponent(phraseId)}/pronunciation`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ spoken_text: spokenText }),
     },
   );
 }

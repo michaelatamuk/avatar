@@ -139,6 +139,7 @@ def create_project(
         "access_note": _clean_multiline(access_note, 1200),
         "style": style_id,
         "spots": [],
+        "scan": None,
         "label": "Local venue walkthrough",
         "note": (
             "Local-only venue walkthrough: spots and captions are yours, spot images use the "
@@ -198,6 +199,41 @@ def delete_project(settings: Settings, project_id: str) -> bool:
             if name:
                 (_narration_dir(settings) / name).unlink(missing_ok=True)
     return True
+
+
+def scan_into_project(
+    settings: Settings,
+    project_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str,
+    replace: bool = False,
+) -> dict[str, Any] | None:
+    from avatar.services.wave2_light import scan_document
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    result = scan_document(file_bytes, filename, media_type)
+    text = _clean_multiline(str(result.get("text") or ""), 20000)
+    if not text:
+        raise ValueError("No readable text found in this document")
+    if replace or not str(project.get("intro") or "").strip():
+        project["intro"] = _clean_multiline(text, 1200)
+    project["scan"] = {
+        "filename": result.get("filename", ""),
+        "source": result.get("source", ""),
+        "text": text[:20000],
+        "chars": result.get("chars", 0),
+        "words": result.get("words", 0),
+        "tables": result.get("tables", []),
+        "label": result.get("label", "Local document scan"),
+        "note": result.get("note", ""),
+        "created_at": result.get("created_at", ""),
+    }
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
 
 
 def add_spot(

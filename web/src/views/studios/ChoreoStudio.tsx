@@ -6,10 +6,12 @@ import {
   createChoreoProject,
   deleteChoreoMove,
   deleteChoreoProject,
+  scribeChoreoProject,
   updateChoreoMove,
   updateChoreoProject,
   type ChoreoProject,
 } from '../../api/choreo';
+import { ScribeSummary } from './ScribeSummary';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -42,6 +44,7 @@ export function ChoreoStudio() {
   const [emInstruction, setEmInstruction] = useState('');
   const [emFormation, setEmFormation] = useState('');
   const [savingMove, setSavingMove] = useState(false);
+  const [scribing, setScribing] = useState(false);
   const [copiedRoutine, setCopiedRoutine] = useState(false);
 
   useEffect(() => {
@@ -141,6 +144,19 @@ export function ChoreoStudio() {
       setError(errorMessage(caught));
     } finally {
       setSavingProject(false);
+    }
+  }
+
+  async function handleScribe() {
+    if (!selected || scribing) return;
+    setScribing(true);
+    setError(null);
+    try {
+      replaceProject(await scribeChoreoProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScribing(false);
     }
   }
 
@@ -440,6 +456,14 @@ export function ChoreoStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={scribing || selected.moves.length === 0}
+                onClick={() => void handleScribe()}
+              >
+                {scribing ? 'Labeling speakers...' : 'Label speakers & chapters'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 disabled={editingProject}
                 onClick={startEditProject}
               >
@@ -527,6 +551,9 @@ export function ChoreoStudio() {
                 </button>
               </div>
             </div>
+          )}
+          {selected.scribe && (
+            <ScribeSummary result={selected.scribe} label="Choreo scribe" />
           )}
           {timeline.length === 0 ? (
             <p className="field-hint">No moves yet. Add the first move above.</p>
