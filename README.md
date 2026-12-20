@@ -61,7 +61,8 @@ The everyday character apps — a face, a voice, a memory, a local image canvas,
    Play, a bedtime story, Practice, Ask, Memoir, Docent, Care, another clip, Settings/Labs. The
    full studio Home keeps every tool one click away.
 
-### How Avatar Apps work
+<details>
+<summary><strong>How Avatar Apps work</strong></summary>
 
 - **Face:** a photo on camera; the optional MuseTalk renderer creates lip-synced video replies and
   Present talking head videos.
@@ -99,6 +100,8 @@ The everyday character apps — a face, a voice, a memory, a local image canvas,
 - **Trust:** AI-generated labels, watermarks, AIGC metadata and signed provenance on generated
   media; approval cards for tools and actions; a public verify page checks exports. Real recordings
   and synthetic media are always labelled separately.
+
+</details>
 
 ## Avatar Studios
 

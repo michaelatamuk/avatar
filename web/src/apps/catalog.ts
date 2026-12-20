@@ -31,37 +31,37 @@ export interface AppCatalogEntry {
 export const APP_CATEGORIES: AppCategory[] = [
   {
     id: 'stage',
-    title: 'Stage & talk',
+    title: 'Talking video & chat',
     description: 'Face, voice and camera: the everyday stage apps.',
     plannedModes: ['Interpreter (live)'],
   },
   {
     id: 'visual',
-    title: 'Visual',
+    title: 'Images',
     description: 'Pictures from prompts, edits and restoration.',
     plannedModes: ['Edit', 'Cutout', 'Restyle'],
   },
   {
     id: 'motion',
-    title: 'Motion & 3D',
+    title: 'Animation & 3D',
     description: 'Living photos, motion capture and 3D.',
     plannedModes: ['Mirror', 'Gesture', 'Sculpt', 'Capture'],
   },
   {
     id: 'vision',
-    title: 'Vision & documents',
+    title: 'Photo & video questions',
     description: 'Looking at photos, video and text.',
     plannedModes: ['Watch', 'Scan', 'Verify'],
   },
   {
     id: 'audio',
-    title: 'Audio & music',
+    title: 'Music & sound',
     description: 'Songs, sound and voice performance.',
     plannedModes: ['Clean', 'Revoice'],
   },
   {
     id: 'identity',
-    title: 'Identity',
+    title: 'Characters',
     description: 'The character that powers every other app.',
     plannedModes: ['Voice Design'],
   },

@@ -184,30 +184,6 @@ export function StudiosView() {
         })
       )}
 
-      <aside className="studios-labs-strip" aria-label={t('studios.otherTools')}>
-        <div>
-          <strong>{t('studios.otherTools')}</strong>
-          <p>{t('studios.otherToolsSub')}</p>
-        </div>
-        <Link className="ui-button ui-button-primary" to="/tools">
-          {t('studios.openOtherTools')}
-        </Link>
-      </aside>
-
-      <aside className="studios-labs-strip" aria-label="More tools in Labs">
-        <div>
-          <strong>{t('studios.labsTitle')}</strong>
-          <p>{t('studios.labsBody')}</p>
-        </div>
-        <div className="persona-action-row">
-          <Link className="text-button" to="/labs">
-            {t('studios.openLabs')}
-          </Link>
-          <Link className="text-button" to="/talk">
-            {t('studios.backToTalk')}
-          </Link>
-        </div>
-      </aside>
     </div>
   );
 }

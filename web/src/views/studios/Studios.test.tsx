@@ -289,12 +289,11 @@ describe('Studios shelf', () => {
       'href',
       '/studios/podcast',
     );
-    expect(screen.getByRole('link', { name: 'Open Other tools' })).toHaveAttribute(
-      'href',
-      '/tools',
-    );
+    expect(screen.queryByRole('link', { name: 'Open Other tools' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Open Curator Docent' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Labs & API' })).toHaveAttribute('href', '/labs');
+    expect(screen.queryByRole('link', { name: 'Open Labs & API' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Back to Talk & Play' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Not Avatar features/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Coming soon/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Music Video Studio' })).toHaveAttribute(
       'href',

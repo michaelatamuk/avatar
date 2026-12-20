@@ -66,7 +66,7 @@ export function CommandPalette({
       {
         id: 'nav-personas',
         label: 'Open Personas & Casting Room',
-        hint: 'App · Identity',
+        hint: 'App · Characters',
         keywords: 'persona character casting photo voice memory roles',
         run: go('/personas/new'),
       },
@@ -136,7 +136,7 @@ export function CommandPalette({
       {
         id: 'nav-sound',
         label: 'Go to Sound',
-        hint: 'App · Audio & music',
+        hint: 'App · Music & sound',
         keywords: 'sound effects sfx ambience rain wind footsteps chime',
         run: go(ROUTES.sound),
       },

@@ -15,13 +15,13 @@ describe('Apps hub', () => {
   it('renders one readable grid of all apps with working category filters', () => {
     renderWithProviders(<AppsHubView />, { route: '/apps' });
 
-    expect(screen.getByRole('heading', { name: 'Pick what you want to do.' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Stage & talk/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Visual/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Motion & 3D/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Vision & documents/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Audio & music/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Identity/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Choose an app' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Talking video & chat/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Images/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Animation & 3D/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Photo & video questions/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Music & sound/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Characters/ })).toBeInTheDocument();
 
     const links = screen.getAllByRole('link');
     const hrefs = links.map((link) => link.getAttribute('href'));
@@ -48,7 +48,7 @@ describe('Apps hub', () => {
     });
     expect(screen.getByRole('link', { name: /Imagine/ })).toHaveAttribute('href', '/imagine');
     expect(screen.queryByRole('link', { name: /Animate/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Visual/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Images/ })).toHaveAttribute('aria-pressed', 'true');
     unmount();
 
     const { user } = renderWithProviders(<AppsHubView />, { route: '/apps' });
@@ -78,7 +78,7 @@ describe('Apps hub', () => {
     expect(window.localStorage.getItem('avatar.pinnedApps.v1')).toContain('"look"');
     expect(window.localStorage.getItem('avatar.pinnedApps.v1')).not.toContain('"imagine"');
 
-    expect(screen.getByRole('button', { name: /Visual/ })).toHaveTextContent('Visual 1');
+    expect(screen.getByRole('button', { name: /Images/ })).toHaveTextContent('Images 1');
     expect(screen.getByRole('button', { name: /All apps/ })).toHaveAttribute('aria-pressed', 'true');
   });
 

@@ -11,15 +11,15 @@ import { togglePinnedApp, usePinnedApps } from '../../state/appPrefs';
 import { Icon } from '../../ui/Icon';
 
 const APP_TAGLINES: Record<string, string> = {
-  'photo-clip': 'One photo into a talking clip',
-  talk: 'Chat or call with a persona',
-  present: 'Script into a presenter video',
-  imagine: 'Words into a local picture',
-  animate: 'Still photo into motion',
-  look: 'Ask about a photo or video',
-  sing: 'Lyrics into a local song',
-  sound: 'Description into a sound clip',
-  personas: 'One character for every app',
+  'photo-clip': 'Make a talking video from one photo',
+  talk: 'Chat or make a voice call with a character',
+  present: 'Make a presenter video from a script',
+  imagine: 'Create an image from a text description',
+  animate: 'Add motion to a still photo',
+  look: 'Ask questions about a photo or video',
+  sing: 'Create a song from lyrics',
+  sound: 'Create a sound effect from a description',
+  personas: "Set up a character's photo, voice and memory",
 };
 
 function normalizeCategory(value: string | null): AppCategoryId | 'all' {
@@ -157,9 +157,9 @@ export function AppsHubView() {
             <span className="apps-eyebrow-dot" aria-hidden="true" />
             Avatar Apps
           </p>
-          <h1>Pick what you want to do.</h1>
+          <h1>Choose an app</h1>
           <p className="apps-hub-sub">
-            Choose one tool. It opens right away on this computer.
+            Choose an app to open on this computer.
           </p>
         </div>
       </header>
