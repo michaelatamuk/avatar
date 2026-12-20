@@ -162,3 +162,60 @@ def test_shorts_render_with_local_ffmpeg(tmp_path: Path, monkeypatch) -> None:
         assert download.headers["content-type"] == "video/mp4"
         assert download.content == b"fake-shorts-mp4"
         assert body["render_url"] in client.get(project["plan_url"]).text
+
+
+def test_shorts_transcribe_suggests_estimated_clips(tmp_path: Path) -> None:
+    from avatar.api import get_voice
+
+    class FakeVoice:
+        configured = True
+
+        def transcribe(self, data: bytes, filename: str, content_type: str) -> dict[str, object]:
+            assert data == b"fake-speech-audio"
+            assert filename == "talk.wav"
+            assert content_type == "audio/wav"
+            return {
+                "text": "We agreed to launch on Friday. Mara will send the invite list to everyone.",
+                "language": "en",
+                "duration_seconds": 12.0,
+            }
+
+    app = create_app(_settings(tmp_path))
+    app.dependency_overrides[get_voice] = lambda: FakeVoice()
+    with TestClient(app) as client:
+        project = client.post(
+            "/api/shorts/projects",
+            data={"title": "Weekly sync"},
+            files={"media": ("talk.wav", b"fake-speech-audio", "audio/wav")},
+        ).json()
+        assert project["transcript"] == ""
+        assert project["suggestions"] == []
+        response = client.post(f"/api/shorts/projects/{project['id']}/transcribe")
+        assert response.status_code == 200
+        body = response.json()
+        assert body["transcript_language"] == "en"
+        assert "launch on Friday" in body["transcript"]
+        suggestions = body["suggestions"]
+        assert len(suggestions) == 2
+        assert suggestions[0]["id"].startswith("shs-")
+        assert suggestions[0]["title"].startswith("We agreed to launch")
+        assert suggestions[0]["start_seconds"] == 0.0
+        assert 0 < suggestions[0]["end_seconds"] < suggestions[1]["end_seconds"] <= 12.0
+        assert suggestions[1]["caption"].startswith("Mara will send")
+        assert suggestions[1]["end_seconds"] == 12.0
+        # Suggestions are plans; the user still adds them as clips explicitly
+        assert client.get(f"/api/shorts/projects/{project['id']}").json()["clips"] == []
+
+        added = client.post(
+            f"/api/shorts/projects/{project['id']}/clips",
+            json={
+                "title": suggestions[0]["title"],
+                "start_seconds": suggestions[0]["start_seconds"],
+                "end_seconds": suggestions[0]["end_seconds"],
+                "caption": suggestions[0]["caption"],
+            },
+        )
+        assert added.status_code == 201
+        assert added.json()["order"] == 1
+        assert client.post("/api/shorts/projects/short-missing/transcribe").status_code == 404
+    app.dependency_overrides.clear()

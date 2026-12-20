@@ -189,6 +189,9 @@ def create_project(
         "media_bytes": len(media_bytes),
         "duration_seconds": max(0.0, float(duration_seconds or 0.0)),
         "clips": [],
+        "transcript": "",
+        "transcript_language": "",
+        "suggestions": [],
         "ffmpeg_available": ffmpeg_available(settings),
         "label": "Shorts - local",
         "note": (
@@ -426,3 +429,69 @@ def render_clip(settings: Settings, project_id: str, clip_id: str) -> dict[str, 
     project["updated_at"] = _now_iso()
     _replace(settings, project)
     return clip
+
+
+def _split_sentences(text: str) -> list[str]:
+    cleaned = " ".join(str(text or "").split())
+    if not cleaned:
+        return []
+    parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", cleaned) if part.strip()]
+    merged: list[str] = []
+    for part in parts:
+        if merged and len(part) < 30:
+            merged[-1] = f"{merged[-1]} {part}"[:500]
+        else:
+            merged.append(part[:500])
+    return merged[:20]
+
+
+def transcribe_project(settings: Settings, project_id: str, *, voice: Any) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    source, media_type = media_path(settings, project_id)
+    filename = str(project.get("source_filename") or source.name)
+    result = voice.transcribe(source.read_bytes(), filename=filename, content_type=media_type)
+    text = " ".join(str(result.get("text") or "").split())
+    if not text:
+        raise ValueError("No speech was recognized in this media")
+    sentences = _split_sentences(text)
+    if not sentences:
+        raise ValueError("No speech was recognized in this media")
+    duration = float(project.get("duration_seconds") or 0)
+    if duration <= 0:
+        result_duration = result.get("duration_seconds")
+        try:
+            duration = float(result_duration or 0)
+        except (TypeError, ValueError):
+            duration = 0.0
+    if duration <= 0:
+        duration = float(max(len(sentences) * 4, 8))
+    total_chars = sum(len(sentence) + 1 for sentence in sentences)
+    suggestions: list[dict[str, Any]] = []
+    cursor = 0.0
+    for index, sentence in enumerate(sentences):
+        share = (len(sentence) + 1) / max(1, total_chars)
+        start = round(duration * cursor, 2)
+        cursor += share
+        end = round(duration * min(1.0, cursor), 2)
+        if end <= start:
+            end = round(min(duration, start + 1.0), 2)
+            start = max(0.0, round(end - 1.0, 2))
+        words = sentence.split()
+        title = " ".join(words[:6])[:120] or f"Clip {index + 1}"
+        suggestions.append(
+            {
+                "id": _new_id("shs"),
+                "order": index + 1,
+                "title": title,
+                "start_seconds": start,
+                "end_seconds": end,
+                "caption": sentence[:500],
+            }
+        )
+    project["transcript"] = text[:20000]
+    project["transcript_language"] = str(result.get("language") or "")
+    project["suggestions"] = suggestions
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)

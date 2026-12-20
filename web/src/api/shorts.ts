@@ -13,6 +13,15 @@ export interface ShortsClip {
   rendered_at: string;
 }
 
+export interface ShortsSuggestion {
+  id: string;
+  order: number;
+  title: string;
+  start_seconds: number;
+  end_seconds: number;
+  caption: string;
+}
+
 export interface ShortsProject {
   id: string;
   title: string;
@@ -20,6 +29,9 @@ export interface ShortsProject {
   media_media_type: string;
   duration_seconds: number;
   clips: ShortsClip[];
+  transcript?: string;
+  transcript_language?: string;
+  suggestions?: ShortsSuggestion[];
   ffmpeg_available: boolean;
   label: string;
   note: string;
@@ -59,6 +71,13 @@ export function deleteShortsProject(projectId: string): Promise<void> {
   return request<void>(`/api/shorts/projects/${encodeURIComponent(projectId)}`, {
     method: 'DELETE',
   });
+}
+
+export function transcribeShortsProject(projectId: string): Promise<ShortsProject> {
+  return request<ShortsProject>(
+    `/api/shorts/projects/${encodeURIComponent(projectId)}/transcribe`,
+    { method: 'POST' },
+  );
 }
 
 export function addShortsClip(

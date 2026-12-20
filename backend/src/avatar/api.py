@@ -720,6 +720,7 @@ from avatar.services.shorts import (
     media_path as shorts_media_path,
     render_clip as shorts_render_clip,
     render_path as shorts_render_path,
+    transcribe_project as shorts_transcribe_project,
     update_clip as shorts_update_clip,
 )
 from avatar.services.exhibit import (
@@ -13373,7 +13374,8 @@ def shorts_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
         "local_only": True,
         "note": (
             "Shorts Studio stores a local media copy and lets you mark clips, export a JSON plan "
-            "and caption SRT offline. Rendering a 9:16 MP4 needs local ffmpeg."
+            "and caption SRT offline, or transcribe with the local speech helper for estimated "
+            "clip suggestions. Rendering a 9:16 MP4 needs local ffmpeg."
             + ("" if available else " Local ffmpeg was not found, so rendering is disabled.")
         ),
     }
@@ -13452,6 +13454,27 @@ def shorts_project_media(
     return FileResponse(
         path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
     )
+
+
+@router.post("/shorts/projects/{project_id}/transcribe")
+def shorts_project_transcribe(
+    project_id: str,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    try:
+        project = shorts_transcribe_project(settings, project_id, voice=voice)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.post("/shorts/projects/{project_id}/clips", status_code=status.HTTP_201_CREATED)

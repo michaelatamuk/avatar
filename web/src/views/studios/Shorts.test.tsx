@@ -44,6 +44,32 @@ const project = {
 
 describe('Shorts Studio', () => {
   it('plans clips offline and disables rendering honestly without ffmpeg', async () => {
+    const suggestion = {
+      id: 'shs-1',
+      order: 1,
+      title: 'We agreed to launch Friday',
+      start_seconds: 2,
+      end_seconds: 8,
+      caption: 'We agreed to launch on Friday.',
+    };
+    const transcribed = {
+      ...project,
+      transcript: 'We agreed to launch on Friday. Mara will send the list.',
+      transcript_language: 'en',
+      suggestions: [suggestion],
+    };
+    const suggestionClip = {
+      id: 'shc-2',
+      order: 2,
+      title: suggestion.title,
+      start_seconds: 2,
+      end_seconds: 8,
+      caption: suggestion.caption,
+      rendered: false,
+      render_url: '',
+      render_bytes: 0,
+      rendered_at: '',
+    };
     fetchMock = installFetchMock([
       {
         path: '/api/shorts/info',
@@ -57,6 +83,8 @@ describe('Shorts Studio', () => {
       },
       { path: '/api/shorts/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/shorts/projects', status: 201, body: project },
+      { method: 'POST', path: '/api/shorts/projects/sh-1/transcribe', body: transcribed },
+      { method: 'POST', path: '/api/shorts/projects/sh-1/clips', status: 201, body: suggestionClip },
     ]);
     const { user } = renderWithProviders(<ShortsStudio />, { route: '/studios/shorts' });
     await screen.findByRole('heading', { name: 'Cut vertical moments from a long clip' });
@@ -93,5 +121,17 @@ describe('Shorts Studio', () => {
     ) as HTMLVideoElement;
     expect(sourceVideo.currentTime).toBe(10);
     expect(within(workspace).getByRole('button', { name: 'Playing preview…' })).toBeInTheDocument();
+
+    await user.click(
+      within(workspace).getByRole('button', { name: 'Transcribe & suggest clips' }),
+    );
+    expect(await within(workspace).findByText(/Suggested moments/)).toBeInTheDocument();
+    expect(within(workspace).getByText(/Local transcript \(en\)/)).toBeInTheDocument();
+    expect(within(workspace).getByText('We agreed to launch Friday')).toBeInTheDocument();
+    await user.click(within(workspace).getByRole('button', { name: 'Add as clip' }));
+    expect(
+      await within(workspace).findByText(/We agreed to launch Friday/),
+    ).toBeInTheDocument();
+    expect(within(workspace).getByText('2s – 8s')).toBeInTheDocument();
   });
 });

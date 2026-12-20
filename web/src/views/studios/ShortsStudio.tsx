@@ -8,8 +8,10 @@ import {
   renderShortsClip,
   shortsInfo,
   shortsProjects,
+  transcribeShortsProject,
   type ShortsInfo,
   type ShortsProject,
+  type ShortsSuggestion,
 } from '../../api/shorts';
 
 function errorMessage(error: unknown): string {
@@ -31,6 +33,7 @@ export function ShortsStudio() {
   const [clipCaption, setClipCaption] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [previewingId, setPreviewingId] = useState<string | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -111,6 +114,72 @@ export function ShortsStudio() {
       replaceProject({ ...selected, clips: [...selected.clips, clip] });
       setClipTitle('');
       setClipCaption('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleTranscribe() {
+    if (!selected || transcribing) return;
+    setTranscribing(true);
+    setError(null);
+    try {
+      replaceProject(await transcribeShortsProject(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setTranscribing(false);
+    }
+  }
+
+  async function handleAddSuggestion(suggestion: ShortsSuggestion) {
+    if (!selected || busy) return;
+    setBusy(suggestion.id);
+    setError(null);
+    try {
+      const clip = await addShortsClip(selected.id, {
+        title: suggestion.title,
+        startSeconds: suggestion.start_seconds,
+        endSeconds: suggestion.end_seconds,
+        caption: suggestion.caption,
+      });
+      replaceProject({
+        ...selected,
+        clips: [...selected.clips, clip].sort((a, b) => a.start_seconds - b.start_seconds),
+        suggestions: (selected.suggestions ?? []).filter((item) => item.id !== suggestion.id),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleAddAllSuggestions() {
+    if (!selected || busy) return;
+    const pending = selected.suggestions ?? [];
+    if (pending.length === 0) return;
+    setBusy('all-suggestions');
+    setError(null);
+    try {
+      const added = [];
+      for (const suggestion of pending) {
+        added.push(
+          await addShortsClip(selected.id, {
+            title: suggestion.title,
+            startSeconds: suggestion.start_seconds,
+            endSeconds: suggestion.end_seconds,
+            caption: suggestion.caption,
+          }),
+        );
+      }
+      replaceProject({
+        ...selected,
+        clips: [...selected.clips, ...added].sort((a, b) => a.start_seconds - b.start_seconds),
+        suggestions: [],
+      });
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -347,7 +416,15 @@ export function ShortsStudio() {
               </p>
             </div>
             <div className="mv-board-actions">
-              <a className="primary-button" href={selected.plan_url} download>
+              <button
+                type="button"
+                className="primary-button"
+                disabled={transcribing}
+                onClick={() => void handleTranscribe()}
+              >
+                {transcribing ? 'Transcribing locally…' : 'Transcribe & suggest clips'}
+              </button>
+              <a className="secondary-button" href={selected.plan_url} download>
                 Download clip plan JSON
               </a>
               <a className="secondary-button" href={selected.srt_url} download>
@@ -371,6 +448,47 @@ export function ShortsStudio() {
               src={selected.media_url}
               aria-label={`Source audio: ${selected.title}`}
             />
+          )}
+          {(selected.suggestions ?? []).length > 0 && (
+            <div className="clean-result">
+              <div className="mv-scene-head">
+                <strong>Suggested moments (estimated timing — adjust after listening)</strong>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={busy !== null}
+                  onClick={() => void handleAddAllSuggestions()}
+                >
+                  {busy === 'all-suggestions' ? 'Adding…' : 'Add all as clips'}
+                </button>
+              </div>
+              {(selected.suggestions ?? []).length > 0 && selected.transcript && (
+                <p className="field-hint">
+                  Local transcript ({selected.transcript_language || 'auto'}): {selected.transcript}
+                </p>
+              )}
+              <div className="mv-scene-grid">
+                {(selected.suggestions ?? []).map((suggestion) => (
+                  <article key={suggestion.id} className="clean-result ad-cue">
+                    <strong>{suggestion.title}</strong>
+                    <p className="field-hint">
+                      {suggestion.start_seconds}s – {suggestion.end_seconds}s
+                    </p>
+                    <p className="mv-scene-lyrics">{suggestion.caption}</p>
+                    <div className="creator-actions">
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleAddSuggestion(suggestion)}
+                      >
+                        {busy === suggestion.id ? 'Adding…' : 'Add as clip'}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
           )}
           {selected.clips.length === 0 ? (
             <p className="field-hint">No clips yet. Mark the first moment above.</p>
