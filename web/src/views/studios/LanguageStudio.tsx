@@ -7,7 +7,9 @@ import {
   deleteLanguagePhrase,
   languageDecks,
   renderLanguagePhraseAudio,
+  updateLanguagePhrase,
   type LanguageDeck,
+  type LanguagePhrase,
 } from '../../api/language';
 import { useLocalVoices } from '../../state/useLocalVoices';
 
@@ -45,6 +47,11 @@ export function LanguageStudio() {
   const [adding, setAdding] = useState(false);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [audioBusy, setAudioBusy] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editSource, setEditSource] = useState('');
+  const [editTarget, setEditTarget] = useState('');
+  const [editNote, setEditNote] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -139,6 +146,36 @@ export function LanguageStudio() {
       setError(errorMessage(caught));
     } finally {
       setAudioBusy(null);
+    }
+  }
+
+  function startEditPhrase(phrase: LanguagePhrase) {
+    setEditingId(phrase.id);
+    setEditSource(phrase.source);
+    setEditTarget(phrase.target);
+    setEditNote(phrase.note);
+  }
+
+  async function handleSavePhrase(phraseId: string) {
+    if (!selected || savingEdit) return;
+    if (!editSource.trim() || !editTarget.trim()) return;
+    setSavingEdit(true);
+    setError(null);
+    try {
+      const updated = await updateLanguagePhrase(selected.id, phraseId, {
+        source: editSource.trim(),
+        target: editTarget.trim(),
+        note: editNote,
+      });
+      replaceDeck({
+        ...selected,
+        phrases: selected.phrases.map((item) => (item.id === phraseId ? updated : item)),
+      });
+      setEditingId(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -358,6 +395,58 @@ export function LanguageStudio() {
             <div className="mv-scene-grid">
               {selected.phrases.map((phrase) => {
                 const show = Boolean(revealed[phrase.id]);
+                if (editingId === phrase.id) {
+                  return (
+                    <article key={phrase.id} className="clean-result ad-cue">
+                      <label className="field">
+                        <span className="field-label">Edit source phrase</span>
+                        <input
+                          value={editSource}
+                          maxLength={300}
+                          onChange={(event) => setEditSource(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Edit target phrase</span>
+                        <input
+                          value={editTarget}
+                          maxLength={300}
+                          onChange={(event) => setEditTarget(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Edit note</span>
+                        <input
+                          value={editNote}
+                          maxLength={300}
+                          onChange={(event) => setEditNote(event.target.value)}
+                        />
+                      </label>
+                      <p className="field-hint">
+                        Changing the translation removes its old local pronunciation audio; generate
+                        it again after saving.
+                      </p>
+                      <div className="creator-actions">
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={savingEdit || !editSource.trim() || !editTarget.trim()}
+                          onClick={() => void handleSavePhrase(phrase.id)}
+                        >
+                          {savingEdit ? 'Saving...' : 'Save phrase'}
+                        </button>
+                        <button
+                          type="button"
+                          className="text-button"
+                          disabled={savingEdit}
+                          onClick={() => setEditingId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </article>
+                  );
+                }
                 return (
                   <article key={phrase.id} className="clean-result ad-cue">
                     <strong>{phrase.source}</strong>
@@ -386,6 +475,13 @@ export function LanguageStudio() {
                           : phrase.narration_ready
                             ? 'Regenerate pronunciation'
                             : 'Hear pronunciation'}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => startEditPhrase(phrase)}
+                      >
+                        Edit phrase
                       </button>
                       <button
                         type="button"

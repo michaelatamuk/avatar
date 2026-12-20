@@ -89,6 +89,10 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Language Studio gained inline phrase editing (`PUT /api/language/decks/{id}/phrases/{phrase_id}`)
+  that keeps pronunciation audio on note-only edits and invalidates/removes it when the
+  translation changes; Visual Novel Studio gained an Edit scene form for title, speaker, text and
+  illustration prompt.
 - Language Studio HTML flashcards gained offline Reveal all / Hide all / Shuffle controls; Media
   Desk gained local stored-file integrity verification (`POST
   /api/provenance/records/{id}/verify`) with a UI status message and mismatch hash display.

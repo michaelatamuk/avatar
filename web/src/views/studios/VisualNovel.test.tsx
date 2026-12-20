@@ -44,6 +44,7 @@ describe('Visual Novel Studio', () => {
   it('writes a scene, generates local art and links the playable story', async () => {
     let sceneBody: Record<string, unknown> | null = null;
     let choicesBody: Record<string, unknown> | null = null;
+    let detailsBody: Record<string, unknown> | null = null;
     const secondScene = {
       ...scene,
       id: 'vns-2',
@@ -82,14 +83,23 @@ describe('Visual Novel Studio', () => {
         method: 'PUT',
         path: '/api/visual-novel/projects/vn-1/scenes/vns-1',
         body: (request: RecordedRequest) => {
-          choicesBody = JSON.parse(String(request.body)) as Record<string, unknown>;
-          const choices = (choicesBody.choices as { label: string; target_scene_id: string }[]) ?? [];
+          const parsed = JSON.parse(String(request.body)) as Record<string, unknown>;
+          if (Array.isArray(parsed.choices)) {
+            choicesBody = parsed;
+            const choices = parsed.choices as { label: string; target_scene_id: string }[];
+            return {
+              ...generated,
+              choices: choices.map((choice, index) => ({
+                id: `vnc-${index + 1}`,
+                ...choice,
+              })),
+            };
+          }
+          detailsBody = parsed;
           return {
             ...generated,
-            choices: choices.map((choice, index) => ({
-              id: `vnc-${index + 1}`,
-              ...choice,
-            })),
+            choices: [{ id: 'vnc-1', label: 'Ring the bell', target_scene_id: 'vns-2' }],
+            ...parsed,
           };
         },
       },
@@ -148,6 +158,24 @@ describe('Visual Novel Studio', () => {
     expect(await within(choices).findByText('Choices saved.')).toBeInTheDocument();
     expect(choicesBody).toEqual({
       choices: [{ label: 'Ring the bell', target_scene_id: 'vns-2' }],
+    });
+
+    await user.click(within(card).getByRole('button', { name: 'Edit scene' }));
+    expect(within(card).getByLabelText('Scene title')).toHaveValue('The gate');
+    expect(within(card).getByLabelText('Speaker')).toHaveValue('Mara');
+    expect(within(card).getByLabelText('Illustration prompt')).toHaveValue(
+      'A foggy village gate at dawn',
+    );
+    const sceneText = within(card).getByLabelText('Scene text');
+    await user.clear(sceneText);
+    await user.type(sceneText, 'Fog covered the road.');
+    await user.click(within(card).getByRole('button', { name: 'Save scene' }));
+    expect(await within(card).findByText('Fog covered the road.')).toBeInTheDocument();
+    expect(detailsBody).toEqual({
+      title: 'The gate',
+      speaker: 'Mara',
+      text: 'Fog covered the road.',
+      prompt: 'A foggy village gate at dawn',
     });
   });
 });

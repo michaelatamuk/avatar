@@ -211,6 +211,51 @@ def add_phrase(
     return phrase
 
 
+def update_phrase(
+    settings: Settings,
+    deck_id: str,
+    phrase_id: str,
+    *,
+    source: str | None = None,
+    target: str | None = None,
+    note: str | None = None,
+) -> dict[str, Any] | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    phrase = next((item for item in phrases if item.get("id") == phrase_id), None)
+    if phrase is None:
+        return None
+    new_source = phrase.get("source", "") if source is None else _clean(source, 300)
+    new_target = phrase.get("target", "") if target is None else _clean(target, 300)
+    if not new_source or not new_target:
+        raise ValueError("Both source and target phrases are required")
+    if target is not None and new_target != str(phrase.get("target") or ""):
+        old_name = str(phrase.get("narration_filename") or "")
+        if old_name:
+            (_audio_dir(settings) / old_name).unlink(missing_ok=True)
+        phrase.update(
+            {
+                "narration_ready": False,
+                "narration_filename": "",
+                "narration_url": "",
+                "narration_bytes": 0,
+                "narration_duration_seconds": 0.0,
+                "narration_rendered_at": "",
+                "narration_note": "",
+                "narration_label": "Synthetic speech",
+            }
+        )
+    phrase["source"] = new_source
+    phrase["target"] = new_target
+    if note is not None:
+        phrase["note"] = _clean(note, 300)
+    deck["updated_at"] = _now_iso()
+    _replace(settings, deck)
+    return phrase
+
+
 def delete_phrase(settings: Settings, deck_id: str, phrase_id: str) -> bool:
     deck = get_deck(settings, deck_id)
     if deck is None:

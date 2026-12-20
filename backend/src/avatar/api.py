@@ -170,6 +170,7 @@ from avatar.schemas import (
     ProvenanceRecordUpdate,
     LanguagePhraseCreate,
     LanguagePhraseNarrationRequest,
+    LanguagePhraseUpdate,
     ShortsClipCreate,
     ShortsClipUpdate,
     VisualNovelProjectCreate,
@@ -684,6 +685,7 @@ from avatar.services.language import (
     create_deck as language_create_deck,
     delete_deck as language_delete_deck,
     delete_phrase as language_delete_phrase,
+    update_phrase as language_update_phrase,
     export_html as language_export_html,
     export_pdf as language_export_pdf,
     get_deck as language_get_deck,
@@ -13052,6 +13054,26 @@ def language_phrase_add(
         ) from exc
     if phrase is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return phrase
+
+
+@router.put("/language/decks/{deck_id}/phrases/{phrase_id}")
+def language_phrase_update(
+    deck_id: str,
+    phrase_id: str,
+    payload: LanguagePhraseUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        phrase = language_update_phrase(
+            settings, deck_id, phrase_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if phrase is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
     return phrase
 
 

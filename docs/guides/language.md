@@ -9,6 +9,10 @@ flashcard page from your own phrase pairs.
   Portuguese, Russian, Japanese, Korean or Chinese) and level (beginner/intermediate/advanced).
 - Add phrase pairs (source, translation, optional note); remove phrases; up to 500 phrases per
   deck. Locally toggle each translation with "Reveal translation".
+- **Edit phrase:** **Edit phrase** opens inline inputs for source, translation and note and saves
+  via `PUT /api/language/decks/{id}/phrases/{phrase_id}`. A note-only edit keeps existing
+  pronunciation audio; changing the translation removes the old local TTS file and resets the
+  narration fields so it can be generated again (empty source/target → `422`).
 - **Pronunciation voice:** a **Pronunciation voice (local TTS)** picker lists the voices reported
   by the local voice worker (`GET /api/voices`) and sends the chosen `voice_id` with each phrase
   narration request.
@@ -27,6 +31,6 @@ flashcard page from your own phrase pairs.
 - **Honest boundary:** no automatic translation is applied (`auto_translate_available: false`);
   phrases are written by you and no cloud service is called.
 - API: `GET /api/language/info`; `POST/GET /api/language/decks`; `GET/DELETE
-  /api/language/decks/{id}`; `POST .../phrases`; `DELETE .../phrases/{phrase_id}`; `GET .../page`;
-  `GET .../export?format=html`. Data lives in `<AVATAR_HOME>/language/`.
+  /api/language/decks/{id}`; `POST .../phrases`; `PUT/DELETE .../phrases/{phrase_id}`;
+  `GET .../page`; `GET .../export?format=html|pdf`. Data lives in `<AVATAR_HOME>/language/`.
 - Tests: `backend/tests/test_language.py`, `web/src/views/studios/Language.test.tsx`.

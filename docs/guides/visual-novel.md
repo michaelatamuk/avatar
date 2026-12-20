@@ -8,8 +8,9 @@ illustrated story as a self-contained playable HTML reader.
 - Create a story with title, premise and a default illustration style (Watercolor, Cinematic,
   Neon, Poster, Portrait).
 - Add ordered scenes with title, speaker, scene text and an illustration prompt; remove scenes
-  (order renumbers automatically). Update endpoints exist for title, speaker, text, prompt,
-  style and choices.
+  (order renumbers automatically). **Edit scene** opens inline fields for title, speaker, scene
+  text and illustration prompt and saves through `PUT .../scenes/{scene_id}` (title and prompt
+  are required there).
 - **Branching choices:** each scene can hold up to 6 choices (`label` + `target_scene_id`),
   edited in the scene card's **Branching choices** panel and saved with
   `PUT .../scenes/{scene_id}` `{ "choices": [{ "label": ..., "target_scene_id": ... }] }`.

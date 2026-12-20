@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { installFetchMock, type FetchMock } from '../../test/fetchMock';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { LanguageStudio } from './LanguageStudio';
 
@@ -45,6 +45,7 @@ describe('Language Studio', () => {
       narration_note: 'Synthetic speech generated locally with TTS for this translation.',
       narration_label: 'Synthetic speech',
     };
+    let updateBody: Record<string, unknown> | null = null;
     fetchMock = installFetchMock([
       {
         path: '/api/voices',
@@ -62,6 +63,21 @@ describe('Language Studio', () => {
         method: 'POST',
         path: '/api/language/decks/lng-1/phrases/lnp-1/narration',
         body: narratedPhrase,
+      },
+      {
+        method: 'PUT',
+        path: '/api/language/decks/lng-1/phrases/lnp-1',
+        body: (request: RecordedRequest) => {
+          updateBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...phrase,
+            source: 'Good evening',
+            target: 'Buenas tardes',
+            note: 'evening',
+            narration_ready: false,
+            narration_url: '',
+          };
+        },
       },
     ]);
     const { user } = renderWithProviders(<LanguageStudio />, {
@@ -107,5 +123,26 @@ describe('Language Studio', () => {
         call.url === '/api/language/decks/lng-1/phrases/lnp-1/narration',
     );
     expect(JSON.parse(String(narrationCall?.body))).toMatchObject({ voice_id: 'voice-b' });
+
+    await user.click(within(board).getByRole('button', { name: 'Edit phrase' }));
+    const sourceInput = within(board).getByLabelText('Edit source phrase');
+    const targetInput = within(board).getByLabelText('Edit target phrase');
+    const noteInput = within(board).getByLabelText('Edit note');
+    expect(sourceInput).toHaveValue('Good morning');
+    await user.clear(sourceInput);
+    await user.type(sourceInput, 'Good evening');
+    await user.clear(targetInput);
+    await user.type(targetInput, 'Buenas tardes');
+    await user.clear(noteInput);
+    await user.type(noteInput, 'evening');
+    await user.click(within(board).getByRole('button', { name: 'Save phrase' }));
+    expect(await within(board).findByText('Good evening')).toBeInTheDocument();
+    expect(updateBody).toEqual({
+      source: 'Good evening',
+      target: 'Buenas tardes',
+      note: 'evening',
+    });
+    expect(within(board).getByRole('button', { name: 'Buenas tardes' })).toBeInTheDocument();
+    expect(within(board).queryByLabelText(/Pronunciation:/)).not.toBeInTheDocument();
   });
 });

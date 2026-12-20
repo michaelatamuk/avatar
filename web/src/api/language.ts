@@ -66,6 +66,21 @@ export function addLanguagePhrase(
   });
 }
 
+export function updateLanguagePhrase(
+  deckId: string,
+  phraseId: string,
+  input: { source?: string; target?: string; note?: string },
+): Promise<LanguagePhrase> {
+  return request<LanguagePhrase>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/phrases/${encodeURIComponent(phraseId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
 export function renderLanguagePhraseAudio(
   deckId: string,
   phraseId: string,

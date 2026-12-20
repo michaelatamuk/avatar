@@ -178,6 +178,12 @@ export function VisualNovelStudio() {
   const [sPrompt, setSPrompt] = useState('');
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [editingSceneId, setEditingSceneId] = useState<string | null>(null);
+  const [eTitle, setETitle] = useState('');
+  const [eSpeaker, setESpeaker] = useState('');
+  const [eText, setEText] = useState('');
+  const [ePrompt, setEPrompt] = useState('');
+  const [savingScene, setSavingScene] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -281,6 +287,38 @@ export function VisualNovelStudio() {
       setError(errorMessage(caught));
     } finally {
       setBusy(null);
+    }
+  }
+
+  function startEditScene(scene: VisualNovelScene) {
+    setEditingSceneId(scene.id);
+    setETitle(scene.title);
+    setESpeaker(scene.speaker);
+    setEText(scene.text);
+    setEPrompt(scene.prompt);
+  }
+
+  async function handleSaveScene(sceneId: string) {
+    if (!selected || savingScene) return;
+    if (!eTitle.trim() || !ePrompt.trim()) return;
+    setSavingScene(true);
+    setError(null);
+    try {
+      const updated = await updateVisualNovelScene(selected.id, sceneId, {
+        title: eTitle.trim(),
+        speaker: eSpeaker,
+        text: eText,
+        prompt: ePrompt.trim(),
+      });
+      replaceProject({
+        ...selected,
+        scenes: selected.scenes.map((item) => (item.id === sceneId ? updated : item)),
+      });
+      setEditingSceneId(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingScene(false);
     }
   }
 
@@ -523,6 +561,14 @@ export function VisualNovelStudio() {
                       </button>
                       <button
                         type="button"
+                        className="secondary-button"
+                        disabled={busy !== null || editingSceneId === scene.id}
+                        onClick={() => startEditScene(scene)}
+                      >
+                        Edit scene
+                      </button>
+                      <button
+                        type="button"
                         className="text-button"
                         disabled={busy !== null}
                         onClick={() => void handleDeleteScene(scene.id)}
@@ -530,6 +576,61 @@ export function VisualNovelStudio() {
                         Remove
                       </button>
                     </div>
+                    {editingSceneId === scene.id && (
+                      <div className="creator-form">
+                        <label className="field">
+                          <span className="field-label">Scene title</span>
+                          <input
+                            value={eTitle}
+                            maxLength={120}
+                            onChange={(event) => setETitle(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Speaker</span>
+                          <input
+                            value={eSpeaker}
+                            maxLength={80}
+                            onChange={(event) => setESpeaker(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Scene text</span>
+                          <textarea
+                            rows={4}
+                            value={eText}
+                            maxLength={4000}
+                            onChange={(event) => setEText(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Illustration prompt</span>
+                          <input
+                            value={ePrompt}
+                            maxLength={400}
+                            onChange={(event) => setEPrompt(event.target.value)}
+                          />
+                        </label>
+                        <div className="creator-actions">
+                          <button
+                            type="button"
+                            className="primary-button"
+                            disabled={savingScene || !eTitle.trim() || !ePrompt.trim()}
+                            onClick={() => void handleSaveScene(scene.id)}
+                          >
+                            {savingScene ? 'Saving...' : 'Save scene'}
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button"
+                            disabled={savingScene}
+                            onClick={() => setEditingSceneId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     <SceneChoices
                       projectId={selected.id}
                       scene={scene}

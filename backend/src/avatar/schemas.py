@@ -1846,6 +1846,12 @@ class LanguagePhraseCreate(BaseModel):
     note: str = Field(default="", max_length=300)
 
 
+class LanguagePhraseUpdate(BaseModel):
+    source: str | None = Field(default=None, max_length=300)
+    target: str | None = Field(default=None, max_length=300)
+    note: str | None = Field(default=None, max_length=300)
+
+
 class LanguagePhraseNarrationRequest(BaseModel):
     voice_id: str = Field(default="default", max_length=80)
 

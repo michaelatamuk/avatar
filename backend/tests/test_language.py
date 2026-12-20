@@ -192,3 +192,84 @@ def test_language_phrase_pronunciation_audio_and_flashcard_embed(tmp_path: Path)
         )
         assert client.get(body["narration_url"]).status_code == 404
     app.dependency_overrides.clear()
+
+
+def test_language_update_phrase_and_invalidate_stale_narration(tmp_path: Path) -> None:
+    import array
+    import io
+    import wave
+
+    from avatar.api import get_voice
+
+    class FakeVoice:
+        configured = True
+
+        def synthesize(self, text: str, language: str = "en", voice_id: str = "default") -> bytes:
+            buffer = io.BytesIO()
+            samples = array.array("h", [100] * 800)
+            with wave.open(buffer, "wb") as writer:
+                writer.setnchannels(1)
+                writer.setsampwidth(2)
+                writer.setframerate(8000)
+                writer.writeframes(samples.tobytes())
+            return buffer.getvalue()
+
+    app = create_app(_settings(tmp_path))
+    app.dependency_overrides[get_voice] = lambda: FakeVoice()
+    with TestClient(app) as client:
+        deck = client.post(
+            "/api/language/decks", json={"title": "Edit deck", "language": "es"}
+        ).json()
+        deck_id = deck["id"]
+        phrase = client.post(
+            f"/api/language/decks/{deck_id}/phrases",
+            json={"source": "Good morning", "target": "Buenos dias", "note": "greeting"},
+        ).json()
+        phrase_id = phrase["id"]
+        narrated = client.post(
+            f"/api/language/decks/{deck_id}/phrases/{phrase_id}/narration",
+            json={"voice_id": "default"},
+        )
+        assert narrated.status_code == 200
+        assert narrated.json()["narration_ready"] is True
+        audio_dir = tmp_path / "home" / "language" / "audio"
+        assert len(list(audio_dir.glob("*.wav"))) == 1
+
+        noted = client.put(
+            f"/api/language/decks/{deck_id}/phrases/{phrase_id}",
+            json={"note": "morning greeting"},
+        )
+        assert noted.status_code == 200
+        assert noted.json()["note"] == "morning greeting"
+        assert noted.json()["target"] == "Buenos dias"
+        # A note-only edit keeps the existing pronunciation audio.
+        assert noted.json()["narration_ready"] is True
+
+        edited = client.put(
+            f"/api/language/decks/{deck_id}/phrases/{phrase_id}",
+            json={"source": "Hello", "target": "Hola"},
+        )
+        assert edited.status_code == 200
+        body = edited.json()
+        assert body["source"] == "Hello"
+        assert body["target"] == "Hola"
+        assert body["note"] == "morning greeting"
+        # Changing the target invalidates the old TTS track and removes its file.
+        assert body["narration_ready"] is False
+        assert body["narration_url"] == ""
+        assert list(audio_dir.glob("*.wav")) == []
+        assert (
+            client.put(
+                f"/api/language/decks/{deck_id}/phrases/{phrase_id}",
+                json={"target": "  "},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/language/decks/{deck_id}/phrases/lnp-missing",
+                json={"source": "Hi"},
+            ).status_code
+            == 404
+        )
+    app.dependency_overrides.clear()
