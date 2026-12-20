@@ -1,0 +1,134 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
+import { renderWithProviders } from '../../test/render';
+import { ExhibitStudio } from './ExhibitStudio';
+
+let fetchMock: FetchMock | null = null;
+
+afterEach(() => {
+  fetchMock?.restore();
+  fetchMock = null;
+});
+
+const NOW = '2026-01-15T10:00:00Z';
+
+const object = {
+  id: 'exo-1',
+  order: 1,
+  title: 'Paper lantern',
+  caption: '',
+  facts: 'Lanterns were folded from rice paper.',
+  source: 'Village archive, box 2',
+  approved: false,
+  image_url: '/api/exhibit/projects/exh-1/objects/exo-1/image',
+  width: 80,
+  height: 60,
+  narration_ready: false,
+  narration_url: '',
+  narration_bytes: 0,
+  narration_rendered_at: '',
+  narration_language: 'en',
+  narration_voice_id: 'default',
+  narration_note: '',
+  label: 'Synthetic narration',
+  note: 'Uploaded photo kept locally. Facts and sources are shown only after curator approval.',
+};
+
+const project = {
+  id: 'exh-1',
+  title: 'Lantern Hall',
+  intro: 'A small village exhibit.',
+  guide_name: 'Mara',
+  objects: [object],
+  label: 'Curator-approved exhibit',
+  note: 'Exhibit Studio keeps uploaded photos and curator notes on this machine.',
+  created_at: NOW,
+  updated_at: NOW,
+  page_url: '/api/exhibit/projects/exh-1/page',
+  export_url: '/api/exhibit/projects/exh-1/export?format=html',
+};
+
+describe('Exhibit Studio', () => {
+  it('approves an object, synthesizes narration and links the published page', async () => {
+    let addForm: FormData | null = null;
+    let updateBody: Record<string, unknown> | null = null;
+    const approved = { ...object, approved: true };
+    const narrated = {
+      ...approved,
+      narration_ready: true,
+      narration_url: '/api/exhibit/projects/exh-1/objects/exo-1/narration',
+      narration_note: 'Synthetic narration generated locally with TTS.',
+    };
+    const emptyProject = { ...project, objects: [] };
+    fetchMock = installFetchMock([
+      { path: '/api/exhibit/projects', body: { projects: [emptyProject] } },
+      {
+        method: 'POST',
+        path: '/api/exhibit/projects/exh-1/objects',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          addForm = request.body as FormData;
+          return object;
+        },
+      },
+      {
+        method: 'PUT',
+        path: '/api/exhibit/projects/exh-1/objects/exo-1',
+        body: (request: RecordedRequest) => {
+          updateBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return updateBody.approved ? approved : object;
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/exhibit/projects/exh-1/objects/exo-1/narration',
+        body: narrated,
+      },
+    ]);
+    const { user } = renderWithProviders(<ExhibitStudio />, {
+      route: '/studios/exhibit',
+    });
+    await screen.findByRole('heading', { name: 'Build a small curator-approved exhibit' });
+    await screen.findByRole('heading', { name: 'Lantern Hall' });
+
+    const file = new File(['fake-png'], 'lantern.png', { type: 'image/png' });
+    const addRegion = screen.getByRole('region', { name: 'Add exhibit object' });
+    await user.upload(within(addRegion).getByLabelText('Object photo'), file);
+    await user.type(within(addRegion).getByLabelText('Object title'), 'Paper lantern');
+    await user.type(
+      within(addRegion).getByLabelText('Curator facts'),
+      'Lanterns were folded from rice paper.',
+    );
+    await user.type(within(addRegion).getByLabelText('Source'), 'Village archive, box 2');
+    await user.click(within(addRegion).getByRole('button', { name: 'Add object' }));
+
+    const shelf = await screen.findByRole('region', { name: 'Exhibit objects' });
+    expect(await within(shelf).findByDisplayValue('Paper lantern')).toBeInTheDocument();
+    expect(addForm).not.toBeNull();
+    expect(addForm!.get('title')).toBe('Paper lantern');
+    expect((addForm!.get('image') as File).name).toBe('lantern.png');
+    expect(
+      within(shelf).getByRole('link', { name: 'Download exhibit HTML' }),
+    ).toHaveAttribute('href', '/api/exhibit/projects/exh-1/export?format=html');
+    expect(within(shelf).getByRole('link', { name: 'Open published page' })).toHaveAttribute(
+      'href',
+      '/api/exhibit/projects/exh-1/page',
+    );
+
+    const card = shelf.querySelector('[data-object="exo-1"]') as HTMLElement;
+    await user.click(within(card).getByRole('button', { name: 'Approve for page' }));
+    expect(await within(card).findByText('Approved')).toBeInTheDocument();
+    expect(updateBody).toMatchObject({
+      title: 'Paper lantern',
+      facts: 'Lanterns were folded from rice paper.',
+      source: 'Village archive, box 2',
+      approved: true,
+    });
+
+    await user.click(within(card).getByRole('button', { name: 'Generate narration' }));
+    const audio = await within(card).findByLabelText('Narration: Paper lantern');
+    expect(audio).toHaveAttribute('src', '/api/exhibit/projects/exh-1/objects/exo-1/narration');
+    expect(within(card).getByText(/Synthetic narration generated locally/)).toBeInTheDocument();
+  });
+});

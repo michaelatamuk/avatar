@@ -1712,6 +1712,31 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class ExhibitProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    intro: str = Field(default="", max_length=1200)
+    guide_name: str = Field(default="Exhibit guide", max_length=80)
+
+
+class ExhibitProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    intro: str | None = Field(default=None, max_length=1200)
+    guide_name: str | None = Field(default=None, max_length=80)
+
+
+class ExhibitObjectUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    caption: str | None = Field(default=None, max_length=200)
+    facts: str | None = Field(default=None, max_length=2000)
+    source: str | None = Field(default=None, max_length=200)
+    approved: bool | None = None
+
+
+class ExhibitNarrationRequest(BaseModel):
+    language: str = Field(default="en", max_length=12)
+    voice_id: str = Field(default="default", max_length=80)
+
+
 class KaraokeProjectUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     lyrics: str | None = Field(default=None, max_length=8000)

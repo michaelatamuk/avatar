@@ -139,6 +139,10 @@ from avatar.schemas import (
     AudioDescriptionCueCreate,
     AudioDescriptionCueUpdate,
     AudioDescriptionNarrationRequest,
+    ExhibitNarrationRequest,
+    ExhibitObjectUpdate,
+    ExhibitProjectCreate,
+    ExhibitProjectUpdate,
     KaraokeProjectUpdate,
     LessonCreate,
     MusicVideoProjectCreate,
@@ -526,6 +530,20 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.exhibit import (
+    add_object as exhibit_add_object,
+    create_project as exhibit_create_project,
+    delete_object as exhibit_delete_object,
+    delete_project as exhibit_delete_project,
+    export_html as exhibit_export_html,
+    get_project as exhibit_get_project,
+    list_projects as exhibit_list_projects,
+    object_image_path as exhibit_image_path,
+    object_narration_path as exhibit_narration_path,
+    render_narration as exhibit_render_narration,
+    update_object as exhibit_update_object,
+    update_project as exhibit_update_project,
 )
 from avatar.services.karaoke import (
     AUDIO_TYPES as KARAOKE_AUDIO_TYPES,
@@ -11427,6 +11445,250 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/exhibit/info")
+def exhibit_info() -> dict[str, Any]:
+    return {
+        "label": "Curator-approved exhibit",
+        "narration_label": "Synthetic narration",
+        "local_only": True,
+        "viewer_available": False,
+        "note": (
+            "Exhibit Studio runs on this machine: uploaded photos and curator notes stay local, "
+            "only approved objects appear on the published page, and guide narration is labelled "
+            "synthetic. A live 3D model viewer is not applied yet."
+        ),
+    }
+
+
+@router.post("/exhibit/projects", status_code=status.HTTP_201_CREATED)
+def exhibit_project_create(
+    payload: ExhibitProjectCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return exhibit_create_project(
+            settings,
+            title=payload.title,
+            intro=payload.intro,
+            guide_name=payload.guide_name,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/exhibit/projects")
+def exhibit_projects_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"projects": exhibit_list_projects(settings)}
+
+
+@router.get("/exhibit/projects/{project_id}")
+def exhibit_project_read(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    project = exhibit_get_project(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.put("/exhibit/projects/{project_id}")
+def exhibit_project_update(
+    project_id: str,
+    payload: ExhibitProjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = exhibit_update_project(
+            settings, project_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.delete("/exhibit/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def exhibit_project_delete(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not exhibit_delete_project(settings, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/exhibit/projects/{project_id}/objects", status_code=status.HTTP_201_CREATED)
+async def exhibit_object_create(
+    project_id: str,
+    image: UploadFile = File(...),
+    title: str = Form(default="", max_length=120),
+    caption: str = Form(default="", max_length=200),
+    facts: str = Form(default="", max_length=2000),
+    source: str = Form(default="", max_length=200),
+    approved: bool = Form(default=False),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    content_type = (image.content_type or "").lower()
+    if content_type and content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Photo must be JPEG, PNG or WebP",
+        )
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Photo is too large",
+        )
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Photo is empty")
+    try:
+        obj = await run_in_threadpool(
+            exhibit_add_object,
+            settings,
+            project_id,
+            image_bytes=data,
+            title=title,
+            caption=caption,
+            facts=facts,
+            source=source,
+            approved=approved,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if obj is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return obj
+
+
+@router.put("/exhibit/projects/{project_id}/objects/{object_id}")
+def exhibit_object_update(
+    project_id: str,
+    object_id: str,
+    payload: ExhibitObjectUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        obj = exhibit_update_object(
+            settings, project_id, object_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if obj is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Object not found")
+    return obj
+
+
+@router.delete(
+    "/exhibit/projects/{project_id}/objects/{object_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def exhibit_object_delete(
+    project_id: str, object_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not exhibit_delete_object(settings, project_id, object_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Object not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/exhibit/projects/{project_id}/objects/{object_id}/image")
+def exhibit_object_image(
+    project_id: str, object_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = exhibit_image_path(settings, project_id, object_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found") from exc
+    return FileResponse(
+        path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.post("/exhibit/projects/{project_id}/objects/{object_id}/narration")
+def exhibit_object_narration(
+    project_id: str,
+    object_id: str,
+    payload: ExhibitNarrationRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    try:
+        obj = exhibit_render_narration(
+            settings,
+            project_id,
+            object_id,
+            voice=voice,
+            language=payload.language,
+            voice_id=payload.voice_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    if obj is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Object not found")
+    return obj
+
+
+@router.get("/exhibit/projects/{project_id}/objects/{object_id}/narration")
+def exhibit_object_narration_file(
+    project_id: str, object_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path = exhibit_narration_path(settings, project_id, object_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found"
+        ) from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{object_id}-narration.wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/exhibit/projects/{project_id}/page")
+def exhibit_project_page(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    document = exhibit_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/exhibit/projects/{project_id}/export")
+def exhibit_project_export(
+    project_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+        )
+    document = exhibit_export_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-exhibit.html"'},
+    )
 
 
 @router.get("/karaoke/info")

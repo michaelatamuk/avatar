@@ -314,16 +314,20 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
     status: 'planned',
     keywords: 'provenance verify media desk disclosure sources audit',
   },
-  /* 3D & Venues — planned */
+  /* 3D & Venues - available */
   {
     id: 'exhibit',
     title: '3D Exhibit / Diorama Studio',
+    headline: 'Build a small curator-approved exhibit',
     description:
-      'Turn object photos into 3D models with curator-approved facts and a persona guide for kiosks and embeds.',
+      'Add object photos with facts and sources, approve what may be published, synthesize labelled local guide narration and export a self-contained exhibit page; the 3D viewer is not applied yet.',
     category: '3d-venues',
-    status: 'planned',
-    keywords: '3d exhibit diorama museum docent guide sculpt',
+    status: 'available',
+    to: '/studios/exhibit',
+    actionKey: 'studios.openExhibit',
+    keywords: '3d exhibit diorama museum docent guide sculpt approved facts',
   },
+  /* 3D & Venues - planned */
   {
     id: 'venue',
     title: 'Immersive Venue / Space Studio',
