@@ -89,6 +89,9 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Language Studio HTML flashcards gained offline Reveal all / Hide all / Shuffle controls; Media
+  Desk gained local stored-file integrity verification (`POST
+  /api/provenance/records/{id}/verify`) with a UI status message and mismatch hash display.
 - Visual Novel Studio gained simple branching choices per scene (up to 6 valid scene-to-scene
   jumps, cleaned up when a target scene is deleted) that switch the HTML reader from linear
   Next/Back to choice buttons; PDF lists choices read-only and uses updated honest footers.

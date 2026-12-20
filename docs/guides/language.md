@@ -22,7 +22,8 @@ flashcard page from your own phrase pairs.
   "phrases are written by you" footer.
 - **Open flashcards** (`GET /api/language/decks/{id}/page`) and **Download phrasebook HTML**
   (`GET .../export?format=html`): self-contained HTML page where clicking a card reveals the
-  translation. No external requests.
+  translation, with offline **Reveal all**, **Hide all** and **Shuffle** flashcard controls
+  (shuffle reorders cards locally in the browser). No external requests.
 - **Honest boundary:** no automatic translation is applied (`auto_translate_available: false`);
   phrases are written by you and no cloud service is called.
 - API: `GET /api/language/info`; `POST/GET /api/language/decks`; `GET/DELETE

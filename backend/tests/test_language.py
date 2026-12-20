@@ -80,6 +80,11 @@ def test_language_deck_phrases_and_flashcard_export(tmp_path: Path) -> None:
         assert "Where is the station?" in document
         assert "classList.add('hidden')" in document
         assert "no cloud calls" in document
+        assert 'id="reveal-all"' in document
+        assert 'id="hide-all"' in document
+        assert 'id="shuffle"' in document
+        assert "setAll(true)" in document
+        assert "grid.appendChild(item)" in document
         exported = client.get(deck["export_url"])
         assert exported.status_code == 200
         assert "attachment" in exported.headers["content-disposition"]

@@ -35,6 +35,22 @@ export interface MediaDeskInfo {
   note: string;
 }
 
+export interface ProvenanceVerification {
+  record_id: string;
+  file_present: boolean;
+  matches: boolean;
+  expected_sha256: string;
+  actual_sha256: string;
+  note: string;
+}
+
+export function verifyProvenanceRecord(recordId: string): Promise<ProvenanceVerification> {
+  return request<ProvenanceVerification>(
+    `/api/provenance/records/${encodeURIComponent(recordId)}/verify`,
+    { method: 'POST' },
+  );
+}
+
 export function provenanceInfo(): Promise<MediaDeskInfo> {
   return request<MediaDeskInfo>('/api/provenance/info');
 }

@@ -235,6 +235,40 @@ def delete_record(settings: Settings, record_id: str) -> bool:
     return True
 
 
+def verify_integrity(settings: Settings, record_id: str) -> dict[str, Any] | None:
+    record = get_record(settings, record_id)
+    if record is None:
+        return None
+    expected = str(record.get("sha256") or "")
+    path = _files_dir(settings) / str(record.get("stored_filename") or "")
+    if not path.is_file():
+        return {
+            "record_id": record_id,
+            "file_present": False,
+            "matches": False,
+            "expected_sha256": expected,
+            "actual_sha256": "",
+            "note": (
+                "The stored ledger copy is missing from the local files folder, so its "
+                "SHA-256 could not be checked."
+            ),
+        }
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    matches = digest == expected
+    return {
+        "record_id": record_id,
+        "file_present": True,
+        "matches": matches,
+        "expected_sha256": expected,
+        "actual_sha256": digest,
+        "note": (
+            "SHA-256 of the stored ledger copy matches the recorded hash."
+            if matches
+            else "Stored file hash differs from the recorded SHA-256 - the file may have changed on disk."
+        ),
+    }
+
+
 def export_html(settings: Settings, record_id: str) -> str | None:
     record = get_record(settings, record_id)
     if record is None:

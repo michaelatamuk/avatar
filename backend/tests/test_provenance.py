@@ -121,6 +121,31 @@ def test_provenance_record_hash_update_and_disclosure_page(tmp_path: Path) -> No
             == 422
         )
 
+        verified = client.post(f"/api/provenance/records/{record_id}/verify")
+        assert verified.status_code == 200
+        verdict = verified.json()
+        assert verdict["record_id"] == record_id
+        assert verdict["file_present"] is True
+        assert verdict["matches"] is True
+        assert verdict["expected_sha256"] == record["sha256"]
+        assert verdict["actual_sha256"] == record["sha256"]
+        assert "matches" in verdict["note"]
+        files_dir = tmp_path / "home" / "provenance" / "files"
+        stored_copy = next(
+            path
+            for path in files_dir.iterdir()
+            if path.is_file() and path.stat().st_size == len(payload)
+        )
+        stored_copy.write_bytes(b"tampered-media-bytes-for-hash")
+        mismatch = client.post(f"/api/provenance/records/{record_id}/verify")
+        assert mismatch.status_code == 200
+        mismatch_body = mismatch.json()
+        assert mismatch_body["file_present"] is True
+        assert mismatch_body["matches"] is False
+        assert mismatch_body["actual_sha256"] != record["sha256"]
+        assert "differs" in mismatch_body["note"]
+        assert client.post("/api/provenance/records/prv-missing/verify").status_code == 404
+
         listed = client.get("/api/provenance/records")
         assert listed.status_code == 200
         assert record_id in [item["id"] for item in listed.json()["records"]]

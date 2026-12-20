@@ -666,6 +666,7 @@ from avatar.services.media_desk import (
     info as provenance_info,
     list_records as provenance_list_records,
     update_record as provenance_update_record,
+    verify_integrity as provenance_verify_integrity,
 )
 from avatar.services.briefing import (
     create_project as briefing_create_project,
@@ -12792,6 +12793,17 @@ def provenance_record_page(
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
     return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.post("/provenance/records/{record_id}/verify")
+def provenance_record_verify(
+    record_id: str,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    result = provenance_verify_integrity(settings, record_id)
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return result
 
 
 @router.get("/provenance/records/{record_id}/export")

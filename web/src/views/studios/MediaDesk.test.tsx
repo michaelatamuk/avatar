@@ -55,6 +55,18 @@ describe('Media Desk Studio', () => {
       },
       { path: '/api/provenance/records', body: { records: [] } },
       { method: 'POST', path: '/api/provenance/records', status: 201, body: record },
+      {
+        method: 'POST',
+        path: '/api/provenance/records/prv-1/verify',
+        body: {
+          record_id: 'prv-1',
+          file_present: true,
+          matches: true,
+          expected_sha256: 'a'.repeat(64),
+          actual_sha256: 'a'.repeat(64),
+          note: 'SHA-256 of the stored ledger copy matches the recorded hash.',
+        },
+      },
     ]);
     const { user } = renderWithProviders(<MediaDeskStudio />, {
       route: '/studios/provenance',
@@ -87,5 +99,10 @@ describe('Media Desk Studio', () => {
       '/api/provenance/records/prv-1/page',
     );
     expect(within(details).getByText(/not a C2PA signature/)).toBeInTheDocument();
+
+    await user.click(within(details).getByRole('button', { name: 'Verify file hash' }));
+    expect(
+      await within(details).findByText(/SHA-256 of the stored ledger copy matches the recorded hash/),
+    ).toBeInTheDocument();
   });
 });

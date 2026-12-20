@@ -6,8 +6,10 @@ import {
   provenanceInfo,
   provenanceRecords,
   updateProvenanceRecord,
+  verifyProvenanceRecord,
   type MediaDeskInfo,
   type MediaDeskRecord,
+  type ProvenanceVerification,
 } from '../../api/provenance';
 
 function errorMessage(error: unknown) {
@@ -29,6 +31,8 @@ export function MediaDeskStudio() {
   const [notes, setNotes] = useState('');
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [verification, setVerification] = useState<ProvenanceVerification | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -59,6 +63,22 @@ export function MediaDeskStudio() {
   useEffect(() => {
     if (selected) setEditStatus(selected.disclosure_status);
   }, [selected?.id, selected?.disclosure_status]);
+  useEffect(() => {
+    setVerification(null);
+  }, [selected?.id]);
+
+  async function handleVerifyHash() {
+    if (!selected || verifying) return;
+    setVerifying(true);
+    setError(null);
+    try {
+      setVerification(await verifyProvenanceRecord(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setVerifying(false);
+    }
+  }
 
   function replaceRecord(updated: MediaDeskRecord) {
     setRecords((previous) =>
@@ -280,10 +300,29 @@ export function MediaDeskStudio() {
                 <a className="text-button" href={selected.file_url} target="_blank" rel="noreferrer">
                   Open stored file
                 </a>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={verifying}
+                  onClick={() => void handleVerifyHash()}
+                >
+                  {verifying ? 'Checking hash...' : 'Verify file hash'}
+                </button>
                 <button type="button" className="text-button" onClick={() => void handleDelete(selected.id)}>
                   Delete record
                 </button>
               </div>
+              {verification && (
+                <p
+                  className={verification.matches ? 'settings-saved' : 'form-error'}
+                  role="status"
+                >
+                  {verification.note}
+                  {!verification.matches && verification.actual_sha256
+                    ? ` Actual SHA-256: ${verification.actual_sha256}`
+                    : ''}
+                </p>
+              )}
               <p className="creator-note">{selected.note}</p>
             </div>
           ) : (

@@ -373,12 +373,19 @@ h1 {{ margin: 0 0 4px; font-size: 26px; }}
 .audio {{ margin-top: 8px; display: grid; gap: 4px; }}
 .audio-label {{ font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #23603f; }}
 .audio audio {{ width: 100%; }}
+.tools {{ display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }}
+.tools button {{ background: #2447b8; color: #fff; border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }}
 </style>
 </head>
 <body>
 <p class="meta">Local phrasebook - no cloud calls - click a card to reveal the translation</p>
 <h1>{title}</h1>
 <p class="meta">{language} · {level}</p>
+<div class="tools" role="group" aria-label="Flashcard controls">
+<button type="button" id="reveal-all">Reveal all</button>
+<button type="button" id="hide-all">Hide all</button>
+<button type="button" id="shuffle">Shuffle</button>
+</div>
 <section class="grid">{body}</section>
 <script>
 document.querySelectorAll('.card').forEach((card) => {{
@@ -393,6 +400,32 @@ document.querySelectorAll('.card').forEach((card) => {{
     card.classList.toggle('revealed', !target.classList.contains('hidden'));
   }});
 }});
+const grid = document.querySelector('.grid');
+function setAll(reveal) {{
+  document.querySelectorAll('.card').forEach((card) => {{
+    const target = card.querySelector('.target');
+    if (!target) return;
+    target.classList.toggle('hidden', !reveal);
+    card.classList.toggle('revealed', reveal);
+  }});
+}}
+const revealAll = document.getElementById('reveal-all');
+const hideAll = document.getElementById('hide-all');
+const shuffle = document.getElementById('shuffle');
+if (revealAll) revealAll.addEventListener('click', () => setAll(true));
+if (hideAll) hideAll.addEventListener('click', () => setAll(false));
+if (shuffle && grid) {{
+  shuffle.addEventListener('click', () => {{
+    const items = Array.from(grid.children);
+    for (let i = items.length - 1; i > 0; i -= 1) {{
+      const j = Math.floor(Math.random() * (i + 1));
+      const swap = items[i];
+      items[i] = items[j];
+      items[j] = swap;
+    }}
+    items.forEach((item) => grid.appendChild(item));
+  }});
+}}
 </script>
 </body>
 </html>
