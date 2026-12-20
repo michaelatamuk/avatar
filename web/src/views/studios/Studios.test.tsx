@@ -11,6 +11,7 @@ import { MemoirLegacySettings } from './MemoirLegacySettings';
 import { MemoirRecord } from './MemoirRecord';
 import { StorybookStudio } from './StorybookStudio';
 import { StudiosView } from './StudiosView';
+import { STUDIO_CATALOG } from './studioCatalog';
 import { SharePage } from '../../components/SharePage';
 
 vi.mock('qrcode', () => ({
@@ -240,6 +241,13 @@ const reminHandoff = {
 };
 
 describe('Studios shelf', () => {
+  it('lists all 26 studios as available destinations with unique ids', () => {
+    expect(STUDIO_CATALOG).toHaveLength(26);
+    expect(new Set(STUDIO_CATALOG.map((studio) => studio.id)).size).toBe(26);
+    expect(STUDIO_CATALOG.every((studio) => studio.status === 'available')).toBe(true);
+    expect(STUDIO_CATALOG.every((studio) => Boolean(studio.to && studio.actionKey))).toBe(true);
+  });
+
   it('groups built and planned studios by category and keeps Other tools and Labs links', () => {
     const { container } = renderWithProviders(<StudiosView />);
     expect(screen.getByRole('heading', { name: 'Longer projects, one shelf' })).toBeInTheDocument();
