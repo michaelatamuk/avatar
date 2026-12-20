@@ -66,4 +66,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Access Studio](access.md) - rule-based easy-read draft lines, review editor and large-text HTML page.
 - [Fashion / Lookbook Studio](lookbook.md) - editorial look plans, Imagine illustrations and self-contained HTML lookbook export.
 - [Campaign / Ad Studio](campaign.md) - brief-driven template copy drafts per channel, HTML/JSON campaign pack, not an LLM.
+- [Live Show / Stream Studio](live-show.md) - timed rundown cues with overlay text and HTML/JSON export; live control not applied.
 - [Sculpt](sculpt.md) - local 2.5D turntable GIF fallback and optional TripoSR worker `POST /v1/sculpt` for GLB models.

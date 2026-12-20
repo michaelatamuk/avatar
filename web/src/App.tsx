@@ -58,6 +58,7 @@ import { MediaDeskStudio } from './views/studios/MediaDeskStudio';
 import { AccessStudio } from './views/studios/AccessStudio';
 import { LookbookStudio } from './views/studios/LookbookStudio';
 import { CampaignStudio } from './views/studios/CampaignStudio';
+import { LiveShowStudio } from './views/studios/LiveShowStudio';
 import { PodcastStudio } from './views/studios/PodcastStudio';
 import { OtherToolsView } from './views/studios/OtherToolsView';
 import { MemoirChapter } from './views/studios/MemoirChapter';
@@ -196,6 +197,7 @@ export default function App() {
           <Route path="/studios/access" element={<AccessStudio />} />
           <Route path="/studios/lookbook" element={<LookbookStudio />} />
           <Route path="/studios/campaign" element={<CampaignStudio />} />
+          <Route path="/studios/live-show" element={<LiveShowStudio />} />
         <Route path="/studios/lesson" element={<LessonStudio />} />
         <Route path="/studios/podcast" element={<PodcastStudio />} />
         <Route path="/studios/docent" element={<DocentStudio />} />

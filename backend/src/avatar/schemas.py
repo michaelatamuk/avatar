@@ -1712,6 +1712,30 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class LiveShowProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    host: str = Field(default="", max_length=120)
+    intro: str = Field(default="", max_length=1200)
+
+
+class LiveShowCueCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    offset_seconds: float = Field(ge=0, le=86400)
+    duration_seconds: float = Field(default=60.0, gt=0, le=86400)
+    kind: str = Field(default="segment", max_length=20)
+    overlay_text: str = Field(default="", max_length=160)
+    notes: str = Field(default="", max_length=1000)
+
+
+class LiveShowCueUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    offset_seconds: float | None = Field(default=None, ge=0, le=86400)
+    duration_seconds: float | None = Field(default=None, gt=0, le=86400)
+    kind: str | None = Field(default=None, max_length=20)
+    overlay_text: str | None = Field(default=None, max_length=160)
+    notes: str | None = Field(default=None, max_length=1000)
+
+
 class CampaignProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     product: str = Field(min_length=1, max_length=120)

@@ -1,0 +1,332 @@
+"""Live Show / Stream Studio: local-only show rundowns and overlay cue sheets.
+
+Shows keep timed cues under <AVATAR_HOME>/live-show/. Export is a self-contained HTML or JSON
+rundown with overlay text. Streaming/OBS control and live switching are not applied yet and are
+labelled honestly. No cloud service is called.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from avatar.config import Settings
+
+KINDS = [
+    {"id": "intro", "title": "Intro"},
+    {"id": "segment", "title": "Segment"},
+    {"id": "interview", "title": "Interview"},
+    {"id": "music", "title": "Music"},
+    {"id": "break", "title": "Break"},
+    {"id": "outro", "title": "Outro"},
+]
+KIND_TITLES = {item["id"]: item["title"] for item in KINDS}
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+
+
+def _clean(value: str, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _clean_multiline(value: str, limit: int) -> str:
+    return str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()[:limit]
+
+
+def _root(settings: Settings) -> Path:
+    return settings.home / "live-show"
+
+
+def _projects_path(settings: Settings) -> Path:
+    return _root(settings) / "projects.json"
+
+
+def _read_projects(settings: Settings) -> list[dict[str, Any]]:
+    path = _projects_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("projects") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_projects(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _projects_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(
+            json.dumps({"projects": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
+    items = _read_projects(settings)
+    for index, item in enumerate(items):
+        if item.get("id") == updated.get("id"):
+            items[index] = updated
+            break
+    _write_projects(settings, items)
+    return updated
+
+
+def list_projects(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(
+        _read_projects(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
+    )
+
+
+def get_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    return next((item for item in _read_projects(settings) if item.get("id") == project_id), None)
+
+
+def create_project(
+    settings: Settings, *, title: str, host: str = "", intro: str = ""
+) -> dict[str, Any]:
+    cleaned = _clean(title, 120)
+    if not cleaned:
+        raise ValueError("Title cannot be empty")
+    now = _now_iso()
+    project_id = _new_id("lvs")
+    project: dict[str, Any] = {
+        "id": project_id,
+        "title": cleaned,
+        "host": _clean(host, 120),
+        "intro": _clean_multiline(intro, 1200),
+        "cues": [],
+        "label": "Local show rundown",
+        "note": (
+            "Local-only show rundown: cues, timings and overlay text are yours. Live switching, "
+            "OBS/RTMP control and stream overlays are not applied yet; export is a self-contained "
+            "HTML/JSON rundown. No cloud service is called."
+        ),
+        "created_at": now,
+        "updated_at": now,
+        "page_url": f"/api/live-show/projects/{project_id}/page",
+        "export_url": f"/api/live-show/projects/{project_id}/export?format=html",
+        "json_url": f"/api/live-show/projects/{project_id}/export?format=json",
+    }
+    _write_projects(settings, [project, *_read_projects(settings)])
+    return project
+
+
+def delete_project(settings: Settings, project_id: str) -> bool:
+    items = _read_projects(settings)
+    remaining = [item for item in items if item.get("id") != project_id]
+    if len(remaining) == len(items):
+        return False
+    _write_projects(settings, remaining)
+    return True
+
+
+def _sort_cues(cues: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    ordered = sorted(cues, key=lambda item: float(item.get("offset_seconds") or 0))
+    for index, cue in enumerate(ordered):
+        cue["order"] = index + 1
+    return ordered
+
+
+def add_cue(
+    settings: Settings,
+    project_id: str,
+    *,
+    title: str,
+    offset_seconds: float,
+    duration_seconds: float = 60.0,
+    kind: str = "segment",
+    overlay_text: str = "",
+    notes: str = "",
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cleaned_title = _clean(title, 120)
+    if not cleaned_title:
+        raise ValueError("Cue title cannot be empty")
+    kind_id = str(kind or "segment").strip().lower()
+    if kind_id not in KIND_TITLES:
+        raise ValueError(f"kind must be one of {', '.join(KIND_TITLES)}")
+    offset = float(offset_seconds)
+    duration = float(duration_seconds)
+    if offset < 0 or duration <= 0 or duration > 86400:
+        raise ValueError("Cue timing must satisfy offset >= 0 and 0 < duration <= 86400")
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    if len(cues) >= 200:
+        raise ValueError("A show can have at most 200 cues")
+    cue = {
+        "id": _new_id("lsc"),
+        "order": len(cues) + 1,
+        "title": cleaned_title,
+        "kind": kind_id,
+        "kind_title": KIND_TITLES[kind_id],
+        "offset_seconds": round(offset, 2),
+        "duration_seconds": round(duration, 2),
+        "overlay_text": _clean(overlay_text, 160),
+        "notes": _clean_multiline(notes, 1000),
+    }
+    cues.append(cue)
+    project["cues"] = _sort_cues(cues)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return cue
+
+
+def update_cue(
+    settings: Settings,
+    project_id: str,
+    cue_id: str,
+    *,
+    title: str | None = None,
+    offset_seconds: float | None = None,
+    duration_seconds: float | None = None,
+    kind: str | None = None,
+    overlay_text: str | None = None,
+    notes: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    cue = next((item for item in cues if item.get("id") == cue_id), None)
+    if cue is None:
+        return None
+    offset = (
+        float(cue.get("offset_seconds") or 0) if offset_seconds is None else float(offset_seconds)
+    )
+    duration = (
+        float(cue.get("duration_seconds") or 60)
+        if duration_seconds is None
+        else float(duration_seconds)
+    )
+    if offset < 0 or duration <= 0 or duration > 86400:
+        raise ValueError("Cue timing must satisfy offset >= 0 and 0 < duration <= 86400")
+    if title is not None:
+        cleaned = _clean(title, 120)
+        if not cleaned:
+            raise ValueError("Cue title cannot be empty")
+        cue["title"] = cleaned
+    if kind is not None:
+        kind_id = str(kind).strip().lower()
+        if kind_id not in KIND_TITLES:
+            raise ValueError(f"kind must be one of {', '.join(KIND_TITLES)}")
+        cue["kind"] = kind_id
+        cue["kind_title"] = KIND_TITLES[kind_id]
+    if overlay_text is not None:
+        cue["overlay_text"] = _clean(overlay_text, 160)
+    if notes is not None:
+        cue["notes"] = _clean_multiline(notes, 1000)
+    cue["offset_seconds"] = round(offset, 2)
+    cue["duration_seconds"] = round(duration, 2)
+    project["cues"] = _sort_cues(cues)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return cue
+
+
+def delete_cue(settings: Settings, project_id: str, cue_id: str) -> bool:
+    project = get_project(settings, project_id)
+    if project is None:
+        return False
+    cues = project.get("cues") if isinstance(project.get("cues"), list) else []
+    remaining = [item for item in cues if item.get("id") != cue_id]
+    if len(remaining) == len(cues):
+        return False
+    project["cues"] = _sort_cues(remaining)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return True
+
+
+def _clock(seconds: float) -> str:
+    total = int(round(max(0.0, seconds)))
+    hours, rem = divmod(total, 3600)
+    minutes, secs = divmod(rem, 60)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
+
+
+def export_html(settings: Settings, project_id: str) -> str | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    esc = html.escape
+    rows: list[str] = []
+    for cue in project.get("cues") or []:
+        offset = float(cue.get("offset_seconds") or 0)
+        duration = float(cue.get("duration_seconds") or 0)
+        overlay = esc(str(cue.get("overlay_text") or ""))
+        notes = esc(str(cue.get("notes") or "")).replace("\n", "<br />")
+        rows.append(
+            "<tr>"
+            f"<td class=\"clock\">{_clock(offset)}</td>"
+            f"<td>{_clock(offset + duration)}</td>"
+            f"<td><span class=\"kind\">{esc(str(cue.get('kind_title') or ''))}</span>"
+            f"<strong>{esc(str(cue.get('title') or ''))}</strong>"
+            + (f'<div class="overlay">Overlay: {overlay}</div>' if overlay else "")
+            + (f'<div class="notes">{notes}</div>' if notes else "")
+            + "</td></tr>"
+        )
+    table = (
+        "<table><thead><tr><th>Start</th><th>End</th><th>Cue</th></tr></thead><tbody>"
+        + "".join(rows)
+        + "</tbody></table>"
+        if rows
+        else '<p class="hint">No cues yet. Add cues in the studio.</p>'
+    )
+    return f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{esc(str(project.get("title") or "Show"))} - Rundown</title>
+<style>
+body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; background: #15131f; color: #f4f1ff; }}
+h1 {{ margin: 0 0 4px; font-size: 26px; }}
+.meta {{ color: #b9b2d4; font-size: 13px; margin: 0 0 16px; }}
+table {{ border-collapse: collapse; width: 100%; max-width: 960px; background: #201c33; border-radius: 12px; overflow: hidden; }}
+th, td {{ text-align: left; padding: 10px 12px; border-bottom: 1px solid #332c52; vertical-align: top; font-size: 13px; }}
+th {{ color: #b9a8ff; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }}
+td.clock {{ font-variant-numeric: tabular-nums; color: #b9a8ff; white-space: nowrap; }}
+.kind {{ display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: #3b3260; color: #d9ceff; padding: 2px 7px; border-radius: 999px; margin-right: 8px; }}
+.overlay {{ margin-top: 6px; font-size: 12px; color: #ffd98a; }}
+.notes {{ margin-top: 4px; font-size: 12px; color: #c9c2e0; line-height: 1.45; }}
+.hint {{ color: #b9b2d4; font-size: 13px; }}
+footer {{ margin-top: 18px; color: #9d96b8; font-size: 11px; max-width: 960px; }}
+</style></head>
+<body>
+<p class="meta">Show rundown - local export on {esc(_now_iso())}</p>
+<h1>{esc(str(project.get("title") or "Show"))}</h1>
+<p class="meta">{("Host: " + esc(str(project.get("host") or "")) + " · ") if project.get("host") else ""}{len(project.get("cues") or [])} cue(s)</p>
+{f'<p class="meta">{esc(str(project.get("intro") or ""))}</p>' if project.get("intro") else ""}
+{table}
+<footer>Live switching, OBS/RTMP control and stream overlays are not applied yet. Review this rundown before going live.</footer>
+</body></html>
+"""
+
+
+def info() -> dict[str, Any]:
+    return {
+        "kinds": [dict(item) for item in KINDS],
+        "label": "Local show rundown",
+        "local_only": True,
+        "live_control_available": False,
+        "note": (
+            "Live Show Studio builds a local rundown with cues, timings and overlay text and "
+            "exports HTML/JSON. Live switching, OBS/RTMP control and stream overlays are not "
+            "applied yet. No cloud service is called."
+        ),
+    }

@@ -1,0 +1,89 @@
+import { request } from './http';
+
+export interface LiveShowCue {
+  id: string;
+  order: number;
+  title: string;
+  kind: string;
+  kind_title: string;
+  offset_seconds: number;
+  duration_seconds: number;
+  overlay_text: string;
+  notes: string;
+}
+
+export interface LiveShowProject {
+  id: string;
+  title: string;
+  host: string;
+  intro: string;
+  cues: LiveShowCue[];
+  label: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+  page_url: string;
+  export_url: string;
+  json_url: string;
+}
+
+export function liveShowProjects(): Promise<{ projects: LiveShowProject[] }> {
+  return request<{ projects: LiveShowProject[] }>('/api/live-show/projects');
+}
+
+export function createLiveShowProject(input: {
+  title: string;
+  host?: string;
+  intro?: string;
+}): Promise<LiveShowProject> {
+  return request<LiveShowProject>('/api/live-show/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: input.title,
+      host: input.host ?? '',
+      intro: input.intro ?? '',
+    }),
+  });
+}
+
+export function deleteLiveShowProject(projectId: string): Promise<void> {
+  return request<void>(`/api/live-show/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function addLiveShowCue(
+  projectId: string,
+  input: {
+    title: string;
+    offsetSeconds: number;
+    durationSeconds: number;
+    kind: string;
+    overlayText?: string;
+    notes?: string;
+  },
+): Promise<LiveShowCue> {
+  return request<LiveShowCue>(
+    `/api/live-show/projects/${encodeURIComponent(projectId)}/cues`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        offset_seconds: input.offsetSeconds,
+        duration_seconds: input.durationSeconds,
+        kind: input.kind,
+        overlay_text: input.overlayText ?? '',
+        notes: input.notes ?? '',
+      }),
+    },
+  );
+}
+
+export function deleteLiveShowCue(projectId: string, cueId: string): Promise<void> {
+  return request<void>(
+    `/api/live-show/projects/${encodeURIComponent(projectId)}/cues/${encodeURIComponent(cueId)}`,
+    { method: 'DELETE' },
+  );
+}

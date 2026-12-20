@@ -255,11 +255,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'live-show',
     title: 'Live Show / Stream Studio',
+    headline: 'Plan a live show rundown',
     description:
-      'Run a recurring persona-hosted show with cue sheets, overlays, sound stings and automatic highlights.',
+      'Build a timed cue sheet with segments, overlay text and notes and export a self-contained HTML/JSON rundown; live switching and OBS/RTMP control are not applied yet.',
     category: 'stage-play',
-    status: 'planned',
-    keywords: 'live show stream host overlays episodes',
+    status: 'available',
+    to: '/studios/live-show',
+    actionKey: 'studios.openLiveShow',
+    keywords: 'live show stream host overlays episodes rundown cues',
   },
   {
     id: 'choreo',
