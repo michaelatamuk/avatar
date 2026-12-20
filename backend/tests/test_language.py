@@ -94,6 +94,15 @@ def test_language_deck_phrases_and_flashcard_export(tmp_path: Path) -> None:
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.content.startswith(b"%PDF")
         assert len(pdf.content) > 2000
+        csv_export = client.get(f"/api/language/decks/{deck_id}/export?format=csv")
+        assert csv_export.status_code == 200
+        assert csv_export.headers["content-type"].startswith("text/csv")
+        assert "attachment" in csv_export.headers["content-disposition"]
+        csv_lines = csv_export.text.strip().splitlines()
+        assert csv_lines[0] == "source,target,note"
+        assert len(csv_lines) == 3
+        assert csv_lines[1].startswith("Good morning,")
+        assert csv_lines[1].endswith(",greeting")
         assert (
             client.get(f"/api/language/decks/{deck_id}/export?format=docx").status_code == 422
         )

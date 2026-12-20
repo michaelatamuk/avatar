@@ -7,7 +7,9 @@ import {
   deleteLookbookProject,
   generateLookbookImage,
   lookbookProjects,
+  updateLookbookLook,
   updateLookbookProject,
+  type LookbookLook,
   type LookbookProject,
 } from '../../api/lookbook';
 
@@ -43,6 +45,12 @@ export function LookbookStudio() {
   const [bIntro, setBIntro] = useState('');
   const [bStyle, setBStyle] = useState('cinematic');
   const [savingBook, setSavingBook] = useState(false);
+  const [editingLookId, setEditingLookId] = useState<string | null>(null);
+  const [lEditTitle, setLEditTitle] = useState('');
+  const [lEditCaption, setLEditCaption] = useState('');
+  const [lEditPieces, setLEditPieces] = useState('');
+  const [lEditPrompt, setLEditPrompt] = useState('');
+  const [savingLook, setSavingLook] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -153,6 +161,38 @@ export function LookbookStudio() {
       setError(errorMessage(caught));
     } finally {
       setAdding(false);
+    }
+  }
+
+  function startEditLook(look: LookbookLook) {
+    setEditingLookId(look.id);
+    setLEditTitle(look.title);
+    setLEditCaption(look.caption);
+    setLEditPieces(look.pieces);
+    setLEditPrompt(look.prompt);
+  }
+
+  async function handleSaveLook(lookId: string) {
+    if (!selected || savingLook) return;
+    if (!lEditTitle.trim() || !lEditPrompt.trim()) return;
+    setSavingLook(true);
+    setError(null);
+    try {
+      const updated = await updateLookbookLook(selected.id, lookId, {
+        title: lEditTitle.trim(),
+        caption: lEditCaption,
+        pieces: lEditPieces,
+        prompt: lEditPrompt.trim(),
+      });
+      replaceProject({
+        ...selected,
+        looks: selected.looks.map((item) => (item.id === lookId ? updated : item)),
+      });
+      setEditingLookId(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingLook(false);
     }
   }
 
@@ -447,6 +487,63 @@ export function LookbookStudio() {
                         </span>
                       )}
                     </div>
+                    {editingLookId === look.id ? (
+                      <div className="creator-form">
+                        <label className="field">
+                          <span className="field-label">Look title</span>
+                          <input
+                            value={lEditTitle}
+                            maxLength={120}
+                            onChange={(event) => setLEditTitle(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Caption</span>
+                          <input
+                            value={lEditCaption}
+                            maxLength={400}
+                            onChange={(event) => setLEditCaption(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Garments (pieces)</span>
+                          <input
+                            value={lEditPieces}
+                            maxLength={300}
+                            onChange={(event) => setLEditPieces(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Illustration prompt</span>
+                          <textarea
+                            rows={2}
+                            value={lEditPrompt}
+                            maxLength={400}
+                            onChange={(event) => setLEditPrompt(event.target.value)}
+                          />
+                        </label>
+                        <div className="creator-actions">
+                          <button
+                            type="button"
+                            className="primary-button"
+                            disabled={savingLook || !lEditTitle.trim() || !lEditPrompt.trim()}
+                            onClick={() => void handleSaveLook(look.id)}
+                          >
+                            {savingLook ? 'Saving...' : 'Save look'}
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button"
+                            disabled={savingLook}
+                            onClick={() => setEditingLookId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                    {look.caption && <p className="mv-scene-lyrics">{look.caption}</p>}
                     {look.pieces && <p className="field-hint">{look.pieces}</p>}
                     <p className="field-hint">{look.prompt}</p>
                     <div className="mv-scene-actions">
@@ -460,6 +557,14 @@ export function LookbookStudio() {
                       </button>
                       <button
                         type="button"
+                        className="secondary-button"
+                        disabled={busy !== null}
+                        onClick={() => startEditLook(look)}
+                      >
+                        Edit look
+                      </button>
+                      <button
+                        type="button"
                         className="text-button"
                         disabled={busy !== null}
                         onClick={() => void handleDeleteLook(look.id)}
@@ -467,6 +572,8 @@ export function LookbookStudio() {
                         Remove
                       </button>
                     </div>
+                      </>
+                    )}
                   </div>
                 </article>
               ))}

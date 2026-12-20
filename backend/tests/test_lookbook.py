@@ -129,6 +129,43 @@ def test_lookbook_project_looks_images_and_export(tmp_path: Path) -> None:
         )
         assert client.put("/api/lookbook/projects/lb-missing", json={"title": "X"}).status_code == 404
 
+        edited_look = client.put(
+            f"/api/lookbook/projects/{project_id}/looks/{look_body['id']}",
+            json={
+                "title": "Coat and hat",
+                "caption": "Evening fit",
+                "pieces": "wool coat, felt hat",
+                "prompt": "Editorial photo of a wool coat and felt hat",
+            },
+        )
+        assert edited_look.status_code == 200
+        look_json = edited_look.json()
+        assert look_json["title"] == "Coat and hat"
+        assert look_json["caption"] == "Evening fit"
+        assert look_json["pieces"] == "wool coat, felt hat"
+        assert look_json["prompt"] == "Editorial photo of a wool coat and felt hat"
+        assert (
+            client.put(
+                f"/api/lookbook/projects/{project_id}/looks/{look_body['id']}",
+                json={"title": " "},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/lookbook/projects/{project_id}/looks/{look_body['id']}",
+                json={"prompt": "  "},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/lookbook/projects/{project_id}/looks/lbl-missing",
+                json={"title": "X"},
+            ).status_code
+            == 404
+        )
+
         listed = client.get("/api/lookbook/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/lookbook/projects/lb-missing").status_code == 404

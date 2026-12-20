@@ -44,6 +44,7 @@ describe('Lookbook Studio', () => {
   it('adds a look, generates local art and links the lookbook export', async () => {
     let lookBody: Record<string, unknown> | null = null;
     let bookBody: Record<string, unknown> | null = null;
+    let lookEditBody: Record<string, unknown> | null = null;
     const generated = {
       ...look,
       image_id: 'img-lb-1',
@@ -64,6 +65,20 @@ describe('Lookbook Studio', () => {
             season: 'Autumn/Winter',
             intro: 'An evening capsule.',
             style: 'neon',
+          };
+        },
+      },
+      {
+        method: 'PUT',
+        path: '/api/lookbook/projects/lb-1/looks/lbl-1',
+        body: (request: RecordedRequest) => {
+          lookEditBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...look,
+            title: 'Coat and hat',
+            caption: 'Evening fit',
+            pieces: 'wool coat, felt hat',
+            prompt: 'Editorial photo of a coat and hat',
           };
         },
       },
@@ -124,6 +139,30 @@ describe('Lookbook Studio', () => {
     });
     expect(image).toHaveAttribute('src', '/api/imagine/images/img-lb-1');
     expect(within(card).getByText('Local demo')).toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: 'Edit look' }));
+    expect(within(card).getByLabelText('Look title')).toHaveValue('Coat and scarf');
+    expect(within(card).getByLabelText('Garments (pieces)')).toHaveValue(
+      'wool coat, cashmere scarf',
+    );
+    await user.clear(within(card).getByLabelText('Look title'));
+    await user.type(within(card).getByLabelText('Look title'), 'Coat and hat');
+    await user.type(within(card).getByLabelText('Caption'), 'Evening fit');
+    await user.clear(within(card).getByLabelText('Garments (pieces)'));
+    await user.type(within(card).getByLabelText('Garments (pieces)'), 'wool coat, felt hat');
+    const lookPrompt = within(card).getByLabelText('Illustration prompt');
+    await user.clear(lookPrompt);
+    await user.type(lookPrompt, 'Editorial photo of a coat and hat');
+    await user.click(within(card).getByRole('button', { name: 'Save look' }));
+    expect(await within(card).findByText('Coat and hat')).toBeInTheDocument();
+    expect(within(card).getByText('Evening fit')).toBeInTheDocument();
+    expect(within(card).getByText('wool coat, felt hat')).toBeInTheDocument();
+    expect(lookEditBody).toEqual({
+      title: 'Coat and hat',
+      caption: 'Evening fit',
+      pieces: 'wool coat, felt hat',
+      prompt: 'Editorial photo of a coat and hat',
+    });
 
     await user.click(within(board).getByRole('button', { name: 'Edit lookbook' }));
     expect(within(board).getByLabelText('Collection title')).toHaveValue('Autumn Notes');

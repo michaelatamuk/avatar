@@ -1792,6 +1792,12 @@ class VenueSpotCreate(BaseModel):
     prompt: str = Field(default="", max_length=400)
 
 
+class VenueSpotUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    caption: str | None = Field(default=None, max_length=600)
+    prompt: str | None = Field(default=None, max_length=400)
+
+
 class VenueNarrationRequest(BaseModel):
     language: str = Field(default="en", max_length=12)
     voice_id: str = Field(default="default", max_length=80)
@@ -1863,6 +1869,13 @@ class LookbookLookCreate(BaseModel):
     caption: str = Field(default="", max_length=400)
     pieces: str = Field(default="", max_length=300)
     prompt: str = Field(default="", max_length=400)
+
+
+class LookbookLookUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    caption: str | None = Field(default=None, max_length=400)
+    pieces: str | None = Field(default=None, max_length=300)
+    prompt: str | None = Field(default=None, max_length=400)
 
 
 class AccessProjectCreate(BaseModel):

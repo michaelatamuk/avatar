@@ -50,6 +50,7 @@ describe('Venue Studio', () => {
   it('adds a spot, generates local art and links the accessible walkthrough', async () => {
     let spotBody: Record<string, unknown> | null = null;
     let projectBody: Record<string, unknown> | null = null;
+    let spotEditBody: Record<string, unknown> | null = null;
     const generated = {
       ...spot,
       image_id: 'img-v-1',
@@ -68,6 +69,21 @@ describe('Venue Studio', () => {
     fetchMock = installFetchMock([
       { path: '/api/venue/projects', body: { projects: [] } },
       { method: 'POST', path: '/api/venue/projects', status: 201, body: project },
+      {
+        method: 'PUT',
+        path: '/api/venue/projects/ven-1/spots/vsp-1',
+        body: (request: RecordedRequest) => {
+          spotEditBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+          return {
+            ...generated,
+            title: 'East entrance',
+            caption: 'Lanterns glow above the east door.',
+            prompt: 'Wide shot of the east entrance with glowing lanterns',
+            narration_ready: false,
+            narration_url: '',
+          };
+        },
+      },
       {
         method: 'PUT',
         path: '/api/venue/projects/ven-1',
@@ -155,6 +171,33 @@ describe('Venue Studio', () => {
     expect(audio).toHaveAttribute('src', '/api/venue/projects/ven-1/spots/vsp-1/narration');
     expect(within(card).getByText(/Synthetic narration \(local TTS\)/)).toBeInTheDocument();
     expect(within(card).getByText(/generated locally with TTS/)).toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: 'Edit spot' }));
+    expect(within(card).getByLabelText('Spot title')).toHaveValue('Entrance');
+    expect(within(card).getByLabelText('Caption')).toHaveValue(
+      'Paper lanterns hang above the doorway.',
+    );
+    expect(within(card).getByLabelText('Image prompt')).toHaveValue(
+      'Wide view of a gallery entrance with paper lanterns',
+    );
+    await user.clear(within(card).getByLabelText('Spot title'));
+    await user.type(within(card).getByLabelText('Spot title'), 'East entrance');
+    await user.clear(within(card).getByLabelText('Caption'));
+    await user.type(within(card).getByLabelText('Caption'), 'Lanterns glow above the east door.');
+    await user.clear(within(card).getByLabelText('Image prompt'));
+    await user.type(
+      within(card).getByLabelText('Image prompt'),
+      'Wide shot of the east entrance with glowing lanterns',
+    );
+    await user.click(within(card).getByRole('button', { name: 'Save spot' }));
+    expect(await within(card).findByText('East entrance')).toBeInTheDocument();
+    expect(within(card).getByText('Lanterns glow above the east door.')).toBeInTheDocument();
+    expect(within(card).queryByLabelText('Narration: East entrance')).not.toBeInTheDocument();
+    expect(spotEditBody).toEqual({
+      title: 'East entrance',
+      caption: 'Lanterns glow above the east door.',
+      prompt: 'Wide shot of the east entrance with glowing lanterns',
+    });
 
     await user.click(within(board).getByRole('button', { name: 'Edit venue' }));
     expect(within(board).getByLabelText('Venue title')).toHaveValue('Lantern Hall');

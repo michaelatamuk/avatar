@@ -95,6 +95,25 @@ export function addVenueSpot(
   });
 }
 
+export function updateVenueSpot(
+  projectId: string,
+  spotId: string,
+  input: { title?: string; caption?: string; prompt?: string },
+): Promise<VenueSpot> {
+  return request<VenueSpot>(
+    `/api/venue/projects/${encodeURIComponent(projectId)}/spots/${encodeURIComponent(spotId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        caption: input.caption,
+        prompt: input.prompt,
+      }),
+    },
+  );
+}
+
 export function deleteVenueSpot(projectId: string, spotId: string): Promise<void> {
   return request<void>(
     `/api/venue/projects/${encodeURIComponent(projectId)}/spots/${encodeURIComponent(spotId)}`,

@@ -23,6 +23,8 @@ flashcard page from your own phrase pairs.
   The UI plays it with a `Synthetic speech (local TTS)` label and the note says to check
   pronunciation with a fluent speaker. Audio is embedded as base64 in the HTML phrasebook cards
   (clicking the player does not flip the card); removing the phrase removes its audio.
+- **Download phrasebook CSV** (`GET .../export?format=csv`): plain CSV with columns
+  `source,target,note` for every phrase (useful for spreadsheets or flashcard import).
 - **Download phrasebook PDF** (`GET .../export?format=pdf`): printable phrasebook with deck
   title, language, level and numbered phrase boxes (source, translation, note) plus the
   "phrases are written by you" footer.

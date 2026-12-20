@@ -87,6 +87,26 @@ export function addLookbookLook(
   });
 }
 
+export function updateLookbookLook(
+  projectId: string,
+  lookId: string,
+  input: { title?: string; caption?: string; pieces?: string; prompt?: string },
+): Promise<LookbookLook> {
+  return request<LookbookLook>(
+    `/api/lookbook/projects/${encodeURIComponent(projectId)}/looks/${encodeURIComponent(lookId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: input.title,
+        caption: input.caption,
+        pieces: input.pieces,
+        prompt: input.prompt,
+      }),
+    },
+  );
+}
+
 export function deleteLookbookLook(projectId: string, lookId: string): Promise<void> {
   return request<void>(
     `/api/lookbook/projects/${encodeURIComponent(projectId)}/looks/${encodeURIComponent(lookId)}`,

@@ -134,6 +134,41 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         )
         assert client.put("/api/venue/projects/ven-missing", json={"title": "X"}).status_code == 404
 
+        edited_spot = client.put(
+            f"/api/venue/projects/{project_id}/spots/{spot_body['id']}",
+            json={
+                "title": "East entrance",
+                "caption": "Lanterns glow above the east door.",
+                "prompt": "Wide shot of the east entrance with glowing lanterns",
+            },
+        )
+        assert edited_spot.status_code == 200
+        spot_json = edited_spot.json()
+        assert spot_json["title"] == "East entrance"
+        assert spot_json["caption"] == "Lanterns glow above the east door."
+        assert spot_json["prompt"] == "Wide shot of the east entrance with glowing lanterns"
+        assert (
+            client.put(
+                f"/api/venue/projects/{project_id}/spots/{spot_body['id']}",
+                json={"title": " "},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/venue/projects/{project_id}/spots/{spot_body['id']}",
+                json={"prompt": "  "},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.put(
+                f"/api/venue/projects/{project_id}/spots/vsp-missing",
+                json={"title": "X"},
+            ).status_code
+            == 404
+        )
+
         listed = client.get("/api/venue/projects")
         assert [item["id"] for item in listed.json()["projects"]] == [project_id]
         assert client.get("/api/venue/projects/ven-missing").status_code == 404
@@ -223,6 +258,29 @@ def test_venue_spot_synthetic_narration_is_embedded_and_labelled(tmp_path: Path)
         assert "data:audio/wav;base64," in document
         assert "Synthetic narration (local TTS)" in document
         assert '"audio":' in document
+
+        prompt_only = client.put(
+            f"/api/venue/projects/{project['id']}/spots/{spot['id']}",
+            json={"prompt": "A new wide shot of the entrance"},
+        )
+        assert prompt_only.status_code == 200
+        assert prompt_only.json()["narration_ready"] is True
+        edited_spot = client.put(
+            f"/api/venue/projects/{project['id']}/spots/{spot['id']}",
+            json={"title": "New entrance", "caption": "The lanterns moved inside."},
+        )
+        assert edited_spot.status_code == 200
+        edited_spot_body = edited_spot.json()
+        assert edited_spot_body["title"] == "New entrance"
+        assert edited_spot_body["caption"] == "The lanterns moved inside."
+        assert edited_spot_body["narration_ready"] is False
+        assert edited_spot_body["narration_url"] == ""
+        assert (
+            client.get(
+                f"/api/venue/projects/{project['id']}/spots/{spot['id']}/narration"
+            ).status_code
+            == 404
+        )
 
         assert (
             client.delete(

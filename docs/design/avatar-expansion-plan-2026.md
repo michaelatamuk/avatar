@@ -89,6 +89,10 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Language Studio gained a phrasebook CSV export (`?format=csv`); Lookbook Studio gained Edit look
+  (`PUT /api/lookbook/projects/{id}/looks/{look_id}`); Venue Studio gained Edit spot
+  (`PUT /api/venue/projects/{id}/spots/{spot_id}`, invalidating narration on title/caption edits
+  and keeping it on prompt-only edits).
 - Storyboard Studio gained Edit storyboard (title/style/persona/script via existing
   `PUT /api/storyboard/projects/{id}`); Documentary Studio gained Edit documentary
   (title/subject/intro via existing `PUT /api/documentary/projects/{id}`); Shorts Studio gained

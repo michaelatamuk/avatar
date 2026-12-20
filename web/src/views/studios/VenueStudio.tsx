@@ -8,8 +8,10 @@ import {
   generateVenueSpotImage,
   renderVenueSpotNarration,
   updateVenueProject,
+  updateVenueSpot,
   venueProjects,
   type VenueProject,
+  type VenueSpot,
 } from '../../api/venue';
 import { useLocalVoices } from '../../state/useLocalVoices';
 
@@ -44,6 +46,11 @@ export function VenueStudio() {
   const [eAccess, setEAccess] = useState('');
   const [eStyle, setEStyle] = useState('cinematic');
   const [savingProject, setSavingProject] = useState(false);
+  const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
+  const [sEditTitle, setSEditTitle] = useState('');
+  const [sEditCaption, setSEditCaption] = useState('');
+  const [sEditPrompt, setSEditPrompt] = useState('');
+  const [savingSpot, setSavingSpot] = useState(false);
   const [sTitle, setSTitle] = useState('');
   const [sCaption, setSCaption] = useState('');
   const [sPrompt, setSPrompt] = useState('');
@@ -169,6 +176,36 @@ export function VenueStudio() {
       setError(errorMessage(caught));
     } finally {
       setAdding(false);
+    }
+  }
+
+  function startEditSpot(spot: VenueSpot) {
+    setEditingSpotId(spot.id);
+    setSEditTitle(spot.title);
+    setSEditCaption(spot.caption);
+    setSEditPrompt(spot.prompt);
+  }
+
+  async function handleSaveSpot(spotId: string) {
+    if (!selected || savingSpot) return;
+    if (!sEditTitle.trim() || !sEditPrompt.trim()) return;
+    setSavingSpot(true);
+    setError(null);
+    try {
+      const updated = await updateVenueSpot(selected.id, spotId, {
+        title: sEditTitle.trim(),
+        caption: sEditCaption,
+        prompt: sEditPrompt.trim(),
+      });
+      replaceProject({
+        ...selected,
+        spots: selected.spots.map((item) => (item.id === spotId ? updated : item)),
+      });
+      setEditingSpotId(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSavingSpot(false);
     }
   }
 
@@ -497,6 +534,59 @@ export function VenueStudio() {
                         </span>
                       )}
                     </div>
+                    {editingSpotId === spot.id ? (
+                      <div className="creator-form">
+                        <label className="field">
+                          <span className="field-label">Spot title</span>
+                          <input
+                            value={sEditTitle}
+                            maxLength={120}
+                            onChange={(event) => setSEditTitle(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Caption</span>
+                          <textarea
+                            rows={2}
+                            value={sEditCaption}
+                            maxLength={600}
+                            onChange={(event) => setSEditCaption(event.target.value)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="field-label">Image prompt</span>
+                          <textarea
+                            rows={2}
+                            value={sEditPrompt}
+                            maxLength={400}
+                            onChange={(event) => setSEditPrompt(event.target.value)}
+                          />
+                        </label>
+                        <p className="field-hint">
+                          Changing the title or caption removes the old local narration audio; generate
+                          it again after saving.
+                        </p>
+                        <div className="creator-actions">
+                          <button
+                            type="button"
+                            className="primary-button"
+                            disabled={savingSpot || !sEditTitle.trim() || !sEditPrompt.trim()}
+                            onClick={() => void handleSaveSpot(spot.id)}
+                          >
+                            {savingSpot ? 'Saving...' : 'Save spot'}
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button"
+                            disabled={savingSpot}
+                            onClick={() => setEditingSpotId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
                     {spot.caption && <p className="mv-scene-lyrics">{spot.caption}</p>}
                     <p className="field-hint">{spot.prompt}</p>
                     <div className="mv-scene-actions">
@@ -518,6 +608,14 @@ export function VenueStudio() {
                       </button>
                       <button
                         type="button"
+                        className="secondary-button"
+                        disabled={busy !== null}
+                        onClick={() => startEditSpot(spot)}
+                      >
+                        Edit spot
+                      </button>
+                      <button
+                        type="button"
                         className="text-button"
                         disabled={busy !== null}
                         onClick={() => void handleDeleteSpot(spot.id)}
@@ -525,6 +623,8 @@ export function VenueStudio() {
                         Remove
                       </button>
                     </div>
+                      </>
+                    )}
                     {spot.narration_ready && (
                       <div className="clean-result">
                         <span className="field-label">{spot.narration_label} (local TTS)</span>

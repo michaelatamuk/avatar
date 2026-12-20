@@ -7,6 +7,7 @@ cloud service is called. Export is a self-contained HTML phrasebook / flashcard 
 from __future__ import annotations
 
 import base64
+import csv
 import html
 import io
 import json
@@ -594,4 +595,22 @@ def export_pdf(settings: Settings, deck_id: str) -> bytes | None:
     finish()
     buffer = io.BytesIO()
     pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()
+
+
+def export_csv(settings: Settings, deck_id: str) -> str | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["source", "target", "note"])
+    for phrase in deck.get("phrases") or []:
+        writer.writerow(
+            [
+                phrase.get("source") or "",
+                phrase.get("target") or "",
+                phrase.get("note") or "",
+            ]
+        )
     return buffer.getvalue()

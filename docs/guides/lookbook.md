@@ -14,6 +14,9 @@ local look illustrations.
 - **Edit lookbook:** **Edit lookbook** opens collection title, season, short intro and
   illustration style and saves via `PUT /api/lookbook/projects/{id}`; updated title, season and
   intro appear in the HTML/PDF lookbook exports.
+- **Edit look:** each look card has **Edit look** (look title, caption, garments/pieces,
+  illustration prompt) saved through `PUT /api/lookbook/projects/{id}/looks/{look_id}`; cards now
+  show the caption when present.
 - **Open lookbook page** (`GET /api/lookbook/projects/{id}/page`), **Download lookbook HTML**
   (`GET .../export?format=html`) and **Download PDF lookbook** (`...?format=pdf`): self-contained
   editorial HTML with base64 illustrations and AI-generated badges, or a multi-page Pillow PDF

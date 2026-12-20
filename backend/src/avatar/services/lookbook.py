@@ -218,6 +218,42 @@ def add_look(
     return look
 
 
+def update_look(
+    settings: Settings,
+    project_id: str,
+    look_id: str,
+    *,
+    title: str | None = None,
+    caption: str | None = None,
+    pieces: str | None = None,
+    prompt: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    looks = project.get("looks") if isinstance(project.get("looks"), list) else []
+    look = next((item for item in looks if item.get("id") == look_id), None)
+    if look is None:
+        return None
+    if title is not None:
+        cleaned_title = _clean(title, 120)
+        if not cleaned_title:
+            raise ValueError("Look title cannot be empty")
+        look["title"] = cleaned_title
+    if caption is not None:
+        look["caption"] = _clean(caption, 400)
+    if pieces is not None:
+        look["pieces"] = _clean(pieces, 300)
+    if prompt is not None:
+        cleaned_prompt = _clean(prompt, 400)
+        if not cleaned_prompt:
+            raise ValueError("Look prompt cannot be empty")
+        look["prompt"] = cleaned_prompt
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return look
+
+
 def delete_look(settings: Settings, project_id: str, look_id: str) -> bool:
     project = get_project(settings, project_id)
     if project is None:

@@ -171,7 +171,9 @@ from avatar.schemas import (
     VenueProjectCreate,
     VenueProjectUpdate,
     VenueSpotCreate,
+    VenueSpotUpdate,
     LookbookLookCreate,
+    LookbookLookUpdate,
     LookbookProjectCreate,
     LookbookProjectUpdate,
     BriefingProjectCreate,
@@ -627,6 +629,7 @@ from avatar.services.venue import (
     narration_path as venue_narration_path,
     render_spot_narration as venue_render_spot_narration,
     update_project as venue_update_project,
+    update_spot as venue_update_spot,
 )
 from avatar.services.live_show import (
     add_cue as live_show_add_cue,
@@ -663,6 +666,7 @@ from avatar.services.lookbook import (
     get_project as lookbook_get_project,
     info as lookbook_info,
     list_projects as lookbook_list_projects,
+    update_look as lookbook_update_look,
     update_project as lookbook_update_project,
 )
 from avatar.services.access import (
@@ -710,6 +714,7 @@ from avatar.services.language import (
     delete_phrase as language_delete_phrase,
     update_deck as language_update_deck,
     update_phrase as language_update_phrase,
+    export_csv as language_export_csv,
     export_html as language_export_html,
     export_pdf as language_export_pdf,
     get_deck as language_get_deck,
@@ -12189,6 +12194,26 @@ def venue_spot_add(
     return spot
 
 
+@router.put("/venue/projects/{project_id}/spots/{spot_id}")
+def venue_spot_update(
+    project_id: str,
+    spot_id: str,
+    payload: VenueSpotUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        spot = venue_update_spot(
+            settings, project_id, spot_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if spot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
+    return spot
+
+
 @router.delete("/venue/projects/{project_id}/spots/{spot_id}", status_code=status.HTTP_204_NO_CONTENT)
 def venue_spot_delete(
     project_id: str, spot_id: str, settings: Settings = Depends(get_settings)
@@ -12682,6 +12707,26 @@ def lookbook_look_add(
         ) from exc
     if look is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return look
+
+
+@router.put("/lookbook/projects/{project_id}/looks/{look_id}")
+def lookbook_look_update(
+    project_id: str,
+    look_id: str,
+    payload: LookbookLookUpdate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        look = lookbook_update_look(
+            settings, project_id, look_id, **payload.model_dump(exclude_none=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if look is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Look not found")
     return look
 
 
@@ -13402,10 +13447,19 @@ def language_deck_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf"}:
+    if cleaned not in {"html", "pdf", "csv"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html or pdf",
+            detail="format must be html, pdf or csv",
+        )
+    if cleaned == "csv":
+        csv_text = language_export_csv(settings, deck_id)
+        if csv_text is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+        return Response(
+            content=csv_text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{deck_id}-phrasebook.csv"'},
         )
     if cleaned == "pdf":
         pdf = language_export_pdf(settings, deck_id)

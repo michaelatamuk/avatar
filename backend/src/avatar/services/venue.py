@@ -242,6 +242,61 @@ def add_spot(
     return spot
 
 
+def update_spot(
+    settings: Settings,
+    project_id: str,
+    spot_id: str,
+    *,
+    title: str | None = None,
+    caption: str | None = None,
+    prompt: str | None = None,
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    spots = project.get("spots") if isinstance(project.get("spots"), list) else []
+    spot = next((item for item in spots if item.get("id") == spot_id), None)
+    if spot is None:
+        return None
+    audio_changed = False
+    if title is not None:
+        cleaned_title = _clean(title, 120)
+        if not cleaned_title:
+            raise ValueError("Spot title cannot be empty")
+        if cleaned_title != str(spot.get("title") or ""):
+            audio_changed = True
+        spot["title"] = cleaned_title
+    if caption is not None:
+        cleaned_caption = _clean_multiline(caption, 600)
+        if cleaned_caption != str(spot.get("caption") or ""):
+            audio_changed = True
+        spot["caption"] = cleaned_caption
+    if prompt is not None:
+        cleaned_prompt = _clean(prompt, 400)
+        if not cleaned_prompt:
+            raise ValueError("Spot prompt cannot be empty")
+        spot["prompt"] = cleaned_prompt
+    if audio_changed and spot.get("narration_ready"):
+        old_name = str(spot.get("narration_filename") or "")
+        if old_name:
+            (_narration_dir(settings) / old_name).unlink(missing_ok=True)
+        spot.update(
+            {
+                "narration_ready": False,
+                "narration_filename": "",
+                "narration_url": "",
+                "narration_bytes": 0,
+                "narration_duration_seconds": 0.0,
+                "narration_rendered_at": "",
+                "narration_note": "",
+                "narration_label": "Synthetic narration",
+            }
+        )
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return spot
+
+
 def delete_spot(settings: Settings, project_id: str, spot_id: str) -> bool:
     project = get_project(settings, project_id)
     if project is None:
