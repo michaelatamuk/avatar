@@ -27,6 +27,11 @@ const FALLBACK_MODES: EnhanceMode[] = [
     title: 'Sharpen & restore',
     description: 'Soften noise, improve contrast and sharpen details.',
   },
+  {
+    id: 'colorize',
+    title: 'Colorize (needs local worker)',
+    description: 'Add natural color with the local enhance worker; not available offline.',
+  },
 ];
 
 function errorMessage(error: unknown): string {
@@ -202,7 +207,13 @@ export function EnhanceTool() {
               <span className="field-label">Mode</span>
               <select value={mode} onChange={(event) => setMode(event.target.value)}>
                 {modes.map((item) => (
-                  <option key={item.id} value={item.id}>
+                  <option
+                    key={item.id}
+                    value={item.id}
+                    disabled={
+                      item.id === 'colorize' && !catalog?.worker?.worker_enhance_available
+                    }
+                  >
                     {item.title}
                   </option>
                 ))}

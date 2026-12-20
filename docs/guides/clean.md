@@ -19,6 +19,11 @@ Clean (`/clean`, listed under Other tools) is a local-only audio helper with thr
   that this is a basic local filter, not neural Demucs separation.
 - No cloud audio service is called and a non-loopback worker URL is ignored. The UI shows
   "Using the built-in basic local filters" unless a local worker advertises a `clean` capability.
+- **Local worker path:** worker `POST /v1/clean` (`audio` + `mode` = `denoise` | `vocals` |
+  `instrumental`) delegates to an optional demucs engine and returns WAV; when the worker
+  advertises `clean`, the backend sends the decoded WAV there and records `generator:
+  worker-model` with the worker model name, falling back to the built-in filters if the worker
+  is unavailable or returns invalid audio.
 
 ## API
 

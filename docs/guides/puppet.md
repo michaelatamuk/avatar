@@ -27,7 +27,8 @@ Puppet Theater (`/studios/puppet`, Stage & Play) writes short, gentle puppet pla
   request.
 - **Optional synthetic scene narration:** `POST .../scenes/{scene_id}/narration` synthesizes the
   scene line (with the puppet's name when a speaker is chosen) using the local TTS helper into a
-  WAV (`GET .../scenes/{scene_id}/narration`), labelled **Synthetic narration** in the UI and
+  WAV (`GET .../scenes/{scene_id}/narration`), labelled **Synthetic narration** in the UI with a
+**Download narration WAV** link and
   embedded as base64 audio in the exported reader. No child voice cloning is used.
 - **Download script PDF** (`GET .../export?format=pdf`): printable script with title, practice
   line, cast list and every scene (speaker, title, text, sound cue) plus the built-in-cast and

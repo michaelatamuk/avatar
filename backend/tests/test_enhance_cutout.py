@@ -45,7 +45,12 @@ def test_enhance_catalog_generate_fetch_and_delete(tmp_path: Path) -> None:
         assert presets.status_code == 200
         body = presets.json()
         assert body["local_only"] is True
-        assert [item["id"] for item in body["modes"]] == ["upscale2", "upscale4", "restore"]
+        assert [item["id"] for item in body["modes"]] == [
+            "upscale2",
+            "upscale4",
+            "restore",
+            "colorize",
+        ]
         assert body["worker"]["worker_enhance_available"] is False
 
         created = client.post(
@@ -89,6 +94,13 @@ def test_enhance_catalog_generate_fetch_and_delete(tmp_path: Path) -> None:
             data={"mode": "oil"},
             files={"image": ("photo.png", _png_bytes(), "image/png")},
         ).status_code == 422
+        colorize_offline = client.post(
+            "/api/enhance/images",
+            data={"mode": "colorize"},
+            files={"image": ("photo.png", _png_bytes(), "image/png")},
+        )
+        assert colorize_offline.status_code == 422
+        assert "local enhance worker" in colorize_offline.json()["detail"]
         assert client.post(
             "/api/enhance/images",
             data={"mode": "upscale2"},

@@ -41,6 +41,13 @@ MODES: list[dict[str, Any]] = [
         "description": "Soften noise, improve contrast and sharpen details.",
         "factor": 1,
     },
+    {
+        "id": "colorize",
+        "title": "Colorize",
+        "description": "Add natural color to a black-and-white photo with the local enhance worker.",
+        "factor": 1,
+        "worker_only": True,
+    },
 ]
 MODE_BY_ID = {item["id"]: item for item in MODES}
 MAX_OUTPUT_SIDE = 4096
@@ -213,9 +220,18 @@ def generate_image(
         if result_png:
             generator = "worker-model"
             model_name = status["worker_model"] or "diffusers"
-            label = "AI-assisted edit"
-            note = "Enhanced locally by the worker image model."
+            if mode_id == "colorize":
+                label = "AI-assisted colorize"
+                note = "Colourised locally by the worker image model."
+            else:
+                label = "AI-assisted edit"
+                note = "Enhanced locally by the worker image model."
     if not result_png:
+        if mode_spec.get("worker_only"):
+            raise ValueError(
+                "Colorize needs the local enhance worker; enable it to colourise photos. "
+                "No fake colorisation is applied."
+            )
         try:
             enhanced = _pil_enhance(original, mode_id)
         except ValueError:

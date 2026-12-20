@@ -157,6 +157,13 @@ function ObjectCard({
               aria-label={`Narration: ${object.title}`}
             />
             <p className="field-hint">{object.narration_note}</p>
+            <a
+              className="text-button"
+              href={object.narration_url}
+              download={`${projectId}-${object.id}-narration.wav`}
+            >
+              Download narration WAV
+            </a>
           </div>
         )}
       </div>

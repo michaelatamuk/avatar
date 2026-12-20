@@ -25,8 +25,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
+
 from avatar.config import Settings
-from avatar.services.local_worker import worker_capability
+from avatar.services.local_worker import (
+    worker_base_url,
+    worker_capability,
+    worker_headers,
+)
 
 MODES: list[dict[str, str]] = [
     {
@@ -151,6 +157,33 @@ def worker_status(settings: Settings) -> dict[str, Any]:
     status = worker_capability(settings, "clean")
     status["worker_clean_available"] = bool(status.pop("worker_available"))
     return status
+
+
+def _call_worker_clean(settings: Settings, wav_data: bytes, mode: str) -> bytes | None:
+    base_url = worker_base_url(settings)
+    if not base_url:
+        return None
+    try:
+        with httpx.Client(timeout=float(settings.worker_timeout_seconds)) as client:
+            response = client.post(
+                f"{base_url}/v1/clean",
+                data={"mode": mode},
+                files={"audio": ("audio.wav", wav_data, "audio/wav")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError:
+        return None
+    if response.status_code != 200 or not response.content:
+        return None
+    if response.content[:4] != b"RIFF":
+        return None
+    try:
+        with wave.open(io.BytesIO(response.content), "rb") as reader:
+            if reader.getnframes() <= 0:
+                return None
+    except Exception:
+        return None
+    return response.content
 
 
 def _ffmpeg_binary(settings: Settings) -> str:
@@ -304,6 +337,26 @@ def create_clip(
         raise ValueError("Audio has no frames")
     processed = _process(cleaned_mode, channels, samples)
     out_bytes = _wav_bytes(channels, rate, array.array("h", processed))
+    output_channels = channels
+    generator = "local-demo"
+    model_name = "local-demo"
+    note = NOTE
+    status = worker_status(settings)
+    if status["worker_clean_available"]:
+        worker_wav = _call_worker_clean(settings, wav_data, cleaned_mode)
+        if worker_wav:
+            try:
+                w_channels, w_rate, w_frames, _ = _decode_wav(worker_wav)
+            except ValueError:
+                pass
+            else:
+                out_bytes = worker_wav
+                output_channels = w_channels
+                rate = w_rate
+                frames = w_frames
+                generator = "worker-model"
+                model_name = status["worker_model"] or "demucs"
+                note = "Separated locally by the worker audio model."
     clip_id = _new_id()
     directory = _clips_dir(settings)
     directory.mkdir(parents=True, exist_ok=True)
@@ -325,11 +378,11 @@ def create_clip(
         "bytes": len(out_bytes),
         "duration_seconds": round(frames / float(rate), 2) if rate else 0.0,
         "sample_rate": rate,
-        "channels": channels,
-        "generator": "local-demo",
-        "model": "local-demo",
+        "channels": output_channels,
+        "generator": generator,
+        "model": model_name,
         "label": AI_LABEL,
-        "note": NOTE,
+        "note": note,
         "created_at": _now_iso(),
         "audio_url": f"/api/clean/clips/{clip_id}",
         "original_url": f"/api/clean/clips/{clip_id}/original",

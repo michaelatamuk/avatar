@@ -77,6 +77,15 @@ class WorkerSettings(BaseSettings):
     cutout_backend: str = "rembg"
     cutout_model: str = "u2net"
 
+    # Optional local audio separation / denoise (Clean tool): demucs, no cloud APIs.
+    clean_backend: str = "demucs"
+    clean_model: str = "htdemucs"
+
+    # Optional local singing voice conversion (Karaoke AI cover): Seed-VC, no cloud APIs.
+    voice_convert_backend: str = "seed_vc"
+    voice_convert_model: str = "Plachtaa/seed-vc"
+    voice_convert_max_seconds: int = 120
+
     # Optional local image-to-3D (Sculpt tool): TripoSR, no cloud APIs.
     # sculpt_backend: "triposr" (default) or "none" to disable.
     sculpt_backend: str = "triposr"

@@ -90,6 +90,12 @@ local workers (`/v1/enhance`, `/v1/cutout`) for neural results.
   a large-print easy-read PDF; Choreo Studio gained a PDF routine sheet export; Karaoke lyric lines
   are click-to-seek; Shorts clips gained an in-player range preview that pauses at the clip end,
   plus local STT transcription with estimated clip suggestions added only on explicit user action.
+- Wave 1 ability leftovers: Enhance gained a worker-gated Colorize mode (honest offline `422`);
+  Family Archive gained the Colorize mode with **AI-colourised** labels; Clean worker gained
+  `/v1/clean` (optional demucs engine) and the backend now uses it when advertised, falling back
+  to built-in filters; worker gained `/v1/voice/convert` (optional Seed-VC engine) and Karaoke
+  gained consent-gated **Generate AI cover vocal** with AI cover audio/download and consent
+  withdrawal cleanup; Venue, Puppet, Exhibit and Language narration cards gained download links.
 - Shorts, Storyboard and Venue gained CSV exports (`GET .../export?format=csv`: clips, panels,
   spots); Puppet Theater, Storyboard and Lookbook gained client-side shelf filters (scenes,
   panels, looks).

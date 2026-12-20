@@ -11,6 +11,9 @@ restores them locally while preserving the untouched original, and exports a sli
   `PUT /api/archive/entries/{id}`; original and restored images are untouched.
 - Each entry stores an untouched original PNG under `<AVATAR_HOME>/archive/images/` and keeps
   its original dimensions.
+- **Colorize (needs local enhance worker):** worker-only mode; offline the restore request returns
+  an honest `422` and the original stays untouched. Worker results are labelled
+  **AI-colourised** in the API, UI, HTML and PDF exports.
 - **Restore photo** runs the local Enhance service in the chosen mode (Sharpen & restore,
   Upscale A-2, Upscale A-4): a local worker model when available, otherwise the built-in Pillow
   fallback. The archive copies the result into its own `-restored.png` file and removes the

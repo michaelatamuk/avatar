@@ -202,3 +202,57 @@ describe('Karaoke Studio', () => {
     expect(await within(player).findByText('33.4s')).toBeInTheDocument();
   });
 });
+
+
+describe('Karaoke AI cover', () => {
+  it('generates and plays an AI cover only when the local worker is available', async () => {
+    const covered = {
+      ...project,
+      cover_ready: true,
+      cover_url: '/api/karaoke/projects/kar-1/cover',
+      cover_bytes: 32000,
+      cover_rendered_at: NOW,
+      cover_generator: 'worker-model',
+      cover_model: 'seed-vc',
+      cover_label: 'AI cover',
+      cover_note: 'AI cover vocal generated locally with the worker voice-conversion model.',
+      cover_voice_id: 'default',
+    };
+    fetchMock = installFetchMock([
+      {
+        path: '/api/karaoke/info',
+        body: {
+          audio_types: ['audio/wav'],
+          label: 'Karaoke - local',
+          local_only: true,
+          conversion_available: true,
+          worker: { worker_voice_convert_available: true, worker_model: 'seed-vc' },
+          note: 'Karaoke runs locally.',
+        },
+      },
+      { path: '/api/karaoke/projects', body: { projects: [project] } },
+      { path: '/api/sing/songs', body: { songs: [] } },
+      {
+        method: 'POST',
+        path: '/api/karaoke/projects/kar-1/cover',
+        status: 201,
+        body: covered,
+      },
+    ]);
+    const { user } = renderWithProviders(<KaraokeStudio />, { route: '/studios/karaoke' });
+    await screen.findByRole('region', { name: 'Karaoke player' });
+    await user.click(screen.getByRole('button', { name: 'Generate AI cover vocal' }));
+    const coverAudio = await screen.findByLabelText('AI cover: Lantern Song');
+    expect(coverAudio).toHaveAttribute('src', '/api/karaoke/projects/kar-1/cover');
+    expect(screen.getByText('AI cover (local worker)')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Download AI cover WAV' }),
+    ).toHaveAttribute('href', '/api/karaoke/projects/kar-1/cover');
+    expect(
+      fetchMock.calls.some(
+        (call) =>
+          call.method === 'POST' && call.url === '/api/karaoke/projects/kar-1/cover',
+      ),
+    ).toBe(true);
+  });
+});

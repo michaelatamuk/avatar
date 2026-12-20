@@ -815,8 +815,10 @@ from avatar.services.exhibit import (
 from avatar.services.karaoke import (
     AUDIO_TYPES as KARAOKE_AUDIO_TYPES,
     audio_path as karaoke_audio_path,
+    cover_audio_path as karaoke_cover_audio_path,
     create_project as karaoke_create_project,
     delete_project as karaoke_delete_project,
+    generate_cover as karaoke_generate_cover,
     export_lrc as karaoke_export_lrc,
     export_json as karaoke_export_json,
     export_pdf as karaoke_export_pdf,
@@ -824,6 +826,7 @@ from avatar.services.karaoke import (
     get_project as karaoke_get_project,
     list_projects as karaoke_list_projects,
     update_project as karaoke_update_project,
+    worker_status as karaoke_worker_status,
 )
 from avatar.services.sculpt import (
     create_model as sculpt_create_model,
@@ -14610,16 +14613,19 @@ def exhibit_project_export(
 
 
 @router.get("/karaoke/info")
-def karaoke_info() -> dict[str, Any]:
+def karaoke_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    worker = karaoke_worker_status(settings)
     return {
         "audio_types": sorted(KARAOKE_AUDIO_TYPES),
         "label": "Karaoke - local",
         "local_only": True,
-        "conversion_available": False,
+        "conversion_available": bool(worker["worker_voice_convert_available"]),
+        "worker": worker,
         "note": (
             "Karaoke playback, synced lyrics and LRC/SRT exports run on this machine. Basic "
-            "instrumental separation uses Clean on stereo WAV. AI cover conversion needs a local "
-            "voice-conversion worker plus explicit consent and is not applied yet."
+            "instrumental separation uses Clean on stereo WAV. AI cover conversion runs only "
+            "with recorded consent and a local voice-conversion worker (RVC / Seed-VC); without "
+            "the worker it stays disabled and honest."
         ),
     }
 
@@ -14739,6 +14745,40 @@ def karaoke_project_instrumental(
     return FileResponse(
         path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
     )
+
+
+@router.get("/karaoke/projects/{project_id}/cover")
+def karaoke_project_cover_audio(
+    project_id: str, settings: Settings = Depends(get_settings)
+) -> FileResponse:
+    try:
+        path, media_type = karaoke_cover_audio_path(settings, project_id)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Cover audio not found"
+        ) from exc
+    return FileResponse(
+        path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.post("/karaoke/projects/{project_id}/cover", status_code=status.HTTP_201_CREATED)
+async def karaoke_project_cover_create(
+    project_id: str,
+    voice_id: str = Form(default="default", max_length=80),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = await run_in_threadpool(
+            karaoke_generate_cover, settings, project_id, voice_id=voice_id
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.get("/karaoke/projects/{project_id}/export")
@@ -15222,7 +15262,7 @@ def archive_info() -> dict[str, Any]:
     return {
         "modes": archive_list_modes(),
         "label": "Real photo",
-        "restore_labels": ["Local restore", "AI-assisted restore"],
+        "restore_labels": ["Local restore", "AI-assisted restore", "AI-colourised"],
         "local_only": True,
         "note": (
             "Family Archive keeps the original photo untouched and stores restored copies "

@@ -12,6 +12,7 @@ from avatar_worker.engines import (
     SUPPORTED_LANGUAGES,
     VOICE_PRESETS,
     AnimateEngine,
+    CleanEngine,
     EngineError,
     CutoutEngine,
     EnhanceEngine,
@@ -23,6 +24,7 @@ from avatar_worker.engines import (
     Transcript,
     TTSEngine,
     VisionEngine,
+    VoiceConvertEngine,
     build_stt,
     build_tts,
 )
@@ -55,6 +57,8 @@ class WorkerService:
         enhance_engine: EnhanceEngine | None = None,
         cutout_engine: CutoutEngine | None = None,
         sculpt_engine: SculptEngine | None = None,
+        clean_engine: CleanEngine | None = None,
+        voice_convert_engine: VoiceConvertEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -112,6 +116,16 @@ class WorkerService:
             state="ready" if sculpt_engine is not None else "not_loaded",
             model=getattr(sculpt_engine, "model_name", settings.sculpt_model),
         )
+        self._clean_engine: CleanEngine | None = clean_engine
+        self._clean_state = _EngineSlot(
+            state="ready" if clean_engine is not None else "not_loaded",
+            model=getattr(clean_engine, "model_name", settings.clean_model),
+        )
+        self._voice_convert_engine: VoiceConvertEngine | None = voice_convert_engine
+        self._voice_convert_state = _EngineSlot(
+            state="ready" if voice_convert_engine is not None else "not_loaded",
+            model=getattr(voice_convert_engine, "model_name", settings.voice_convert_model),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -154,6 +168,16 @@ class WorkerService:
         if self._sculpt_engine is None:
             self._sculpt_engine = SculptEngine(self.settings)
         return self._sculpt_engine
+
+    def _get_clean_engine(self) -> CleanEngine:
+        if self._clean_engine is None:
+            self._clean_engine = CleanEngine(self.settings)
+        return self._clean_engine
+
+    def _get_voice_convert_engine(self) -> VoiceConvertEngine:
+        if self._voice_convert_engine is None:
+            self._voice_convert_engine = VoiceConvertEngine(self.settings)
+        return self._voice_convert_engine
 
     def _get_lipsync(self) -> MuseTalkLipsync:
         if self._lipsync is None:
@@ -199,6 +223,8 @@ class WorkerService:
             "enhance": self._get_enhance_engine().available(),
             "cutout": self._get_cutout_engine().available(),
             "sculpt": self._get_sculpt_engine().available(),
+            "clean": self._get_clean_engine().available(),
+            "voice_convert": self._get_voice_convert_engine().available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -267,6 +293,18 @@ class WorkerService:
                     backend=self.settings.sculpt_backend,
                     model=self._sculpt_state.model,
                     error=self._sculpt_state.error,
+                ),
+                "clean": ModelStatus(
+                    state=self._clean_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.clean_backend,
+                    model=self._clean_state.model,
+                    error=self._clean_state.error,
+                ),
+                "voice_convert": ModelStatus(
+                    state=self._voice_convert_state.state,  # type: ignore[arg-type]
+                    backend=self.settings.voice_convert_backend,
+                    model=self._voice_convert_state.model,
+                    error=self._voice_convert_state.error,
                 ),
             },
         )
@@ -531,6 +569,51 @@ class WorkerService:
             raise WorkerError(f"Cutout failed: {exc.__class__.__name__}") from exc
         self._cutout_state.state = "ready"
         self._cutout_state.error = None
+        return result
+
+    def clean_audio(self, audio_bytes: bytes, mode: str = "denoise") -> bytes:
+        engine = self._get_clean_engine()
+        if not engine.available():
+            raise WorkerError("Clean is not available on this worker")
+        self._clean_state.state = "loading"
+        try:
+            result = engine.generate(audio_bytes, mode=mode)
+        except EngineError as exc:
+            self._clean_state.state = "error"
+            self._clean_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._clean_state.state = "error"
+            self._clean_state.error = exc.__class__.__name__
+            raise WorkerError(f"Clean failed: {exc.__class__.__name__}") from exc
+        self._clean_state.state = "ready"
+        self._clean_state.error = None
+        return result
+
+    def convert_voice(
+        self,
+        audio_bytes: bytes,
+        reference_bytes: bytes | None = None,
+        voice_id: str = "default",
+    ) -> bytes:
+        engine = self._get_voice_convert_engine()
+        if not engine.available():
+            raise WorkerError("Voice conversion is not available on this worker")
+        self._voice_convert_state.state = "loading"
+        try:
+            result = engine.generate(
+                audio_bytes, reference_bytes=reference_bytes, voice_id=voice_id
+            )
+        except EngineError as exc:
+            self._voice_convert_state.state = "error"
+            self._voice_convert_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._voice_convert_state.state = "error"
+            self._voice_convert_state.error = exc.__class__.__name__
+            raise WorkerError(f"Voice conversion failed: {exc.__class__.__name__}") from exc
+        self._voice_convert_state.state = "ready"
+        self._voice_convert_state.error = None
         return result
 
     def sculpt_model(self, image_bytes: bytes) -> bytes:

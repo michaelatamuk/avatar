@@ -13,7 +13,8 @@ exhibit page.
   caption, facts or source (client-side, with a "No objects match this filter." empty state).
 - Edit each object's title, facts and source; approve/unapprove or remove it.
 - Generate **synthetic narration** from an object's facts with the local TTS helper (labelled
-  `Synthetic narration`, audio player in the UI). Facts are required before narration.
+  `Synthetic narration`, audio player and **Download narration WAV** link in the UI). Facts are
+required before narration.
 - **Download objects CSV** (`GET .../export?format=csv`): curator checklist rows
   `order,title,caption,facts,source,approved,narration_ready`.
 - **Download exhibit JSON** (`GET .../export?format=json`): full exhibit JSON with project

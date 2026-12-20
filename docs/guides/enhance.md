@@ -11,10 +11,12 @@ or runs a gentle restore pass, and shows a before/after preview with PNG downloa
   and sharpening for restore. Result badge: **Local Pillow**, label **Local edit**. The note says
   plainly that it is a basic local enhance and points to the worker for neural quality.
 - **Optional GPU worker:** `POST /v1/enhance` (form: `image`, `mode` = `upscale2` | `upscale4` |
-  `restore`) returns PNG. The worker engine uses a local diffusers upscaler
-  (`AVATAR_WORKER_ENHANCE_MODEL`, default `stabilityai/stable-diffusion-x4-upscaler`) and resizes
-  the result to the requested target; result badge **Local enhance model**, label
-  **AI-assisted edit**.
+  `restore` | `colorize`) returns PNG. `colorize` is worker-only: offline it returns an honest
+  `422` asking for the local enhance worker instead of faking colourisation; when the worker
+  returns a result the label is **AI-assisted colorize**. The worker engine uses a local
+  diffusers upscaler (`AVATAR_WORKER_ENHANCE_MODEL`, default
+  `stabilityai/stable-diffusion-x4-upscaler`) and resizes the result to the requested target;
+  result badge **Local enhance model**, label **AI-assisted edit** (or **AI-assisted colorize**).
 - Original and enhanced PNGs are stored separately; originals are never overwritten.
 
 ## Using Enhance
@@ -22,13 +24,15 @@ or runs a gentle restore pass, and shows a before/after preview with PNG downloa
 Open **Other tools** → **Open Enhance**, or `/enhance` / the command palette (`Open Enhance`).
 
 1. Upload a JPG/PNG/WebP (up to 8 MB).
-2. Pick a **mode**: Upscale ×2, Upscale ×4 or Sharpen & restore.
+2. Pick a **mode**: Upscale ×2, Upscale ×4, Sharpen & restore or Colorize (Colorize is disabled
+   in the UI unless a local enhance worker is available).
 3. Press **Enhance photo**. The result card shows the before/after images with dimensions, mode,
    generator badge, note, **Download PNG** and **Delete**.
 4. Earlier results stay in the gallery strip on the same page.
 
-Colourisation is planned as a later Enhance mode (`Colorize`) once a suitable local colourisation
-worker is wired; it is not advertised in the UI yet.
+Colourisation is exposed as the worker-gated **Colorize** mode (disabled in the UI when no local
+enhance worker is available); offline it never claims colourisation. The local model weights
+still need to be supplied to the worker before real colourisation quality can be evaluated.
 
 ## Worker configuration
 

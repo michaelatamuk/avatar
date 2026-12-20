@@ -675,6 +675,13 @@ export function VenueStudio() {
                         <p className="field-hint">
                           {spot.narration_duration_seconds}s · {spot.narration_note}
                         </p>
+                        <a
+                          className="text-button"
+                          href={spot.narration_url}
+                          download={`${selected.id}-${spot.id}-narration.wav`}
+                        >
+                          Download narration WAV
+                        </a>
                       </div>
                     )}
                   </div>

@@ -155,6 +155,10 @@ describe('Exhibit Studio', () => {
     await user.click(within(card).getByRole('button', { name: 'Generate narration' }));
     const audio = await within(card).findByLabelText('Narration: Paper lantern');
     expect(audio).toHaveAttribute('src', '/api/exhibit/projects/exh-1/objects/exo-1/narration');
+    expect(within(card).getByRole('link', { name: 'Download narration WAV' })).toHaveAttribute(
+      'href',
+      '/api/exhibit/projects/exh-1/objects/exo-1/narration',
+    );
     expect(within(card).getByText(/Synthetic narration generated locally/)).toBeInTheDocument();
 
     await user.click(within(shelf).getByRole('button', { name: 'Edit exhibit' }));

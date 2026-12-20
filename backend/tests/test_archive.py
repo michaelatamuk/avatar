@@ -35,7 +35,12 @@ def test_archive_info_and_entry_lifecycle(tmp_path: Path) -> None:
         body = info.json()
         assert body["local_only"] is True
         assert body["label"] == "Real photo"
-        assert [item["id"] for item in body["modes"]] == ["restore", "upscale2", "upscale4"]
+        assert [item["id"] for item in body["modes"]] == [
+            "restore",
+            "upscale2",
+            "upscale4",
+            "colorize",
+        ]
         assert "untouched" in body["note"]
 
         created = client.post(

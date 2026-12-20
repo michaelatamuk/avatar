@@ -23,6 +23,8 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["capabilities"]["sound"] is True
     assert body["capabilities"]["enhance"] is True
     assert body["capabilities"]["cutout"] is True
+    assert body["capabilities"]["clean"] is True
+    assert body["capabilities"]["voice_convert"] is True
     assert body["models"]["stt"]["state"] == "ready"
     assert body["models"]["tts"]["state"] == "ready"
     assert body["models"]["image"]["state"] == "ready"
@@ -39,6 +41,10 @@ def test_health_and_capabilities(client: TestClient) -> None:
     assert body["models"]["enhance"]["model"] == "fake-enhance"
     assert body["models"]["cutout"]["state"] == "ready"
     assert body["models"]["cutout"]["model"] == "fake-cutout"
+    assert body["models"]["clean"]["state"] == "ready"
+    assert body["models"]["clean"]["model"] == "fake-clean"
+    assert body["models"]["voice_convert"]["state"] == "ready"
+    assert body["models"]["voice_convert"]["model"] == "fake-voice-convert"
 
 
 def test_voices_lists_qwen3_presets(client: TestClient) -> None:
@@ -729,3 +735,62 @@ def test_sculpt_forwards_image_and_reports_capability(client: TestClient) -> Non
         ).status_code
         == 415
     )
+
+
+def test_clean_forwards_audio_and_validates() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/clean",
+        data={"mode": "vocals"},
+        files={"audio": ("song.wav", b"RIFFsong", "audio/wav")},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("audio/wav")
+    assert response.content == b"RIFFfake-clean-wav"
+    calls = client.app.state.service._clean_engine.calls
+    assert calls == [{"audio_bytes": b"RIFFsong", "mode": "vocals"}]
+    assert (
+        client.post(
+            "/v1/clean",
+            data={"mode": "karaoke"},
+            files={"audio": ("song.wav", b"RIFFsong", "audio/wav")},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v1/clean",
+            data={"mode": "denoise"},
+            files={"audio": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )
+
+
+def test_voice_convert_forwards_source_reference_and_voice() -> None:
+    client, _, _ = make_client()
+    response = client.post(
+        "/v1/voice/convert",
+        data={"voice_id": "  persona-a  "},
+        files={
+            "audio": ("song.wav", b"RIFFsong", "audio/wav"),
+            "reference": ("voice.wav", b"RIFFref", "audio/wav"),
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("audio/wav")
+    assert response.content == b"RIFFfake-cover-wav"
+    calls = client.app.state.service._voice_convert_engine.calls
+    assert calls[0]["audio_bytes"] == b"RIFFsong"
+    assert calls[0]["reference_bytes"] == b"RIFFref"
+    assert calls[0]["voice_id"] == "persona-a"
+    bad_type = client.post(
+        "/v1/voice/convert",
+        files={"audio": ("notes.txt", b"hello", "text/plain")},
+    )
+    assert bad_type.status_code == 415
+    empty = client.post(
+        "/v1/voice/convert",
+        files={"audio": ("song.wav", b"", "audio/wav")},
+    )
+    assert empty.status_code == 400

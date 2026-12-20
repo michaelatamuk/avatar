@@ -171,6 +171,9 @@ describe('Language Studio', () => {
     await user.click(within(board).getByRole('button', { name: 'Hear pronunciation' }));
     const audio = await within(board).findByLabelText('Pronunciation: Buenos días');
     expect(audio).toHaveAttribute('src', '/api/language/decks/lng-1/phrases/lnp-1/narration');
+    expect(
+      within(board).getByRole('link', { name: 'Download pronunciation WAV' }),
+    ).toHaveAttribute('href', '/api/language/decks/lng-1/phrases/lnp-1/narration');
     expect(within(board).getAllByText(/Synthetic speech \(local TTS\)/).length).toBeGreaterThan(0);
     expect(within(board).getByText(/generated locally with TTS/)).toBeInTheDocument();
     const narrationCall = fetchMock.calls.find(

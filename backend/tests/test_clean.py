@@ -159,3 +159,38 @@ def test_clean_non_wav_needs_local_ffmpeg(tmp_path: Path, monkeypatch) -> None:
         )
         assert response.status_code == 422
         assert "wav" in response.json()["detail"].lower()
+
+
+def test_clean_uses_local_worker_when_available(tmp_path: Path, monkeypatch) -> None:
+    worker_wav = _wav()
+
+    def fake_status(settings):
+        return {
+            "worker_configured": True,
+            "worker_local": True,
+            "worker_url": "http://127.0.0.1:8793",
+            "worker_model": "htdemucs",
+            "worker_error": None,
+            "worker_clean_available": True,
+        }
+
+    def fake_call(settings, wav_data, mode):
+        assert mode == "vocals"
+        assert wav_data[:4] == b"RIFF"
+        return worker_wav
+
+    monkeypatch.setattr("avatar.services.clean.worker_status", fake_status)
+    monkeypatch.setattr("avatar.services.clean._call_worker_clean", fake_call)
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        created = client.post(
+            "/api/clean/clips",
+            data={"mode": "vocals"},
+            files={"audio": ("song.wav", _wav(), "audio/wav")},
+        )
+        assert created.status_code == 201
+        clip = created.json()
+        assert clip["generator"] == "worker-model"
+        assert clip["model"] == "htdemucs"
+        assert "worker audio model" in clip["note"]
+        cleaned = client.get(clip["audio_url"])
+        assert cleaned.content == worker_wav

@@ -42,7 +42,8 @@ def test_karaoke_project_lrc_lyrics_instrumental_and_exports(tmp_path: Path) -> 
         body = info.json()
         assert body["local_only"] is True
         assert body["conversion_available"] is False
-        assert "not applied" in body["note"]
+        assert body["worker"]["worker_voice_convert_available"] is False
+        assert "voice-conversion worker" in body["note"]
 
         created = client.post(
             "/api/karaoke/projects",
@@ -62,8 +63,10 @@ def test_karaoke_project_lrc_lyrics_instrumental_and_exports(tmp_path: Path) -> 
         assert project["synced"] is True
         assert project["consent_confirmed"] is True
         assert project["label"] == "Karaoke - local"
-        assert "not applied" in project["note"]
-        assert "not applied" in project["conversion_note"]
+        assert "voice-conversion worker" in project["note"]
+        assert "Generate AI cover vocal" in project["conversion_note"]
+        assert project["cover_ready"] is False
+        assert project["cover_label"] == "AI cover"
         lines = project["lines"]
         assert [line["text"] for line in lines] == ["First line", "Second line", "plain outro"]
         assert lines[0]["start_seconds"] == 5.0
@@ -195,3 +198,63 @@ def test_karaoke_accepts_srt_lyrics_timestamps(tmp_path: Path) -> None:
         assert "[00:03.25]Second SRT line on two rows" in lrc
         assert "[00:07.50]First SRT line" in lrc
         assert client.delete(f"/api/karaoke/projects/{project['id']}").status_code == 204
+
+
+def test_karaoke_cover_requires_consent_and_local_worker(tmp_path: Path, monkeypatch) -> None:
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        created = client.post(
+            "/api/karaoke/projects",
+            data={"title": "Cover Test", "lyrics": "Line one", "consent_confirmed": "false"},
+            files={"audio": ("lantern.wav", _stereo_wav(), "audio/wav")},
+        )
+        project = created.json()
+        project_id = project["id"]
+        no_consent = client.post(f"/api/karaoke/projects/{project_id}/cover")
+        assert no_consent.status_code == 422
+        assert "consent" in no_consent.json()["detail"].lower()
+        client.put(f"/api/karaoke/projects/{project_id}", json={"consent_confirmed": True})
+        offline = client.post(f"/api/karaoke/projects/{project_id}/cover")
+        assert offline.status_code == 422
+        assert "voice-conversion worker" in offline.json()["detail"]
+        assert client.get(f"/api/karaoke/projects/{project_id}/cover").status_code == 404
+
+        cover_wav = _stereo_wav(frames=1600)
+
+        def fake_status(settings):
+            return {
+                "worker_configured": True,
+                "worker_local": True,
+                "worker_url": "http://127.0.0.1:8793",
+                "worker_model": "seed-vc-test",
+                "worker_error": None,
+                "worker_voice_convert_available": True,
+            }
+
+        def fake_call(settings, audio_bytes, filename, media_type, voice_id):
+            assert audio_bytes[:4] == b"RIFF"
+            assert voice_id == "default"
+            return cover_wav
+
+        monkeypatch.setattr("avatar.services.karaoke.worker_status", fake_status)
+        monkeypatch.setattr("avatar.services.karaoke._call_worker_cover", fake_call)
+        generated = client.post(f"/api/karaoke/projects/{project_id}/cover")
+        assert generated.status_code == 201
+        body = generated.json()
+        assert body["cover_ready"] is True
+        assert body["cover_url"] == f"/api/karaoke/projects/{project_id}/cover"
+        assert body["cover_label"] == "AI cover"
+        assert body["cover_model"] == "seed-vc-test"
+        assert "AI cover vocal generated locally" in body["cover_note"]
+        audio = client.get(body["cover_url"])
+        assert audio.status_code == 200
+        assert audio.headers["content-type"] == "audio/wav"
+        assert audio.content == cover_wav
+
+        withdrawn = client.put(
+            f"/api/karaoke/projects/{project_id}", json={"consent_confirmed": False}
+        )
+        assert withdrawn.status_code == 200
+        assert withdrawn.json()["cover_ready"] is False
+        assert client.get(body["cover_url"]).status_code == 404
+        assert client.post(f"/api/karaoke/projects/{project_id}/cover").status_code == 422
+        assert client.post("/api/karaoke/projects/kar-missing/cover").status_code == 404

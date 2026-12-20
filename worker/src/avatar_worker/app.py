@@ -581,7 +581,7 @@ def create_app(
         mode: str = Form(default="upscale2"),
         svc: WorkerService = Depends(get_service),
     ) -> Response:
-        if mode not in {"upscale2", "upscale4", "restore"}:
+        if mode not in {"upscale2", "upscale4", "restore", "colorize"}:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown enhance mode"
             )
@@ -637,6 +637,86 @@ def create_app(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
             ) from exc
         return Response(content=result, media_type="image/png")
+
+    @app.post("/v1/clean", dependencies=[Depends(verify_token)])
+    async def clean(
+        audio: UploadFile = File(...),
+        mode: str = Form(default="denoise"),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        if mode not in {"denoise", "vocals", "instrumental"}:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown clean mode"
+            )
+        content_type = (audio.content_type or "").lower()
+        if content_type and content_type not in ALLOWED_AUDIO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+            )
+        data = await audio.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Audio is too large",
+            )
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+        try:
+            result = svc.clean_audio(data, mode=mode)
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=result, media_type="audio/wav")
+
+    @app.post("/v1/voice/convert", dependencies=[Depends(verify_token)])
+    async def voice_convert(
+        audio: UploadFile = File(...),
+        reference: UploadFile | None = File(default=None),
+        voice_id: str = Form(default="default"),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        content_type = (audio.content_type or "").lower()
+        if content_type and content_type not in ALLOWED_AUDIO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+            )
+        data = await audio.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Audio is too large",
+            )
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+        reference_data: bytes | None = None
+        if reference is not None:
+            ref_type = (reference.content_type or "").lower()
+            if ref_type and ref_type not in ALLOWED_AUDIO_TYPES:
+                raise HTTPException(
+                    status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                    detail="Reference audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+                )
+            reference_data = await reference.read(settings.max_audio_bytes + 1)
+            if len(reference_data) > settings.max_audio_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Reference audio is too large",
+                )
+            if not reference_data:
+                reference_data = None
+        cleaned_voice = " ".join(voice_id.split())[:80] or "default"
+        try:
+            result = svc.convert_voice(
+                data, reference_bytes=reference_data, voice_id=cleaned_voice
+            )
+        except WorkerError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        return Response(content=result, media_type="audio/wav")
 
     @app.post("/v1/sculpt", dependencies=[Depends(verify_token)])
     async def sculpt(

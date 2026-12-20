@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   createKaraokeProject,
   deleteKaraokeProject,
+  generateKaraokeCover,
+  karaokeInfo,
   karaokeProjects,
   updateKaraokeProject,
+  type KaraokeInfo,
   type KaraokeProject,
 } from '../../api/karaoke';
 import { singSongs, type SingSong } from '../../api/sing';
@@ -23,6 +26,7 @@ function formatLrcTimestamp(seconds: number): string {
 export function KaraokeStudio() {
   const [projects, setProjects] = useState<KaraokeProject[]>([]);
   const [songs, setSongs] = useState<SingSong[]>([]);
+  const [info, setInfo] = useState<KaraokeInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -43,17 +47,23 @@ export function KaraokeStudio() {
   const [shifting, setShifting] = useState(false);
   const [copyingLrc, setCopyingLrc] = useState(false);
   const [copiedLrc, setCopiedLrc] = useState(false);
+  const [generatingCover, setGeneratingCover] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([karaokeProjects(), singSongs().catch(() => ({ songs: [] as SingSong[] }))])
-      .then(([projectData, songData]) => {
+    Promise.all([
+      karaokeProjects(),
+      singSongs().catch(() => ({ songs: [] as SingSong[] })),
+      karaokeInfo().catch(() => null),
+    ])
+      .then(([projectData, songData, infoData]) => {
         if (cancelled) return;
         setProjects(projectData.projects);
         setSelectedId((current) => current ?? projectData.projects[0]?.id ?? null);
         setSongs(songData.songs);
+        setInfo(infoData);
       })
       .catch((caught) => {
         if (!cancelled) setError(errorMessage(caught));
@@ -75,6 +85,23 @@ export function KaraokeStudio() {
     setProjects((previous) =>
       previous.map((project) => (project.id === updated.id ? updated : project)),
     );
+  }
+
+  async function handleGenerateCover() {
+    if (!selected || generatingCover) return;
+    if (!selected.consent_confirmed) {
+      setError('Record consent before generating an AI cover vocal.');
+      return;
+    }
+    setGeneratingCover(true);
+    setError(null);
+    try {
+      replaceProject(await generateKaraokeCover(selected.id));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setGeneratingCover(false);
+    }
   }
 
   async function handleCopyLrc() {
@@ -564,6 +591,46 @@ export function KaraokeStudio() {
           </div>
           <div className="creator-note">
             <p>{selected.conversion_note}</p>
+            {selected.cover_ready && selected.cover_url && (
+              <div className="clean-result">
+                <span className="field-label">{selected.cover_label || 'AI cover'} (local worker)</span>
+                <audio
+                  controls
+                  src={selected.cover_url}
+                  aria-label={`AI cover: ${selected.title}`}
+                />
+                <p className="field-hint">{selected.cover_note}</p>
+                <a
+                  className="text-button"
+                  href={selected.cover_url}
+                  download={`${selected.id}-cover.wav`}
+                >
+                  Download AI cover WAV
+                </a>
+              </div>
+            )}
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={
+                  generatingCover || !selected.consent_confirmed || !info?.conversion_available
+                }
+                onClick={() => void handleGenerateCover()}
+              >
+                {generatingCover ? 'Generating AI cover…' : 'Generate AI cover vocal'}
+              </button>
+            </div>
+            {!selected.consent_confirmed && (
+              <p className="field-hint">
+                Record consent before generating an AI cover vocal.
+              </p>
+            )}
+            {!info?.conversion_available && (
+              <p className="field-hint">
+                AI cover needs the local voice-conversion worker (RVC / Seed-VC).
+              </p>
+            )}
             <button
               type="button"
               className="text-button"

@@ -686,6 +686,13 @@ export function PuppetStudio() {
                         aria-label={`Narration: ${scene.title}`}
                       />
                       <p className="field-hint">{scene.narration_note}</p>
+                      <a
+                        className="text-button"
+                        href={scene.narration_url}
+                        download={`${selected.id}-${scene.id}-narration.wav`}
+                      >
+                        Download narration WAV
+                      </a>
                     </div>
                   )}
                 </article>

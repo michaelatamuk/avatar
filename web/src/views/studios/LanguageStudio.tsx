@@ -793,6 +793,13 @@ export function LanguageStudio() {
                           aria-label={`Pronunciation: ${phrase.target}`}
                         />
                         <p className="field-hint">{phrase.narration_note}</p>
+                        <a
+                          className="text-button"
+                          href={phrase.narration_url}
+                          download={`${selected.id}-${phrase.id}-pronunciation.wav`}
+                        >
+                          Download pronunciation WAV
+                        </a>
                       </div>
                     )}
                   </article>

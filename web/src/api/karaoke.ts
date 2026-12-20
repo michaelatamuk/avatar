@@ -26,6 +26,45 @@ export interface KaraokeProject {
   updated_at: string;
   lrc_url: string;
   srt_url: string;
+  cover_ready?: boolean;
+  cover_url?: string;
+  cover_bytes?: number;
+  cover_rendered_at?: string;
+  cover_generator?: string;
+  cover_model?: string;
+  cover_label?: string;
+  cover_note?: string;
+  cover_voice_id?: string;
+}
+
+export interface KaraokeInfo {
+  audio_types: string[];
+  label: string;
+  local_only: boolean;
+  conversion_available: boolean;
+  worker?: {
+    worker_configured?: boolean;
+    worker_local?: boolean;
+    worker_voice_convert_available?: boolean;
+    worker_model?: string;
+  };
+  note: string;
+}
+
+export function karaokeInfo(): Promise<KaraokeInfo> {
+  return request<KaraokeInfo>('/api/karaoke/info');
+}
+
+export function generateKaraokeCover(
+  projectId: string,
+  voiceId = 'default',
+): Promise<KaraokeProject> {
+  const form = new FormData();
+  form.append('voice_id', voiceId);
+  return request<KaraokeProject>(
+    `/api/karaoke/projects/${encodeURIComponent(projectId)}/cover`,
+    { method: 'POST', body: form },
+  );
 }
 
 export function karaokeProjects(): Promise<{ projects: KaraokeProject[] }> {

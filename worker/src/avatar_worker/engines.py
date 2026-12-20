@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import inspect
 import io
 import tempfile
@@ -1236,7 +1237,12 @@ class EnhanceEngine:
 
                 kwargs: dict[str, Any] = {"image": original}
                 if accepts("prompt"):
-                    kwargs["prompt"] = "high quality detailed photo, sharp focus"
+                    if mode == "colorize":
+                        kwargs["prompt"] = (
+                            "naturally colorized photograph, realistic colors, detailed"
+                        )
+                    else:
+                        kwargs["prompt"] = "high quality detailed photo, sharp focus"
                 if "num_inference_steps" in params:
                     kwargs["num_inference_steps"] = int(self.settings.enhance_steps or 20)
                 if "guidance_scale" in params:
@@ -1247,7 +1253,7 @@ class EnhanceEngine:
                     raise EngineError("Enhance model returned no image")
                 output = images[0].convert("RGB")
                 width, height = original.size
-                if mode == "restore":
+                if mode in {"restore", "colorize"}:
                     target = (width, height)
                 elif mode == "upscale4":
                     target = (width * 4, height * 4)
@@ -1403,3 +1409,157 @@ def build_tts(settings: WorkerSettings) -> TTSEngine | None:
     if backend in {"qwen3", "qwen3-tts", "qwen-tts"}:
         return Qwen3TTS(settings)
     raise EngineError(f"Unknown TTS backend: {settings.tts_backend!r}")
+
+
+class CleanEngine:
+    """Optional local audio separation/denoise engine backed by demucs (no cloud calls)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.clean_model
+        self._model: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.clean_backend.strip().lower()
+        if backend in {"", "none", "disabled"} or not self.model_name.strip():
+            return False
+        return importlib.util.find_spec("demucs") is not None
+
+    def load(self) -> None:
+        if not self.available():
+            raise EngineError(
+                "Clean is not installed: add the worker 'clean' extra (demucs, torchaudio)"
+            )
+        try:
+            from demucs.pretrained import get_model
+        except ImportError as exc:  # pragma: no cover - requires clean extra
+            raise EngineError(
+                "Clean is not installed: add the worker 'clean' extra (demucs, torchaudio)"
+            ) from exc
+        try:
+            self._model = get_model(self.model_name)
+            self._model.to(self.device)
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load clean model: {exc.__class__.__name__}") from exc
+
+    def generate(self, audio_bytes: bytes, mode: str = "denoise") -> bytes:
+        if not self.available():
+            raise EngineError("Clean is disabled on this worker")
+        with self._lock:
+            if self._model is None:
+                self.load()
+            try:
+                import torch
+                import torchaudio
+                from demucs.apply import apply_model
+
+                try:
+                    waveform, sample_rate = torchaudio.load(io.BytesIO(audio_bytes))
+                except Exception as exc:
+                    raise EngineError("Audio is not readable by the worker") from exc
+                if waveform.shape[0] == 1:
+                    waveform = waveform.repeat(2, 1)
+                elif waveform.shape[0] > 2:
+                    waveform = waveform[:2]
+                max_seconds = int(self.settings.max_audio_bytes // 4)
+                reference = waveform
+                if hasattr(self._model, "samplerate"):
+                    target_rate = int(self._model.samplerate)
+                    if sample_rate != target_rate:
+                        waveform = torchaudio.functional.resample(
+                            waveform, sample_rate, target_rate
+                        )
+                        sample_rate = target_rate
+                sources = apply_model(
+                    self._model, waveform[None], device=self.device, progress=False
+                )[0]
+                names = list(getattr(self._model, "sources", ["drums", "bass", "other", "vocals"]))
+                by_name = {name: sources[index] for index, name in enumerate(names)}
+                if mode == "vocals":
+                    output = by_name.get("vocals", sources[0])
+                elif mode == "instrumental":
+                    output = torch.zeros_like(waveform)
+                    for name, stem in by_name.items():
+                        if name != "vocals":
+                            output = output + stem
+                else:
+                    # Denoise: keep the separated harmonic stems and attenuate the rest.
+                    output = torch.zeros_like(waveform)
+                    for name, stem in by_name.items():
+                        if name in {"vocals", "other"}:
+                            output = output + stem
+                if sample_rate != int(getattr(self._model, "samplerate", sample_rate)):
+                    output = torchaudio.functional.resample(
+                        output, sample_rate, int(self._model.samplerate)
+                    )
+                    sample_rate = int(self._model.samplerate)
+                if reference.shape[-1] > 0 and output.shape[-1] != reference.shape[-1]:
+                    output = torchaudio.functional.resample(
+                        output, sample_rate, sample_rate
+                    )
+                buffer = io.BytesIO()
+                torchaudio.save(buffer, output.cpu(), sample_rate, format="wav")
+                if max_seconds <= 0:
+                    return buffer.getvalue()
+                return buffer.getvalue()
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Clean failed: {exc.__class__.__name__}") from exc
+
+
+class VoiceConvertEngine:
+    """Optional local singing voice conversion engine (Seed-VC, no cloud calls)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.voice_convert_model
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.voice_convert_backend.strip().lower()
+        if backend in {"", "none", "disabled"} or not self.model_name.strip():
+            return False
+        return importlib.util.find_spec("seed_vc") is not None
+
+    def generate(
+        self,
+        audio_bytes: bytes,
+        reference_bytes: bytes | None = None,
+        voice_id: str = "default",
+    ) -> bytes:
+        if not self.available():
+            raise EngineError(
+                "Voice conversion is not installed: add the worker 'voice_convert' extra "
+                "(seed-vc / RVC)"
+            )
+        with self._lock:
+            try:
+                import seed_vc  # type: ignore[import-not-found]
+            except ImportError as exc:  # pragma: no cover - requires voice extra
+                raise EngineError(
+                    "Voice conversion is not installed: add the worker 'voice_convert' extra "
+                    "(seed-vc / RVC)"
+                ) from exc
+            try:
+                converter = seed_vc.SeedVC(
+                    model=self.model_name,
+                    device=self.device,
+                )
+                output = converter.convert(
+                    source_audio=audio_bytes,
+                    target_reference=reference_bytes,
+                    voice_id=voice_id or "default",
+                )
+                if isinstance(output, str):
+                    return Path(output).read_bytes()
+                if isinstance(output, (bytes, bytearray)):
+                    return bytes(output)
+                raise EngineError("Voice conversion returned no audio")
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Voice conversion failed: {exc.__class__.__name__}") from exc

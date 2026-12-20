@@ -22,7 +22,8 @@ accessible text version.
   local voice worker (`GET /api/voices`) and sends the chosen `voice_id` with each spot narration
   request.
 - **Optional synthetic narration:** `POST .../spots/{spot_id}/narration` synthesizes title +
-  caption with the local TTS helper into a WAV guide track (`GET .../spots/{spot_id}/narration`).
+  caption with the local TTS helper into a WAV guide track (`GET .../spots/{spot_id}/narration`)
+with a **Download narration WAV** link on the spot card.
   It is labelled **Synthetic narration** in the UI and embedded as base64 audio in the exported
   walkthrough (with a `Synthetic narration (local TTS)` badge). Removing the spot or venue removes
   its narration file.

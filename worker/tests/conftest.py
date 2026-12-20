@@ -181,6 +181,43 @@ class FakeSculpt:
         return b"glTFfake-glb"
 
 
+@dataclass
+class FakeClean:
+    model_name: str = "fake-clean"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, audio_bytes: bytes, mode: str = "denoise") -> bytes:
+        self.calls.append({"audio_bytes": audio_bytes, "mode": mode})
+        return b"RIFFfake-clean-wav"
+
+
+@dataclass
+class FakeVoiceConvert:
+    model_name: str = "fake-voice-convert"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(
+        self,
+        audio_bytes: bytes,
+        reference_bytes: bytes | None = None,
+        voice_id: str = "default",
+    ) -> bytes:
+        self.calls.append(
+            {
+                "audio_bytes": audio_bytes,
+                "reference_bytes": reference_bytes,
+                "voice_id": voice_id,
+            }
+        )
+        return b"RIFFfake-cover-wav"
+
+
 def make_client(
     token: str = "",
     max_audio_bytes: int = 1024 * 1024,
@@ -195,6 +232,8 @@ def make_client(
     enhance: FakeEnhance | None = None,
     cutout: FakeCutout | None = None,
     sculpt: FakeSculpt | None = None,
+    clean: FakeClean | None = None,
+    voice_convert: FakeVoiceConvert | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
     settings = WorkerSettings(
         token=token,
@@ -217,6 +256,8 @@ def make_client(
         enhance_engine=enhance or FakeEnhance(),
         cutout_engine=cutout or FakeCutout(),
         sculpt_engine=sculpt or FakeSculpt(),
+        clean_engine=clean or FakeClean(),
+        voice_convert_engine=voice_convert or FakeVoiceConvert(),
     )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 

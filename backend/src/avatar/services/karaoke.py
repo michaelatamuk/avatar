@@ -19,11 +19,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 from PIL import Image, ImageDraw, ImageFont
 
 from avatar.config import Settings
 from avatar.services import clean as clean_service
 from avatar.services import sing as sing_service
+from avatar.services.local_worker import (
+    worker_base_url,
+    worker_capability,
+    worker_headers,
+)
 
 AUDIO_TYPES = {
     "audio/wav": "wav",
@@ -119,6 +125,140 @@ def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
             break
     _write_projects(settings, items)
     return updated
+
+
+def worker_status(settings: Settings) -> dict[str, Any]:
+    status = worker_capability(settings, "voice_convert")
+    status["worker_voice_convert_available"] = bool(status.pop("worker_available"))
+    return status
+
+
+def _call_worker_cover(
+    settings: Settings,
+    audio_bytes: bytes,
+    filename: str,
+    media_type: str,
+    voice_id: str,
+) -> bytes | None:
+    base_url = worker_base_url(settings)
+    if not base_url:
+        return None
+    try:
+        with httpx.Client(timeout=float(settings.worker_timeout_seconds)) as client:
+            response = client.post(
+                f"{base_url}/v1/voice/convert",
+                data={"voice_id": voice_id},
+                files={"audio": (filename or "source.wav", audio_bytes, media_type or "audio/wav")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError:
+        return None
+    if response.status_code != 200 or not response.content:
+        return None
+    if response.content[:4] != b"RIFF":
+        return None
+    try:
+        with wave.open(io.BytesIO(response.content), "rb") as reader:
+            if reader.getnframes() <= 0:
+                return None
+    except Exception:
+        return None
+    return response.content
+
+
+def _cover_defaults() -> dict[str, Any]:
+    return {
+        "cover_ready": False,
+        "cover_filename": "",
+        "cover_url": "",
+        "cover_bytes": 0,
+        "cover_rendered_at": "",
+        "cover_generator": "",
+        "cover_model": "",
+        "cover_label": "AI cover",
+        "cover_note": "",
+        "cover_voice_id": "default",
+    }
+
+
+def _clear_cover(settings: Settings, project: dict[str, Any]) -> None:
+    name = str(project.get("cover_filename") or "")
+    if name and re.fullmatch(r"kar-[a-z0-9-]+-cover\.wav", name):
+        (_files_dir(settings) / name).unlink(missing_ok=True)
+    project.update(_cover_defaults())
+
+
+def generate_cover(
+    settings: Settings, project_id: str, *, voice_id: str = "default"
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if not project.get("consent_confirmed"):
+        raise ValueError("Record consent before generating an AI cover vocal")
+    cleaned_voice = _clean(voice_id, 80) or "default"
+    status = worker_status(settings)
+    if not status["worker_voice_convert_available"]:
+        raise ValueError(
+            "AI cover voice conversion needs the local voice-conversion worker (RVC / Seed-VC). "
+            "Enable it to generate a synthetic cover vocal; no fake cover is created."
+        )
+    audio_name = str(project.get("audio_filename") or "")
+    source_path = _files_dir(settings) / audio_name
+    if not audio_name or not source_path.is_file():
+        raise ValueError("Source audio file is missing")
+    source_bytes = source_path.read_bytes()
+    cover_bytes = _call_worker_cover(
+        settings,
+        source_bytes,
+        source_path.name,
+        str(project.get("audio_media_type") or "audio/wav"),
+        cleaned_voice,
+    )
+    if not cover_bytes:
+        raise ValueError("The local voice-conversion worker could not generate an AI cover")
+    cover_name = f"{project_id}-cover.wav"
+    directory = _files_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / cover_name
+    temp = directory / f".{cover_name}.tmp"
+    try:
+        temp.write_bytes(cover_bytes)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    project.update(
+        {
+            "cover_ready": True,
+            "cover_filename": cover_name,
+            "cover_url": f"/api/karaoke/projects/{project_id}/cover",
+            "cover_bytes": len(cover_bytes),
+            "cover_rendered_at": _now_iso(),
+            "cover_generator": "worker-model",
+            "cover_model": status["worker_model"] or "seed_vc",
+            "cover_label": "AI cover",
+            "cover_note": (
+                "AI cover vocal generated locally with the worker voice-conversion model. "
+                "Synthetic voice - not the original singer."
+            ),
+            "cover_voice_id": cleaned_voice,
+        }
+    )
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def cover_audio_path(settings: Settings, project_id: str) -> tuple[Path, str]:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    if not project.get("cover_ready"):
+        raise KeyError("Cover not found")
+    name = str(project.get("cover_filename") or "")
+    path = _files_dir(settings) / name
+    if not name or not path.is_file():
+        raise KeyError("Cover not found")
+    return path, "audio/wav"
 
 
 def parse_lyrics(text: str) -> tuple[list[dict[str, Any]], bool]:
@@ -359,14 +499,16 @@ def create_project(
         "consent_confirmed": bool(consent_confirmed),
         "label": "Karaoke - local",
         "note": (
-            "Karaoke playback and synced lyrics are local. Cover voice conversion needs a local "
-            "voice-conversion worker (RVC / Seed-VC) and explicit consent; it is not applied yet, "
-            "so no synthetic cover vocal is claimed."
+            "Karaoke playback and synced lyrics are local. AI cover voice conversion runs only on "
+            "explicit request with recorded consent and a local voice-conversion worker "
+            "(RVC / Seed-VC); without the worker no synthetic cover is created."
         ),
         "conversion_note": (
-            "AI cover conversion is not applied in this slice. If enabled later it requires the "
-            "local voice-conversion worker, explicit consent and a visible AI cover label."
+            "AI cover conversion requires the local voice-conversion worker, explicit consent "
+            "and a visible AI cover label. No synthetic cover is created until you press "
+            "Generate AI cover vocal."
         ),
+        **_cover_defaults(),
         "created_at": now,
         "updated_at": now,
         "lrc_url": f"/api/karaoke/projects/{project_id}/export?format=lrc",
@@ -396,7 +538,10 @@ def update_project(
         project["lyrics_raw"] = _clean_multiline(lyrics, 8000)
         project["lines"], project["synced"] = parse_lyrics(lyrics)
     if consent_confirmed is not None:
+        was_confirmed = bool(project.get("consent_confirmed"))
         project["consent_confirmed"] = bool(consent_confirmed)
+        if was_confirmed and not consent_confirmed:
+            _clear_cover(settings, project)
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 
@@ -409,7 +554,7 @@ def delete_project(settings: Settings, project_id: str) -> bool:
         return False
     _write_projects(settings, remaining)
     if record is not None and re.fullmatch(r"kar-[a-z0-9-]+", project_id):
-        for key in ("audio_filename", "instrumental_filename"):
+        for key in ("audio_filename", "instrumental_filename", "cover_filename"):
             name = str(record.get(key) or "")
             if name:
                 (_files_dir(settings) / name).unlink(missing_ok=True)

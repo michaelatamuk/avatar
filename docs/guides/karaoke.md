@@ -35,9 +35,14 @@ prepare a basic local backing track.
 - **Exports:** LRC (`[ti:...]` + `[mm:ss.xx]lines`), SRT with line-to-line timings, a
   printable lyric sheet PDF (`...?format=pdf`) with timestamps and the no-cover-conversion footer,
   and full project JSON (`...?format=json`).
+- **AI cover vocal:** with recorded consent and a local voice-conversion worker advertising
+  `voice_convert`, **Generate AI cover vocal** calls `POST /api/karaoke/projects/{id}/cover`
+  (worker `POST /v1/voice/convert`), stores `cover.wav`, and shows an **AI cover** audio player
+  and **Download AI cover WAV** link. Without consent or the worker the button is disabled with
+  an honest message and the API returns `422`; withdrawing consent deletes the cover file.
 - **Consent scaffold:** a consent checkbox is stored per project and can be toggled in the UI.
 - **Honest boundary:** AI cover voice conversion needs a local voice-conversion worker (RVC /
-  Seed-VC) and explicit consent; it is **not applied** in this slice, so no synthetic cover vocal is
+  Seed-VC) and explicit consent; without the worker it stays disabled, so no synthetic cover vocal is
   claimed. The project note and UI say this plainly.
 
 ## API

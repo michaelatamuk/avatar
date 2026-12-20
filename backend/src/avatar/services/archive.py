@@ -41,6 +41,11 @@ MODES: list[dict[str, Any]] = [
         "title": "Upscale A-4",
         "description": "Quadruple the resolution for print or large screens.",
     },
+    {
+        "id": "colorize",
+        "title": "Colorize (needs local enhance worker)",
+        "description": "Add natural color with the local enhance worker; not available offline.",
+    },
 ]
 MODE_IDS = {item["id"] for item in MODES}
 MAX_ENTRIES = 100
@@ -228,6 +233,12 @@ def restore_entry(
         enhance_service.delete_image(settings, result["id"])
     _write_png(_images_dir(settings), f"{entry_id}-restored.png", restored_bytes)
     worker = result.get("generator") == "worker-model"
+    if cleaned_mode == "colorize" and worker:
+        restored_label = "AI-colourised"
+    elif worker:
+        restored_label = "AI-assisted restore"
+    else:
+        restored_label = "Local restore"
     entry.update(
         {
             "restored": True,
@@ -237,7 +248,7 @@ def restore_entry(
             "restored_height": result.get("height", 0),
             "restored_generator": result.get("generator", "local-demo"),
             "restored_model": result.get("model", "local-demo"),
-            "restored_label": "AI-assisted restore" if worker else "Local restore",
+            "restored_label": restored_label,
             "restored_note": result.get("note") or "",
             "restored_at": _now_iso(),
             "restored_url": f"/api/archive/entries/{entry_id}/restored",

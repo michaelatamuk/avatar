@@ -169,6 +169,10 @@ describe('Puppet Studio', () => {
     await user.click(screen.getByRole('button', { name: 'Generate narration' }));
     const audio = await screen.findByLabelText('Narration: The dark path');
     expect(audio).toHaveAttribute('src', '/api/puppet/projects/ppt-1/scenes/pps-1/narration');
+    expect(screen.getByRole('link', { name: 'Download narration WAV' })).toHaveAttribute(
+      'href',
+      '/api/puppet/projects/ppt-1/scenes/pps-1/narration',
+    );
     expect(screen.getAllByText(/Synthetic narration \(local TTS\)/).length).toBeGreaterThan(0);
     expect(screen.getByText(/no child voice cloning/)).toBeInTheDocument();
 

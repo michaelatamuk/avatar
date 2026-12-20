@@ -177,6 +177,10 @@ describe('Venue Studio', () => {
     await user.click(within(card).getByRole('button', { name: 'Generate narration' }));
     const audio = await within(card).findByLabelText('Narration: Entrance');
     expect(audio).toHaveAttribute('src', '/api/venue/projects/ven-1/spots/vsp-1/narration');
+    expect(within(card).getByRole('link', { name: 'Download narration WAV' })).toHaveAttribute(
+      'href',
+      '/api/venue/projects/ven-1/spots/vsp-1/narration',
+    );
     expect(within(card).getByText(/Synthetic narration \(local TTS\)/)).toBeInTheDocument();
     expect(within(card).getByText(/generated locally with TTS/)).toBeInTheDocument();
 
