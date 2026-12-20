@@ -148,6 +148,8 @@ from avatar.schemas import (
     DocumentarySourceCreate,
     ExhibitProjectUpdate,
     KaraokeProjectUpdate,
+    LanguageDeckCreate,
+    LanguagePhraseCreate,
     ShortsClipCreate,
     ShortsClipUpdate,
     VisualNovelProjectCreate,
@@ -543,6 +545,16 @@ from avatar.services.audio_description import (
     render_narration as audio_description_render_narration,
     update_cue as audio_description_update_cue,
     video_path as audio_description_video_path,
+)
+from avatar.services.language import (
+    add_phrase as language_add_phrase,
+    create_deck as language_create_deck,
+    delete_deck as language_delete_deck,
+    delete_phrase as language_delete_phrase,
+    export_html as language_export_html,
+    get_deck as language_get_deck,
+    info as language_info,
+    list_decks as language_list_decks,
 )
 from avatar.services.visual_novel import (
     add_scene as visual_novel_add_scene,
@@ -11499,6 +11511,101 @@ def live_transport() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- Sound (local text-to-audio)
+
+
+@router.get("/language/info")
+def language_studio_info() -> dict[str, Any]:
+    return language_info()
+
+
+@router.post("/language/decks", status_code=status.HTTP_201_CREATED)
+def language_deck_create(
+    payload: LanguageDeckCreate, settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    try:
+        return language_create_deck(
+            settings, title=payload.title, language=payload.language, level=payload.level
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+@router.get("/language/decks")
+def language_decks_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {"decks": language_list_decks(settings)}
+
+
+@router.get("/language/decks/{deck_id}")
+def language_deck_read(deck_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    deck = language_get_deck(settings, deck_id)
+    if deck is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return deck
+
+
+@router.delete("/language/decks/{deck_id}", status_code=status.HTTP_204_NO_CONTENT)
+def language_deck_delete(deck_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    if not language_delete_deck(settings, deck_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/language/decks/{deck_id}/phrases", status_code=status.HTTP_201_CREATED)
+def language_phrase_add(
+    deck_id: str,
+    payload: LanguagePhraseCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        phrase = language_add_phrase(
+            settings, deck_id, source=payload.source, target=payload.target, note=payload.note
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if phrase is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return phrase
+
+
+@router.delete("/language/decks/{deck_id}/phrases/{phrase_id}", status_code=status.HTTP_204_NO_CONTENT)
+def language_phrase_delete(
+    deck_id: str, phrase_id: str, settings: Settings = Depends(get_settings)
+) -> Response:
+    if not language_delete_phrase(settings, deck_id, phrase_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Phrase not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/language/decks/{deck_id}/page")
+def language_deck_page(deck_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    document = language_export_html(settings, deck_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return Response(content=document, media_type="text/html; charset=utf-8")
+
+
+@router.get("/language/decks/{deck_id}/export")
+def language_deck_export(
+    deck_id: str,
+    format: str = Query(default="html", max_length=8),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    if format.strip().lower() != "html":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="format must be html"
+        )
+    document = language_export_html(settings, deck_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{deck_id}-phrasebook.html"'},
+    )
 
 
 @router.get("/visual-novel/info")

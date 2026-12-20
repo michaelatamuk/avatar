@@ -37,7 +37,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Pick an Avatar Studio or a separate tool — each keeps its own shelf.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      "Sixteen studios that reuse Avatar's persona, voice or chat engine: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary and Visual Novel.",
+      "Seventeen studios that reuse Avatar's persona, voice or chat engine: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel and Language.",
     'studios.otherTools': 'Other tools',
     'studios.otherToolsSub': 'Not Avatar features: separate tools in the same local studio.',
     'studios.otherToolsHint':
@@ -58,6 +58,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openShorts': 'Open Shorts Studio',
     'studios.openDocumentary': 'Open Documentary Studio',
     'studios.openVisualNovel': 'Open Visual Novel Studio',
+    'studios.openLanguage': 'Open Language Studio',
     'studios.openDocent': 'Open Curator Docent',
     'studios.openCare': 'Open session runner',
     'studios.labsTitle': 'More backstage tools live in Labs.',
@@ -113,7 +114,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': 'Выберите Avatar Studio или отдельный инструмент — у каждого своя полка.',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      'Шестнадцать студий на персонаже, голосе или чате Avatar: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary и Visual Novel.',
+      'Семнадцать студий на персонаже, голосе или чате Avatar: Practice, Storybook, Memoir, Dub, Lesson, Podcast, Music Video, Tabletop, Storyboard, Family Archive, Audio Description, Karaoke, Exhibit, Shorts, Documentary, Visual Novel и Language.',
     'studios.otherTools': 'Другие инструменты',
     'studios.otherToolsSub': 'Не функции Avatar: отдельные инструменты в той же локальной студии.',
     'studios.otherToolsHint':
@@ -134,6 +135,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openShorts': 'Открыть студию коротких клипов',
     'studios.openDocumentary': 'Открыть документальную студию',
     'studios.openVisualNovel': 'Открыть студию визуальных новелл',
+    'studios.openLanguage': 'Открыть языковую студию',
     'studios.openDocent': 'Открыть Гида',
     'studios.openCare': 'Открыть проведение занятия',
     'studios.labsTitle': 'Остальные инструменты — в Лаборатории.',
@@ -189,7 +191,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.subtitle': '选择 Avatar Studio 或独立工具——每个都有自己的书架。',
     'studios.avatarStudios': 'Avatar Studios',
     'studios.avatarStudiosSub':
-      '十六个复用 Avatar 角色、声音或聊天引擎的工作室：Practice、Storybook、Memoir、Dub、Lesson、Podcast、Music Video、Tabletop、Storyboard、Family Archive、Audio Description、Karaoke、Exhibit、Shorts、Documentary 和 Visual Novel。',
+      '十七个复用 Avatar 角色、声音或聊天引擎的工作室：Practice、Storybook、Memoir、Dub、Lesson、Podcast、Music Video、Tabletop、Storyboard、Family Archive、Audio Description、Karaoke、Exhibit、Shorts、Documentary、Visual Novel 和 Language。',
     'studios.otherTools': '其他工具',
     'studios.otherToolsSub': '不是 Avatar 功能：同一本地工作室中的独立工具。',
     'studios.otherToolsHint': 'Ask、Library 和 Settings & Labs 位于侧边栏，属于同一本地工作室。',
@@ -209,6 +211,7 @@ export const MESSAGES: Record<Locale, Record<string, string>> = {
     'studios.openShorts': '打开短视频工作室',
     'studios.openDocumentary': '打开纪录片工作室',
     'studios.openVisualNovel': '打开视觉小说工作室',
+    'studios.openLanguage': '打开语言工作室',
     'studios.openDocent': '打开策展导览',
     'studios.openCare': '打开场次助手',
     'studios.labsTitle': '更多后台工具在实验室。',

@@ -190,11 +190,14 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
   {
     id: 'language',
     title: 'Language Studio',
+    headline: 'Build a local phrasebook and flashcards',
     description:
-      'Practise a language with a persona: roleplay, pronunciation feedback, micro-lessons and songs.',
+      'Write your own phrase pairs, review click-to-reveal cards and export a self-contained HTML phrasebook; no automatic translation or cloud calls.',
     category: 'work-learning',
-    status: 'planned',
-    keywords: 'language learn pronunciation speak practice',
+    status: 'available',
+    to: '/studios/language',
+    actionKey: 'studios.openLanguage',
+    keywords: 'language learn phrasebook flashcards phrases practice',
   },
   {
     id: 'lookbook',

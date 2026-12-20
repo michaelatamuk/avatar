@@ -1712,6 +1712,18 @@ class SingSongCreate(BaseModel):
     persona_id: str = Field(default="", max_length=80)
 
 
+class LanguageDeckCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    language: str = Field(default="es", max_length=8)
+    level: str = Field(default="beginner", max_length=20)
+
+
+class LanguagePhraseCreate(BaseModel):
+    source: str = Field(min_length=1, max_length=300)
+    target: str = Field(min_length=1, max_length=300)
+    note: str = Field(default="", max_length=300)
+
+
 class VisualNovelProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     premise: str = Field(default="", max_length=1200)

@@ -60,4 +60,5 @@ Short, task-oriented guides for optional features and contracts. For the system 
 - [Shorts / Clip Studio](shorts.md) - clip markers, JSON plan and SRT offline, 9:16 ffmpeg render when available.
 - [Documentary / Biopic Studio](documentary.md) - real sources, labelled narration chapters, citations and HTML treatment export.
 - [Visual Novel Studio](visual-novel.md) - ordered illustrated scenes, Imagine art and a self-contained playable HTML reader.
+- [Language Studio](language.md) - local phrasebook decks with click-to-reveal HTML flashcards, no auto-translation.
 - [Sculpt](sculpt.md) - local 2.5D turntable GIF fallback and optional TripoSR worker `POST /v1/sculpt` for GLB models.

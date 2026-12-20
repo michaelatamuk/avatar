@@ -1,0 +1,280 @@
+"""Language Studio: local-only phrasebook decks and flashcard study pages.
+
+Decks keep phrases written by you under <AVATAR_HOME>/language/. No automatic translation or
+cloud service is called. Export is a self-contained HTML phrasebook / flashcard page.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from avatar.config import Settings
+
+LANGUAGES = [
+    {"id": "en", "title": "English"},
+    {"id": "es", "title": "Spanish"},
+    {"id": "fr", "title": "French"},
+    {"id": "de", "title": "German"},
+    {"id": "it", "title": "Italian"},
+    {"id": "pt", "title": "Portuguese"},
+    {"id": "ru", "title": "Russian"},
+    {"id": "ja", "title": "Japanese"},
+    {"id": "ko", "title": "Korean"},
+    {"id": "zh", "title": "Chinese"},
+]
+LANGUAGE_TITLES = {item["id"]: item["title"] for item in LANGUAGES}
+LEVELS = ["beginner", "intermediate", "advanced"]
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+
+
+def _clean(value: str, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _clean_multiline(value: str, limit: int) -> str:
+    return str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()[:limit]
+
+
+def _root(settings: Settings) -> Path:
+    return settings.home / "language"
+
+
+def _decks_path(settings: Settings) -> Path:
+    return _root(settings) / "decks.json"
+
+
+def _read_decks(settings: Settings) -> list[dict[str, Any]]:
+    path = _decks_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("decks") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_decks(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _decks_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(
+            json.dumps({"decks": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _replace(settings: Settings, updated: dict[str, Any]) -> dict[str, Any]:
+    items = _read_decks(settings)
+    for index, item in enumerate(items):
+        if item.get("id") == updated.get("id"):
+            items[index] = updated
+            break
+    _write_decks(settings, items)
+    return updated
+
+
+def list_decks(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(
+        _read_decks(settings), key=lambda item: str(item.get("updated_at", "")), reverse=True
+    )
+
+
+def get_deck(settings: Settings, deck_id: str) -> dict[str, Any] | None:
+    return next((item for item in _read_decks(settings) if item.get("id") == deck_id), None)
+
+
+def _validate_language(language: str) -> str:
+    cleaned = str(language or "en").strip().lower()[:8]
+    if cleaned not in LANGUAGE_TITLES:
+        raise ValueError(f"language must be one of {', '.join(LANGUAGE_TITLES)}")
+    return cleaned
+
+
+def create_deck(
+    settings: Settings,
+    *,
+    title: str,
+    language: str = "es",
+    level: str = "beginner",
+) -> dict[str, Any]:
+    cleaned = _clean(title, 120)
+    if not cleaned:
+        raise ValueError("Deck title cannot be empty")
+    language_id = _validate_language(language)
+    cleaned_level = str(level or "beginner").strip().lower()
+    if cleaned_level not in LEVELS:
+        raise ValueError(f"level must be one of {', '.join(LEVELS)}")
+    now = _now_iso()
+    deck_id = _new_id("lng")
+    deck: dict[str, Any] = {
+        "id": deck_id,
+        "title": cleaned,
+        "language": language_id,
+        "language_title": LANGUAGE_TITLES[language_id],
+        "level": cleaned_level,
+        "phrases": [],
+        "label": "Local phrasebook",
+        "note": (
+            "Local-only phrasebook: phrases are written by you (no automatic translation or "
+            "cloud calls). Export is a self-contained HTML phrasebook and flashcard page."
+        ),
+        "created_at": now,
+        "updated_at": now,
+        "page_url": f"/api/language/decks/{deck_id}/page",
+        "export_url": f"/api/language/decks/{deck_id}/export?format=html",
+    }
+    _write_decks(settings, [deck, *_read_decks(settings)])
+    return deck
+
+
+def delete_deck(settings: Settings, deck_id: str) -> bool:
+    items = _read_decks(settings)
+    remaining = [item for item in items if item.get("id") != deck_id]
+    if len(remaining) == len(items):
+        return False
+    _write_decks(settings, remaining)
+    return True
+
+
+def add_phrase(
+    settings: Settings,
+    deck_id: str,
+    *,
+    source: str,
+    target: str,
+    note: str = "",
+) -> dict[str, Any] | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    cleaned_source = _clean(source, 300)
+    cleaned_target = _clean(target, 300)
+    if not cleaned_source or not cleaned_target:
+        raise ValueError("Both source and target phrases are required")
+    phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    if len(phrases) >= 500:
+        raise ValueError("A deck can have at most 500 phrases")
+    phrase = {
+        "id": _new_id("lnp"),
+        "order": len(phrases) + 1,
+        "source": cleaned_source,
+        "target": cleaned_target,
+        "note": _clean(note, 300),
+    }
+    phrases.append(phrase)
+    deck["phrases"] = phrases
+    deck["updated_at"] = _now_iso()
+    _replace(settings, deck)
+    return phrase
+
+
+def delete_phrase(settings: Settings, deck_id: str, phrase_id: str) -> bool:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return False
+    phrases = deck.get("phrases") if isinstance(deck.get("phrases"), list) else []
+    remaining = [item for item in phrases if item.get("id") != phrase_id]
+    if len(remaining) == len(phrases):
+        return False
+    for index, item in enumerate(remaining):
+        item["order"] = index + 1
+    deck["phrases"] = remaining
+    deck["updated_at"] = _now_iso()
+    _replace(settings, deck)
+    return True
+
+
+def export_html(settings: Settings, deck_id: str) -> str | None:
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    cards: list[str] = []
+    for phrase in deck.get("phrases") or []:
+        note = html.escape(str(phrase.get("note") or ""))
+        cards.append(
+            '<article class="card" tabindex="0">'
+            f'<p class="source">{html.escape(str(phrase.get("source") or ""))}</p>'
+            f'<p class="target">{html.escape(str(phrase.get("target") or ""))}</p>'
+            + (f'<p class="note">{note}</p>' if note else "")
+            + "</article>"
+        )
+    body = (
+        "".join(cards)
+        if cards
+        else '<p class="hint">No phrases yet. Add phrases in Language Studio.</p>'
+    )
+    title = html.escape(str(deck.get("title") or "Phrasebook"))
+    language = html.escape(str(deck.get("language_title") or ""))
+    level = html.escape(str(deck.get("level") or "beginner"))
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title} - Phrasebook</title>
+<style>
+body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; background: #f5f7fb; color: #1b2233; }}
+h1 {{ margin: 0 0 4px; font-size: 26px; }}
+.meta {{ color: #5b6577; font-size: 13px; margin: 0 0 16px; }}
+.grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }}
+.card {{ background: #fff; border: 1px solid #dde3ee; border-radius: 14px; padding: 12px 14px; cursor: pointer; }}
+.card .target {{ font-weight: 700; font-size: 17px; margin: 6px 0 0; color: #2447b8; }}
+.card .target.hidden {{ color: transparent; background: #e7ecf8; border-radius: 6px; user-select: none; }}
+.card.revealed .target {{ color: #2447b8; background: transparent; }}
+.card .source {{ margin: 0; font-size: 14px; }}
+.card .note {{ margin: 8px 0 0; font-size: 12px; color: #5b6577; }}
+.hint {{ color: #5b6577; font-size: 13px; }}
+</style>
+</head>
+<body>
+<p class="meta">Local phrasebook - no cloud calls - click a card to reveal the translation</p>
+<h1>{title}</h1>
+<p class="meta">{language} · {level}</p>
+<section class="grid">{body}</section>
+<script>
+document.querySelectorAll('.card').forEach((card) => {{
+  const target = card.querySelector('.target');
+  if (!target) return;
+  target.classList.add('hidden');
+  card.addEventListener('click', () => {{
+    target.classList.toggle('hidden');
+    card.classList.toggle('revealed', !target.classList.contains('hidden'));
+  }});
+}});
+</script>
+</body>
+</html>
+"""
+
+
+def info() -> dict[str, Any]:
+    return {
+        "languages": [dict(item) for item in LANGUAGES],
+        "levels": list(LEVELS),
+        "label": "Local phrasebook",
+        "local_only": True,
+        "auto_translate_available": False,
+        "note": (
+            "Language Studio runs on this machine: phrases are written by you, no automatic "
+            "translation or cloud calls. Export is a self-contained HTML phrasebook/flashcard."
+        ),
+    }

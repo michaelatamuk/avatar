@@ -1,0 +1,68 @@
+import { request } from './http';
+
+export interface LanguagePhrase {
+  id: string;
+  order: number;
+  source: string;
+  target: string;
+  note: string;
+}
+
+export interface LanguageDeck {
+  id: string;
+  title: string;
+  language: string;
+  language_title: string;
+  level: string;
+  phrases: LanguagePhrase[];
+  label: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+  page_url: string;
+  export_url: string;
+}
+
+export function languageDecks(): Promise<{ decks: LanguageDeck[] }> {
+  return request<{ decks: LanguageDeck[] }>('/api/language/decks');
+}
+
+export function createLanguageDeck(input: {
+  title: string;
+  language: string;
+  level: string;
+}): Promise<LanguageDeck> {
+  return request<LanguageDeck>('/api/language/decks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteLanguageDeck(deckId: string): Promise<void> {
+  return request<void>(`/api/language/decks/${encodeURIComponent(deckId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function addLanguagePhrase(
+  deckId: string,
+  input: { source: string; target: string; note?: string },
+): Promise<LanguagePhrase> {
+  return request<LanguagePhrase>(`/api/language/decks/${encodeURIComponent(deckId)}/phrases`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      source: input.source,
+      target: input.target,
+      note: input.note ?? '',
+    }),
+  });
+}
+
+export function deleteLanguagePhrase(deckId: string, phraseId: string): Promise<void> {
+  return request<void>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/phrases/${encodeURIComponent(phraseId)}`,
+    { method: 'DELETE' },
+  );
+}

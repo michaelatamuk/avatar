@@ -1,0 +1,353 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  addLanguagePhrase,
+  createLanguageDeck,
+  deleteLanguageDeck,
+  deleteLanguagePhrase,
+  languageDecks,
+  type LanguageDeck,
+} from '../../api/language';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+const LANGUAGES = [
+  ['en', 'English'],
+  ['es', 'Spanish'],
+  ['fr', 'French'],
+  ['de', 'German'],
+  ['it', 'Italian'],
+  ['pt', 'Portuguese'],
+  ['ru', 'Russian'],
+  ['ja', 'Japanese'],
+  ['ko', 'Korean'],
+  ['zh', 'Chinese'],
+];
+const LEVELS = ['beginner', 'intermediate', 'advanced'];
+
+export function LanguageStudio() {
+  const [decks, setDecks] = useState<LanguageDeck[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [language, setLanguage] = useState('es');
+  const [level, setLevel] = useState('beginner');
+  const [creating, setCreating] = useState(false);
+  const [source, setSource] = useState('');
+  const [target, setTarget] = useState('');
+  const [note, setNote] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    languageDecks()
+      .then((data) => {
+        if (cancelled) return;
+        setDecks(data.decks);
+        setSelectedId((current) => current ?? data.decks[0]?.id ?? null);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = useMemo(
+    () => decks.find((deck) => deck.id === selectedId) ?? null,
+    [decks, selectedId],
+  );
+
+  function replaceDeck(updated: LanguageDeck) {
+    setDecks((previous) => previous.map((deck) => (deck.id === updated.id ? updated : deck)));
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!title.trim() || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const deck = await createLanguageDeck({ title: title.trim(), language, level });
+      setDecks((previous) => [deck, ...previous]);
+      setSelectedId(deck.id);
+      setTitle('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteDeck(deckId: string) {
+    setError(null);
+    try {
+      await deleteLanguageDeck(deckId);
+      const remaining = decks.filter((deck) => deck.id !== deckId);
+      setDecks(remaining);
+      if (selectedId === deckId) setSelectedId(remaining[0]?.id ?? null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  async function handleAddPhrase(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected || adding || !source.trim() || !target.trim()) return;
+    setAdding(true);
+    setError(null);
+    try {
+      const phrase = await addLanguagePhrase(selected.id, {
+        source: source.trim(),
+        target: target.trim(),
+        note,
+      });
+      replaceDeck({ ...selected, phrases: [...selected.phrases, phrase] });
+      setSource('');
+      setTarget('');
+      setNote('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleDeletePhrase(phraseId: string) {
+    if (!selected) return;
+    setError(null);
+    try {
+      await deleteLanguagePhrase(selected.id, phraseId);
+      replaceDeck({
+        ...selected,
+        phrases: selected.phrases
+          .filter((phrase) => phrase.id !== phraseId)
+          .map((phrase, index) => ({ ...phrase, order: index + 1 })),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+
+  return (
+    <div className="studio-page mv-studio">
+      <div className="studio-page-head">
+        <div>
+          <p className="eyebrow">Language Studio</p>
+          <h1>Build a local phrasebook and flashcards</h1>
+          <p className="studio-lede">
+            Write your own phrases in two languages, review them as cards and export a
+            self-contained HTML phrasebook with click-to-reveal flashcards. No automatic
+            translation or cloud calls.
+          </p>
+        </div>
+        <Link className="text-button" to="/studios">
+          All studios
+        </Link>
+      </div>
+
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <p className="field-hint">Opening Language Studio…</p>}
+
+      <div className="creator-grid mv-grid">
+        <section className="creator-card" aria-label="New phrasebook deck">
+          <p className="eyebrow">Step 1</p>
+          <h2>Create a deck</h2>
+          <form className="creator-form" onSubmit={(event) => void handleCreate(event)}>
+            <label className="field">
+              <span className="field-label">Deck title</span>
+              <input
+                value={title}
+                maxLength={120}
+                placeholder="e.g. Travel Spanish"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <div className="mv-scene-row">
+              <label className="field">
+                <span className="field-label">Language</span>
+                <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+                  {LANGUAGES.map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Level</span>
+                <select value={level} onChange={(event) => setLevel(event.target.value)}>
+                  {LEVELS.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="creator-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={creating || !title.trim()}
+              >
+                {creating ? 'Creating locally…' : 'Create deck'}
+              </button>
+            </div>
+          </form>
+          <p className="eyebrow mv-list-label">Decks</p>
+          {decks.length === 0 && !loading ? (
+            <p className="field-hint">No decks yet.</p>
+          ) : (
+            <ul className="mv-project-list">
+              {decks.map((deck) => (
+                <li key={deck.id}>
+                  <button
+                    type="button"
+                    className={`mv-project-item ${deck.id === selectedId ? 'is-active' : ''}`.trim()}
+                    onClick={() => {
+                      setSelectedId(deck.id);
+                      setRevealed({});
+                    }}
+                  >
+                    <strong>{deck.title}</strong>
+                    <span>
+                      {deck.language_title} · {deck.level} · {deck.phrases.length} phrase(s)
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selected && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void handleDeleteDeck(selected.id)}
+            >
+              Delete this deck
+            </button>
+          )}
+        </section>
+
+        <section className="creator-card" aria-label="Add phrase">
+          <p className="eyebrow">Step 2</p>
+          <h2>Add a phrase pair</h2>
+          {selected ? (
+            <form className="creator-form" onSubmit={(event) => void handleAddPhrase(event)}>
+              <label className="field">
+                <span className="field-label">In your language</span>
+                <input
+                  value={source}
+                  maxLength={300}
+                  placeholder="e.g. Good morning"
+                  onChange={(event) => setSource(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Translation</span>
+                <input
+                  value={target}
+                  maxLength={300}
+                  placeholder="e.g. Buenos días"
+                  onChange={(event) => setTarget(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Note (optional)</span>
+                <input value={note} maxLength={300} onChange={(event) => setNote(event.target.value)} />
+              </label>
+              <div className="creator-actions">
+                <button
+                  type="submit"
+                  className="secondary-button"
+                  disabled={adding || !source.trim() || !target.trim()}
+                >
+                  {adding ? 'Adding…' : 'Add phrase'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="field-hint">Create or pick a deck first.</p>
+          )}
+          {selected && <p className="creator-note">{selected.note}</p>}
+        </section>
+      </div>
+
+      {selected && (
+        <section className="mv-board" aria-label="Phrasebook">
+          <div className="mv-board-head">
+            <div>
+              <p className="eyebrow">Step 3 · Study</p>
+              <h2>{selected.title}</h2>
+              <p className="field-hint">
+                {selected.language_title} · {selected.level} · {selected.phrases.length} phrase(s)
+                · {selected.label}
+              </p>
+            </div>
+            <div className="mv-board-actions">
+              <a
+                className="primary-button"
+                href={selected.export_url}
+                download={`${selected.id}-phrasebook.html`}
+              >
+                Download phrasebook HTML
+              </a>
+              <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
+                Open flashcards
+              </a>
+            </div>
+          </div>
+          {selected.phrases.length === 0 ? (
+            <p className="field-hint">No phrases yet. Add the first pair above.</p>
+          ) : (
+            <div className="mv-scene-grid">
+              {selected.phrases.map((phrase) => {
+                const show = Boolean(revealed[phrase.id]);
+                return (
+                  <article key={phrase.id} className="clean-result ad-cue">
+                    <strong>{phrase.source}</strong>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() =>
+                        setRevealed((previous) => ({
+                          ...previous,
+                          [phrase.id]: !previous[phrase.id],
+                        }))
+                      }
+                    >
+                      {show ? phrase.target : 'Reveal translation'}
+                    </button>
+                    {show && phrase.note && <p className="field-hint">{phrase.note}</p>}
+                    <div className="creator-actions">
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => void handleDeletePhrase(phrase.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
