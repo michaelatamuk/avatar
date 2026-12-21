@@ -250,6 +250,85 @@ def generate_copy(settings: Settings, project_id: str) -> dict[str, Any] | None:
     return _replace(settings, project)
 
 
+def localize_project(settings: Settings, project_id: str, *, language: str) -> dict[str, Any] | None:
+    """Translate generated variants into one language with the local worker translation model."""
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    lang = _clean(language, 16).lower()
+    if len(lang) < 2 or not lang.replace("-", "").isalnum():
+        raise ValueError("Choose a target language code such as es, fr or de")
+    variants = project.get("variants") if isinstance(project.get("variants"), list) else []
+    if not variants:
+        raise ValueError("Generate copy variants before adding a localized version")
+    from avatar.services.local_worker import worker_base_url, worker_headers
+
+    base_url = worker_base_url(settings)
+    if not base_url:
+        raise ValueError("Local translation worker is not configured; no fake translation was created")
+    import httpx
+
+    def translate(text: str) -> str:
+        cleaned = " ".join(str(text or "").split())
+        if not cleaned:
+            return ""
+        try:
+            with httpx.Client(timeout=max(60.0, float(settings.worker_timeout_seconds))) as client:
+                response = client.post(
+                    f"{base_url}/v1/translate",
+                    data={"text": cleaned, "source_language": "en", "target_language": lang},
+                    headers=worker_headers(settings),
+                )
+        except httpx.HTTPError as exc:
+            raise ValueError(f"Local translation worker is unreachable ({exc.__class__.__name__}); no fake translation was created") from exc
+        if response.status_code != 200:
+            detail = ""
+            try:
+                payload = response.json()
+                if isinstance(payload, dict):
+                    detail = str(payload.get("detail") or "")
+            except ValueError:
+                detail = ""
+            raise ValueError(detail or "Local translation worker failed; no fake translation was created")
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise ValueError("Local translation worker returned an invalid response") from exc
+        result = str(body.get("text") or "").strip() if isinstance(body, dict) else ""
+        if not result:
+            raise ValueError("Local translation worker returned empty text")
+        return result
+
+    localized_variants: list[dict[str, Any]] = []
+    for variant in variants:
+        if not isinstance(variant, dict):
+            continue
+        localized_variants.append(
+            {
+                "id": _new_id("cmv"),
+                "source_variant_id": variant.get("id", ""),
+                "channel": variant.get("channel", ""),
+                "channel_title": variant.get("channel_title", ""),
+                "headline": translate(str(variant.get("headline") or ""))[:240],
+                "body": translate(str(variant.get("body") or ""))[:1200],
+                "cta": translate(str(variant.get("cta") or ""))[:120],
+                "label": "Local model translation",
+                "note": "Translated locally by the worker translation model; review before publishing.",
+            }
+        )
+    localizations = project.get("localizations") if isinstance(project.get("localizations"), dict) else {}
+    localizations[lang] = {
+        "language": lang,
+        "variants": localized_variants,
+        "label": "Local model translation (worker)",
+        "note": "Machine translation generated locally on this worker; not human-reviewed; no cloud call.",
+        "created_at": _now_iso(),
+    }
+    project["localizations"] = localizations
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def set_sound(settings: Settings, project_id: str, *, sound_id: str = "") -> dict[str, Any] | None:
     """Attach a local Sound clip as campaign stinger/backing; empty sound_id clears it."""
     from avatar.services import sound as sound_service

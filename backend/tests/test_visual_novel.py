@@ -145,7 +145,9 @@ def test_visual_novel_project_scenes_image_and_playable_export(tmp_path: Path) -
         assert "event.key === 'ArrowRight'" in document
         assert "/^[1-6]$/.test(event.key)" in document
         assert "number keys 1-6 pick a choice" in document
-        assert "Branch flags, inventory and voice acting are not applied yet." in document
+        assert "Branch flags and inventory are applied in this reader; voice acting is not applied yet." in document
+        assert "choiceAvailable" in document
+        assert "renderStatus" in document
         exported = client.get(project["export_url"])
         assert exported.status_code == 200
         assert "attachment" in exported.headers["content-disposition"]

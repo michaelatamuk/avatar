@@ -83,7 +83,7 @@ def test_lookbook_project_looks_images_and_export(tmp_path: Path) -> None:
         assert "Coat and scarf" in document
         assert "AI-generated illustration" in document
         assert "data:image/png;base64," in document
-        assert "Garment try-on is not applied yet" in document
+        assert "Garment try-on runs locally through the Dress worker when available" in document
         exported = client.get(project["export_url"])
         assert exported.status_code == 200
         assert "attachment" in exported.headers["content-disposition"]

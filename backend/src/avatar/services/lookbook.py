@@ -131,7 +131,7 @@ def create_project(
         "note": (
             "Local-only lookbook: look text and garment notes are yours, look illustrations use "
             "the local Imagine service and are labelled AI-generated. Garment try-on (photo of "
-            "you wearing the outfit) is not applied yet. No cloud service is called."
+            "you wearing the outfit) runs locally through the Dress worker when available (disabled honestly when unavailable). No cloud service is called."
         ),
         "created_at": now,
         "updated_at": now,
@@ -481,7 +481,7 @@ footer {{ margin-top: 26px; font-family: 'Segoe UI', Arial, sans-serif; font-siz
 {f'<p class="season">{season}</p>' if season else ""}
 {f'<p class="intro">{intro}</p>' if intro else ""}
 <section class="grid">{body}</section>
-<footer>Look illustrations marked AI-generated are made locally with Imagine. Garment try-on is not applied yet. Exported on {html.escape(_now_iso())}.</footer>
+<footer>Look illustrations marked AI-generated are made locally with Imagine. Garment try-on runs locally through the Dress worker when available (disabled honestly when unavailable). Exported on {html.escape(_now_iso())}.</footer>
 </main></body></html>
 """
 
@@ -494,7 +494,7 @@ def info() -> dict[str, Any]:
         "try_on_available": False,
         "note": (
             "Lookbook Studio runs on this machine: look illustrations use local Imagine and are "
-            "labelled AI-generated; garment try-on is not applied yet. No cloud service is called."
+            "labelled AI-generated; garment try-on runs locally through the Dress worker when available. No cloud service is called."
         ),
     }
 
@@ -587,7 +587,7 @@ def export_pdf(settings: Settings, project_id: str) -> bytes | None:
                 y += 19
         draw.text(
             (56, height - 34),
-            "Local lookbook PDF - garment try-on is not applied yet - illustrations marked AI-generated are local",
+            "Local lookbook PDF - garment try-on runs through the local Dress worker when available - illustrations marked AI-generated are local",
             font=_pdf_font(10),
             fill=(122, 106, 88),
         )

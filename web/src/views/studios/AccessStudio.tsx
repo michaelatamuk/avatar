@@ -472,6 +472,20 @@ export function AccessStudio() {
               >
                 Download easy-read JSON
               </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=vtt')}
+                download={`${selected.id}-captions.vtt`}
+              >
+                Download captions VTT
+              </a>
+              <a
+                className="secondary-button"
+                href={selected.export_url.replace('format=html', 'format=srt')}
+                download={`${selected.id}-captions.srt`}
+              >
+                Download captions SRT
+              </a>
               <a className="secondary-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open easy-read page
               </a>

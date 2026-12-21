@@ -418,16 +418,121 @@ footer {{ margin-top: 18px; color: #9d96b8; font-size: 11px; max-width: 960px; }
 """
 
 
+def overlay_html(settings: Settings, project_id: str) -> str | None:
+    """Self-contained OBS browser-source overlay that cycles overlay text by cue timings."""
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cues = [
+        {
+            "offset": float(cue.get("offset_seconds") or 0),
+            "duration": float(cue.get("duration_seconds") or 0),
+            "text": str(cue.get("overlay_text") or "").strip() or str(cue.get("title") or "").strip(),
+            "title": str(cue.get("title") or "").strip(),
+        }
+        for cue in project.get("cues") or []
+    ]
+    import json as _json
+
+    payload = _json.dumps(cues)
+    title = html.escape(str(project.get("title") or "Show"))
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8" />
+<title>{title} overlay</title>
+<style>
+html, body {{ margin: 0; background: transparent; color: #fff; font-family: 'Segoe UI', Arial, sans-serif; }}
+#overlay {{ position: fixed; left: 4%; right: 4%; bottom: 5%; text-align: center; font-size: 34px; font-weight: 700; line-height: 1.25; text-shadow: 0 2px 8px rgba(0,0,0,.85); padding: 12px 18px; border-radius: 14px; background: rgba(20,16,40,.42); }}
+#overlay.empty {{ display: none; }}
+#clock {{ position: fixed; right: 2%; top: 2%; font-size: 16px; opacity: .75; }}
+</style></head>
+<body>
+<div id="overlay" class="empty"></div>
+<div id="clock">00:00</div>
+<script>
+const cues = {payload};
+const started = Date.now();
+const overlay = document.getElementById('overlay');
+const clock = document.getElementById('clock');
+function tick() {{
+  const t = (Date.now() - started) / 1000;
+  let active = cues.find(c => t >= c.offset && t < c.offset + Math.max(c.duration, 0.5));
+  if (cues.length && !active && t > cues[cues.length - 1].offset + Math.max(cues[cues.length - 1].duration, 0.5)) {{
+    // Loop the rundown for previewing; OBS operators can refresh to restart.
+    const total = Math.max(...cues.map(c => c.offset + Math.max(c.duration, 0.5)), 1);
+    const loopT = t % total;
+    active = cues.find(c => loopT >= c.offset && loopT < c.offset + Math.max(c.duration, 0.5));
+  }}
+  if (active && active.text) {{ overlay.textContent = active.text; overlay.classList.remove('empty'); }}
+  else {{ overlay.classList.add('empty'); }}
+  const m = Math.floor(t / 60).toString().padStart(2, '0');
+  const s = Math.floor(t % 60).toString().padStart(2, '0');
+  clock.textContent = `${{m}}:${{s}}`;
+  requestAnimationFrame(tick);
+}}
+tick();
+</script>
+</body></html>
+"""
+
+
+def obs_scene_collection(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    title = str(project.get("title") or "Show")
+    overlay_url = f"http://127.0.0.1:8787/api/live-show/projects/{project_id}/overlay"
+    scene_name = "Avatar Studio Overlay"
+    return {
+        "label": "Local OBS scene collection draft",
+        "local_only": True,
+        "overlay_url": overlay_url,
+        "rtmp_control_available": False,
+        "note": (
+            "Import this scene collection JSON into OBS and add the local browser-source overlay URL; "
+            "OBS/RTMP start-stop control is not automated by the server. No cloud service is called."
+        ),
+        "scene_collection": {
+            "current_scene": scene_name,
+            "current_program_scene": scene_name,
+            "name": title,
+            "scene_order": [{"name": scene_name}],
+            "sources": [
+                {
+                    "id": "browser_source",
+                    "name": "Avatar Studio Overlay",
+                    "settings": {
+                        "url": overlay_url,
+                        "width": 1280,
+                        "height": 720,
+                        "css": "body { background: transparent; }",
+                        "shutdown": False,
+                    },
+                    "versioned_id": "browser_source",
+                }
+            ],
+            "scene": {"name": scene_name},
+            "groups": [],
+            "quick_transitions": [],
+            "transitions": [],
+            "saved_projectors": [],
+            "current_transition": "Fade",
+            "transition_duration": 300,
+        },
+    }
+
+
 def info() -> dict[str, Any]:
     return {
         "kinds": [dict(item) for item in KINDS],
         "label": "Local show rundown",
         "local_only": True,
         "live_control_available": False,
+        "overlay_source_available": True,
+        "obs_scene_export_available": True,
         "note": (
             "Live Show Studio builds a local rundown with cues, timings and overlay text and "
-            "exports HTML/JSON. Live switching, OBS/RTMP control and stream overlays are not "
-            "applied yet. No cloud service is called."
+            "exports HTML/JSON plus a local OBS browser-source overlay and scene-collection draft. "
+            "Live switching and OBS/RTMP start-stop control are not automated by the server. No cloud service is called."
         ),
     }
 

@@ -423,3 +423,40 @@ def export_json(settings: Settings, project_id: str) -> str | None:
     if project is None:
         return None
     return json.dumps(project, ensure_ascii=False, indent=2)
+
+
+def _caption_timestamp(seconds: float, *, separator: str) -> str:
+    millis = max(0, int(round(seconds * 1000)))
+    hours, millis = divmod(millis, 3_600_000)
+    minutes, millis = divmod(millis, 60_000)
+    secs, millis = divmod(millis, 1000)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}{separator}{millis:03d}"
+
+
+def captions_text(settings: Settings, project_id: str, fmt: str = "vtt") -> str | None:
+    """Deterministic timed captions from easy-read lines (VTT/SRT); no audio alignment is implied."""
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    lines = [str(line.get("text") or "").strip() for line in project.get("lines") or []]
+    lines = [line for line in lines if line]
+    kind = (fmt or "vtt").strip().lower()
+    separator = "," if kind == "srt" else "."
+    chunks: list[str] = []
+    if kind == "vtt":
+        chunks.append("WEBVTT")
+        chunks.append("")
+    cursor = 0.0
+    for index, line in enumerate(lines, start=1):
+        duration = max(2.0, min(8.0, len(line) / 14.0 + 1.0))
+        start = cursor
+        end = cursor + duration
+        cursor = end + 0.2
+        if kind == "vtt":
+            chunks.append(f"{_caption_timestamp(start, separator=separator)} --> {_caption_timestamp(end, separator=separator)}")
+        else:
+            chunks.append(str(index))
+            chunks.append(f"{_caption_timestamp(start, separator=separator)} --> {_caption_timestamp(end, separator=separator)}")
+        chunks.append(line)
+        chunks.append("")
+    return "\n".join(chunks).rstrip() + "\n"

@@ -451,8 +451,8 @@ export function VisualNovelStudio() {
           <p className="studio-lede">
             Write ordered scenes with speaker text, generate local scene illustrations and export
             a self-contained playable HTML reader with Next/Back or branching choices. Scenes
-            without choices continue in order; branch flags, inventory and voice acting are not
-            applied yet.
+            without choices continue in order; branch flags and inventory apply in the reader and
+            voice acting is not applied yet.
           </p>
         </div>
         <Link className="text-button" to="/studios">

@@ -470,6 +470,113 @@ def narration_path(settings: Settings, project_id: str, scene_id: str) -> Path:
     return path
 
 
+def render_full_voice(
+    settings: Settings,
+    project_id: str,
+    *,
+    voice: Any,
+    language: str = "en",
+    voice_id: str = "default",
+) -> dict[str, Any] | None:
+    """Generate local TTS narration for every scene and stitch one full-play WAV."""
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    scenes = sorted(
+        [item for item in project.get("scenes", []) if isinstance(item, dict)],
+        key=lambda item: int(item.get("order") or 0),
+    )
+    if not scenes:
+        raise ValueError("Add scenes before generating voice acting")
+    for scene in scenes:
+        if not scene.get("narration_ready") or not scene.get("narration_filename"):
+            render_scene_narration(
+                settings,
+                project_id,
+                str(scene.get("id") or ""),
+                voice=voice,
+                language=language or "en",
+                voice_id=voice_id or "default",
+            )
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    scenes = sorted(
+        [item for item in project.get("scenes", []) if isinstance(item, dict)],
+        key=lambda item: int(item.get("order") or 0),
+    )
+    directory = _narration_dir(settings)
+    files: list[tuple[dict[str, Any], Path]] = []
+    for scene in scenes:
+        name = str(scene.get("narration_filename") or "")
+        path = directory / name
+        if not name or not path.is_file():
+            raise ValueError("A scene narration is missing; regenerate voice acting")
+        files.append((scene, path))
+    buffer = io.BytesIO()
+    params: tuple[int, int, int, int, str, str] | None = None
+    total_seconds = 0.0
+    with wave.open(buffer, "wb") as writer:
+        for _scene, path in files:
+            with wave.open(str(path), "rb") as reader:
+                current = (reader.getnchannels(), reader.getsampwidth(), reader.getframerate(), reader.getnframes(), reader.getcomptype(), reader.getcompname())
+                if params is None:
+                    params = current
+                    writer.setnchannels(current[0])
+                    writer.setsampwidth(current[1])
+                    writer.setframerate(current[2])
+                    writer.setcomptype(current[4], current[5])
+                elif (current[0], current[1], current[2]) != (params[0], params[1], params[2]):
+                    raise ValueError("Scene narration clips use different audio formats")
+                writer.writeframes(reader.readframes(reader.getnframes()))
+                total_seconds += reader.getnframes() / float(reader.getframerate() or 1)
+    wav = buffer.getvalue()
+    if not wav:
+        raise ValueError("Local TTS returned no audio")
+    directory.mkdir(parents=True, exist_ok=True)
+    filename = f"{project_id}-full-voice.wav"
+    target = directory / filename
+    temp = directory / f".{filename}.tmp"
+    try:
+        temp.write_bytes(wav)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    old_name = str(project.get("full_voice_filename") or "")
+    if old_name and old_name != filename:
+        (directory / old_name).unlink(missing_ok=True)
+    project.update(
+        {
+            "full_voice_ready": True,
+            "full_voice_filename": filename,
+            "full_voice_url": f"/api/puppet/projects/{project_id}/voice",
+            "full_voice_bytes": len(wav),
+            "full_voice_duration_seconds": round(total_seconds, 2),
+            "full_voice_rendered_at": _now_iso(),
+            "full_voice_label": "Synthetic play narration",
+            "full_voice_note": (
+                "All scenes narrated locally with TTS and stitched into one WAV; labelled synthetic. "
+                "Built-in puppet cast only, no child voice cloning; no cloud call."
+            ),
+            "updated_at": _now_iso(),
+        }
+    )
+    _replace(settings, project)
+    return project
+
+
+def full_voice_path(settings: Settings, project_id: str) -> Path:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    if not project.get("full_voice_ready"):
+        raise KeyError("Voice acting not rendered")
+    path = _narration_dir(settings) / str(project.get("full_voice_filename") or "")
+    if not path.is_file():
+        raise KeyError("Voice acting not rendered")
+    return path
+
+
 def _audio_b64(settings: Settings, scene: dict[str, Any]) -> str | None:
     name = str(scene.get("narration_filename") or "")
     if not name or not scene.get("narration_ready"):
@@ -631,11 +738,12 @@ def info() -> dict[str, Any]:
         "puppets": [dict(item) for item in PUPPETS],
         "label": "Illustrated puppet play",
         "local_only": True,
-        "voice_acting_available": False,
+        "voice_acting_available": True,
+        "full_voice_available": True,
         "note": (
             "Puppet Theater runs on this machine with a built-in puppet cast only; no child "
             "voice or face cloning. Export is a self-contained HTML play reader with a guardian "
-            "note. Audio/video render and voice acting are not applied yet. No cloud service is "
+            "note. Per-scene and full-play voice acting are generated locally with TTS (labelled synthetic, no child voice cloning); animated performance video is not applied yet. No cloud service is "
             "called."
         ),
     }

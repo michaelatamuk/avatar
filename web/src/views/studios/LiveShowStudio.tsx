@@ -694,6 +694,21 @@ export function LiveShowStudio() {
               <a className="text-button" href={selected.page_url} target="_blank" rel="noreferrer">
                 Open rundown page
               </a>
+              <a
+                className="secondary-button"
+                href={`/api/live-show/projects/${encodeURIComponent(selected.id)}/overlay`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open OBS overlay source
+              </a>
+              <a
+                className="secondary-button"
+                href={`/api/live-show/projects/${encodeURIComponent(selected.id)}/obs`}
+                download={`${selected.id}-obs-scene.json`}
+              >
+                Download OBS scene JSON
+              </a>
             </div>
           </div>
           <div className="creator-form" role="region" aria-label="Show stinger sound">

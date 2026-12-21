@@ -24,7 +24,7 @@ def test_puppet_play_cast_scenes_and_reader_export(tmp_path: Path) -> None:
         assert info.status_code == 200
         body = info.json()
         assert body["local_only"] is True
-        assert body["voice_acting_available"] is False
+        assert body["voice_acting_available"] is True
         assert "no child" in body["note"].lower()
         assert [item["id"] for item in body["puppets"]] == [
             "fox",

@@ -137,8 +137,8 @@ def create_project(
             "Local-only visual novel: scenes are written by you, scene illustrations use the "
             "local image worker or built-in Pillow demo renderer and are labelled AI-generated. "
             "Add choices to a scene for simple branching jumps in the HTML reader; scenes "
-            "without choices continue to the next scene in order. Branch flags, inventory and "
-            "voice acting are not applied yet. No cloud service is called."
+            "without choices continue to the next scene in order. Choices can set/require flags "
+            "and give/require inventory items in the reader; voice acting is not applied yet. No cloud service is called."
         ),
         "created_at": now,
         "updated_at": now,
@@ -206,7 +206,12 @@ def _clean_choices(value: Any, scene_ids: set[str], scene_id: str) -> list[dict[
         choice_id = str(item.get("id") or "").strip()
         if not choice_id.startswith("vnc-"):
             choice_id = _new_id("vnc")
-        cleaned.append({"id": choice_id, "label": label, "target_scene_id": target})
+        entry: dict[str, Any] = {"id": choice_id, "label": label, "target_scene_id": target}
+        for key in ("set_flag", "require_flag", "give_item", "require_item"):
+            extra = _clean(str(item.get(key) or ""), 40)
+            if extra:
+                entry[key] = extra
+        cleaned.append(entry)
     return cleaned
 
 
@@ -415,7 +420,16 @@ def export_html(settings: Settings, project_id: str) -> str | None:
                 continue
             target_index = index_by_id.get(str(choice.get("target_scene_id") or ""))
             if target_index is not None and target_index != position:
-                choices.append({"label": str(choice.get("label") or ""), "target": target_index})
+                mapped: dict[str, Any] = {"label": str(choice.get("label") or ""), "target": target_index}
+                if choice.get("set_flag"):
+                    mapped["setFlag"] = str(choice.get("set_flag"))
+                if choice.get("require_flag"):
+                    mapped["requireFlag"] = str(choice.get("require_flag"))
+                if choice.get("give_item"):
+                    mapped["giveItem"] = str(choice.get("give_item"))
+                if choice.get("require_item"):
+                    mapped["requireItem"] = str(choice.get("require_item"))
+                choices.append(mapped)
         story.append(
             {
                 "title": scene.get("title") or "",
@@ -467,6 +481,7 @@ button[hidden] {{ display: none; }}
 .choices button {{ text-align: left; background: #2f2850; border: 1px solid #5a4b9a; }}
 .count {{ color: #b9b1d6; font-size: 12px; }}
 .badge {{ display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: #fdf0d8; color: #8a5200; padding: 2px 8px; border-radius: 999px; }}
+.status {{ color: #b9a8ff; font-size: 12px; margin-top: 10px; min-height: 18px; }}
 footer {{ color: #9d96b8; font-size: 11px; margin-top: 18px; }}
 </style>
 </head>
@@ -481,6 +496,7 @@ footer {{ color: #9d96b8; font-size: 11px; margin-top: 18px; }}
 <div class="speaker" id="speaker"></div>
 <p class="text" id="text"></p>
 <div class="choices" id="choices"></div>
+<div class="status" id="status"></div>
 <div class="bar">
 <button id="back" type="button">Back</button>
 <span class="count" id="count"></span>
@@ -488,7 +504,7 @@ footer {{ color: #9d96b8; font-size: 11px; margin-top: 18px; }}
 </div>
 </div>
 </section>
-<footer>Scene illustrations marked AI-generated are made locally. Scenes with choices jump to the chosen scene; other scenes continue in order. Arrow keys move Back/Next when there are no choices; number keys 1-6 pick a choice. Branch flags, inventory and voice acting are not applied yet.</footer>
+<footer>Scene illustrations marked AI-generated are made locally. Scenes with choices jump to the chosen scene; other scenes continue in order. Arrow keys move Back/Next when there are no choices; number keys 1-6 pick a choice. Branch flags and inventory are applied in this reader; voice acting is not applied yet.</footer>
 </main>
 <script>
 const story = {payload};
@@ -500,6 +516,26 @@ const count = document.getElementById('count');
 const back = document.getElementById('back');
 const next = document.getElementById('next');
 const choices = document.getElementById('choices');
+const statusBox = document.getElementById('status');
+const state = {{ flags: new Set(), items: new Set() }};
+function choiceAvailable(choice) {{
+  if (choice.requireFlag && !state.flags.has(choice.requireFlag)) return false;
+  if (choice.requireItem && !state.items.has(choice.requireItem)) return false;
+  return true;
+}}
+function applyChoice(choice) {{
+  if (choice.setFlag) state.flags.add(choice.setFlag);
+  if (choice.giveItem) state.items.add(choice.giveItem);
+  if (typeof choice.target === 'number' && story[choice.target]) {{
+    index = choice.target;
+    render();
+  }}
+}}
+function renderStatus() {{
+  const flags = Array.from(state.flags).join(', ') || 'none';
+  const items = Array.from(state.items).join(', ') || 'none';
+  statusBox.textContent = 'Flags: ' + flags + ' - Inventory: ' + items;
+}}
 function render() {{
   const scene = story[index];
   frame.innerHTML = '';
@@ -522,16 +558,14 @@ function render() {{
     scene.choices.forEach((choice) => {{
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = choice.label;
-      btn.addEventListener('click', () => {{
-        if (typeof choice.target === 'number' && story[choice.target]) {{
-          index = choice.target;
-          render();
-        }}
-      }});
+      const available = choiceAvailable(choice);
+      btn.textContent = available ? choice.label : (choice.label + ' (locked)');
+      btn.disabled = !available;
+      btn.addEventListener('click', () => applyChoice(choice));
       choices.appendChild(btn);
     }});
   }}
+  renderStatus();
   count.textContent = 'Scene ' + (index + 1) + ' of ' + story.length + (hasChoices ? ' - choose a path' : '');
   back.disabled = index === 0;
   next.disabled = index === story.length - 1;
@@ -546,10 +580,7 @@ document.addEventListener('keydown', (event) => {{
   if (event.key === 'ArrowRight' && !hasChoices && index < story.length - 1) {{ index += 1; render(); }}
   if (/^[1-6]$/.test(event.key) && hasChoices) {{
     const choice = scene.choices[Number(event.key) - 1];
-    if (choice && typeof choice.target === 'number' && story[choice.target]) {{
-      index = choice.target;
-      render();
-    }}
+    if (choice && choiceAvailable(choice)) applyChoice(choice);
   }}
 }});
 render();

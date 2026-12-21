@@ -365,6 +365,7 @@ from avatar.services import gesture as gesture_service
 from avatar.services import mirror as mirror_service
 from avatar.services import restyle as restyle_service
 from avatar.services.access import add_line as access_add_line
+from avatar.services.access import captions_text as access_captions_text
 from avatar.services.access import create_project as access_create_project
 from avatar.services.access import delete_line as access_delete_line
 from avatar.services.access import delete_project as access_delete_project
@@ -517,6 +518,7 @@ from avatar.services.campaign import generate_copy as campaign_generate_copy
 from avatar.services.campaign import get_project as campaign_get_project
 from avatar.services.campaign import info as campaign_info
 from avatar.services.campaign import list_projects as campaign_list_projects
+from avatar.services.campaign import localize_project as campaign_localize_project
 from avatar.services.campaign import scan_into_project as campaign_scan_into_project
 from avatar.services.campaign import set_sound as campaign_set_sound
 from avatar.services.campaign import update_project as campaign_update_project
@@ -791,6 +793,8 @@ from avatar.services.live_show import export_pdf as live_show_export_pdf
 from avatar.services.live_show import get_project as live_show_get_project
 from avatar.services.live_show import info as live_show_info
 from avatar.services.live_show import list_projects as live_show_list_projects
+from avatar.services.live_show import obs_scene_collection as live_show_obs_scene_collection
+from avatar.services.live_show import overlay_html as live_show_overlay_html
 from avatar.services.live_show import scan_into_project as live_show_scan_into_project
 from avatar.services.live_show import scribe_project as live_show_scribe_project
 from avatar.services.live_show import set_sound as live_show_set_sound
@@ -1023,10 +1027,12 @@ from avatar.services.puppet import delete_scene as puppet_delete_scene
 from avatar.services.puppet import export_html as puppet_export_html
 from avatar.services.puppet import export_json as puppet_export_json
 from avatar.services.puppet import export_pdf as puppet_export_pdf
+from avatar.services.puppet import full_voice_path as puppet_full_voice_path
 from avatar.services.puppet import get_project as puppet_get_project
 from avatar.services.puppet import info as puppet_info
 from avatar.services.puppet import list_projects as puppet_list_projects
 from avatar.services.puppet import narration_path as puppet_narration_path
+from avatar.services.puppet import render_full_voice as puppet_render_full_voice
 from avatar.services.puppet import render_scene_narration as puppet_render_scene_narration
 from avatar.services.puppet import scan_into_project as puppet_scan_into_project
 from avatar.services.puppet import scribe_project as puppet_scribe_project
@@ -11341,6 +11347,44 @@ def puppet_scene_narration_file(project_id: str, scene_id: str, settings: Settin
     )
 
 
+@router.post("/puppet/projects/{project_id}/voice")
+def puppet_project_voice(
+    project_id: str,
+    payload: PuppetNarrationRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    try:
+        project = puppet_render_full_voice(
+            settings,
+            project_id,
+            voice=voice,
+            language=payload.language,
+            voice_id=payload.voice_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.get("/puppet/projects/{project_id}/voice")
+def puppet_project_voice_file(project_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    try:
+        path = puppet_full_voice_path(settings, project_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Voice acting not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{project_id}-full-voice.wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
 @router.get("/puppet/projects/{project_id}/page")
 def puppet_project_page(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
     document = puppet_export_html(settings, project_id)
@@ -11772,6 +11816,30 @@ def live_show_project_page(project_id: str, settings: Settings = Depends(get_set
     return Response(content=document, media_type="text/html; charset=utf-8")
 
 
+@router.get("/live-show/projects/{project_id}/overlay")
+def live_show_project_overlay(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    document = live_show_overlay_html(settings, project_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.get("/live-show/projects/{project_id}/obs")
+def live_show_project_obs(project_id: str, settings: Settings = Depends(get_settings)) -> Response:
+    payload = live_show_obs_scene_collection(settings, project_id)
+    if payload is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return Response(
+        content=json.dumps(payload, ensure_ascii=False, indent=2),
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}-obs-scene.json"'},
+    )
+
+
 @router.get("/live-show/projects/{project_id}/export")
 def live_show_project_export(
     project_id: str,
@@ -11870,6 +11938,21 @@ def campaign_project_delete(project_id: str, settings: Settings = Depends(get_se
 @router.post("/campaign/projects/{project_id}/generate")
 def campaign_project_generate(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     project = campaign_generate_copy(settings, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/campaign/projects/{project_id}/localize")
+def campaign_project_localize(
+    project_id: str,
+    language: str = Query(default="es", max_length=16),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        project = campaign_localize_project(settings, project_id, language=language)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return project
@@ -12324,10 +12407,20 @@ def access_project_export(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     cleaned = format.strip().lower()
-    if cleaned not in {"html", "pdf", "json"}:
+    if cleaned not in {"html", "pdf", "json", "srt", "vtt"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="format must be html, pdf or json",
+            detail="format must be html, pdf, json, srt or vtt",
+        )
+    if cleaned in {"srt", "vtt"}:
+        captions = access_captions_text(settings, project_id, cleaned)
+        if captions is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        media = "text/vtt; charset=utf-8" if cleaned == "vtt" else "application/x-subrip; charset=utf-8"
+        return Response(
+            content=captions,
+            media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{project_id}-captions.{cleaned}"'},
         )
     if cleaned == "json":
         document = access_export_json(settings, project_id)

@@ -549,8 +549,9 @@ h1 {{ margin: 0 0 4px; font-size: 28px; }}
 .meta {{ color: #b8c7d4; font-size: 13px; margin: 0 0 10px; }}
 .intro {{ color: #d4e0ea; font-size: 14px; line-height: 1.55; margin: 0 0 16px; }}
 .stage {{ background: #182430; border: 1px solid #2b3d4d; border-radius: 16px; overflow: hidden; }}
-.frame {{ aspect-ratio: 16/9; background: #223240; display: grid; place-items: center; }}
-.frame img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
+.frame {{ aspect-ratio: 16/9; background: #223240; display: grid; place-items: center; overflow: hidden; cursor: grab; user-select: none; }}
+.frame img {{ width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: center; will-change: transform; }}
+.viewer-hint {{ margin-top: 8px; color: #93a6b7; font-size: 11px; }}
 .placeholder {{ color: #a8bccd; font-size: 13px; padding: 18px; text-align: center; }}
 .body {{ padding: 14px 18px 18px; }}
 h2 {{ margin: 0 0 6px; font-size: 20px; }}
@@ -592,7 +593,7 @@ footer {{ margin-top: 18px; color: #93a6b7; font-size: 11px; }}
 <h3>Accessible text version</h3>
 <ul id="textList"></ul>
 </section>
-<footer>Spot images marked AI-generated are made locally. Previous/Next buttons or the Left/Right arrow keys move between spots. True 360 capture and a VR viewer are not applied yet. Exported on {esc(_now_iso())}.</footer>
+<footer>Spot images marked AI-generated are made locally. Drag the image to pan a 360-style preview; Previous/Next buttons or the Left/Right arrow keys move between spots. True 360 capture and a VR viewer are not applied yet. Exported on {esc(_now_iso())}.</footer>
 </main>
 <script>
 const spots = {payload};
@@ -605,6 +606,10 @@ const prev = document.getElementById('prev');
 const next = document.getElementById('next');
 const textList = document.getElementById('textList');
 const narration = document.getElementById('narration');
+let panX = 0, panY = 0, dragging = false, lastX = 0, lastY = 0;
+function applyPan(img) {{
+  img.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(1.45)';
+}}
 spots.forEach((spot) => {{
   const li = document.createElement('li');
   li.textContent = (spot.title || 'Spot') + ': ' + (spot.caption || 'No caption.');
@@ -624,10 +629,26 @@ function render() {{
     narration.appendChild(audio);
   }}
   frame.innerHTML = '';
+  panX = 0; panY = 0; dragging = false;
   if (spot.image) {{
     const img = document.createElement('img');
     img.src = 'data:image/png;base64,' + spot.image;
     img.alt = spot.title || 'Venue spot';
+    img.draggable = false;
+    img.addEventListener('pointerdown', (event) => {{
+      dragging = true; lastX = event.clientX; lastY = event.clientY;
+      frame.setPointerCapture(event.pointerId);
+    }});
+    img.addEventListener('pointermove', (event) => {{
+      if (!dragging) return;
+      panX = Math.max(-240, Math.min(240, panX + (event.clientX - lastX)));
+      panY = Math.max(-160, Math.min(160, panY + (event.clientY - lastY)));
+      lastX = event.clientX; lastY = event.clientY;
+      applyPan(img);
+    }});
+    img.addEventListener('pointerup', () => {{ dragging = false; }});
+    img.addEventListener('pointercancel', () => {{ dragging = false; }});
+    applyPan(img);
     frame.appendChild(img);
   }} else {{
     const div = document.createElement('div');
@@ -659,10 +680,12 @@ def info() -> dict[str, Any]:
         "label": "Local venue walkthrough",
         "local_only": True,
         "viewer_360_available": False,
+        "pannable_viewer_available": True,
         "note": (
             "Venue Studio builds a local guide walkthrough with spot images via Imagine, "
-            "optional labelled synthetic TTS narration and an accessible text version. True 360 "
-            "capture and a VR viewer are not applied yet. No cloud service is called."
+            "optional labelled synthetic TTS narration, a drag-to-pan 360-style preview and an "
+            "accessible text version. True equirectangular 360 capture and a VR viewer are not "
+            "applied yet. No cloud service is called."
         ),
     }
 
