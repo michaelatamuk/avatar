@@ -22,7 +22,7 @@ from PIL import Image
 
 from avatar.config import Settings
 from avatar.services import sculpt as sculpt_service
-from avatar.services.local_worker import worker_capability
+from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
 
 LABEL = "Local avatar 3D (portrait to static GLB)"
 NOTE = (
@@ -35,6 +35,16 @@ RIGGED_NOTE = "Rigged 3D avatar animation needs local avatar-3d worker (PIFuHD/E
 VIEWER_NOTE = (
     "Viewer/export: static GLB download and source-portrait preview only; a live rigged 3D viewer and animated 3D avatar clips need a local avatar-3d worker."
 )
+HEURISTIC_LABEL = "Local 2.5D avatar animation (landmark warp heuristic)"
+HEURISTIC_NOTE = (
+    "Local 2.5D avatar animation heuristic: portrait head sway and periodic blinks using MediaPipe landmarks + OpenCV + ffmpeg; "
+    "this is not a rigged 3D mesh animation (PIFuHD/ECON/TeCH/SMPL-X)."
+)
+HEURISTIC_VIEWER_NOTE = (
+    "Viewer/export: static GLB download, source-portrait preview and local 2.5D animated MP4 clips (heuristic); "
+    "true rigged 3D mesh viewers need a local rigged-avatar model."
+)
+CLIP_ID_RE = re.compile(r"^avc-[a-f0-9]{10}$")
 MODEL_ID_RE = re.compile(r"^av3d-[a-f0-9]{12}$")
 
 
@@ -67,11 +77,13 @@ def _statuses(settings: Settings) -> tuple[dict[str, Any], dict[str, Any], bool,
 def info(settings: Settings) -> dict[str, Any]:
     sculpt_worker, rigged_worker, sculpt_available, rigged_available = _statuses(settings)
     note = (
-        "Local avatar-3d worker advertises the avatar3d capability, but rigged avatar inference is not "
-        "configured in this worker; static GLB models come from the TripoSR sculpt worker."
+        "Local avatar-3d worker advertises the 2.5D avatar animation heuristic (MediaPipe landmark warp + ffmpeg); "
+        "static GLB models come from the TripoSR sculpt worker. True rigged 3D mesh animation needs PIFuHD/ECON/TeCH/SMPL-X."
         if rigged_available
         else NOTE
     )
+    viewer_note = HEURISTIC_VIEWER_NOTE if rigged_available else VIEWER_NOTE
+    rigged_note = HEURISTIC_NOTE if rigged_available else RIGGED_NOTE
     return {
         "label": LABEL,
         "local_only": True,
@@ -89,22 +101,30 @@ def info(settings: Settings) -> dict[str, Any]:
         },
         "worker_sculpt_available": sculpt_available,
         "worker_avatar3d_available": rigged_available,
-        "optional_engine": "PIFuHD / ECON / TeCH / SMPL-X fitting on the local avatar-3d worker (optional, not enabled)",
+        "optional_engine": (
+            "Local 2.5D avatar animation heuristic (MediaPipe + OpenCV + ffmpeg) on the loopback worker"
+            if rigged_available
+            else "PIFuHD / ECON / TeCH / SMPL-X fitting on the local avatar-3d worker (optional, not enabled)"
+        ),
         "viewer": {
             "available": True,
-            "kind": "static-glb-download+portrait-preview",
-            "rigged_animation": False,
+            "kind": "static-glb-download+portrait-preview" if not rigged_available else "static-glb-download+portrait-preview+2.5d-animated-mp4",
+            "rigged_animation": rigged_available,
+            "rigged_animation_kind": "2.5d-heuristic" if rigged_available else "none",
             "rigged_worker_available": rigged_available,
-            "note": VIEWER_NOTE,
+            "note": viewer_note,
         },
-        "viewer_note": VIEWER_NOTE,
-        "rigged_note": RIGGED_NOTE,
+        "viewer_note": viewer_note,
+        "rigged_note": rigged_note,
         "create_message": CREATE_MESSAGE,
         "note": note,
         "endpoints": [
             "GET /api/avatar-3d/info",
             "GET /api/avatar-3d/models",
             "POST /api/avatar-3d/models",
+            "GET /api/avatar-3d/clips",
+            "POST /api/avatar-3d/clips",
+            "GET /api/avatar-3d/clips/{clip_id}",
         ],
     }
 
@@ -203,15 +223,120 @@ def create_model(settings: Settings, *, image_bytes: bytes) -> dict[str, Any]:
         "original_url": original_url,
         "rigged": False,
         "rigged_available": rigged_available,
-        "rigged_note": RIGGED_NOTE
-        if not rigged_available
-        else (
-            "Local avatar-3d worker advertises the avatar3d capability, but rigged animation is not configured "
-            "in this worker; no fake rigged avatar was produced."
+        "rigged_note": HEURISTIC_NOTE if rigged_available else RIGGED_NOTE,
+        "note": (
+            "Static 3D avatar GLB generated locally by the TripoSR sculpt worker; local 2.5D animated MP4 clips are available via the heuristic worker."
+            if rigged_available
+            else "Static 3D avatar GLB generated locally by the TripoSR sculpt worker; rigged animation needs local avatar-3d worker."
         ),
-        "note": "Static 3D avatar GLB generated locally by the TripoSR sculpt worker; rigged animation needs local avatar-3d worker.",
     }
     items = _read_gallery(settings)
     items.insert(0, record)
     _write_gallery(settings, items)
     return {**record, "worker_rigged_available": rigged_available, "worker_model": str(rigged_worker.get("worker_model") or "")}
+
+
+def _clips_dir(settings: Settings) -> Path:
+    return _root(settings) / "clips"
+
+
+def _clips_records_path(settings: Settings) -> Path:
+    return _root(settings) / "clips.json"
+
+
+def _read_clips(settings: Settings) -> list[dict[str, Any]]:
+    path = _clips_records_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("clips") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_clips(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _clips_records_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(json.dumps({"clips": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def list_clips(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(_read_clips(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
+
+
+def clip_path(settings: Settings, clip_id: str) -> Path:
+    if not CLIP_ID_RE.match(str(clip_id or "")):
+        raise KeyError("Avatar 3D clip not found")
+    path = _clips_dir(settings) / f"{clip_id}.mp4"
+    if not path.is_file():
+        raise KeyError("Avatar 3D clip not found")
+    return path
+
+
+def create_clip(settings: Settings, *, image_bytes: bytes, prompt: str = "") -> dict[str, Any]:
+    width, height, portrait_png = _validate_portrait(image_bytes)
+    rigged_worker = rigged_worker_status(settings)
+    if not bool(rigged_worker.get("worker_avatar3d_available")):
+        raise Avatar3DUnavailable(RIGGED_NOTE)
+    base_url = worker_base_url(settings)
+    if not base_url:
+        raise Avatar3DUnavailable(RIGGED_NOTE)
+    import httpx
+
+    cleaned_prompt = " ".join(str(prompt or "").split())[:300]
+    try:
+        with httpx.Client(timeout=max(120.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/avatar3d",
+                files={"image": ("portrait.png", portrait_png, "image/png")},
+                data={"prompt": cleaned_prompt},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        raise Avatar3DUnavailable(f"Local avatar-3d worker is unreachable ({exc.__class__.__name__}); no fake animated avatar clip was produced.") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise Avatar3DUnavailable(detail or f"Local avatar-3d worker returned HTTP {response.status_code}; no fake animated avatar clip was produced.")
+    output = response.content
+    if len(output) < 100:
+        raise Avatar3DUnavailable("Local avatar-3d worker returned no animation; no fake animated avatar clip was produced.")
+    clip_id = f"avc-{uuid.uuid4().hex[:10]}"
+    directory = _clips_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{clip_id}.mp4"
+    temp = directory / f".{clip_id}.tmp"
+    try:
+        temp.write_bytes(output)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    record: dict[str, Any] = {
+        "id": clip_id,
+        "filename": f"{clip_id}.mp4",
+        "prompt": cleaned_prompt,
+        "width": width,
+        "height": height,
+        "bytes": len(output),
+        "format": "mp4",
+        "video_url": f"/api/avatar-3d/clips/{clip_id}",
+        "download_url": f"/api/avatar-3d/clips/{clip_id}?download=1",
+        "label": HEURISTIC_LABEL,
+        "note": HEURISTIC_NOTE,
+        "local_only": True,
+        "created_at": _now_iso(),
+    }
+    _write_clips(settings, [record, *_read_clips(settings)])
+    return record

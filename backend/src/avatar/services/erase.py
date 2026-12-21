@@ -57,12 +57,12 @@ def info(settings: Settings) -> dict[str, Any]:
         "available": available,
         "needs_local_erase_worker": not available,
         "image_available": available,
-        "video_available": False,
+        "video_available": available,
         "mask_required": True,
         "worker": worker,
         "note": (
-            "Local erase worker advertises erase capability; image removal runs locally via SimpleLama/LaMa "
-            "when a white mask image is supplied. Video removal still needs a local video inpainting worker."
+            "Local erase worker advertises erase capability; image removal runs locally via SimpleLama/LaMa and video "
+            "removal runs via a per-frame LaMa fallback with a static white mask image (not ProPainter optical-flow; silent output)."
             if available
             else NOTE
         ),
@@ -73,6 +73,9 @@ def info(settings: Settings) -> dict[str, Any]:
             "GET /api/erase/images/{image_id}",
             "GET /api/erase/images/{image_id}/download",
             "POST /api/erase/videos",
+            "GET /api/erase/videos",
+            "GET /api/erase/videos/{video_id}",
+            "GET /api/erase/videos/{video_id}/download",
         ],
     }
 
@@ -225,12 +228,90 @@ def create_image(
     return record
 
 
+def _videos_dir(settings: Settings) -> Path:
+    return _root(settings) / "videos"
+
+
+def _video_records_path(settings: Settings) -> Path:
+    return _root(settings) / "videos.json"
+
+
+def _read_video_records(settings: Settings) -> list[dict[str, Any]]:
+    path = _video_records_path(settings)
+    if not path.is_file():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    items = loaded.get("videos") if isinstance(loaded, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def _write_video_records(settings: Settings, items: list[dict[str, Any]]) -> None:
+    path = _video_records_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_text(json.dumps({"videos": items[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def list_videos(settings: Settings) -> list[dict[str, Any]]:
+    return sorted(_read_video_records(settings), key=lambda item: str(item.get("created_at", "")), reverse=True)
+
+
+def video_path(settings: Settings, video_id: str) -> Path:
+    if not re.fullmatch(r"erv-[a-z0-9]+", str(video_id or "")):
+        raise KeyError("Erased video not found")
+    path = _videos_dir(settings) / f"{video_id}.mp4"
+    if not path.is_file():
+        raise KeyError("Erased video not found")
+    return path
+
+
+def _call_worker_erase_video(settings: Settings, video_bytes: bytes, mask_bytes: bytes, filename: str, mask_filename: str) -> bytes:
+    base_url = worker_base_url(settings)
+    if not base_url:
+        raise EraseUnavailable(VIDEO_MESSAGE)
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(300.0, float(settings.worker_timeout_seconds) * 2)) as client:
+            response = client.post(
+                f"{base_url}/v1/erase/video",
+                files={
+                    "video": (filename or "clip.mp4", video_bytes, "video/mp4"),
+                    "mask": (mask_filename or "mask.png", mask_bytes, "image/png"),
+                },
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        raise EraseUnavailable(f"Local erase worker is unreachable ({exc.__class__.__name__}); no fake erased video was produced.") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise EraseUnavailable(detail or f"Local erase worker returned HTTP {response.status_code}; no fake erased video was produced.")
+    if len(response.content) < 100:
+        raise EraseUnavailable("Local erase worker returned no video; no fake erased video was produced.")
+    return response.content
+
+
 def create_video(
     settings: Settings,
     *,
     video_bytes: bytes,
     filename: str = "clip.mp4",
     media_type: str = "",
+    mask_bytes: bytes = b"",
+    mask_filename: str = "",
     prompt: str = "",
 ) -> dict[str, Any]:
     del media_type, prompt
@@ -241,10 +322,40 @@ def create_video(
     suffix = Path(filename or "").suffix.lower()
     if suffix not in VIDEO_SUFFIXES:
         raise ValueError("Video must be MP4, WebM or MOV")
+    if mask_bytes:
+        _validate_image(mask_bytes, "Mask")
+        if len(mask_bytes) > settings.max_upload_bytes:
+            raise ValueError("Mask is too large")
     worker = worker_status(settings)
     if not worker["worker_erase_available"]:
         raise EraseUnavailable(VIDEO_MESSAGE)
-    raise EraseUnavailable(
-        "Local erase worker advertises the capability but no video inpainting inference adapter "
-        "is configured in the local worker; no fake erased video was produced."
-    )
+    if not mask_bytes:
+        raise ValueError(MASK_REQUIRED)
+    output = _call_worker_erase_video(settings, video_bytes, mask_bytes, filename, mask_filename)
+    video_id = f"erv-{uuid.uuid4().hex[:10]}"
+    directory = _videos_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{video_id}.mp4"
+    temp = directory / f".{video_id}.tmp"
+    try:
+        temp.write_bytes(output)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    record: dict[str, Any] = {
+        "id": video_id,
+        "filename": Path(filename or "clip.mp4").name[:200],
+        "bytes": len(output),
+        "format": "mp4",
+        "video_url": f"/api/erase/videos/{video_id}",
+        "download_url": f"/api/erase/videos/{video_id}/download",
+        "label": "Local LaMa video inpainting (per-frame fallback)",
+        "note": (
+            "The white mask area was inpainted locally frame-by-frame with SimpleLama (LaMa) and encoded with ffmpeg; "
+            "a static mask was applied to all frames (ProPainter optical-flow video inpainting is not used); output is silent; no cloud call was made."
+        ),
+        "local_only": True,
+        "created_at": _now_iso(),
+    }
+    _write_video_records(settings, [record, *_read_video_records(settings)])
+    return record

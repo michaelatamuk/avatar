@@ -128,6 +128,53 @@ class VerifyImageEngine:
             "labels": labels[:6],
         }
 
+    def detect_video(self, video_bytes: bytes) -> dict[str, Any]:
+        if not self.available():
+            raise EngineError("AI-image detector is not available on this worker")
+        if not video_bytes:
+            raise EngineError("Video is empty")
+        ffmpeg = _find_ffmpeg(self.settings)
+        with tempfile.TemporaryDirectory(prefix="avatar-verify-video-") as tmp:
+            directory = Path(tmp)
+            source = directory / "source.mp4"
+            source.write_bytes(video_bytes)
+            frames_dir = directory / "frames"
+            frames_dir.mkdir()
+            _run_ffmpeg(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-i",
+                    str(source),
+                    "-vf",
+                    "fps=1,scale='min(512,iw)':-2",
+                    "-frames:v",
+                    "3",
+                    str(frames_dir / "frame_%05d.png"),
+                ]
+            )
+            frames = sorted(frames_dir.glob("frame_*.png"))
+            if not frames:
+                raise EngineError("No frames could be extracted from the video")
+            results = [self.detect(frame.read_bytes()) for frame in frames]
+        probabilities = [float(item["ai_generated_probability"]) for item in results]
+        average = sum(probabilities) / len(probabilities)
+        peak = max(probabilities)
+        verdict = "likely_ai_generated" if average >= 0.5 or peak >= 0.75 else "likely_human_made"
+        return {
+            "label": "Local AI-image detector (video frames)",
+            "method": "transformers image-classification on sampled frames",
+            "note": "Sampled video frames were classified locally by the AI-image classifier heuristic; it can be wrong and is not forensic proof.",
+            "local_only": True,
+            "model": self.model_name,
+            "ai_generated_probability": round(average, 4),
+            "max_frame_probability": round(peak, 4),
+            "frames_analyzed": len(results),
+            "frame_scores": [{"frame": index + 1, "ai_generated_probability": round(value, 4)} for index, value in enumerate(probabilities)],
+            "verdict": verdict,
+            "labels": results[0].get("labels", [])[:6],
+        }
+
 
 ARPABET_TO_IPA: dict[str, str] = {
     "AA": "ɑ",
@@ -215,13 +262,51 @@ def text_to_phonemes(text: str) -> list[str]:
     return result
 
 
+COARSE_DIPHTHONGS: dict[str, str] = {
+    "oʊ": "u",
+    "əʊ": "u",
+    "aʊ": "a",
+    "aɪ": "a",
+    "eɪ": "e",
+    "ɔɪ": "u",
+    "ɜr": "ə",
+    "ɜː": "ə",
+    "ər": "ə",
+}
+COARSE_PHONEMES: dict[str, str] = {
+    "ɹ": "r",
+    "ɡ": "g",
+    "ɜ": "ə",
+    "ɝ": "ə",
+    "ɚ": "ə",
+    "ʌ": "ə",
+    "ɐ": "ə",
+    "ɑ": "ə",
+    "æ": "a",
+    "a": "ə",
+    "ɛ": "e",
+    "ɪ": "i",
+    "ʊ": "u",
+    "o": "u",
+    "ɔ": "u",
+    "ɒ": "u",
+    "ː": "",
+    "ˑ": "",
+}
+
+
 def _normalise_phoneme_tokens(tokens: list[str]) -> list[str]:
-    """Flatten phoneme tokens to comparable single IPA characters."""
+    """Map phoneme tokens to coarse comparable IPA classes (vowel reduction + diphthong collapse)."""
     output: list[str] = []
     for token in tokens:
-        cleaned = "".join(ch for ch in token.strip().lower() if ch not in "ˈˌːˑ.")
+        cleaned = "".join(ch for ch in token.strip().lower() if ch not in "ˈˌ.")
+        if not cleaned:
+            continue
+        if cleaned in COARSE_DIPHTHONGS:
+            output.append(COARSE_DIPHTHONGS[cleaned])
+            continue
         for char in cleaned:
-            mapped = {"ɹ": "r", "ɡ": "g", "ː": "", "ˑ": ""}.get(char, char)
+            mapped = COARSE_PHONEMES.get(char, char)
             if mapped:
                 output.append(mapped)
     return output
@@ -327,9 +412,10 @@ class PronounceEngine:
         accuracy = max(0.0, min(1.0, 1.0 - distance / max(1, denominator)))
         return {
             "label": "Local phoneme pronunciation score",
-            "method": "wav2vec2 phoneme recognition (espeak inventory) + edit distance",
+            "method": "wav2vec2 phoneme recognition (espeak inventory) + coarse IPA edit distance",
             "note": (
-                "Acoustic phoneme recognition compared with dictionary phonemes using edit distance; a heuristic score, not a certified language assessment."
+                "Acoustic phoneme recognition compared with dictionary phonemes using coarse IPA vowel classes "
+                "and edit distance; a heuristic score, not a certified language assessment."
             ),
             "local_only": True,
             "model": self.model_name,
@@ -1001,6 +1087,313 @@ class GazeEngine(_MediaPipeWarpEngine):
                 return buffer.getvalue(), "image/png"
             finally:
                 shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+class CaptureEngine:
+    """Local depth-based point-cloud reconstruction heuristic (Depth Anything V2 + trimesh GLB)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.capture_model
+        self._pipe: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = str(getattr(self.settings, "capture_backend", "depth") or "none").strip().lower()
+        if backend in {"", "none", "disabled"} or not self.model_name.strip():
+            return False
+        import importlib.util
+
+        return all(importlib.util.find_spec(name) is not None for name in ("transformers", "torch", "trimesh", "numpy", "PIL"))
+
+    def _get_pipe(self) -> Any:
+        if self._pipe is not None:
+            return self._pipe
+        try:
+            from transformers import pipeline
+        except ImportError as exc:  # pragma: no cover - requires transformers
+            raise EngineError("Capture reconstruction needs transformers and torch") from exc
+        try:
+            device = 0 if self.device.startswith("cuda") else -1
+            self._pipe = pipeline("depth-estimation", model=self.model_name, device=device)
+            return self._pipe
+        except Exception as exc:  # pragma: no cover - model runtime dependent
+            raise EngineError(f"Failed to load depth model: {exc.__class__.__name__}") from exc
+
+    def reconstruct(self, photos: list[bytes]) -> tuple[bytes, int]:
+        if not self.available():
+            raise EngineError("3D reconstruction is not available on this worker")
+        if not photos:
+            raise EngineError("Upload at least one photo for reconstruction")
+        if len(photos) > 6:
+            raise EngineError("Upload up to 6 photos for reconstruction")
+        import numpy as np
+        import trimesh
+        from PIL import Image as PILImage
+
+        all_points: list[Any] = []
+        all_colors: list[Any] = []
+        size = 192
+        stride = 2
+        with self._lock:
+            pipe = self._get_pipe()
+            count = len(photos)
+            for index, photo_bytes in enumerate(photos):
+                try:
+                    with PILImage.open(io.BytesIO(photo_bytes)) as source:
+                        image = source.convert("RGB").resize((size, size), PILImage.Resampling.LANCZOS)
+                except Exception as exc:
+                    raise EngineError(f"Photo {index + 1} is not a readable image") from exc
+                try:
+                    result = pipe(image)
+                except Exception as exc:  # pragma: no cover - runtime dependent
+                    raise EngineError(f"Depth estimation failed: {exc.__class__.__name__}") from exc
+                depth_image = result.get("depth") if isinstance(result, dict) else None
+                if depth_image is None:
+                    raise EngineError("Depth model returned no depth map")
+                if not isinstance(depth_image, PILImage.Image):
+                    depth_image = PILImage.fromarray(np.asarray(depth_image, dtype=np.float32))
+                depth_image = depth_image.convert("L")
+                if depth_image.size != (size, size):
+                    depth_image = depth_image.resize((size, size), PILImage.Resampling.BILINEAR)
+                depth = np.asarray(depth_image, dtype=np.float32) / 255.0
+                rgb = np.asarray(image, dtype=np.float32) / 255.0
+                depth = depth[::stride, ::stride]
+                rgb = rgb[::stride, ::stride]
+                height, width = depth.shape
+                yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
+                x = (xx / max(1, width - 1) - 0.5) * 0.9
+                y = (0.5 - yy / max(1, height - 1)) * 0.9
+                z = (depth - 0.5) * 0.55
+                angle = (2.0 * np.pi * index / count) if count > 1 else 0.0
+                cos_a, sin_a = float(np.cos(angle)), float(np.sin(angle))
+                rotated_x = x * cos_a + z * sin_a
+                rotated_z = -x * sin_a + z * cos_a
+                points = np.stack([rotated_x, y, rotated_z], axis=-1).reshape(-1, 3)
+                flat_rgb = rgb.reshape(-1, 3)
+                alpha = np.ones((flat_rgb.shape[0], 1), dtype=np.float32)
+                rgba = np.concatenate([flat_rgb, alpha], axis=1)
+                all_points.append(points.astype(np.float32))
+                all_colors.append((rgba * 255.0).clip(0, 255).astype(np.uint8))
+        vertices = np.concatenate(all_points, axis=0)
+        colors = np.concatenate(all_colors, axis=0)
+        cloud = trimesh.PointCloud(vertices=vertices, colors=colors)
+        exported = cloud.export(file_type="glb")
+        data = exported if isinstance(exported, bytes) else str(exported).encode("utf-8")
+        if len(data) < 32:
+            raise EngineError("GLB export returned no point cloud data")
+        return data, int(vertices.shape[0])
+
+
+class Avatar3DEngine(_MediaPipeWarpEngine):
+    """Local 2.5D avatar animation heuristic (portrait head sway + periodic blink -> MP4)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        super().__init__(settings)
+        self.model_name = "Local 2.5D avatar animation (landmark warp heuristic)"
+
+    def available(self) -> bool:
+        backend = str(getattr(self.settings, "avatar3d_backend", "heuristic") or "none").strip().lower()
+        if backend in {"", "none", "off", "disabled"}:
+            return False
+        return self._deps_available()
+
+    def animate(self, image_bytes: bytes, prompt: str = "") -> bytes:
+        if not self.available():
+            raise EngineError("Avatar 3D animation is not available on this worker")
+        import cv2
+        import numpy as np
+        from PIL import Image as PILImage
+
+        del prompt
+        fps = 12
+        frame_count = 30
+        with self._lock:
+            landmarker = self._get_landmarker()
+            temp_dir = Path(tempfile.mkdtemp(prefix="avatar-3d-"))
+            try:
+                try:
+                    with PILImage.open(io.BytesIO(image_bytes)) as source:
+                        image = source.convert("RGB")
+                except Exception as exc:
+                    raise EngineError("Portrait is not a readable image") from exc
+                if max(image.size) > 512:
+                    scale = 512 / max(image.size)
+                    image = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))), PILImage.Resampling.LANCZOS)
+                base = np.asarray(image, dtype=np.uint8).copy()
+                height, width = base.shape[:2]
+                landmarks = self._landmarks_for(landmarker, base)
+                if landmarks is None:
+                    raise EngineError("No face was detected in the portrait; avatar animation needs a visible face")
+
+                def point(position: int) -> tuple[float, float]:
+                    item = landmarks[position]
+                    return float(item.x) * width, float(item.y) * height
+
+                nose = point(1)
+                face_center = (nose[0], nose[1])
+                eye_a = point(33)
+                eye_b = point(263)
+                eye_span = max(4.0, abs(eye_b[0] - eye_a[0]))
+                frames: list[Any] = []
+                for index in range(frame_count):
+                    phase = 2.0 * np.pi * index / frame_count
+                    angle = 2.4 * float(np.sin(phase))
+                    shift_x = width * 0.014 * float(np.sin(phase))
+                    shift_y = height * 0.008 * float(np.sin(phase * 2))
+                    matrix = cv2.getRotationMatrix2D(face_center, angle, 1.02)
+                    matrix[0, 2] += shift_x
+                    matrix[1, 2] += shift_y
+                    frame = cv2.warpAffine(base, matrix, (width, height), borderMode=cv2.BORDER_REFLECT)
+                    blink_cycle = index % 30
+                    if blink_cycle in (0, 1):
+                        blink = 1.0 if blink_cycle == 0 else 0.55
+                        yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
+                        map_x = xx.copy()
+                        map_y = yy.copy()
+                        for eye_center in (eye_a, eye_b):
+                            rx = max(4.0, eye_span * 0.22)
+                            ry = max(3.0, eye_span * 0.14)
+                            weight = np.exp(-(((xx - eye_center[0]) / rx) ** 2) - (((yy - eye_center[1]) / ry) ** 2))
+                            map_y += (yy - eye_center[1]) * (0.85 * blink * weight)
+                        frame = cv2.remap(frame, map_x, map_y, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+                    frames.append(frame)
+                return self._encode_frames(frames, fps, temp_dir)
+            finally:
+                shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+class OmniEngine:
+    """Local Qwen2.5-Omni turn-based multimodal replies (text/audio in, text out)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.omni_model
+        self._processor: Any = None
+        self._model: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = str(getattr(self.settings, "omni_backend", "qwen25_omni") or "none").strip().lower()
+        if backend in {"", "none", "off", "disabled"} or not self.model_name.strip():
+            return False
+        import importlib.util
+
+        return all(importlib.util.find_spec(name) is not None for name in ("transformers", "torch", "torchvision"))
+
+    def load(self) -> None:
+        try:
+            import torch
+            from transformers import Qwen2_5OmniForConditionalGeneration, Qwen2_5OmniProcessor
+        except ImportError as exc:  # pragma: no cover - requires omni extras
+            raise EngineError("Omni needs transformers, torch, torchvision and qwen-omni-utils") from exc
+        try:
+            processor_cls: Any = Qwen2_5OmniProcessor
+            model_cls: Any = Qwen2_5OmniForConditionalGeneration
+            self._processor = processor_cls.from_pretrained(self.model_name)
+            dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
+            kwargs: dict[str, Any] = {"torch_dtype": dtype}
+            if self.device.startswith("cuda"):
+                kwargs["device_map"] = "cuda:0"
+            model = model_cls.from_pretrained(self.model_name, **kwargs)
+            if not self.device.startswith("cuda"):
+                model.to("cpu")
+            model.eval()
+            self._model = model
+        except Exception as exc:  # pragma: no cover - model runtime dependent
+            raise EngineError(f"Failed to load Omni model: {exc.__class__.__name__}") from exc
+
+    def respond(
+        self,
+        text: str = "",
+        audio_bytes: bytes | None = None,
+        audio_suffix: str = ".wav",
+        system_prompt: str = "",
+    ) -> dict[str, Any]:
+        if not self.available():
+            raise EngineError("Turn-based Omni is not available on this worker")
+        cleaned = " ".join(str(text or "").split())
+        if not cleaned and not audio_bytes:
+            raise EngineError("Text or audio is required")
+        temp_audio: Path | None = None
+        try:
+            content: list[dict[str, Any]] = []
+            if cleaned:
+                content.append({"type": "text", "text": cleaned[:4000]})
+            if audio_bytes:
+                allowed = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".mp4", ".aac"}
+                safe_suffix = audio_suffix.lower() if audio_suffix.lower() in allowed else ".wav"
+                with tempfile.NamedTemporaryFile(delete=False, suffix=safe_suffix) as handle:
+                    handle.write(audio_bytes)
+                    temp_audio = Path(handle.name)
+                content.append({"type": "audio", "audio": str(temp_audio)})
+            if not content:
+                content.append({"type": "text", "text": cleaned or "Say hello."})
+            system_text = system_prompt.strip() or "You are Qwen, a helpful voice avatar. Keep replies concise and natural for spoken conversation."
+            conversation: list[dict[str, Any]] = [
+                {"role": "system", "content": [{"type": "text", "text": system_text}]},
+                {"role": "user", "content": content},
+            ]
+            with self._lock:
+                if self._model is None:
+                    self.load()
+                try:
+                    import torch
+
+                    processor = self._processor
+                    model = self._model
+                    audios = None
+                    images = None
+                    videos = None
+                    if audio_bytes:
+                        try:
+                            from qwen_omni_utils import process_mm_info
+                        except ImportError as exc:
+                            raise EngineError("Audio Omni input needs the qwen-omni-utils package") from exc
+                        audios, images, videos = process_mm_info(conversation, use_audio_in_video=False)
+                    prompt = processor.apply_chat_template(conversation, add_generation_prompt=True, tokenize=False)
+                    if audio_bytes:
+                        inputs = processor(text=prompt, audio=audios, images=images, videos=videos, return_tensors="pt", padding=True)
+                        use_audio = True
+                    else:
+                        inputs = processor(text=prompt, return_tensors="pt", padding=True)
+                        use_audio = False
+                    inputs = inputs.to(self.device)
+                    with torch.inference_mode():
+                        generated = (
+                            model.generate(**inputs, return_audio=False, use_audio_in_video=use_audio)
+                            if use_audio
+                            else model.generate(**inputs, return_audio=False)
+                        )
+                    sequence = generated[0] if hasattr(generated, "ndim") and generated.ndim > 1 else generated
+                    input_length = inputs["input_ids"].shape[1] if "input_ids" in inputs else 0
+                    new_tokens = sequence[input_length:] if len(sequence) > input_length else sequence
+                    if hasattr(new_tokens, "tolist"):
+                        new_tokens = new_tokens.tolist()
+                    decoded = processor.batch_decode([new_tokens], skip_special_tokens=True, clean_up_tokenization_spaces=False)
+                    reply = str(decoded[0] if decoded else "").strip()
+                    if not reply:
+                        raise EngineError("Omni model returned an empty reply")
+                except EngineError:
+                    raise
+                except Exception as exc:  # pragma: no cover - runtime dependent
+                    raise EngineError(f"Omni reply failed: {exc.__class__.__name__}") from exc
+        finally:
+            if temp_audio is not None:
+                temp_audio.unlink(missing_ok=True)
+        return {
+            "reply": reply,
+            "text": reply,
+            "label": "AI-generated",
+            "generator": "worker-model",
+            "model": self.model_name,
+            "mode": "turn-based-omni",
+            "streaming": False,
+            "local_only": True,
+            "note": "Local Qwen2.5-Omni reply in turn-based mode (audio/text understanding; not full-duplex streaming).",
+        }
 
 
 class DressEngine:

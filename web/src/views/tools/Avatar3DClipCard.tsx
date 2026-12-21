@@ -35,33 +35,34 @@ export function Avatar3DClipCard({ compact = false }: { compact?: boolean }) {
       <h3>3D avatar clip</h3>
       <p className="field-hint" role="status">
         <span className="imagine-badge">
-          {riggedAvailable ? 'Rigged adapter not configured' : 'Needs local avatar-3d worker'}
+          {riggedAvailable ? '2.5D animation heuristic available' : 'Needs local avatar-3d worker'}
         </span>{' '}
         {riggedNote} {viewerNote}
       </p>
       {info?.note && <p className="creator-note">{info.note}</p>}
       <div className="creator-actions">
-        <button
-          type="button"
-          className="primary-button"
-          disabled
-          title={
-            riggedAvailable
-              ? 'A local avatar-3d worker is advertised, but rigged clip animation is not configured in this worker.'
-              : 'Install a local avatar-3d worker (rigged 3D avatar engine) to animate 3D avatar clips.'
-          }
-        >
-          {riggedAvailable
-            ? 'Generate 3D avatar clip (rigged adapter not configured)'
-            : 'Generate 3D avatar clip (needs local avatar-3d worker)'}
-        </button>
+        {riggedAvailable ? (
+          <Link className="primary-button" to="/tools#tool-avatar-3d">
+            Create 2.5D avatar clip
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="primary-button"
+            disabled
+            title="Install a local avatar-3d worker (rigged 3D avatar engine) to animate 3D avatar clips."
+          >
+            Generate 3D avatar clip (needs local avatar-3d worker)
+          </button>
+        )}
         <Link className="text-button" to="/tools#tool-avatar-3d">
           Open Avatar 3D tool
         </Link>
       </div>
       <p className="creator-note">
         Static GLB avatar models can be made with the local TripoSR sculpt worker in the Avatar 3D
-        tool; animated 3D avatar clips stay disabled until a local rigged-avatar worker exists.
+        tool; animated avatar clips use the local 2.5D landmark-warp heuristic instead of a rigged 3D
+        mesh animation.
       </p>
     </section>
   );

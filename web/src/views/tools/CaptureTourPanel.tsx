@@ -3,6 +3,7 @@ import {
   captureInfo,
   captureSpaces,
   createCaptureSpace,
+  reconstructCaptureSpace,
   type CaptureInfo,
   type CaptureSpace,
 } from '../../api/capture';
@@ -17,6 +18,7 @@ export function CaptureTourPanel() {
   const [title, setTitle] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
+  const [reconstructingId, setReconstructingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,6 +58,26 @@ export function CaptureTourPanel() {
     }
   }
 
+  async function handleReconstruct(spaceId: string) {
+    if (reconstructingId) return;
+    setReconstructingId(spaceId);
+    setError(null);
+    try {
+      const reconstruction = await reconstructCaptureSpace(spaceId);
+      setSpaces((previous) =>
+        previous.map((space) =>
+          space.id === spaceId ? { ...space, reconstruction } : space,
+        ),
+      );
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setReconstructingId(null);
+    }
+  }
+
+  const reconstructionAvailable = Boolean(info?.reconstruction_available);
+
   return (
     <section className="creator-card capture-tour-panel" aria-label="Capture photo tours">
       <p className="eyebrow">Capture</p>
@@ -63,6 +85,15 @@ export function CaptureTourPanel() {
       <p className="field-hint">
         {info?.note ??
           '360 photo tour fallback, not 3D reconstruction. Upload up to 6 photos to build a self-contained HTML slideshow.'}
+      </p>
+      <p className="field-hint" role="status">
+        <span className="imagine-badge">
+          {reconstructionAvailable
+            ? info?.reconstruction_label ?? 'Local depth point-cloud reconstruction'
+            : 'Needs local capture reconstruction worker'}
+        </span>{' '}
+        {info?.reconstruction_note ??
+          'Depth-based 3D reconstruction needs a local capture worker (Depth Anything V2 + trimesh); no fake 3D model is produced.'}
       </p>
       <form className="creator-form" onSubmit={(event) => void handleSubmit(event)}>
         <label className="field">
@@ -118,12 +149,43 @@ export function CaptureTourPanel() {
                   rel="noreferrer"
                 >
                   Open photo tour
-                </a>
+                </a>{' '}
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={!reconstructionAvailable || reconstructingId !== null}
+                  title={
+                    reconstructionAvailable
+                      ? 'Reconstruct a depth-based 3D point-cloud GLB on the local worker'
+                      : 'Needs local capture reconstruction worker'
+                  }
+                  onClick={() => void handleReconstruct(space.id)}
+                >
+                  {reconstructingId === space.id
+                    ? 'Reconstructing 3D...'
+                    : 'Reconstruct 3D point cloud'}
+                </button>
+                {space.reconstruction && (
+                  <span className="field-hint">
+                    {' '}
+                    {space.reconstruction.point_count} points -{' '}
+                    {space.reconstruction.view_count} view(s) -{' '}
+                    <a href={space.reconstruction.download_url} download>
+                      Download GLB
+                    </a>
+                  </span>
+                )}
               </li>
             ))}
           </ul>
+          {spaces.some((space) => space.reconstruction) && (
+            <p className="creator-note">
+              {spaces.find((space) => space.reconstruction)?.reconstruction?.note}
+            </p>
+          )}
           <p className="creator-note">
-            360 photo tour fallback, not 3D reconstruction. Opens a self-contained HTML page.
+            360 photo tour fallback plus optional depth point-cloud GLB; not COLMAP/SfM or feature
+            or Gaussian splat reconstruction.
           </p>
         </div>
       )}

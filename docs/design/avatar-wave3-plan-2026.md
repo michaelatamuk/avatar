@@ -261,12 +261,42 @@ heuristic labels where a research model is not used):
   `~/.avatar/gaze` with list/preview/download endpoints, explicitly labelled geometric heuristics
   (not EMO/DeepVOG neural models).
 
+### Local heavy-worker package 3
+
+A third package closes most remaining gates with real local heuristics/models and explicit notes:
+
+- **Video erase (per-frame LaMa fallback)**: worker `/v1/erase/video` extracts up to 72 frames at
+  12 fps and inpaints each with SimpleLama using a static white mask image, then encodes MP4 with
+  ffmpeg (silent output). Backend `POST /api/erase/videos` accepts `mask`, stores MP4 under
+  `~/.avatar/erase/videos`, serves list/preview/download; labelled "per-frame fallback, not
+  ProPainter optical-flow".
+- **Video Verify detector**: worker `/v1/verify/video` samples up to 3 frames with ffmpeg and
+  classifies them with the local AI-image detector; `/api/verify/media` now adds `ai_detector`
+  checks for videos as well as images (classifier heuristic, not forensic proof).
+- **Capture 3D point-cloud reconstruction**: worker `/v1/capture/reconstruct` loads Depth Anything V2
+  (`depth-anything/Depth-Anything-V2-Small-hf`), unprojects up to 6 photos into colored depth point
+  clouds arranged around a circle and exports GLB via trimesh. Backend `capture_service` stores
+  `reconstruction.glb` per space and exposes `POST /api/capture/spaces/{id}/reconstruct` +
+  `GET /api/capture/spaces/{id}/reconstruction`; labelled depth heuristic, not COLMAP/SfM or
+  Gaussian splatting.
+- **Avatar 3D 2.5D clip heuristic**: worker `/v1/avatar3d` now animates a portrait (30 frames,
+  12 fps) with gentle head sway and periodic blinks using MediaPipe landmarks + OpenCV + ffmpeg;
+  `POST /api/avatar-3d/clips` stores MP4 under `~/.avatar/avatar-3d/clips` with preview/download;
+  labelled 2.5D heuristic, not a rigged 3D mesh (PIFuHD/ECON/TeCH/SMPL-X).
+- **Omni turn-based model**: Qwen2.5-Omni-7B weights are cached on the worker; worker `/v1/omni`
+  answers text or audio turns with the local model (`return_audio=False`) via qwen-omni-utils;
+  backend Duplex uses the Omni reply when available and still labels it turn-based, not
+  full-duplex streaming (TTS audio is still synthesized locally by the voice worker).
+- **Phoneme scoring normalisation**: phoneme tokens are flattened to comparable IPA characters
+  (length marks stripped, ɹ→r, ɡ→g) before edit-distance scoring.
+
 Still honest gates (research stacks not installed): neural EMO expression and DeepVOG gaze models
-(heuristic local warps are installed instead), Omni full-duplex speech-to-speech, streaming
-SeamlessStreaming, rigged Avatar 3D
-(PIFuHD/ECON/TeCH/SMPL-X), Capture 3D/splatting, neural video try-on (IDM-VTON/CatVTON), video
-erase with ProPainter (image erase via LaMa is real), acoustic phone-level assessment beyond the
-phoneme heuristic, and full IC-Light/SwitchLight relighting.
+(heuristic local warps are installed instead), full-duplex streaming Omni (turn-based Omni is
+available), live streaming SeamlessStreaming (utterance-level SeamlessM4T is available), rigged 3D
+mesh animation (2.5D landmark animation is available), true multi-view COLMAP/SfM or Gaussian
+splatting (depth point-cloud GLB is available), neural video try-on (IDM-VTON/CatVTON),
+ProPainter optical-flow video inpainting (per-frame LaMa fallback is available), neural phoneme
+assessment beyond the heuristic, and IC-Light/SwitchLight neural relighting.
 
 ## Open decisions before Phase 2/3/5
 

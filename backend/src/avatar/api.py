@@ -17060,6 +17060,36 @@ def capture_space_photo(space_id: str, index: int, settings: Settings = Depends(
     return FileResponse(path, media_type="image/jpeg")
 
 
+@router.post("/capture/spaces/{space_id}/reconstruct", status_code=status.HTTP_201_CREATED)
+async def capture_space_reconstruct(space_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    try:
+        result = await run_in_threadpool(capture_service.reconstruct_space, settings, space_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo tour not found") from exc
+    except capture_service.CaptureUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo tour not found")
+    return result
+
+
+@router.get("/capture/spaces/{space_id}/reconstruction")
+def capture_space_reconstruction(
+    space_id: str,
+    download: bool = False,
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    try:
+        path = capture_service.reconstruction_path(settings, space_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reconstruction not found") from exc
+    if download:
+        return FileResponse(path, media_type="model/gltf-binary", filename=f"capture-{space_id}.glb")
+    return FileResponse(path, media_type="model/gltf-binary", filename=f"{space_id}.glb", content_disposition_type="inline")
+
+
 @router.get("/restyle/presets")
 def restyle_app_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     return restyle_service.info(settings)
@@ -17796,6 +17826,7 @@ async def erase_image_create(
 @router.post("/erase/videos", status_code=status.HTTP_201_CREATED)
 async def erase_video_create(
     video: UploadFile = File(...),
+    mask: UploadFile | None = File(default=None),
     prompt: str = Form(default=""),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
@@ -17804,6 +17835,13 @@ async def erase_video_create(
     data = await video.read(settings.max_audio_upload_bytes + 1)
     if len(data) > settings.max_audio_upload_bytes:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large")
+    mask_data = b""
+    mask_filename = ""
+    if mask is not None and mask.filename:
+        mask_data = await mask.read(settings.max_upload_bytes + 1)
+        if len(mask_data) > settings.max_upload_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Mask is too large")
+        mask_filename = mask.filename
     try:
         return await run_in_threadpool(
             erase_service.create_video,
@@ -17811,12 +17849,43 @@ async def erase_video_create(
             video_bytes=data,
             filename=video.filename or "clip.mp4",
             media_type=video.content_type or "",
+            mask_bytes=mask_data,
+            mask_filename=mask_filename,
             prompt=prompt,
         )
     except erase_service.EraseUnavailable as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/erase/videos")
+def erase_videos_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import erase as erase_service
+
+    return {"videos": erase_service.list_videos(settings)}
+
+
+@router.get("/erase/videos/{video_id}")
+def erase_video_file(video_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import erase as erase_service
+
+    try:
+        path = erase_service.video_path(settings, video_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Erased video not found") from exc
+    return FileResponse(path, media_type="video/mp4", filename=f"{video_id}.mp4", content_disposition_type="inline")
+
+
+@router.get("/erase/videos/{video_id}/download")
+def erase_video_download(video_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import erase as erase_service
+
+    try:
+        path = erase_service.video_path(settings, video_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Erased video not found") from exc
+    return FileResponse(path, media_type="video/mp4", filename=f"erase-{video_id}.mp4")
 
 
 @router.get("/erase/images")
@@ -18421,3 +18490,46 @@ async def avatar3d_model_create(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/avatar-3d/clips", status_code=status.HTTP_201_CREATED)
+async def avatar3d_clip_create(
+    image: UploadFile = File(...),
+    prompt: str = Form(default=""),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import avatar3d as avatar3d_service
+
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Upload is too large")
+    try:
+        return await run_in_threadpool(avatar3d_service.create_clip, settings, image_bytes=data, prompt=prompt)
+    except avatar3d_service.Avatar3DUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/avatar-3d/clips")
+def avatar3d_clips_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import avatar3d as avatar3d_service
+
+    return {"clips": avatar3d_service.list_clips(settings), "label": avatar3d_service.HEURISTIC_LABEL}
+
+
+@router.get("/avatar-3d/clips/{clip_id}")
+def avatar3d_clip_file(
+    clip_id: str,
+    download: bool = False,
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    from avatar.services import avatar3d as avatar3d_service
+
+    try:
+        path = avatar3d_service.clip_path(settings, clip_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Avatar 3D clip not found") from exc
+    if download:
+        return FileResponse(path, media_type="video/mp4", filename=f"avatar3d-{clip_id}.mp4")
+    return FileResponse(path, media_type="video/mp4", filename=f"{clip_id}.mp4", content_disposition_type="inline")

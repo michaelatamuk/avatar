@@ -162,8 +162,8 @@ class WorkerSettings(BaseSettings):
     gaze_module: str = "deepvog"
     gaze_model: str = "Local geometric gaze warp"
 
-    # Optional local full-duplex speech model (Duplex / Omni): disabled unless a module is installed.
-    omni_backend: str = "qwen_omni"
+    # Local turn-based Qwen2.5-Omni multimodal model (Duplex / Omni); not full-duplex streaming.
+    omni_backend: str = "qwen25_omni"
     omni_module: str = "qwen_omni"
     omni_model: str = "Qwen/Qwen2.5-Omni-7B"
 
@@ -172,10 +172,14 @@ class WorkerSettings(BaseSettings):
     interpreter_module: str = "seamless_streaming"
     interpreter_model: str = "SeamlessStreaming"
 
-    # Optional local rigged 3D avatar engine (Avatar 3D): disabled unless a module is installed.
-    avatar3d_backend: str = "avatar3d"
+    # Local 2.5D avatar animation heuristic (Avatar 3D): MediaPipe landmarks + OpenCV + ffmpeg.
+    avatar3d_backend: str = "heuristic"
     avatar3d_module: str = "avatar3d_engine"
-    avatar3d_model: str = "PIFuHD/ECON/TeCH/SMPL-X"
+    avatar3d_model: str = "Local 2.5D avatar animation"
+
+    # Local depth-based 3D point-cloud reconstruction (Capture): Depth Anything V2 + trimesh.
+    capture_backend: str = "depth"
+    capture_model: str = "depth-anything/Depth-Anything-V2-Small-hf"
 
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000

@@ -12,7 +12,11 @@ from PIL import Image
 from avatar.api import get_voice
 from avatar.app import create_app
 from avatar.config import Settings
+from avatar.services import avatar3d as avatar3d_service
+from avatar.services import capture as capture_service
 from avatar.services import dress as dress_service
+from avatar.services import duplex as duplex_service
+from avatar.services import erase as erase_service
 from avatar.services import express as express_service
 from avatar.services import gaze as gaze_service
 from avatar.services import interpreter as interpreter_service
@@ -132,6 +136,41 @@ def test_verify_media_uses_local_ai_detector_when_worker_available(tmp_path: Pat
         assert "local ai-image classifier" in body["note"].lower()
         assert calls and calls[0][0] == "http://127.0.0.1:8793/v1/verify/image"
         assert calls[0][1]["files"]["image"][0] == "photo.png"
+
+    monkeypatch.setattr(
+        local_worker,
+        "worker_capability",
+        lambda _settings, _key: {
+            "worker_configured": False,
+            "worker_local": False,
+            "worker_available": False,
+            "worker_model": "",
+            "worker_error": None,
+        },
+    )
+    monkeypatch.setattr(
+        local_worker,
+        "worker_capability",
+        lambda _settings, key: {**_worker_available(_settings, key), "worker_available": True},
+    )
+    video_payload = {
+        "label": "Local AI-image detector (video frames)",
+        "method": "transformers image-classification on sampled frames",
+        "note": "Sampled video frames were classified locally.",
+        "local_only": True,
+        "model": "Organika/sdxl-detector",
+        "ai_generated_probability": 0.55,
+        "max_frame_probability": 0.8,
+        "frames_analyzed": 2,
+        "verdict": "likely_ai_generated",
+    }
+    _patch_httpx(monkeypatch, lambda url, kwargs: FakeResponse(200, payload=video_payload))
+    with TestClient(create_app(settings)) as client:
+        video = client.post("/api/verify/media", files={"file": ("clip.mp4", b"fake-mp4", "video/mp4")})
+        assert video.status_code == 200, video.text
+        body = video.json()
+        assert body["ai_detector"]["frames_analyzed"] == 2
+        assert any(check["id"] == "ai_detector" and check["status"] == "warn" for check in body["checks"])
 
     monkeypatch.setattr(
         local_worker,
@@ -498,6 +537,249 @@ def test_gaze_clip_uses_worker_for_image_and_video(tmp_path: Path, monkeypatch: 
         )
         assert bad_direction.status_code == 422
         assert client.get("/api/gaze/clips/gzc-missing").status_code == 404
+
+
+def test_erase_video_endpoint_uses_worker_and_stores_mp4(tmp_path: Path, monkeypatch: Any) -> None:
+    settings = _settings(tmp_path)
+    mp4 = b"\x00\x00\x00\x18ftypmp42" + b"x" * 200
+    monkeypatch.setattr(
+        erase_service,
+        "worker_status",
+        lambda _settings: {
+            "worker_configured": True,
+            "worker_local": True,
+            "worker_erase_available": True,
+            "worker_model": "LaMa",
+            "worker_error": None,
+        },
+    )
+    monkeypatch.setattr(erase_service, "worker_base_url", lambda _settings: "http://127.0.0.1:8793")
+    monkeypatch.setattr(erase_service, "worker_headers", lambda _settings: {"X-Avatar-Token": "t"})
+    calls = _patch_httpx(monkeypatch, lambda url, kwargs: FakeResponse(200, content=mp4))
+    with TestClient(create_app(settings)) as client:
+        missing_mask = client.post(
+            "/api/erase/videos",
+            files={"video": ("clip.mp4", b"fake-video", "video/mp4")},
+        )
+        assert missing_mask.status_code == 422
+        assert "mask image is required" in missing_mask.json()["detail"].lower()
+        assert calls == []
+        response = client.post(
+            "/api/erase/videos",
+            files={
+                "video": ("clip.mp4", b"fake-video", "video/mp4"),
+                "mask": ("mask.png", _png_bytes((255, 255, 255)), "image/png"),
+            },
+        )
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert body["id"].startswith("erv-")
+        assert body["video_url"] == f"/api/erase/videos/{body['id']}"
+        assert body["download_url"] == f"/api/erase/videos/{body['id']}/download"
+        assert "per-frame" in body["label"].lower()
+        assert "static mask" in body["note"].lower()
+        assert calls[0][0] == "http://127.0.0.1:8793/v1/erase/video"
+        assert set(calls[0][1]["files"]) == {"video", "mask"}
+        video = client.get(body["video_url"])
+        assert video.status_code == 200
+        assert video.content == mp4
+        listing = client.get("/api/erase/videos").json()["videos"]
+        assert [item["id"] for item in listing] == [body["id"]]
+        assert client.get("/api/erase/videos/erv-missing").status_code == 404
+
+
+def test_capture_reconstruction_uses_worker_and_stores_glb(tmp_path: Path, monkeypatch: Any) -> None:
+    settings = _settings(tmp_path)
+
+    class BinaryResponse(FakeResponse):
+        def __init__(self, status_code: int = 200, payload: Any = None, content: bytes = b"", headers: dict[str, str] | None = None) -> None:
+            super().__init__(status_code, payload, content)
+            self.headers = headers or {}
+
+    glb = b"glTF" + b"x" * 200
+    monkeypatch.setattr(
+        capture_service,
+        "reconstruct_worker_status",
+        lambda _settings: {
+            "worker_configured": True,
+            "worker_local": True,
+            "worker_capture_available": True,
+            "worker_model": "depth-anything/Depth-Anything-V2-Small-hf",
+            "worker_error": None,
+        },
+    )
+    monkeypatch.setattr(capture_service, "worker_base_url", lambda _settings: "http://127.0.0.1:8793")
+    monkeypatch.setattr(capture_service, "worker_headers", lambda _settings: {"X-Avatar-Token": "t"})
+    calls = _patch_httpx(
+        monkeypatch,
+        lambda url, kwargs: BinaryResponse(200, content=glb, headers={"x-capture-points": "4096", "x-capture-views": "2"}),
+    )
+    with TestClient(create_app(settings)) as client:
+        info = client.get("/api/capture/info").json()
+        assert info["reconstruction_available"] is True
+        assert "depth" in info["reconstruction_note"].lower()
+        space = client.post(
+            "/api/capture/spaces",
+            data={"title": "Garden"},
+            files=[
+                ("photos", ("a.png", _png_bytes(), "image/png")),
+                ("photos", ("b.png", _png_bytes((10, 20, 30)), "image/png")),
+            ],
+        )
+        assert space.status_code == 201, space.text
+        space_id = space.json()["id"]
+        response = client.post(f"/api/capture/spaces/{space_id}/reconstruct")
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert body["space_id"] == space_id
+        assert body["format"] == "glb"
+        assert body["point_count"] == 4096
+        assert body["view_count"] == 2
+        assert "depth" in body["note"].lower()
+        assert "not colmap" in body["note"].lower() or "not colmap/sfm" in body["note"].lower()
+        assert calls[0][0] == "http://127.0.0.1:8793/v1/capture/reconstruct"
+        assert len(calls[0][1]["files"]) == 2
+        glb_response = client.get(body["url"])
+        assert glb_response.status_code == 200
+        assert glb_response.content == glb
+        assert glb_response.headers["content-type"].startswith("model/gltf-binary")
+        download = client.get(body["download_url"])
+        assert download.status_code == 200
+        assert download.content == glb
+        assert client.post("/api/capture/spaces/cap-missing/reconstruct").status_code == 404
+
+    monkeypatch.setattr(
+        capture_service,
+        "reconstruct_worker_status",
+        lambda _settings: {
+            "worker_configured": False,
+            "worker_local": False,
+            "worker_capture_available": False,
+            "worker_model": "",
+            "worker_error": None,
+        },
+    )
+    offline = _settings(tmp_path / "offline")
+    with TestClient(create_app(offline)) as client:
+        space = client.post("/api/capture/spaces", files=[("photos", ("a.png", _png_bytes(), "image/png"))]).json()
+        failed = client.post(f"/api/capture/spaces/{space['id']}/reconstruct")
+        assert failed.status_code == 422
+        assert "needs a local capture worker" in failed.json()["detail"].lower()
+
+
+def test_avatar3d_clip_uses_heuristic_worker_and_serves_mp4(tmp_path: Path, monkeypatch: Any) -> None:
+    settings = _settings(tmp_path)
+    mp4 = b"\x00\x00\x00\x18ftypmp42" + b"x" * 200
+    monkeypatch.setattr(
+        avatar3d_service,
+        "rigged_worker_status",
+        lambda _settings: {
+            "worker_configured": True,
+            "worker_local": True,
+            "worker_avatar3d_available": True,
+            "worker_model": "Local 2.5D avatar animation (landmark warp heuristic)",
+            "worker_error": None,
+        },
+    )
+    monkeypatch.setattr(avatar3d_service, "worker_base_url", lambda _settings: "http://127.0.0.1:8793")
+    monkeypatch.setattr(avatar3d_service, "worker_headers", lambda _settings: {"X-Avatar-Token": "t"})
+    calls = _patch_httpx(monkeypatch, lambda url, kwargs: FakeResponse(200, content=mp4))
+    with TestClient(create_app(settings)) as client:
+        info = client.get("/api/avatar-3d/info").json()
+        assert info["rigged_avatar_available"] is True
+        assert info["viewer"]["rigged_animation"] is True
+        assert info["viewer"]["rigged_animation_kind"] == "2.5d-heuristic"
+        assert "2.5d" in info["rigged_note"].lower()
+        response = client.post(
+            "/api/avatar-3d/clips",
+            data={"prompt": "gentle nod"},
+            files={"image": ("portrait.png", _png_bytes(), "image/png")},
+        )
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert body["id"].startswith("avc-")
+        assert body["video_url"] == f"/api/avatar-3d/clips/{body['id']}"
+        assert body["download_url"] == f"/api/avatar-3d/clips/{body['id']}?download=1"
+        assert "2.5d" in body["label"].lower()
+        assert "not a rigged 3d mesh" in body["note"].lower()
+        assert calls[0][0] == "http://127.0.0.1:8793/v1/avatar3d"
+        assert calls[0][1]["data"]["prompt"] == "gentle nod"
+        clip = client.get(body["video_url"])
+        assert clip.status_code == 200
+        assert clip.content == mp4
+        listing = client.get("/api/avatar-3d/clips").json()["clips"]
+        assert [item["id"] for item in listing] == [body["id"]]
+        assert client.get("/api/avatar-3d/clips/avc-missing").status_code == 404
+
+    monkeypatch.setattr(
+        avatar3d_service,
+        "rigged_worker_status",
+        lambda _settings: {
+            "worker_configured": False,
+            "worker_local": False,
+            "worker_avatar3d_available": False,
+            "worker_model": "",
+            "worker_error": None,
+        },
+    )
+    offline = _settings(tmp_path / "offline")
+    with TestClient(create_app(offline)) as client:
+        failed = client.post(
+            "/api/avatar-3d/clips",
+            files={"image": ("portrait.png", _png_bytes(), "image/png")},
+        )
+        assert failed.status_code == 422
+        assert "needs local avatar-3d worker" in failed.json()["detail"].lower()
+
+
+def test_duplex_turn_uses_local_omni_worker_when_available(tmp_path: Path, monkeypatch: Any) -> None:
+    settings = _settings(tmp_path)
+    monkeypatch.setattr(
+        duplex_service,
+        "worker_status",
+        lambda _settings: {
+            "worker_configured": True,
+            "worker_local": True,
+            "worker_omni_available": True,
+            "worker_model": "Qwen/Qwen2.5-Omni-7B",
+            "worker_error": None,
+        },
+    )
+    monkeypatch.setattr(duplex_service, "worker_base_url", lambda _settings: "http://127.0.0.1:8793")
+    monkeypatch.setattr(duplex_service, "worker_headers", lambda _settings: {"X-Avatar-Token": "t"})
+    calls = _patch_httpx(
+        monkeypatch,
+        lambda url, kwargs: FakeResponse(
+            200,
+            payload={
+                "reply": "Omni says hello back",
+                "text": "Omni says hello back",
+                "label": "AI-generated",
+                "generator": "worker-model",
+                "model": "Qwen/Qwen2.5-Omni-7B",
+                "mode": "turn-based-omni",
+                "streaming": False,
+                "local_only": True,
+                "note": "Local Qwen2.5-Omni reply in turn-based mode.",
+            },
+        ),
+    )
+    with TestClient(create_app(settings)) as client:
+        info = client.get("/api/duplex/info").json()
+        assert info["full_duplex_available"] is True
+        assert "qwen2.5-omni" in info["note"].lower()
+        session = client.post("/api/duplex/sessions", json={"persona_name": "Mira", "language": "en"}).json()
+        response = client.post(f"/api/duplex/sessions/{session['id']}/turn", data={"text": "Hello Omni"})
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["reply"] == "Omni says hello back"
+        assert body["provider"] == "worker-omni"
+        assert body["full_duplex_available"] is True
+        assert "not full-duplex streaming" in body["note"].lower()
+        assert calls and calls[0][0] == "http://127.0.0.1:8793/v1/omni"
+        assert calls[0][1]["data"]["text"] == "Hello Omni"
+        assert "Mira" in calls[0][1]["data"]["system_prompt"]
+        assert calls[0][1]["files"] is None
 
 
 def test_dress_tryon_uses_worker_and_serves_png(tmp_path: Path, monkeypatch: Any) -> None:

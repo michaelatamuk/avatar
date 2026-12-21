@@ -37,10 +37,13 @@ from avatar_worker.engines import (
     build_tts,
 )
 from avatar_worker.extra_engines import (
+    Avatar3DEngine,
+    CaptureEngine,
     DiarizeEngine,
     DressEngine,
     ExpressEngine,
     GazeEngine,
+    OmniEngine,
     PronounceEngine,
     RestyleEngine,
     VerifyImageEngine,
@@ -89,6 +92,9 @@ class WorkerService:
         dress_engine: DressEngine | None = None,
         express_engine: ExpressEngine | None = None,
         gaze_engine: GazeEngine | None = None,
+        capture_engine: CaptureEngine | None = None,
+        avatar3d_engine: Avatar3DEngine | None = None,
+        omni_engine: OmniEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -222,6 +228,21 @@ class WorkerService:
             state="ready" if gaze_engine is not None else "not_loaded",
             model=getattr(gaze_engine, "model_name", "Local geometric gaze warp (MediaPipe iris + OpenCV)"),
         )
+        self._capture_engine: CaptureEngine | None = capture_engine
+        self._capture_state = _EngineSlot(
+            state="ready" if capture_engine is not None else "not_loaded",
+            model=getattr(capture_engine, "model_name", settings.capture_model),
+        )
+        self._avatar3d_engine: Avatar3DEngine | None = avatar3d_engine
+        self._avatar3d_state = _EngineSlot(
+            state="ready" if avatar3d_engine is not None else "not_loaded",
+            model=getattr(avatar3d_engine, "model_name", "Local 2.5D avatar animation (landmark warp heuristic)"),
+        )
+        self._omni_engine: OmniEngine | None = omni_engine
+        self._omni_state = _EngineSlot(
+            state="ready" if omni_engine is not None else "not_loaded",
+            model=getattr(omni_engine, "model_name", settings.omni_model),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -345,6 +366,21 @@ class WorkerService:
             self._gaze_engine = GazeEngine(self.settings)
         return self._gaze_engine
 
+    def _get_capture_engine(self) -> CaptureEngine:
+        if self._capture_engine is None:
+            self._capture_engine = CaptureEngine(self.settings)
+        return self._capture_engine
+
+    def _get_avatar3d_engine(self) -> Avatar3DEngine:
+        if self._avatar3d_engine is None:
+            self._avatar3d_engine = Avatar3DEngine(self.settings)
+        return self._avatar3d_engine
+
+    def _get_omni_engine(self) -> OmniEngine:
+        if self._omni_engine is None:
+            self._omni_engine = OmniEngine(self.settings)
+        return self._omni_engine
+
     def gesture_available(self) -> bool:
         """True only when a gesture engine module is configured and importable."""
         backend = str(getattr(self.settings, "gesture_backend", "none") or "none").strip().lower()
@@ -413,16 +449,20 @@ class WorkerService:
         return self._get_gaze_engine().available()
 
     def omni_available(self) -> bool:
-        """True only when a full-duplex Omni engine module is configured and importable."""
-        return self._optional_module_available("omni_backend", "omni_module")
+        """True when the local turn-based Qwen2.5-Omni engine (or a module) is available."""
+        if self._optional_module_available("omni_backend", "omni_module"):
+            return True
+        return self._get_omni_engine().available()
 
     def interpreter_available(self) -> bool:
         """True when a streaming module or the local utterance-level translator is available."""
         return self._optional_module_available("interpreter_backend", "interpreter_module") or self._get_translator_engine().available()
 
     def avatar3d_available(self) -> bool:
-        """True only when a rigged 3D avatar engine module is configured and importable."""
-        return self._optional_module_available("avatar3d_backend", "avatar3d_module")
+        """True when the local 2.5D avatar animation engine (or a module) is available."""
+        if self._optional_module_available("avatar3d_backend", "avatar3d_module"):
+            return True
+        return self._get_avatar3d_engine().available()
 
     def _ensure_engines(self) -> None:
         if self._engines_created:
@@ -483,6 +523,7 @@ class WorkerService:
             "diarize": self._get_diarize_engine().available(),
             "restyle": self._get_restyle_engine().available(),
             "dress": self._get_dress_engine().available(),
+            "capture3d": self._get_capture_engine().available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -654,6 +695,12 @@ class WorkerService:
                     model=self._dress_state.model,
                     error=None if self._get_dress_engine().available() else "Try-on is not installed (rembg, mediapipe)",
                 ),
+                "capture3d": ModelStatus(
+                    state="ready" if self._get_capture_engine().available() else "not_loaded",
+                    backend=self.settings.capture_backend,
+                    model=self._capture_state.model,
+                    error=None if self._get_capture_engine().available() else "Capture reconstruction is not installed (transformers, depth model, trimesh)",
+                ),
                 "express": ModelStatus(
                     state="ready" if self.express_available() else "not_loaded",
                     backend=self.settings.express_backend,
@@ -669,8 +716,10 @@ class WorkerService:
                 "omni": ModelStatus(
                     state="ready" if self.omni_available() else "not_loaded",
                     backend=self.settings.omni_backend,
-                    model=self.settings.omni_model,
-                    error=None if self.omni_available() else f"omni module '{self.settings.omni_module}' is not installed",
+                    model=getattr(self._omni_engine, "model_name", self.settings.omni_model),
+                    error=(
+                        None if self.omni_available() else "Omni is not installed (transformers, torch, torchvision, qwen-omni-utils, Qwen2.5-Omni weights)"
+                    ),
                 ),
                 "interpreter": ModelStatus(
                     state="ready" if self.interpreter_available() else "not_loaded",
@@ -691,8 +740,8 @@ class WorkerService:
                 "avatar3d": ModelStatus(
                     state="ready" if self.avatar3d_available() else "not_loaded",
                     backend=self.settings.avatar3d_backend,
-                    model=self.settings.avatar3d_model,
-                    error=None if self.avatar3d_available() else f"avatar3d module '{self.settings.avatar3d_module}' is not installed",
+                    model=getattr(self._avatar3d_engine, "model_name", "Local 2.5D avatar animation (landmark warp heuristic)"),
+                    error=None if self.avatar3d_available() else "Avatar 3D animation is not installed (mediapipe, opencv, ffmpeg)",
                 ),
             },
         )
@@ -1102,6 +1151,81 @@ class WorkerService:
         self._sculpt_state.error = None
         return result
 
+    def reconstruct_capture(self, photos: list[bytes]) -> tuple[bytes, int]:
+        engine = self._get_capture_engine()
+        if not engine.available():
+            raise WorkerError("3D reconstruction is not available on this worker")
+        self._capture_state.state = "loading"
+        try:
+            data, point_count = engine.reconstruct(photos)
+        except EngineError as exc:
+            self._capture_state.state = "error"
+            self._capture_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._capture_state.state = "error"
+            self._capture_state.error = exc.__class__.__name__
+            raise WorkerError(f"3D reconstruction failed: {exc.__class__.__name__}") from exc
+        self._capture_state.state = "ready"
+        self._capture_state.error = None
+        return data, point_count
+
+    def avatar3d_animate(self, image_bytes: bytes, prompt: str = "") -> bytes:
+        engine = self._get_avatar3d_engine()
+        if not self.avatar3d_available():
+            raise WorkerError("Avatar 3D animation is not available on this worker")
+        self._avatar3d_state.state = "loading"
+        try:
+            if engine.available():
+                result = engine.animate(image_bytes, prompt)
+            else:
+                raise WorkerError("Avatar 3D animation adapter is not configured in this worker")
+        except EngineError as exc:
+            self._avatar3d_state.state = "error"
+            self._avatar3d_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except WorkerError:
+            self._avatar3d_state.state = "error"
+            raise
+        except Exception as exc:
+            self._avatar3d_state.state = "error"
+            self._avatar3d_state.error = exc.__class__.__name__
+            raise WorkerError(f"Avatar 3D animation failed: {exc.__class__.__name__}") from exc
+        self._avatar3d_state.state = "ready"
+        self._avatar3d_state.error = None
+        return result
+
+    def omni_respond(
+        self,
+        text: str = "",
+        audio_bytes: bytes | None = None,
+        audio_suffix: str = ".wav",
+        system_prompt: str = "",
+    ) -> dict[str, Any]:
+        engine = self._get_omni_engine()
+        if not self.omni_available():
+            raise WorkerError("Turn-based Omni is not available on this worker")
+        self._omni_state.state = "loading"
+        try:
+            if engine.available():
+                result = engine.respond(text, audio_bytes=audio_bytes, audio_suffix=audio_suffix, system_prompt=system_prompt)
+            else:
+                raise WorkerError("Omni engine adapter is not configured in this worker")
+        except EngineError as exc:
+            self._omni_state.state = "error"
+            self._omni_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except WorkerError:
+            self._omni_state.state = "error"
+            raise
+        except Exception as exc:
+            self._omni_state.state = "error"
+            self._omni_state.error = exc.__class__.__name__
+            raise WorkerError(f"Omni reply failed: {exc.__class__.__name__}") from exc
+        self._omni_state.state = "ready"
+        self._omni_state.error = None
+        return result
+
     def transcribe(self, audio_path: Path) -> Transcript:
         self._ensure_engines()
         if self._stt is None:
@@ -1284,6 +1408,25 @@ class WorkerService:
         self._erase_state.error = None
         return result
 
+    def erase_video(self, video_bytes: bytes, mask_bytes: bytes | None = None) -> bytes:
+        engine = self._get_erase_engine()
+        if not engine.available():
+            raise WorkerError("Erase is not available on this worker")
+        self._erase_state.state = "loading"
+        try:
+            result = engine.generate_video(video_bytes, mask_bytes)
+        except EngineError as exc:
+            self._erase_state.state = "error"
+            self._erase_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._erase_state.state = "error"
+            self._erase_state.error = exc.__class__.__name__
+            raise WorkerError(f"Video erase failed: {exc.__class__.__name__}") from exc
+        self._erase_state.state = "ready"
+        self._erase_state.error = None
+        return result
+
     def translate_text(self, text: str, target_language: str, source_language: str = "") -> dict[str, Any]:
         engine = self._get_translator_engine()
         if not engine.available():
@@ -1337,6 +1480,25 @@ class WorkerService:
             self._verify_state.state = "error"
             self._verify_state.error = exc.__class__.__name__
             raise WorkerError(f"AI-image detection failed: {exc.__class__.__name__}") from exc
+        self._verify_state.state = "ready"
+        self._verify_state.error = None
+        return result
+
+    def verify_video(self, video_bytes: bytes) -> dict[str, Any]:
+        engine = self._get_verify_engine()
+        if not engine.available():
+            raise WorkerError("AI-image detector is not available on this worker")
+        self._verify_state.state = "loading"
+        try:
+            result = engine.detect_video(video_bytes)
+        except EngineError as exc:
+            self._verify_state.state = "error"
+            self._verify_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._verify_state.state = "error"
+            self._verify_state.error = exc.__class__.__name__
+            raise WorkerError(f"AI-video detection failed: {exc.__class__.__name__}") from exc
         self._verify_state.state = "ready"
         self._verify_state.error = None
         return result

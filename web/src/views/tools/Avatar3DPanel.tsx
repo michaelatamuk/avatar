@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import {
   avatar3dInfo,
   avatar3dModels,
+  createAvatar3dClip,
   createAvatar3dModel,
+  type Avatar3DClip,
   type Avatar3DInfo,
   type Avatar3DModel,
 } from '../../api/avatar3d';
@@ -29,6 +31,10 @@ export function Avatar3DPanel({ compact = false }: { compact?: boolean }) {
   const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [clipPhoto, setClipPhoto] = useState<File | null>(null);
+  const [clipPrompt, setClipPrompt] = useState('');
+  const [clipBusy, setClipBusy] = useState(false);
+  const [clipResult, setClipResult] = useState<Avatar3DClip | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -88,6 +94,20 @@ export function Avatar3DPanel({ compact = false }: { compact?: boolean }) {
     }
   }
 
+  async function handleClipSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!clipPhoto || clipBusy) return;
+    setClipBusy(true);
+    setError(null);
+    try {
+      setClipResult(await createAvatar3dClip(clipPhoto, clipPrompt));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setClipBusy(false);
+    }
+  }
+
   const sculptAvailable = Boolean(info?.sculpt_available);
   const riggedAvailable = Boolean(info?.rigged_avatar_available);
   const createDisabled = busy || !photo || (info !== null && !sculptAvailable);
@@ -106,7 +126,7 @@ export function Avatar3DPanel({ compact = false }: { compact?: boolean }) {
       <p className="field-hint" role="status">
         <span className="imagine-badge">
           {riggedAvailable
-            ? 'Rigged worker advertised'
+            ? '2.5D animation heuristic available'
             : sculptAvailable
               ? 'Static GLB via TripoSR sculpt worker'
               : 'Needs local TripoSR sculpt worker'}
@@ -153,6 +173,72 @@ export function Avatar3DPanel({ compact = false }: { compact?: boolean }) {
           {error}
         </p>
       )}
+
+      <div className="creator-form">
+        <p className="eyebrow">2.5D avatar clip (heuristic)</p>
+        <p className="field-hint">
+          {riggedAvailable
+            ? 'Create a short animated MP4 from a portrait: head sway, subtle motion and periodic blinks via MediaPipe landmarks + OpenCV + ffmpeg. This is a 2.5D heuristic, not a rigged 3D mesh.'
+            : '2.5D avatar animation needs the local avatar-3d animation worker; no fake animated clip is produced.'}
+        </p>
+        <form className="creator-form" onSubmit={(event) => void handleClipSubmit(event)}>
+          <label className="field">
+            <span className="field-label">Portrait for 2.5D avatar clip</span>
+            <input
+              aria-label="Portrait for 2.5D avatar clip"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={!riggedAvailable || clipBusy}
+              onChange={(event) => {
+                setClipPhoto(event.target.files?.[0] ?? null);
+                setClipResult(null);
+                setError(null);
+              }}
+            />
+            {clipPhoto && <span className="field-hint">{clipPhoto.name}</span>}
+          </label>
+          <label className="field">
+            <span className="field-label">Motion prompt (optional)</span>
+            <input
+              aria-label="2.5D clip prompt"
+              value={clipPrompt}
+              maxLength={300}
+              placeholder="e.g. gentle nod and smile"
+              disabled={!riggedAvailable || clipBusy}
+              onChange={(event) => setClipPrompt(event.target.value)}
+            />
+          </label>
+          <div className="creator-actions">
+            <button
+              type="submit"
+              className="primary-button"
+              disabled={!riggedAvailable || clipBusy || !clipPhoto}
+            >
+              {clipBusy ? 'Animating 2.5D avatar...' : 'Create 2.5D avatar clip'}
+            </button>
+          </div>
+        </form>
+        {clipResult && (
+          <div className="clean-result" aria-label="Avatar 3D clip result">
+            <div className="creator-result-head">
+              <div>
+                <strong>{clipResult.label}</strong>
+                <p className="field-hint">
+                  {clipResult.format?.toUpperCase() ?? 'MP4'} — {Math.max(1, Math.round((clipResult.bytes ?? 0) / 1024))} KB
+                </p>
+              </div>
+              <span className="imagine-badge">2.5D heuristic</span>
+            </div>
+            <video controls src={clipResult.video_url} aria-label="2.5D animated avatar clip" />
+            <div className="creator-actions">
+              <a className="primary-button" href={clipResult.download_url} download>
+                Download clip MP4
+              </a>
+            </div>
+            <p className="creator-note">{clipResult.note}</p>
+          </div>
+        )}
+      </div>
 
       <div className="scan-result" aria-label="Avatar 3D models">
         {models.length === 0 ? (

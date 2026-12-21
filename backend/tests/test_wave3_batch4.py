@@ -342,7 +342,8 @@ def test_avatar3d_info_and_honest_422_without_sculpt_worker(tmp_path: Path, monk
         assert advertised["available"] is True
         assert advertised["rigged_avatar_available"] is True
         assert advertised["needs_local_avatar3d_worker"] is False
-        assert "not configured" in advertised["note"].lower()
+        assert "2.5d avatar animation heuristic" in advertised["note"].lower()
+        assert "heuristic" in advertised["rigged_note"].lower()
 
 
 def test_avatar3d_create_model_uses_sculpt_worker_and_stores_record(tmp_path: Path, monkeypatch) -> None:

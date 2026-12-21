@@ -774,6 +774,50 @@ def create_app(
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=result, media_type="image/png")
 
+    @app.post("/v1/erase/video", dependencies=[Depends(verify_token)])
+    async def erase_video(
+        video: UploadFile = File(...),
+        mask: UploadFile | None = File(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Per-frame LaMa inpainting fallback for video with a static mask image."""
+        content_type = (video.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_VIDEO_TYPES:
+            raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Video must be MP4, WebM or MOV")
+        data = await video.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Video is empty")
+        mask_data: bytes | None = None
+        if mask is not None and mask.filename:
+            mask_type = (mask.content_type or "").split(";")[0].strip().lower()
+            if mask_type and mask_type not in ALLOWED_PHOTO_TYPES:
+                raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Mask must be JPEG, PNG or WebP")
+            mask_data = await mask.read(settings.max_audio_bytes + 1)
+            if len(mask_data) > settings.max_audio_bytes:
+                raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Mask is too large")
+            if not mask_data:
+                mask_data = None
+        if not svc.erase_capable():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "Object removal needs local inpaint/removal worker (LaMa/ProPainter); no fake erase was produced "
+                    f"(erase module '{settings.erase_module}' is not installed)."
+                ),
+            )
+        if mask_data is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="A mask image is required: upload a PNG where white marks the area to remove",
+            )
+        try:
+            result = svc.erase_video(data, mask_data)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="video/mp4")
+
     @app.post("/v1/express", dependencies=[Depends(verify_token)])
     async def express(
         media: UploadFile = File(...),
@@ -876,13 +920,15 @@ def create_app(
     async def omni(
         text: str = Form(default=""),
         audio: UploadFile | None = File(default=None),
+        system_prompt: str = Form(default=""),
         svc: WorkerService = Depends(get_service),
-    ) -> Response:
-        """Optional full-duplex speech-to-speech endpoint; honest 503 unless an Omni engine is installed."""
+    ) -> dict[str, Any]:
+        """Local turn-based Qwen2.5-Omni reply (text/audio in, text out; not full-duplex streaming)."""
         cleaned = " ".join(str(text or "").split())
         if len(cleaned) > 4000:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text is too long")
         audio_data = b""
+        audio_suffix = ".wav"
         if audio is not None and audio.filename:
             audio_type = (audio.content_type or "").split(";")[0].strip().lower()
             if audio_type and audio_type not in ALLOWED_AUDIO_TYPES:
@@ -898,6 +944,7 @@ def create_app(
                 )
             if not audio_data:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+            audio_suffix = Path(audio.filename or "audio.wav").suffix[:8].lower() or ".wav"
         if not cleaned and not audio_data:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text or audio is required")
         if not svc.omni_available():
@@ -908,10 +955,16 @@ def create_app(
                     f"no fake full-duplex audio was produced (omni module '{settings.omni_module}' is not installed)."
                 ),
             )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Omni engine module is present but full-duplex inference is not configured in this worker; no fake full-duplex audio was produced.",
-        )
+        try:
+            result = svc.omni_respond(
+                cleaned,
+                audio_bytes=audio_data or None,
+                audio_suffix=audio_suffix,
+                system_prompt=" ".join(str(system_prompt or "").split())[:300],
+            )
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return result
 
     @app.post("/v1/interpreter", dependencies=[Depends(verify_token)])
     async def interpreter(
@@ -975,9 +1028,10 @@ def create_app(
     @app.post("/v1/avatar3d", dependencies=[Depends(verify_token)])
     async def avatar3d(
         image: UploadFile = File(...),
+        prompt: str = Form(default=""),
         svc: WorkerService = Depends(get_service),
     ) -> Response:
-        """Optional local rigged 3D avatar endpoint; honest 503 unless a rigged-avatar engine is installed."""
+        """Local 2.5D avatar animation heuristic (portrait head sway + blinks -> MP4)."""
         content_type = (image.content_type or "").split(";")[0].strip().lower()
         if content_type and content_type not in ALLOWED_PHOTO_TYPES:
             raise HTTPException(
@@ -997,12 +1051,44 @@ def create_app(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail=(
                     "Rigged 3D avatar generation needs local avatar-3d worker (PIFuHD/ECON/TeCH/SMPL-X); "
-                    f"no fake 3D avatar was produced (avatar3d module '{settings.avatar3d_module}' is not installed)."
+                    f"no fake 3D avatar was produced (avatar3d module '{settings.avatar3d_module}' is not installed and no animation engine is available)."
                 ),
             )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Avatar 3D engine module is present but rigged avatar inference is not configured in this worker; no fake 3D avatar was produced.",
+        try:
+            result = svc.avatar3d_animate(data, " ".join(str(prompt or "").split())[:300])
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="video/mp4")
+
+    @app.post("/v1/capture/reconstruct", dependencies=[Depends(verify_token)])
+    async def capture_reconstruct(
+        photos: list[UploadFile] = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Local depth-based 3D point-cloud reconstruction heuristic (Depth Anything V2 + trimesh GLB)."""
+        if not photos:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Upload at least one photo")
+        if len(photos) > 6:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Upload up to 6 photos")
+        payloads: list[bytes] = []
+        for index, photo in enumerate(photos):
+            content_type = (photo.content_type or "").split(";")[0].strip().lower()
+            if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+                raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=f"Photo {index + 1} must be JPEG, PNG or WebP")
+            data = await photo.read(settings.max_audio_bytes + 1)
+            if len(data) > settings.max_audio_bytes:
+                raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail=f"Photo {index + 1} is too large")
+            if not data:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Photo {index + 1} is empty")
+            payloads.append(data)
+        try:
+            result, point_count = svc.reconstruct_capture(payloads)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(
+            content=result,
+            media_type="model/gltf-binary",
+            headers={"X-Capture-Points": str(point_count), "X-Capture-Views": str(len(payloads))},
         )
 
     @app.post("/v1/ocr", dependencies=[Depends(verify_token)])
@@ -1142,6 +1228,25 @@ def create_app(
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
         try:
             return svc.verify_image(data)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+    @app.post("/v1/verify/video", dependencies=[Depends(verify_token)])
+    async def verify_video(
+        video: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> dict[str, Any]:
+        """Local AI-generated video detector (samples up to 3 frames and classifies them)."""
+        content_type = (video.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_VIDEO_TYPES:
+            raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Video must be MP4, WebM or MOV")
+        data = await video.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Video is empty")
+        try:
+            return svc.verify_video(data)
         except WorkerError as exc:
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 

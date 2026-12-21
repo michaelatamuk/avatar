@@ -21,8 +21,27 @@ from typing import Any
 from PIL import Image
 
 from avatar.config import Settings
+from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
 
 MAX_PHOTOS = 6
+RECON_LABEL = "Local depth point-cloud reconstruction"
+RECON_NOTE = (
+    "Local heuristic 3D reconstruction: Depth Anything V2 depth maps are unprojected into colored point clouds "
+    "and arranged around a circle, then exported as GLB with trimesh. This is not COLMAP/SfM, Gaussian splatting or a "
+    "watertight mesh; no cloud service is called."
+)
+
+
+class CaptureUnavailable(RuntimeError):
+    """Raised when local depth reconstruction cannot run on this machine."""
+
+
+def reconstruct_worker_status(settings: Settings) -> dict[str, Any]:
+    status = worker_capability(settings, "capture3d")
+    status["worker_capture_available"] = bool(status.pop("worker_available"))
+    return status
+
+
 PHOTO_TOUR_NOTE = (
     "360 photo tour fallback, not 3D reconstruction. Built from up to 6 still photos with "
     "simple slideshow navigation; no depth, Gaussian splat or 3D scene is generated."
@@ -74,12 +93,21 @@ def _write_spaces(settings: Settings, items: list[dict[str, Any]]) -> None:
 
 
 def info(settings: Settings) -> dict[str, Any]:
+    worker = reconstruct_worker_status(settings)
+    available = bool(worker["worker_capture_available"])
     return {
         "max_photos": MAX_PHOTOS,
         "label": "360 photo tour fallback",
         "local_only": True,
         "photo_tour_fallback": True,
-        "reconstruction_available": False,
+        "reconstruction_available": available,
+        "reconstruction_label": RECON_LABEL if available else "Depth/splat reconstruction gate",
+        "reconstruction_note": (
+            RECON_NOTE
+            if available
+            else "Depth-based 3D reconstruction needs a local capture worker (Depth Anything V2 + trimesh); no fake 3D model is produced."
+        ),
+        "worker": worker,
         "note": PHOTO_TOUR_NOTE,
     }
 
@@ -163,6 +191,87 @@ def photo_path(settings: Settings, space_id: str, index: int) -> Path:
     if not path.is_file():
         raise KeyError(index)
     return path
+
+
+def reconstruction_path(settings: Settings, space_id: str) -> Path:
+    directory = _space_dir(settings, space_id)
+    path = directory / "reconstruction.glb"
+    if not path.is_file():
+        raise KeyError(space_id)
+    return path
+
+
+def reconstruct_space(settings: Settings, space_id: str) -> dict[str, Any] | None:
+    space = get_space(settings, space_id)
+    if space is None:
+        return None
+    worker = reconstruct_worker_status(settings)
+    base_url = worker_base_url(settings)
+    if not worker["worker_capture_available"] or not base_url:
+        raise CaptureUnavailable("Depth-based 3D reconstruction needs a local capture worker (Depth Anything V2 + trimesh); no fake 3D model was produced.")
+    photo_count = int(space.get("photo_count") or 0)
+    if photo_count <= 0:
+        raise ValueError("This space has no photos to reconstruct")
+    files: list[tuple[str, tuple[str, bytes, str]]] = []
+    for index in range(1, photo_count + 1):
+        try:
+            data = photo_path(settings, space_id, index).read_bytes()
+        except (KeyError, OSError) as exc:
+            raise ValueError(f"Photo {index} is missing from this space") from exc
+        files.append(("photos", (f"photo-{index}.jpg", data, "image/jpeg")))
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(180.0, float(settings.worker_timeout_seconds) * 2)) as client:
+            response = client.post(
+                f"{base_url}/v1/capture/reconstruct",
+                files=files,
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        raise CaptureUnavailable(f"Local capture reconstruction worker is unreachable ({exc.__class__.__name__}); no fake 3D model was produced.") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise CaptureUnavailable(detail or f"Local capture worker returned HTTP {response.status_code}; no fake 3D model was produced.")
+    glb = response.content
+    if len(glb) < 32 or glb[:4] != b"glTF":
+        raise CaptureUnavailable("Local capture worker returned no valid GLB; no fake 3D model was produced.")
+    try:
+        point_count = int(response.headers.get("x-capture-points") or 0)
+    except ValueError:
+        point_count = 0
+    target = _space_dir(settings, space_id) / "reconstruction.glb"
+    temp = target.with_name(f".reconstruction.{uuid.uuid4().hex}.tmp")
+    try:
+        temp.write_bytes(glb)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    record: dict[str, Any] = {
+        "space_id": space_id,
+        "url": f"/api/capture/spaces/{space_id}/reconstruction",
+        "download_url": f"/api/capture/spaces/{space_id}/reconstruction?download=1",
+        "bytes": len(glb),
+        "format": "glb",
+        "point_count": point_count,
+        "view_count": photo_count,
+        "label": RECON_LABEL,
+        "note": RECON_NOTE,
+        "local_only": True,
+        "created_at": _now_iso(),
+    }
+    spaces = _read_spaces(settings)
+    for item in spaces:
+        if item.get("id") == space_id:
+            item["reconstruction"] = record
+    _write_spaces(settings, spaces)
+    return record
 
 
 def page_html(settings: Settings, space_id: str) -> str:

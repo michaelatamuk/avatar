@@ -324,6 +324,36 @@ def _worker_verify_image(settings: Settings, file_bytes: bytes, filename: str, c
     return payload
 
 
+def _worker_verify_video(settings: Settings, file_bytes: bytes, filename: str, content_type: str) -> dict[str, Any] | None:
+    from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
+
+    status = worker_capability(settings, "verify_image")
+    base_url = worker_base_url(settings)
+    if not status.get("worker_available") or not base_url:
+        return None
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(120.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/verify/video",
+                files={"video": (filename or "clip.mp4", file_bytes, content_type or "video/mp4")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        return {"available": False, "error": f"Local AI detector unreachable ({exc.__class__.__name__})"}
+    if response.status_code != 200:
+        return {"available": False, "error": f"Local AI detector returned HTTP {response.status_code}"}
+    try:
+        payload = response.json()
+    except ValueError:
+        return {"available": False, "error": "Local AI detector returned an invalid response"}
+    if not isinstance(payload, dict):
+        return {"available": False, "error": "Local AI detector returned an invalid response"}
+    payload["available"] = True
+    return payload
+
+
 def verify_media(
     file_bytes: bytes,
     filename: str,
@@ -339,6 +369,7 @@ def verify_media(
     metadata: dict[str, Any] = {}
     ai_markers: list[str] = []
     is_image = ctype.startswith("image/") or name.endswith((".png", ".jpg", ".jpeg", ".webp"))
+    is_video = ctype.startswith("video/") or name.endswith((".mp4", ".webm", ".mov"))
     if is_image:
         try:
             with Image.open(io.BytesIO(file_bytes)) as image:
@@ -410,18 +441,25 @@ def verify_media(
         }
     )
     ai_detector: dict[str, Any] | None = None
-    if settings is not None and is_image:
-        ai_detector = _worker_verify_image(settings, file_bytes, filename, content_type)
+    if settings is not None and (is_image or is_video):
+        ai_detector = (
+            _worker_verify_image(settings, file_bytes, filename, content_type)
+            if is_image
+            else _worker_verify_video(settings, file_bytes, filename, content_type)
+        )
         if ai_detector is not None:
+            detector_label = str(ai_detector.get("label") or "AI-image detector (local model)")
             if ai_detector.get("available"):
                 probability = float(ai_detector.get("ai_generated_probability") or 0.0)
                 verdict = str(ai_detector.get("verdict") or "unknown")
+                frames = int(ai_detector.get("frames_analyzed") or 0)
+                frame_note = f" across {frames} sampled frames" if frames > 0 else ""
                 checks.append(
                     {
                         "id": "ai_detector",
                         "status": "warn" if probability >= 0.5 else "info",
-                        "label": "AI-image detector (local model)",
-                        "detail": f"{verdict} - {round(probability * 100)}% AI-generated probability (classifier heuristic, not forensic proof)",
+                        "label": detector_label,
+                        "detail": f"{verdict} - {round(probability * 100)}% AI-generated probability{frame_note} (classifier heuristic, not forensic proof)",
                     }
                 )
             else:
@@ -429,7 +467,7 @@ def verify_media(
                     {
                         "id": "ai_detector",
                         "status": "unknown",
-                        "label": "AI-image detector (local model)",
+                        "label": detector_label,
                         "detail": f"Unavailable: {ai_detector.get('error') or 'unknown error'}",
                     }
                 )

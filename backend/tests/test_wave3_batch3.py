@@ -397,7 +397,8 @@ def test_duplex_info_reports_turn_based_fallback_honestly(tmp_path: Path, monkey
         assert advertised["full_duplex_available"] is True
         assert advertised["needs_local_omni_worker"] is False
         assert advertised["mode"] == "full-duplex"
-        assert "not configured" in advertised["note"].lower()
+        assert "turn-based" in advertised["note"].lower()
+        assert "not full-duplex streaming" in advertised["note"].lower()
 
 
 def test_duplex_text_and_audio_turns_use_local_pipeline(tmp_path: Path) -> None:

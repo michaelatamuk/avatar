@@ -42,10 +42,12 @@ export function createEraseImage(input: {
 
 export function createEraseVideo(input: {
   video: File;
+  mask?: File | null;
   prompt?: string;
 }): Promise<EraseResult> {
   const form = new FormData();
   form.append('video', input.video, input.video.name);
+  if (input.mask) form.append('mask', input.mask, input.mask.name);
   if (input.prompt) form.append('prompt', input.prompt);
   return request<EraseResult>('/api/erase/videos', { method: 'POST', body: form });
 }

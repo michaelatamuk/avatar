@@ -4,6 +4,8 @@ from pathlib import Path
 
 from conftest import (
     FakeAudioEmotion,
+    FakeAvatar3D,
+    FakeCapture,
     FakeDiarize,
     FakeDress,
     FakeErase,
@@ -11,6 +13,7 @@ from conftest import (
     FakeFaceSignals,
     FakeGaze,
     FakeOcr,
+    FakeOmni,
     FakePronounce,
     FakeRestyle,
     FakeSketch,
@@ -989,7 +992,7 @@ def test_interpreter_and_avatar3d_return_honest_503_without_modules() -> None:
     assert health["models"]["interpreter"]["state"] == "not_loaded"
     assert health["models"]["avatar3d"]["state"] == "not_loaded"
     assert "interpreter module" in (health["models"]["interpreter"]["error"] or "")
-    assert "avatar3d module" in (health["models"]["avatar3d"]["error"] or "")
+    assert "avatar 3d animation is not installed" in (health["models"]["avatar3d"]["error"] or "").lower()
 
     interpreted = client.post(
         "/v1/interpreter",
@@ -1081,6 +1084,7 @@ def _disabled_heavy_backends() -> dict[str, str]:
         "dress_backend": "none",
         "express_backend": "none",
         "gaze_backend": "none",
+        "capture_backend": "none",
     }
 
 
@@ -1102,6 +1106,7 @@ def test_heavy_endpoints_are_honest_503_when_backends_disabled() -> None:
         "dress",
         "express",
         "gaze",
+        "capture3d",
     ):
         assert health["capabilities"][key] is False
         assert health["models"][key]["state"] == "not_loaded"
@@ -1299,6 +1304,11 @@ def test_verify_image_pronounce_diarize_restyle_dress_endpoints() -> None:
     assert verify.calls == [b"fake-png"]
     assert client.post("/v1/verify/image", files={"image": ("notes.txt", b"hello", "text/plain")}).status_code == 415
     assert client.post("/v1/verify/image", files={"image": ("photo.png", b"", "image/png")}).status_code == 400
+    verified_video = client.post("/v1/verify/video", files={"video": ("clip.mp4", b"fake-mp4", "video/mp4")})
+    assert verified_video.status_code == 200
+    assert verified_video.json()["frames_analyzed"] == 2
+    assert verify.calls[-1] == b"fake-mp4"
+    assert client.post("/v1/verify/video", files={"video": ("notes.txt", b"hello", "text/plain")}).status_code == 415
 
     scored = client.post(
         "/v1/pronounce",
@@ -1402,6 +1412,79 @@ def test_express_and_gaze_endpoints_with_injected_engines() -> None:
     assert gaze.calls[-1]["direction"] == "left"
     assert client.post("/v1/gaze", data={"direction": "sideways"}, files={"media": ("p.png", b"x", "image/png")}).status_code == 422
     assert client.post("/v1/gaze", files={"media": ("notes.txt", b"x", "text/plain")}).status_code == 415
+
+
+def test_omni_turn_based_endpoint_with_injected_engine() -> None:
+    omni = FakeOmni()
+    client, _, _ = make_client(omni=omni)
+    health = client.get("/health").json()
+    assert health["capabilities"]["omni"] is True
+    assert health["models"]["omni"]["state"] == "ready"
+    text_reply = client.post("/v1/omni", data={"text": "  Hello Omni  ", "system_prompt": "Be kind"})
+    assert text_reply.status_code == 200
+    body = text_reply.json()
+    assert body["reply"] == "omni reply to Hello Omni"
+    assert body["mode"] == "turn-based-omni"
+    assert body["streaming"] is False
+    assert "not full-duplex streaming" in body["note"].lower()
+    assert omni.calls[0] == {"text": "Hello Omni", "audio_bytes": None, "audio_suffix": ".wav", "system_prompt": "Be kind"}
+    audio_reply = client.post("/v1/omni", files={"audio": ("turn.wav", b"RIFFaudio", "audio/wav")})
+    assert audio_reply.status_code == 200
+    assert audio_reply.json()["reply"] == "omni reply to audio"
+    assert omni.calls[1]["audio_bytes"] == b"RIFFaudio"
+    assert omni.calls[1]["audio_suffix"] == ".wav"
+
+
+def test_erase_video_avatar3d_animation_and_capture_reconstruction() -> None:
+    erase = FakeErase()
+    avatar = FakeAvatar3D()
+    capture = FakeCapture()
+    client, _, _ = make_client(erase=erase, avatar3d=avatar, capture=capture)
+    health = client.get("/health").json()
+    assert health["capabilities"]["erase"] is True
+    assert health["capabilities"]["avatar3d"] is True
+    assert health["capabilities"]["capture3d"] is True
+    assert health["models"]["avatar3d"]["state"] == "ready"
+    assert health["models"]["capture3d"]["state"] == "ready"
+
+    erased = client.post(
+        "/v1/erase/video",
+        files={
+            "video": ("clip.mp4", b"fake-mp4", "video/mp4"),
+            "mask": ("mask.png", b"fake-mask", "image/png"),
+        },
+    )
+    assert erased.status_code == 200
+    assert erased.content == b"fake-erased-video-mp4"
+    assert erased.headers["content-type"] == "video/mp4"
+    assert erase.calls == [{"video_bytes": b"fake-mp4", "mask_bytes": b"fake-mask"}]
+    no_mask = client.post("/v1/erase/video", files={"video": ("clip.mp4", b"fake-mp4", "video/mp4")})
+    assert no_mask.status_code == 422
+    assert "mask image is required" in no_mask.json()["detail"].lower()
+
+    animated = client.post(
+        "/v1/avatar3d",
+        data={"prompt": "gentle nod"},
+        files={"image": ("portrait.png", b"fake-png", "image/png")},
+    )
+    assert animated.status_code == 200
+    assert animated.content == b"fake-avatar3d-mp4"
+    assert animated.headers["content-type"] == "video/mp4"
+    assert avatar.calls == [{"image_bytes": b"fake-png", "prompt": "gentle nod"}]
+
+    reconstructed = client.post(
+        "/v1/capture/reconstruct",
+        files=[
+            ("photos", ("one.png", b"fake-one", "image/png")),
+            ("photos", ("two.png", b"fake-two", "image/png")),
+        ],
+    )
+    assert reconstructed.status_code == 200
+    assert reconstructed.content == b"glTFfake-capture-point-cloud"
+    assert reconstructed.headers["content-type"] == "model/gltf-binary"
+    assert reconstructed.headers["x-capture-points"] == "512"
+    assert reconstructed.headers["x-capture-views"] == "2"
+    assert capture.calls == [[b"fake-one", b"fake-two"]]
 
 
 def test_voice_convert_pipeline_uses_local_stt_and_cloned_tts() -> None:

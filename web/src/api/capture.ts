@@ -8,6 +8,19 @@ export interface CapturePhoto {
   bytes: number;
 }
 
+export interface CaptureReconstruction {
+  space_id?: string;
+  url: string;
+  download_url: string;
+  bytes: number;
+  format: string;
+  point_count: number;
+  view_count: number;
+  label: string;
+  note: string;
+  created_at: string;
+}
+
 export interface CaptureSpace {
   id: string;
   title: string;
@@ -17,6 +30,7 @@ export interface CaptureSpace {
   note: string;
   created_at: string;
   page_url: string;
+  reconstruction?: CaptureReconstruction;
 }
 
 export interface CaptureInfo {
@@ -25,6 +39,8 @@ export interface CaptureInfo {
   local_only: boolean;
   photo_tour_fallback: boolean;
   reconstruction_available: boolean;
+  reconstruction_label?: string;
+  reconstruction_note?: string;
   note: string;
 }
 
@@ -44,4 +60,10 @@ export function createCaptureSpace(input: {
   form.append('title', input.title.trim());
   input.photos.forEach((photo) => form.append('photos', photo, photo.name));
   return request<CaptureSpace>('/api/capture/spaces', { method: 'POST', body: form });
+}
+
+export function reconstructCaptureSpace(spaceId: string): Promise<CaptureReconstruction> {
+  return request<CaptureReconstruction>(`/api/capture/spaces/${encodeURIComponent(spaceId)}/reconstruct`, {
+    method: 'POST',
+  });
 }

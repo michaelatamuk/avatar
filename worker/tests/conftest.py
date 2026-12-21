@@ -307,6 +307,59 @@ class FakeErase:
         self.calls.append({"image_bytes": image_bytes, "mask_bytes": mask_bytes})
         return b"\x89PNGfake-erased-image"
 
+    def generate_video(self, video_bytes: bytes, mask_bytes: bytes | None = None) -> bytes:
+        self.calls.append({"video_bytes": video_bytes, "mask_bytes": mask_bytes})
+        return b"fake-erased-video-mp4"
+
+
+@dataclass
+class FakeCapture:
+    model_name: str = "fake-capture"
+    calls: list[list[bytes]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def reconstruct(self, photos: list[bytes]) -> tuple[bytes, int]:
+        self.calls.append(photos)
+        return b"glTFfake-capture-point-cloud", 512
+
+
+@dataclass
+class FakeAvatar3D:
+    model_name: str = "fake-avatar3d"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def animate(self, image_bytes: bytes, prompt: str = "") -> bytes:
+        self.calls.append({"image_bytes": image_bytes, "prompt": prompt})
+        return b"fake-avatar3d-mp4"
+
+
+@dataclass
+class FakeOmni:
+    model_name: str = "fake-omni"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def respond(self, text: str = "", audio_bytes: bytes | None = None, audio_suffix: str = ".wav", system_prompt: str = "") -> dict[str, Any]:
+        self.calls.append({"text": text, "audio_bytes": audio_bytes, "audio_suffix": audio_suffix, "system_prompt": system_prompt})
+        return {
+            "reply": f"omni reply to {text or 'audio'}",
+            "text": f"omni reply to {text or 'audio'}",
+            "label": "AI-generated",
+            "generator": "worker-model",
+            "model": self.model_name,
+            "mode": "turn-based-omni",
+            "streaming": False,
+            "local_only": True,
+            "note": "Local Qwen2.5-Omni reply in turn-based mode (not full-duplex streaming).",
+        }
+
 
 @dataclass
 class FakeTranslator:
@@ -345,6 +398,18 @@ class FakeVerifyImage:
             "ai_generated_probability": 0.12,
             "verdict": "likely_human_made",
             "labels": [{"label": "human", "score": 0.88}, {"label": "artificial", "score": 0.12}],
+        }
+
+    def detect_video(self, video_bytes: bytes) -> dict[str, Any]:
+        self.calls.append(video_bytes)
+        return {
+            "label": "Local AI-image detector (video frames)",
+            "local_only": True,
+            "model": self.model_name,
+            "ai_generated_probability": 0.35,
+            "max_frame_probability": 0.5,
+            "frames_analyzed": 2,
+            "verdict": "likely_human_made",
         }
 
 
@@ -477,6 +542,9 @@ def make_client(
     dress: FakeDress | None = None,
     express: FakeExpress | None = None,
     gaze: FakeGaze | None = None,
+    capture: FakeCapture | None = None,
+    avatar3d: FakeAvatar3D | None = None,
+    omni: FakeOmni | None = None,
     settings_overrides: dict[str, Any] | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
     options: dict[str, Any] = {
@@ -518,6 +586,9 @@ def make_client(
         dress_engine=dress,
         express_engine=express,
         gaze_engine=gaze,
+        capture_engine=capture,
+        avatar3d_engine=avatar3d,
+        omni_engine=omni,
     )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 

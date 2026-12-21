@@ -71,3 +71,29 @@ export function createAvatar3dModel(image: File): Promise<Avatar3DModel> {
   form.append('image', image, image.name);
   return request<Avatar3DModel>('/api/avatar-3d/models', { method: 'POST', body: form });
 }
+
+export interface Avatar3DClip {
+  id: string;
+  filename?: string;
+  prompt?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
+  format?: string;
+  video_url: string;
+  download_url: string;
+  label: string;
+  note: string;
+  created_at?: string;
+}
+
+export function createAvatar3dClip(image: File, prompt = ''): Promise<Avatar3DClip> {
+  const form = new FormData();
+  form.append('image', image, image.name);
+  if (prompt.trim()) form.append('prompt', prompt.trim());
+  return request<Avatar3DClip>('/api/avatar-3d/clips', { method: 'POST', body: form });
+}
+
+export function avatar3dClips(): Promise<{ clips: Avatar3DClip[]; label?: string }> {
+  return request<{ clips: Avatar3DClip[]; label?: string }>('/api/avatar-3d/clips');
+}

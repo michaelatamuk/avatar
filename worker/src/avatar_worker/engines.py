@@ -2174,25 +2174,34 @@ class EraseEngine:
         except Exception as exc:  # pragma: no cover - model download/runtime dependent
             raise EngineError(f"Failed to load erase model: {exc.__class__.__name__}") from exc
 
-    def generate(self, image_bytes: bytes, mask_bytes: bytes | None = None) -> bytes:
-        if not self.available():
-            raise EngineError("Erase is not available on this worker")
-        if not mask_bytes:
-            raise EngineError("A mask image is required: upload a PNG where white marks the area to remove")
+    def _prepare_mask(self, image: Any, mask_bytes: bytes | None) -> Any:
         from PIL import Image as PILImage
 
+        if not mask_bytes:
+            raise EngineError("A mask image is required: upload a PNG where white marks the area to remove")
         try:
-            with PILImage.open(io.BytesIO(image_bytes)) as source:
-                image = source.convert("RGB")
             with PILImage.open(io.BytesIO(mask_bytes)) as source_mask:
                 mask = source_mask.convert("L")
         except Exception as exc:
-            raise EngineError("Image or mask is not a readable picture") from exc
+            raise EngineError("Mask is not a readable picture") from exc
         if mask.size != image.size:
             mask = mask.resize(image.size, PILImage.Resampling.NEAREST)
         mask = mask.point(lambda value: 255 if value >= 128 else 0)
         if mask.getbbox() is None:
             raise EngineError("Mask has no white area to erase")
+        return mask
+
+    def generate(self, image_bytes: bytes, mask_bytes: bytes | None = None) -> bytes:
+        if not self.available():
+            raise EngineError("Erase is not available on this worker")
+        from PIL import Image as PILImage
+
+        try:
+            with PILImage.open(io.BytesIO(image_bytes)) as source:
+                image = source.convert("RGB")
+        except Exception as exc:
+            raise EngineError("Image or mask is not a readable picture") from exc
+        mask = self._prepare_mask(image, mask_bytes)
         with self._lock:
             model = self._get_model()
             try:
@@ -2204,6 +2213,79 @@ class EraseEngine:
                 raise
             except Exception as exc:  # pragma: no cover - model runtime dependent
                 raise EngineError(f"Erase failed: {exc.__class__.__name__}") from exc
+
+    def generate_video(self, video_bytes: bytes, mask_bytes: bytes | None, fps: int = 12, max_frames: int = 72) -> bytes:
+        """Per-frame LaMa inpainting fallback for video (static mask; not ProPainter optical-flow)."""
+        if not self.available():
+            raise EngineError("Erase is not available on this worker")
+        if not video_bytes:
+            raise EngineError("Video is empty")
+        from PIL import Image as PILImage
+
+        from avatar_worker.extra_engines import _find_ffmpeg, _run_ffmpeg
+
+        ffmpeg = _find_ffmpeg(self.settings)
+        with tempfile.TemporaryDirectory(prefix="avatar-erase-video-") as tmp:
+            directory = Path(tmp)
+            source = directory / "source.mp4"
+            source.write_bytes(video_bytes)
+            raw_dir = directory / "raw"
+            out_dir = directory / "out"
+            raw_dir.mkdir()
+            out_dir.mkdir()
+            _run_ffmpeg(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-i",
+                    str(source),
+                    "-vf",
+                    f"fps={fps},scale='min(512,iw)':-2",
+                    "-frames:v",
+                    str(max_frames),
+                    str(raw_dir / "frame_%05d.png"),
+                ]
+            )
+            frames = sorted(raw_dir.glob("frame_*.png"))
+            if not frames:
+                raise EngineError("No frames could be extracted from the video")
+            with PILImage.open(frames[0]) as first_frame:
+                template_mask = self._prepare_mask(first_frame.convert("RGB"), mask_bytes)
+            with self._lock:
+                model = self._get_model()
+                try:
+                    for frame_path in frames:
+                        with PILImage.open(frame_path) as source_frame:
+                            frame_image = source_frame.convert("RGB")
+                        mask = template_mask if template_mask.size == frame_image.size else template_mask.resize(frame_image.size, PILImage.Resampling.NEAREST)
+                        erased = model(frame_image, mask)
+                        erased.convert("RGB").save(out_dir / frame_path.name)
+                except EngineError:
+                    raise
+                except Exception as exc:  # pragma: no cover - model runtime dependent
+                    raise EngineError(f"Video erase failed: {exc.__class__.__name__}") from exc
+            output = directory / "erased.mp4"
+            _run_ffmpeg(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-framerate",
+                    str(fps),
+                    "-i",
+                    str(out_dir / "frame_%05d.png"),
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-movflags",
+                    "+faststart",
+                    str(output),
+                ]
+            )
+            data = output.read_bytes()
+        if len(data) < 100:
+            raise EngineError("ffmpeg produced no erased video")
+        return data
 
 
 SEAMLESS_LANGUAGE_CODES: dict[str, str] = {

@@ -180,7 +180,7 @@ def test_erase_image_uses_worker_stores_png_and_requires_mask(tmp_path: Path, mo
         info = client.get("/api/erase/info").json()
         assert info["available"] is True
         assert info["image_available"] is True
-        assert info["video_available"] is False
+        assert info["video_available"] is True
 
         missing_mask = client.post("/api/erase/images", files={"image": ("photo.png", _png_bytes(), "image/png")})
         assert missing_mask.status_code == 422

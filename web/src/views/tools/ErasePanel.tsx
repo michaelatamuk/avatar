@@ -29,7 +29,12 @@ export function ErasePanel({ compact = false }: { compact?: boolean }) {
     setResult(null);
     try {
       if (isVideoFile(file)) {
-        await createEraseVideo({ video: file, prompt: prompt.trim() });
+        const erased = await createEraseVideo({
+          video: file,
+          mask,
+          prompt: prompt.trim(),
+        });
+        setResult(erased);
       } else {
         const erased = await createEraseImage({
           image: file,
@@ -75,7 +80,7 @@ export function ErasePanel({ compact = false }: { compact?: boolean }) {
             </span>
           )}
         </label>
-        {file && !isVideoFile(file) && (
+        {file && (
           <label className="field">
             <span className="field-label">Mask image (white marks the area to remove)</span>
             <input
@@ -90,7 +95,9 @@ export function ErasePanel({ compact = false }: { compact?: boolean }) {
               }}
             />
             <span className="field-hint">
-              Required for local LaMa image inpainting: paint the object white and the rest black.
+              {isVideoFile(file)
+                ? 'Required for local LaMa video inpainting: the static white mask is applied to every frame.'
+                : 'Required for local LaMa image inpainting: paint the object white and the rest black.'}
             </span>
             {mask && <span className="field-hint">{mask.name}</span>}
           </label>
@@ -116,29 +123,35 @@ export function ErasePanel({ compact = false }: { compact?: boolean }) {
           {error}
         </p>
       )}
-      {result?.image_url && (
+      {result && (result.image_url || result.video_url) && (
         <div className="scan-result" aria-label="Erase result">
           <div className="creator-result-head">
             <div>
               <strong>{result.filename ?? result.id}</strong>
               <p className="field-hint">
-                {result.width && result.height
-                  ? `${result.width} x ${result.height} px - PNG`
-                  : 'PNG image'}
+                {result.video_url
+                  ? 'MP4 video'
+                  : result.width && result.height
+                    ? `${result.width} x ${result.height} px - PNG`
+                    : 'PNG image'}
               </p>
             </div>
             <span className="imagine-badge">{result.label}</span>
           </div>
-          <img className="erase-preview" src={result.image_url} alt="Erased image" />
+          {result.video_url ? (
+            <video controls src={result.video_url} aria-label="Erased video" />
+          ) : (
+            <img className="erase-preview" src={result.image_url} alt="Erased image" />
+          )}
           <p className="creator-note">{result.note}</p>
           {result.download_url && (
             <div className="creator-actions">
               <a
                 className="secondary-button"
                 href={result.download_url}
-                download={`${result.id ?? 'erase'}.png`}
+                download={`${result.id ?? 'erase'}.${result.video_url ? 'mp4' : 'png'}`}
               >
-                Download PNG
+                {result.video_url ? 'Download MP4' : 'Download PNG'}
               </a>
             </div>
           )}
