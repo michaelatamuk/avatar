@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { installFetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
+import { DressTryOnPanel } from './DressTryOnPanel';
 import { ErasePanel } from './ErasePanel';
 import { MirrorMotionPanel } from './MirrorMotionPanel';
+import { RestyleClipPanel } from './RestyleClipPanel';
+import { ScribeTextPanel } from './ScribeTextPanel';
 import { SensePanel } from './SensePanel';
 import { SketchPanel } from './SketchPanel';
 
@@ -200,7 +203,7 @@ describe('Local heavy workers UI', () => {
           upload_videos: true,
           tracking_available: true,
           worker: {},
-          note: 'Mirror samples frames locally and compares simple frame differences to estimate motion and changed regions. A local MediaPipe FaceLandmarker worker adds face presence, eye-contact proxy and head-pose heuristics.',
+          note: 'Mirror samples frames locally and compares simple frame differences to estimate motion and changed regions. A local MediaPipe FaceLandmarker/HandLandmarker/PoseLandmarker worker adds face presence and body keypoints.',
         },
       },
       {
@@ -235,7 +238,7 @@ describe('Local heavy workers UI', () => {
       },
     ]);
     const { user } = renderWithProviders(<MirrorMotionPanel />, { route: '/tools' });
-    await screen.findByText(/MediaPipe FaceLandmarker worker adds face presence/);
+    await screen.findByText(/MediaPipe FaceLandmarker\/HandLandmarker\/PoseLandmarker worker adds face presence/);
     await user.upload(
       screen.getByLabelText('Video or image'),
       new File(['fake-png'], 'face.png', { type: 'image/png' }),
@@ -246,5 +249,147 @@ describe('Local heavy workers UI', () => {
     expect(
       within(tracking).getByText(/Face presence 100% - eye-contact proxy 90% - smile score 40%/),
     ).toBeInTheDocument();
+  });
+
+  it('uploads audio to Scribe for acoustic diarization and shows turns', async () => {
+    let body: FormData | null = null;
+    installFetchMock([
+      {
+        method: 'POST',
+        path: '/api/scribe/audio',
+        body: (request: RecordedRequest) => {
+          body = request.body as FormData;
+          return {
+            turns: [
+              { order: 1, speaker: 'Speaker 1', text: 'Hello there', start_s: 0 },
+              { order: 2, speaker: 'Speaker 2', text: 'Hi, how are you', start_s: 1.3 },
+            ],
+            speakers: ['Speaker 1', 'Speaker 2'],
+            chapters: [{ order: 1, title: 'Hello there', start_turn: 1, end_turn: 2, summary: 'Hello there' }],
+            speaker_count: 2,
+            acoustic: true,
+            label: 'Local acoustic diarization (segments + speaker embeddings)',
+            note: 'Acoustic speaker labels from local ECAPA embeddings.',
+            created_at: NOW,
+          };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<ScribeTextPanel />, { route: '/tools' });
+    await screen.findByRole('heading', { name: 'Label speakers and chapters' });
+    await user.upload(
+      screen.getByLabelText('Audio for acoustic diarization'),
+      new File(['fake-wav'], 'meeting.wav', { type: 'audio/wav' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Diarize audio' }));
+    const result = await screen.findByLabelText('Scribe result');
+    expect((body!.get('audio') as File).name).toBe('meeting.wav');
+    expect(within(result).getByText('Speaker 1 (0s):')).toBeInTheDocument();
+    expect(within(result).getByText('Speaker 2 (1.3s):')).toBeInTheDocument();
+    expect(within(result).getByText('Hi, how are you')).toBeInTheDocument();
+    expect(within(result).getByText('Local acoustic diarization (segments + speaker embeddings)')).toBeInTheDocument();
+  });
+
+  it('runs local AI restyle via the worker and shows the resulting clip', async () => {
+    let body: FormData | null = null;
+    installFetchMock([
+      {
+        path: '/api/restyle/presets',
+        body: {
+          presets: [{ id: 'warm', title: 'Warm', description: 'Warm tones' }],
+          ffmpeg_available: true,
+          label: 'Local colour filter + optional AI restyle',
+          local_only: true,
+          ai_generated: true,
+          ai_available: true,
+          ai_note: 'Local AI video restyle runs frame-wise diffusers img2img on the loopback worker.',
+          note: 'Simple local ffmpeg colour filter presets.',
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/restyle/clips/ai',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          body = request.body as FormData;
+          return {
+            id: 'rst-ai1',
+            mode: 'ai',
+            preset: 'ai',
+            preset_title: 'soft watercolor painting',
+            prompt: 'soft watercolor painting',
+            strength: 0.4,
+            filename: 'clip.mp4',
+            bytes: 4096,
+            video_url: '/api/restyle/clips/rst-ai1',
+            download_url: '/api/restyle/clips/rst-ai1?download=1',
+            label: 'Local AI video restyle (frame-wise img2img)',
+            note: 'Rendered locally on the loopback worker with frame-wise diffusers img2img then encoded with ffmpeg; may show temporal flicker; no cloud service is called.',
+            created_at: NOW,
+          };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<RestyleClipPanel />, { route: '/tools' });
+    await screen.findByText(/Local AI video restyle runs frame-wise diffusers img2img/);
+    const clipInput = screen.getByLabelText('Video clip');
+    await user.upload(clipInput, new File(['fake-mp4'], 'clip.mp4', { type: 'video/mp4' }));
+    await user.type(screen.getByLabelText('AI restyle prompt'), 'soft watercolor painting');
+    await user.clear(screen.getByLabelText('AI restyle strength'));
+    await user.type(screen.getByLabelText('AI restyle strength'), '0.4');
+    await user.click(screen.getByRole('button', { name: 'Restyle with AI' }));
+    const result = await screen.findByLabelText('Restyle clip result');
+    expect((body!.get('file') as File).name).toBe('clip.mp4');
+    expect(body!.get('prompt')).toBe('soft watercolor painting');
+    expect(body!.get('strength')).toBe('0.4');
+    expect(within(result).getByText('Local AI video restyle (frame-wise img2img)')).toBeInTheDocument();
+    expect(within(result).getByLabelText('Restyled clip')).toHaveAttribute(
+      'src',
+      '/api/restyle/clips/rst-ai1',
+    );
+  });
+
+  it('shows a Dress try-on result image from the local worker', async () => {
+    installFetchMock([
+      {
+        path: '/api/dress/info',
+        body: {
+          label: 'Local cutout overlay try-on (geometric heuristic)',
+          local_only: true,
+          available: true,
+          needs_local_tryon_worker: false,
+          worker: {},
+          note: 'This is a geometric garment overlay, not a neural try-on model; no cloud call is made.',
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/dress/tryons',
+        status: 201,
+        body: {
+          id: 'drt-1',
+          image_url: '/api/dress/tryons/drt-1',
+          label: 'Local cutout overlay try-on (geometric heuristic)',
+          note: 'This is a geometric garment overlay, not a neural try-on model; no cloud call is made.',
+          created_at: NOW,
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<DressTryOnPanel />, { route: '/tools' });
+    await screen.findByText(/geometric garment overlay/);
+    await user.upload(
+      screen.getByLabelText('Person photo'),
+      new File(['fake-png'], 'person.png', { type: 'image/png' }),
+    );
+    await user.upload(
+      screen.getByLabelText('Garment image'),
+      new File(['fake-png'], 'shirt.png', { type: 'image/png' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Try on garment' }));
+    const result = await screen.findByLabelText('Dress try-on result');
+    expect(within(result).getByAltText('Virtual try-on result')).toHaveAttribute(
+      'src',
+      '/api/dress/tryons/drt-1',
+    );
   });
 });

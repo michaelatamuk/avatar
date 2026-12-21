@@ -1405,7 +1405,15 @@ class VoiceConvertEngine:
 
     def available(self) -> bool:
         backend = self.settings.voice_convert_backend.strip().lower()
-        if backend in {"", "none", "disabled"} or not self.model_name.strip():
+        if backend in {"", "none", "disabled"}:
+            return False
+        if backend == "pipeline":
+            return (
+                importlib.util.find_spec("faster_whisper") is not None
+                and importlib.util.find_spec("qwen_tts") is not None
+                and importlib.util.find_spec("av") is not None
+            )
+        if not self.model_name.strip():
             return False
         return importlib.util.find_spec("seed_vc") is not None
 
@@ -1689,6 +1697,8 @@ class FaceSignalsEngine:
         self.settings = settings
         self.model_name = "MediaPipe FaceLandmarker"
         self._landmarker: Any = None
+        self._hand_landmarker: Any = None
+        self._pose_landmarker: Any = None
         self._mp: Any = None
         self._lock = threading.Lock()
 
@@ -1698,10 +1708,10 @@ class FaceSignalsEngine:
             return False
         return importlib.util.find_spec("mediapipe") is not None
 
-    def _model_path(self) -> Path:
-        configured = str(self.settings.sense_face_model or "").strip()
-        if configured:
-            path = Path(configured).expanduser()
+    def _asset_path(self, filename: str, url: str, configured: str = "") -> Path:
+        configured_value = str(configured or "").strip()
+        if configured_value:
+            path = Path(configured_value).expanduser()
             if path.is_file():
                 return path
         cache = self.settings.cache_dir or self.settings.hf_home or (Path.home() / ".cache" / "avatar-worker")
@@ -1709,19 +1719,26 @@ class FaceSignalsEngine:
         if cache.name == "huggingface":
             cache = cache.parent / "avatar-worker"
         cache.mkdir(parents=True, exist_ok=True)
-        target = cache / "face_landmarker.task"
+        target = cache / filename
         if not target.is_file():
             import os
             import urllib.request
 
-            temp = cache / "face_landmarker.task.tmp"
+            temp = cache / f"{filename}.tmp"
             try:
-                urllib.request.urlretrieve(self.settings.sense_face_model_url, temp)
+                urllib.request.urlretrieve(url, temp)
                 os.replace(temp, target)
             except Exception as exc:  # pragma: no cover - network dependent
                 temp.unlink(missing_ok=True)
-                raise EngineError(f"Could not download MediaPipe face model: {exc.__class__.__name__}") from exc
+                raise EngineError(f"Could not download MediaPipe model {filename}: {exc.__class__.__name__}") from exc
         return target
+
+    def _model_path(self) -> Path:
+        return self._asset_path(
+            "face_landmarker.task",
+            self.settings.sense_face_model_url,
+            str(self.settings.sense_face_model or ""),
+        )
 
     def _get_landmarker(self) -> Any:
         if self._landmarker is not None:
@@ -1742,9 +1759,28 @@ class FaceSignalsEngine:
             )
             self._landmarker = vision.FaceLandmarker.create_from_options(options)
             self._mp = mp
-            return self._landmarker
         except Exception as exc:  # pragma: no cover - model runtime dependent
             raise EngineError(f"Failed to load MediaPipe face model: {exc.__class__.__name__}") from exc
+        if getattr(self.settings, "sense_body_enabled", True):
+            try:
+                hand_options = vision.HandLandmarkerOptions(
+                    base_options=mp_python.BaseOptions(model_asset_path=str(self._asset_path("hand_landmarker.task", self.settings.sense_hand_model_url))),
+                    num_hands=2,
+                    running_mode=vision.RunningMode.IMAGE,
+                )
+                self._hand_landmarker = vision.HandLandmarker.create_from_options(hand_options)
+            except Exception:
+                self._hand_landmarker = None
+            try:
+                pose_options = vision.PoseLandmarkerOptions(
+                    base_options=mp_python.BaseOptions(model_asset_path=str(self._asset_path("pose_landmarker_lite.task", self.settings.sense_pose_model_url))),
+                    num_poses=1,
+                    running_mode=vision.RunningMode.IMAGE,
+                )
+                self._pose_landmarker = vision.PoseLandmarker.create_from_options(pose_options)
+            except Exception:
+                self._pose_landmarker = None
+        return self._landmarker
 
     def _video_frames(self, data: bytes) -> list[Any]:
         import av
@@ -1829,6 +1865,33 @@ class FaceSignalsEngine:
             **summary,
         }
 
+    @staticmethod
+    def _pose_summary(landmarks: Any) -> dict[str, Any]:
+        keys = {
+            "nose": 0,
+            "left_shoulder": 11,
+            "right_shoulder": 12,
+            "left_elbow": 13,
+            "right_elbow": 14,
+            "left_wrist": 15,
+            "right_wrist": 16,
+            "left_hip": 23,
+            "right_hip": 24,
+            "left_knee": 25,
+            "right_knee": 26,
+        }
+        points: dict[str, list[float]] = {}
+        visible = 0
+        for name, index in keys.items():
+            if index >= len(landmarks):
+                continue
+            item = landmarks[index]
+            visibility = float(getattr(item, "visibility", 0.0) or 0.0)
+            if visibility >= 0.3:
+                visible += 1
+            points[name] = [round(float(item.x), 3), round(float(item.y), 3)]
+        return {"points": points, "visible_points": visible}
+
     def analyze(self, media_bytes: bytes, is_video: bool = False) -> dict[str, Any]:
         if not self.available():
             raise EngineError("Face signals are not available on this worker")
@@ -1841,6 +1904,8 @@ class FaceSignalsEngine:
             if not frames:
                 raise EngineError("Could not sample frames from this media")
             signals: list[dict[str, Any]] = []
+            hand_counts: list[int] = []
+            poses: list[dict[str, Any]] = []
             for frame in frames:
                 try:
                     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame)
@@ -1850,45 +1915,75 @@ class FaceSignalsEngine:
                 if detected.face_landmarks:
                     blendshapes = detected.face_blendshapes[0] if detected.face_blendshapes else None
                     signals.append(self._frame_signals(detected.face_landmarks[0], blendshapes))
+                if self._hand_landmarker is not None:
+                    try:
+                        hand_result = self._hand_landmarker.detect(mp_image)
+                        hand_counts.append(len(hand_result.hand_landmarks or []))
+                    except Exception:
+                        hand_counts.append(0)
+                if self._pose_landmarker is not None:
+                    try:
+                        pose_result = self._pose_landmarker.detect(mp_image)
+                        if pose_result.pose_landmarks:
+                            poses.append(self._pose_summary(pose_result.pose_landmarks[0]))
+                    except Exception:
+                        pass
         total = len(frames)
         with_face = len(signals)
-        if not signals:
-            return {
-                "label": "Local MediaPipe face signals",
-                "method": "mediapipe face_landmarker",
-                "note": "No face was detected in the uploaded media; no face signals were estimated.",
-                "local_only": True,
-                "model": self.model_name,
-                "frames_analyzed": total,
-                "frames_with_face": 0,
-                "face_detected": False,
-                "face_presence_ratio": 0.0,
-            }
-
-        def mean(key: str) -> float:
-            return round(sum(float(item[key]) for item in signals) / with_face, 3)
-
-        return {
-            "label": "Local MediaPipe face signals",
-            "method": "mediapipe face_landmarker",
-            "note": (
-                "MediaPipe FaceLandmarker landmarks and blendshapes with simple geometric heuristics for "
-                "head pose, gaze proxy and smile; not emotion recognition or a clinical measurement."
-            ),
+        hand_frames = sum(1 for count in hand_counts if count > 0)
+        body: dict[str, Any] = {
+            "hands_enabled": self._hand_landmarker is not None,
+            "hands_detected": hand_frames > 0,
+            "hand_presence_ratio": round(hand_frames / max(1, total), 3) if hand_counts else None,
+            "max_hands_per_frame": max(hand_counts) if hand_counts else 0,
+            "pose_enabled": self._pose_landmarker is not None,
+            "pose_detected": bool(poses),
+            "pose_presence_ratio": round(len(poses) / max(1, total), 3),
+        }
+        if poses:
+            averaged: dict[str, list[float]] = {}
+            for key in poses[0]["points"]:
+                xs = [pose["points"][key][0] for pose in poses if key in pose["points"]]
+                ys = [pose["points"][key][1] for pose in poses if key in pose["points"]]
+                if xs and ys:
+                    averaged[key] = [round(sum(xs) / len(xs), 3), round(sum(ys) / len(ys), 3)]
+            body["body_landmarks"] = averaged
+        base_note = (
+            "MediaPipe FaceLandmarker landmarks and blendshapes with simple geometric heuristics for head pose, "
+            "gaze proxy and smile, plus optional HandLandmarker/PoseLandmarker presence and body keypoints; "
+            "not emotion recognition or a clinical measurement."
+        )
+        base_result: dict[str, Any] = {
+            "label": "Local MediaPipe face/body signals",
+            "method": "mediapipe face_landmarker + hand_landmarker + pose_landmarker",
+            "note": base_note,
             "local_only": True,
             "model": self.model_name,
             "frames_analyzed": total,
             "frames_with_face": with_face,
-            "face_detected": True,
+            "face_detected": with_face > 0,
             "face_presence_ratio": round(with_face / max(1, total), 3),
-            "eye_contact_ratio": round(sum(1 for item in signals if item["eye_contact"]) / with_face, 3),
-            "smile_score": mean("smile"),
-            "blink_score": mean("blink"),
-            "jaw_open_score": mean("jaw_open"),
-            "brow_score": mean("brow"),
-            "head": {"yaw": mean("yaw"), "pitch": mean("pitch"), "roll": mean("roll")},
-            "gaze_offset": {"x": mean("gaze_x"), "y": mean("gaze_y")},
+            **body,
         }
+        if not signals:
+            base_result["note"] = "No face was detected in the uploaded media; face signals were not estimated. " + base_note
+            return base_result
+
+        def mean(key: str) -> float:
+            return round(sum(float(item[key]) for item in signals) / with_face, 3)
+
+        base_result.update(
+            {
+                "eye_contact_ratio": round(sum(1 for item in signals if item["eye_contact"]) / with_face, 3),
+                "smile_score": mean("smile"),
+                "blink_score": mean("blink"),
+                "jaw_open_score": mean("jaw_open"),
+                "brow_score": mean("brow"),
+                "head": {"yaw": mean("yaw"), "pitch": mean("pitch"), "roll": mean("roll")},
+                "gaze_offset": {"x": mean("gaze_x"), "y": mean("gaze_y")},
+            }
+        )
+        return base_result
 
 
 class AudioEmotionEngine:
@@ -2268,5 +2363,64 @@ class TranslatorEngine:
             "target_language": target_code,
             "model": self.model_name,
             "generator": "worker-model",
+            "label": "AI-generated",
+        }
+
+    def translate_audio(
+        self,
+        audio_bytes: bytes,
+        target_language: str,
+        suffix: str = ".wav",
+    ) -> dict[str, Any]:
+        """Utterance-level speech-to-text translation with SeamlessM4T (not streaming)."""
+        if not self.available():
+            raise EngineError("Translation is not available on this worker")
+        target_code = self._code(target_language)
+        if not target_code:
+            raise EngineError("Target language is required")
+        if not audio_bytes:
+            raise EngineError("Audio is empty")
+        allowed = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".mp4", ".aac"}
+        safe_suffix = suffix.lower() if suffix.lower() in allowed else ".wav"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=safe_suffix) as handle:
+            handle.write(audio_bytes)
+            temp_path = Path(handle.name)
+        try:
+            import numpy as np
+
+            samples = np.asarray(decode_audio_16k(temp_path), dtype=np.float32)
+        finally:
+            temp_path.unlink(missing_ok=True)
+        with self._lock:
+            if self._model is None:
+                self.load()
+            try:
+                import torch
+
+                processor = self._processor
+                model = self._model
+                inputs = processor(audios=samples, sampling_rate=16000, return_tensors="pt")
+                inputs = {key: value.to(self.device) if hasattr(value, "to") else value for key, value in inputs.items()}
+                with torch.inference_mode():
+                    output = model.generate(**inputs, tgt_lang=target_code, generate_speech=False)
+                tokens = output[0]
+                if hasattr(tokens, "tolist"):
+                    tokens = tokens.tolist()
+                if tokens and isinstance(tokens[0], list):
+                    tokens = tokens[0]
+                translated = str(processor.decode(tokens, skip_special_tokens=True)).strip()
+                if not translated:
+                    raise EngineError("Speech translation model returned empty text")
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Speech translation failed: {exc.__class__.__name__}") from exc
+        return {
+            "text": translated,
+            "source_language": "auto",
+            "target_language": target_code,
+            "model": self.model_name,
+            "generator": "worker-model",
+            "mode": "speech-utterance",
             "label": "AI-generated",
         }

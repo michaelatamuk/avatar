@@ -328,6 +328,98 @@ class FakeTranslator:
         }
 
 
+@dataclass
+class FakeVerifyImage:
+    model_name: str = "fake-verify-image"
+    calls: list[bytes] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def detect(self, image_bytes: bytes) -> dict[str, Any]:
+        self.calls.append(image_bytes)
+        return {
+            "label": "Local AI-image detector (classifier)",
+            "local_only": True,
+            "model": self.model_name,
+            "ai_generated_probability": 0.12,
+            "verdict": "likely_human_made",
+            "labels": [{"label": "human", "score": 0.88}, {"label": "artificial", "score": 0.12}],
+        }
+
+
+@dataclass
+class FakePronounce:
+    model_name: str = "fake-pronounce"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def score(self, audio_bytes: bytes, expected_text: str, suffix: str = ".wav") -> dict[str, Any]:
+        self.calls.append({"audio_bytes": audio_bytes, "expected_text": expected_text, "suffix": suffix})
+        return {
+            "label": "Local phoneme pronunciation score",
+            "local_only": True,
+            "model": self.model_name,
+            "expected_text": expected_text,
+            "expected_phonemes": "h ə l oʊ",
+            "recognized_phonemes": "h ɛ l oʊ",
+            "phoneme_distance": 1,
+            "phoneme_accuracy": 0.75,
+            "score": 75,
+        }
+
+
+@dataclass
+class FakeDiarize:
+    model_name: str = "fake-diarize"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def analyze(self, audio_bytes: bytes, suffix: str = ".wav") -> dict[str, Any]:
+        self.calls.append({"audio_bytes": audio_bytes, "suffix": suffix})
+        return {
+            "label": "Local acoustic diarization (segments + speaker embeddings)",
+            "local_only": True,
+            "model": self.model_name,
+            "speakers": ["Speaker 1", "Speaker 2"],
+            "speaker_count": 2,
+            "turns": [
+                {"index": 1, "start_s": 0.0, "end_s": 1.0, "speaker": "Speaker 1", "text": "Hello"},
+                {"index": 2, "start_s": 1.0, "end_s": 2.0, "speaker": "Speaker 2", "text": "Hi there"},
+            ],
+        }
+
+
+@dataclass
+class FakeRestyle:
+    model_name: str = "fake-restyle"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def restyle(self, video_bytes: bytes, prompt: str, image_editor: Any, strength: float = 0.35, seed: int | None = None) -> bytes:
+        self.calls.append({"video_bytes": video_bytes, "prompt": prompt, "strength": strength, "seed": seed, "editor": image_editor})
+        return b"fake-restyled-mp4"
+
+
+@dataclass
+class FakeDress:
+    model_name: str = "fake-dress"
+    calls: list[tuple[bytes, bytes]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def try_on(self, person_bytes: bytes, garment_bytes: bytes) -> bytes:
+        self.calls.append((person_bytes, garment_bytes))
+        return b"\x89PNGfake-tryon"
+
+
 def make_client(
     token: str = "",
     max_audio_bytes: int = 1024 * 1024,
@@ -350,6 +442,11 @@ def make_client(
     audio_emotion: FakeAudioEmotion | None = None,
     erase: FakeErase | None = None,
     translator: FakeTranslator | None = None,
+    verify_image: FakeVerifyImage | None = None,
+    pronounce: FakePronounce | None = None,
+    diarize: FakeDiarize | None = None,
+    restyle: FakeRestyle | None = None,
+    dress: FakeDress | None = None,
     settings_overrides: dict[str, Any] | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
     options: dict[str, Any] = {
@@ -384,6 +481,11 @@ def make_client(
         audio_emotion_engine=audio_emotion,
         erase_engine=erase,
         translator_engine=translator,
+        verify_engine=verify_image,
+        pronounce_engine=pronounce,
+        diarize_engine=diarize,
+        restyle_engine=restyle,
+        dress_engine=dress,
     )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 

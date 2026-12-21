@@ -378,6 +378,40 @@ def check_pronunciation(settings: Settings, deck_id: str, phrase_id: str, *, spo
     return result
 
 
+def _worker_pronounce(
+    settings: Settings,
+    audio_bytes: bytes,
+    expected_text: str,
+    filename: str,
+    content_type: str,
+) -> dict[str, Any] | None:
+    from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
+
+    status = worker_capability(settings, "pronounce")
+    base_url = worker_base_url(settings)
+    if not status.get("worker_available") or not base_url:
+        return None
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(60.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/pronounce",
+                data={"expected_text": expected_text},
+                files={"audio": (filename or "speech.webm", audio_bytes, content_type or "audio/webm")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError:
+        return None
+    if response.status_code != 200:
+        return None
+    try:
+        payload = response.json()
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
 def check_pronunciation_audio(
     settings: Settings,
     deck_id: str,
@@ -443,6 +477,26 @@ def check_pronunciation_audio(
         ),
         "created_at": _now_iso(),
     }
+    phoneme = _worker_pronounce(settings, audio_bytes, target, filename, content_type)
+    if phoneme is not None:
+        phoneme_score = max(0, min(100, int(phoneme.get("score") or 0)))
+        entry["score"] = phoneme_score
+        entry["matched"] = phoneme_score >= 80
+        if phoneme_score >= 90:
+            entry["feedback"] = "Strong phoneme match - the recognized sounds align closely with the phrase."
+        elif phoneme_score >= 70:
+            entry["feedback"] = "Good phoneme match - a few sounds differ; listen and try again."
+        elif phoneme_score >= 40:
+            entry["feedback"] = "Partial phoneme match - several sounds differ from the phrase."
+        else:
+            entry["feedback"] = "Low phoneme match - listen to the reference audio and try again."
+        entry["method"] = "local-phoneme-acoustic-scoring"
+        entry["label"] = str(phoneme.get("label") or "Local phoneme pronunciation score")
+        entry["note"] = str(phoneme.get("note") or entry["note"])
+        entry["expected_phonemes"] = str(phoneme.get("expected_phonemes") or "")
+        entry["recognized_phonemes"] = str(phoneme.get("recognized_phonemes") or "")
+        entry["phoneme_distance"] = phoneme.get("phoneme_distance")
+        entry["phoneme_accuracy"] = phoneme.get("phoneme_accuracy")
     phrase["pronunciation_audio"] = entry
     deck["updated_at"] = _now_iso()
     _replace(settings, deck)

@@ -12,6 +12,8 @@ export interface RestyleInfo {
   label: string;
   local_only: boolean;
   ai_generated: boolean;
+  ai_available?: boolean;
+  ai_note?: string;
   note: string;
 }
 
@@ -37,4 +39,16 @@ export function createRestyleClip(input: { video: File; preset: string }): Promi
   form.append('file', input.video, input.video.name);
   form.append('preset', input.preset);
   return request<RestyleClip>('/api/restyle/clips', { method: 'POST', body: form });
+}
+
+export function createAiRestyleClip(input: {
+  video: File;
+  prompt: string;
+  strength?: number;
+}): Promise<RestyleClip> {
+  const form = new FormData();
+  form.append('file', input.video, input.video.name);
+  form.append('prompt', input.prompt);
+  form.append('strength', String(input.strength ?? 0.35));
+  return request<RestyleClip>('/api/restyle/clips/ai', { method: 'POST', body: form });
 }

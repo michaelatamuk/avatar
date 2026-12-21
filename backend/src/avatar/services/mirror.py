@@ -46,8 +46,8 @@ def info(settings: Settings) -> dict[str, Any]:
         "tracking_available": tracking_available,
         "note": (
             "Mirror samples frames locally and compares simple frame differences to estimate motion and changed regions. "
-            "A local MediaPipe FaceLandmarker worker adds face presence, eye-contact proxy and head-pose heuristics; "
-            "real-time hand/body tracking and body transfer are still not performed here."
+            "A local MediaPipe FaceLandmarker/HandLandmarker/PoseLandmarker worker adds face presence, eye-contact proxy, "
+            "head-pose heuristics, hand presence and pose body keypoints; body transfer and real-time tracking are not performed here."
             if tracking_available
             else "Mirror samples frames locally and compares simple frame differences to estimate motion and changed regions. "
             "It does not perform face/hand tracking or body transfer; real-time face/hand tracking needs a local MediaPipe/worker."

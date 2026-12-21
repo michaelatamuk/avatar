@@ -376,6 +376,32 @@ def _fallback_translation(source: str, target: str, text: str) -> tuple[str, str
     )
 
 
+def _worker_interpreter_translate(settings: Settings, text: str, source: str, target: str) -> dict[str, Any] | None:
+    from avatar.services.local_worker import worker_base_url, worker_headers
+
+    base_url = worker_base_url(settings)
+    if not base_url:
+        return None
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(60.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/interpreter",
+                data={"text": text, "source_language": source, "target_language": target},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError:
+        return None
+    if response.status_code != 200:
+        return None
+    try:
+        payload = response.json()
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
 def translate(
     settings: Settings,
     *,
@@ -391,13 +417,29 @@ def translate(
         raise ValueError(f"Text is too long (max {MAX_TEXT} characters)")
     source = str(session.get("source_language") or "en")
     target = str(session.get("target_language") or "es")
+    streaming_available = bool(worker_status(settings)["worker_interpreter_available"])
     provider = "llm"
     provider_label = "Configured LLM translation"
     translation = ""
     note_tail = ""
     failure_reason = ""
-    if getattr(llm, "is_mock", True):
-        failure_reason = "the configured LLM is the offline mock"
+    if streaming_available:
+        local_result = _worker_interpreter_translate(settings, cleaned, source, target)
+        if local_result is not None:
+            local_text = str(local_result.get("text") or "").strip()
+            if local_text:
+                translation = local_text
+                provider = "worker-model"
+                provider_label = "Local SeamlessM4T translation (utterance-level)"
+                note_tail = "Translated locally by the worker SeamlessM4T model; utterance-level translation, not live streaming."
+            else:
+                failure_reason = "the local interpreter worker returned an empty reply"
+        else:
+            failure_reason = "the local interpreter worker failed"
+    if translation:
+        pass
+    elif getattr(llm, "is_mock", True):
+        failure_reason = failure_reason or "the configured LLM is the offline mock"
     else:
         messages = [
             ChatMessage(
@@ -426,11 +468,9 @@ def translate(
         if failure_reason:
             note_tail = f"Fallback used because {failure_reason}. {note_tail}"
 
-    streaming_available = bool(worker_status(settings)["worker_interpreter_available"])
     if streaming_available:
         streaming_note = (
-            "Local streaming translation worker advertises the interpreter capability, but no streaming "
-            "inference adapter is configured; used text translation instead."
+            "Local interpreter worker is available (SeamlessM4T utterance-level translation); this is per-utterance translation, not live streaming audio."
         )
     else:
         streaming_note = STREAMING_NOTE
@@ -445,8 +485,8 @@ def translate(
         "translation": translation,
         "provider": provider,
         "provider_label": provider_label,
-        "fallback": provider != "llm",
-        "fallback_kind": "" if provider == "llm" else ("phrase" if provider == "local-phrase" else "echo"),
+        "fallback": provider not in {"llm", "worker-model"},
+        "fallback_kind": "" if provider in {"llm", "worker-model"} else ("phrase" if provider == "local-phrase" else "echo"),
         "label": provider_label,
         "note": note,
     }
@@ -473,7 +513,7 @@ def translate(
         "translated_text": translation,
         "provider": provider,
         "provider_label": provider_label,
-        "fallback": provider != "llm",
+        "fallback": provider not in {"llm", "worker-model"},
         "fallback_kind": turn["fallback_kind"],
         "streaming_note": streaming_note,
         "note": note,

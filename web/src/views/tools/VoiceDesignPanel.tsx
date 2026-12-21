@@ -50,7 +50,7 @@ const FALLBACK_DIRECTIONS: VoiceDirection[] = [
 ];
 
 const FALLBACK_NOTE =
-  'Saved voice designs are stored locally and need no model weights; per-line acting/direction falls back to the default TTS with direction ignored when a directed-TTS model is absent.';
+  'Saved voice designs are stored locally with no model weights needed; acting direction is sent as a short style instruction to the local Qwen3-TTS CustomVoice TTS.';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -61,7 +61,7 @@ export function VoiceDesignPanel({ compact = false }: { compact?: boolean }) {
   const [directions, setDirections] = useState<VoiceDirection[]>(FALLBACK_DIRECTIONS);
   const [infoNote, setInfoNote] = useState(FALLBACK_NOTE);
   const [directionNote, setDirectionNote] = useState(
-    'direction not applied by local TTS; needs local directed-TTS model',
+    'direction applied as a local TTS style instruction (Qwen3-TTS CustomVoice instruct)',
   );
   const [voices, setVoices] = useState<SavedVoiceDesign[]>([]);
   const [selectedVoiceId, setSelectedVoiceId] = useState('');

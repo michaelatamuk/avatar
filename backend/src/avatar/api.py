@@ -1431,7 +1431,8 @@ def health_ready(
     except OSError:
         checks["home_writable"] = False
     finally:
-        probe.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            probe.unlink(missing_ok=True)
     try:
         usage = shutil.disk_usage(settings.home)
         checks["disk_free_mb"] = round(usage.free / (1024 * 1024), 1)
@@ -16835,15 +16836,40 @@ def scribe_analyze_endpoint(payload: ScribeAnalyzeRequest) -> dict[str, Any]:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
+@router.post("/scribe/audio")
+async def scribe_audio_endpoint(
+    audio: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services.wave2_light import diarize_audio
+
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Audio is too large")
+    try:
+        return await run_in_threadpool(
+            diarize_audio,
+            settings,
+            file_bytes=data,
+            filename=audio.filename or "audio.wav",
+            content_type=audio.content_type or "audio/wav",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
 @router.post("/verify/media")
-async def verify_media_endpoint(file: UploadFile = File(...)) -> dict[str, Any]:
+async def verify_media_endpoint(
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
     from avatar.services.wave2_light import verify_media
 
     data = await file.read(25 * 1024 * 1024 + 1)
     if len(data) > 25 * 1024 * 1024:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File is too large")
     try:
-        return verify_media(data, file.filename or "file", file.content_type or "")
+        return verify_media(data, file.filename or "file", file.content_type or "", settings=settings)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
@@ -17061,6 +17087,32 @@ async def restyle_clip_create(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
+@router.post("/restyle/clips/ai", status_code=status.HTTP_201_CREATED)
+async def restyle_ai_clip_create(
+    file: UploadFile = File(...),
+    prompt: str = Form(...),
+    strength: float = Form(default=0.35),
+    seed: int | None = Form(default=None),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    data = await file.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large")
+    try:
+        return await run_in_threadpool(
+            restyle_service.create_ai_clip,
+            settings,
+            video_bytes=data,
+            filename=file.filename or "clip.mp4",
+            media_type=file.content_type or "",
+            prompt=prompt,
+            strength=strength,
+            seed=seed,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
 @router.get("/restyle/clips/{clip_id}")
 def restyle_clip_file(
     clip_id: str,
@@ -17104,6 +17156,36 @@ async def dress_tryon_create(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/dress/tryons")
+def dress_tryons_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import dress as dress_service
+
+    return {"tryons": dress_service.list_tryons(settings)}
+
+
+@router.get("/dress/tryons/{tryon_id}")
+def dress_tryon_file(
+    tryon_id: str,
+    download: bool = False,
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    from avatar.services import dress as dress_service
+
+    try:
+        path = dress_service.tryon_path(settings, tryon_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Try-on result not found") from exc
+    if download:
+        return FileResponse(path, media_type="image/png", filename=f"dress-{tryon_id}.png")
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=f"{tryon_id}.png",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.post("/podcast/episodes/{episode_id}/scribe")

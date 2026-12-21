@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  createAiRestyleClip,
   createRestyleClip,
   restyleInfo,
   type RestyleClip,
@@ -16,6 +17,9 @@ export function RestyleClipPanel() {
   const [preset, setPreset] = useState('warm');
   const [clip, setClip] = useState<RestyleClip | null>(null);
   const [busy, setBusy] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiStrength, setAiStrength] = useState('0.35');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,6 +49,26 @@ export function RestyleClipPanel() {
       setError(errorMessage(caught));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleAiSubmit() {
+    if (!video || !aiPrompt.trim() || !info?.ai_available || aiBusy) return;
+    setAiBusy(true);
+    setError(null);
+    try {
+      const strength = Number(aiStrength);
+      setClip(
+        await createAiRestyleClip({
+          video,
+          prompt: aiPrompt.trim(),
+          strength: Number.isFinite(strength) && strength > 0 ? strength : 0.35,
+        }),
+      );
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAiBusy(false);
     }
   }
 
@@ -102,6 +126,52 @@ export function RestyleClipPanel() {
           </button>
         </div>
       </form>
+
+      <div className="creator-form">
+        <p className="eyebrow">AI restyle (local worker)</p>
+        <p className="field-hint">
+          {info?.ai_note ??
+            'AI video restyle needs local restyle worker (diffusers + ffmpeg); no fake AI restyle is produced.'}
+        </p>
+        {info && !info.ai_available && (
+          <p className="creator-note" role="status">
+            <span className="imagine-badge">Needs local AI restyle worker</span> Frame-wise AI
+            restyle is disabled and no fake AI video is produced.
+          </p>
+        )}
+        <label className="field">
+          <span className="field-label">Style prompt</span>
+          <input
+            aria-label="AI restyle prompt"
+            value={aiPrompt}
+            maxLength={600}
+            placeholder="e.g. soft watercolor painting"
+            onChange={(event) => setAiPrompt(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">Restyle strength</span>
+          <input
+            aria-label="AI restyle strength"
+            type="number"
+            min={0.05}
+            max={0.95}
+            step={0.05}
+            value={aiStrength}
+            onChange={(event) => setAiStrength(event.target.value)}
+          />
+        </label>
+        <div className="creator-actions">
+          <button
+            type="button"
+            className="ui-button ui-button-secondary"
+            disabled={aiBusy || busy || !video || !aiPrompt.trim() || !info?.ai_available}
+            onClick={() => void handleAiSubmit()}
+          >
+            {aiBusy ? 'Restyling with AI...' : 'Restyle with AI'}
+          </button>
+        </div>
+      </div>
 
       {error && (
         <p className="form-error" role="alert">

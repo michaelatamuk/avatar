@@ -904,8 +904,8 @@ def create_app(
         target_language: str = Form(default=""),
         audio: UploadFile | None = File(default=None),
         svc: WorkerService = Depends(get_service),
-    ) -> Response:
-        """Optional local streaming translation endpoint; honest 503 unless a streaming engine is installed."""
+    ) -> dict[str, Any]:
+        """Local utterance-level translation (SeamlessM4T text or speech, not streaming)."""
         cleaned = " ".join(str(text or "").split())
         if len(cleaned) > 4000:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text is too long")
@@ -938,13 +938,23 @@ def create_app(
                 detail=(
                     "Streaming speech-to-speech translation needs local streaming translation worker "
                     "(SeamlessStreaming / quantized Omni); no fake streaming translation was produced "
-                    f"(interpreter module '{settings.interpreter_module}' is not installed)."
+                    f"(interpreter module '{settings.interpreter_module}' is not installed and no local translator model is available)."
                 ),
             )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Interpreter engine module is present but streaming inference is not configured in this worker; no fake streaming translation was produced.",
-        )
+        try:
+            if audio_data:
+                audio_name = audio.filename if audio is not None and audio.filename else "audio.wav"
+                suffix = Path(audio_name).suffix[:8].lower() or ".wav"
+                result = svc.translate_audio(audio_data, tgt, suffix=suffix)
+                result["streaming"] = False
+                result["mode_note"] = "Utterance-level SeamlessM4T speech translation; not live streaming."
+                return result
+            result = svc.translate_text(cleaned, tgt, str(source_language or "").strip().lower())
+            result["streaming"] = False
+            result["mode_note"] = "Utterance-level SeamlessM4T text translation; not live streaming."
+            return result
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
     @app.post("/v1/avatar3d", dependencies=[Depends(verify_token)])
     async def avatar3d(
@@ -1096,6 +1106,139 @@ def create_app(
         except WorkerError as exc:
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return result
+
+    @app.post("/v1/verify/image", dependencies=[Depends(verify_token)])
+    async def verify_image(
+        image: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> dict[str, Any]:
+        """Local AI-generated image detector (classifier heuristic)."""
+        content_type = (image.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Picture must be JPEG, PNG or WebP",
+            )
+        data = await image.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Picture is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
+        try:
+            return svc.verify_image(data)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+    @app.post("/v1/pronounce", dependencies=[Depends(verify_token)])
+    async def pronounce(
+        audio: UploadFile = File(...),
+        expected_text: str = Form(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> dict[str, Any]:
+        """Local phoneme recognition compared with dictionary phonemes for a pronunciation score."""
+        expected = " ".join(expected_text.split())
+        if not expected:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Expected text is empty")
+        if len(expected) > 500:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Expected text is too long")
+        content_type = (audio.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_AUDIO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+            )
+        data = await audio.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Audio is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+        suffix = Path(audio.filename or "audio.wav").suffix[:8].lower() or ".wav"
+        try:
+            return svc.score_pronunciation(data, expected, suffix=suffix)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+    @app.post("/v1/diarize", dependencies=[Depends(verify_token)])
+    async def diarize(
+        audio: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> dict[str, Any]:
+        """Local acoustic speaker diarization (transcript segments + ECAPA embeddings)."""
+        content_type = (audio.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_AUDIO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+            )
+        data = await audio.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Audio is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+        suffix = Path(audio.filename or "audio.wav").suffix[:8].lower() or ".wav"
+        try:
+            return svc.diarize_audio(data, suffix=suffix)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+    @app.post("/v1/restyle", dependencies=[Depends(verify_token)])
+    async def restyle(
+        video: UploadFile = File(...),
+        prompt: str = Form(...),
+        strength: float = Form(default=0.35),
+        seed: int | None = Form(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Local AI video restyle: frame-wise diffusers img2img + ffmpeg encode."""
+        cleaned = " ".join(prompt.split())
+        if not cleaned:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty")
+        if len(cleaned) > 600:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt is too long")
+        if strength <= 0 or strength > 1:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Strength must be between 0 and 1")
+        content_type = (video.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_VIDEO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Video must be MP4, WebM or MOV",
+            )
+        data = await video.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Video is empty")
+        try:
+            result = svc.restyle_video(data, cleaned, strength=strength, seed=seed)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="video/mp4")
+
+    @app.post("/v1/dress", dependencies=[Depends(verify_token)])
+    async def dress(
+        person: UploadFile = File(...),
+        garment: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Local try-on heuristic: rembg garment cutout overlay positioned by MediaPipe pose."""
+        person_type = (person.content_type or "").split(";")[0].strip().lower()
+        garment_type = (garment.content_type or "").split(";")[0].strip().lower()
+        if (person_type and person_type not in ALLOWED_PHOTO_TYPES) or (garment_type and garment_type not in ALLOWED_PHOTO_TYPES):
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Person and garment must be JPEG, PNG or WebP",
+            )
+        person_data = await person.read(settings.max_audio_bytes + 1)
+        garment_data = await garment.read(settings.max_audio_bytes + 1)
+        if len(person_data) > settings.max_audio_bytes or len(garment_data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Image is too large")
+        if not person_data or not garment_data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Person and garment are both required")
+        try:
+            result = svc.dress_tryon(person_data, garment_data)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="image/png")
 
     @app.post("/v1/translate", dependencies=[Depends(verify_token)])
     async def translate_local(

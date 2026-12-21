@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { analyzeScribeText, type ScribeResult } from '../../api/scribe';
+import { analyzeScribeText, diarizeScribeAudio, type ScribeResult } from '../../api/scribe';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -7,8 +7,10 @@ function errorMessage(error: unknown): string {
 
 export function ScribeTextPanel() {
   const [text, setText] = useState('');
+  const [audioFile, setAudioFile] = useState<File | null>(null);
   const [result, setResult] = useState<ScribeResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [audioBusy, setAudioBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(event: React.FormEvent) {
@@ -22,6 +24,20 @@ export function ScribeTextPanel() {
       setError(errorMessage(caught));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleAudioSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!audioFile || audioBusy) return;
+    setAudioBusy(true);
+    setError(null);
+    try {
+      setResult(await diarizeScribeAudio(audioFile));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAudioBusy(false);
     }
   }
 
@@ -51,6 +67,33 @@ export function ScribeTextPanel() {
         </div>
       </form>
 
+      <form className="creator-form" onSubmit={(event) => void handleAudioSubmit(event)}>
+        <p className="eyebrow">Scribe audio (acoustic diarization)</p>
+        <p className="field-hint">
+          Upload a recording to separate speakers acoustically with the local worker
+          (faster-whisper segments + speaker embeddings). Requires the local diarization worker.
+        </p>
+        <label className="field">
+          <span className="field-label">Audio for acoustic diarization</span>
+          <input
+            aria-label="Audio for acoustic diarization"
+            type="file"
+            accept="audio/wav,audio/mpeg,audio/mp4,audio/ogg,audio/flac,audio/webm"
+            disabled={audioBusy}
+            onChange={(event) => {
+              setAudioFile(event.target.files?.[0] ?? null);
+              setError(null);
+            }}
+          />
+          {audioFile && <span className="field-hint">{audioFile.name}</span>}
+        </label>
+        <div className="creator-actions">
+          <button type="submit" className="primary-button" disabled={audioBusy || !audioFile}>
+            {audioBusy ? 'Diarizing audio…' : 'Diarize audio'}
+          </button>
+        </div>
+      </form>
+
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -76,6 +119,19 @@ export function ScribeTextPanel() {
               </span>
             ))}
           </div>
+          {result.turns.length > 0 && (
+            <ul className="tt-log" aria-label="Scribe turns">
+              {result.turns.slice(0, 30).map((turn) => (
+                <li key={turn.order}>
+                  <strong>
+                    {turn.speaker}
+                    {typeof turn.start_s === 'number' ? ` (${turn.start_s}s)` : ''}:
+                  </strong>{' '}
+                  {turn.text}
+                </li>
+              ))}
+            </ul>
+          )}
           <ul className="tt-log">
             {result.chapters.map((chapter) => (
               <li key={chapter.order}>

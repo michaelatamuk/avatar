@@ -261,6 +261,7 @@ def verify_integrity(settings: Settings, record_id: str) -> dict[str, Any] | Non
             file_bytes,
             str(record.get("original_filename") or path.name),
             str(record.get("media_type") or ""),
+            settings=settings,
         )
     except ValueError as exc:
         media_error = str(exc)

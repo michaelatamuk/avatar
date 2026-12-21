@@ -188,7 +188,7 @@ def info(settings: Settings) -> dict[str, Any]:
             "title": "Voice Design / Direct",
             "description": (
                 "Save described voice designs with delivery directions and render local TTS "
-                "audio; direction is ignored with an honest note until a directed-TTS model exists."
+                "audio; direction is sent as a Qwen3-TTS CustomVoice style instruction."
             ),
             "local_only": True,
             "worker_required": False,
@@ -197,9 +197,9 @@ def info(settings: Settings) -> dict[str, Any]:
             "note": voice_design_service.NOTE,
             "missing_worker_note": (
                 "No model weights are needed to save voice designs; rendering uses the local "
-                "TTS voice worker and direction falls back to default TTS with an honest note."
+                "Qwen3-TTS CustomVoice worker with the direction as a style instruction."
             ),
-            "optional_engine": "Local directed-TTS / multi-speaker model (optional, not enabled)",
+            "optional_engine": "Qwen3-TTS CustomVoice instruct (installed locally on the worker)",
             "endpoints": [
                 "GET /api/voice-design/info",
                 "GET /api/voice-design/voices",

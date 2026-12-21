@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tempfile
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -34,6 +35,13 @@ from avatar_worker.engines import (
     VoiceConvertEngine,
     build_stt,
     build_tts,
+)
+from avatar_worker.extra_engines import (
+    DiarizeEngine,
+    DressEngine,
+    PronounceEngine,
+    RestyleEngine,
+    VerifyImageEngine,
 )
 from avatar_worker.lipsync import LipsyncError, MuseTalkLipsync
 from avatar_worker.schemas import ModelStatus, VoiceInfo, VoicesResponse, WorkerHealth
@@ -72,6 +80,11 @@ class WorkerService:
         audio_emotion_engine: AudioEmotionEngine | None = None,
         erase_engine: EraseEngine | None = None,
         translator_engine: TranslatorEngine | None = None,
+        verify_engine: VerifyImageEngine | None = None,
+        pronounce_engine: PronounceEngine | None = None,
+        diarize_engine: DiarizeEngine | None = None,
+        restyle_engine: RestyleEngine | None = None,
+        dress_engine: DressEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -135,9 +148,10 @@ class WorkerService:
             model=getattr(clean_engine, "model_name", settings.clean_model),
         )
         self._voice_convert_engine: VoiceConvertEngine | None = voice_convert_engine
+        self._voice_convert_injected = voice_convert_engine is not None
         self._voice_convert_state = _EngineSlot(
             state="ready" if voice_convert_engine is not None else "not_loaded",
-            model=getattr(voice_convert_engine, "model_name", settings.voice_convert_model),
+            model=getattr(voice_convert_engine, "model_name", "STT + cloned TTS voice conversion"),
         )
         self._ocr_engine: OcrEngine | None = ocr_engine
         self._ocr_state = _EngineSlot(
@@ -168,6 +182,31 @@ class WorkerService:
         self._translate_state = _EngineSlot(
             state="ready" if translator_engine is not None else "not_loaded",
             model=getattr(translator_engine, "model_name", settings.translate_model),
+        )
+        self._verify_engine: VerifyImageEngine | None = verify_engine
+        self._verify_state = _EngineSlot(
+            state="ready" if verify_engine is not None else "not_loaded",
+            model=getattr(verify_engine, "model_name", settings.verify_model),
+        )
+        self._pronounce_engine: PronounceEngine | None = pronounce_engine
+        self._pronounce_state = _EngineSlot(
+            state="ready" if pronounce_engine is not None else "not_loaded",
+            model=getattr(pronounce_engine, "model_name", settings.pronounce_model),
+        )
+        self._diarize_engine: DiarizeEngine | None = diarize_engine
+        self._diarize_state = _EngineSlot(
+            state="ready" if diarize_engine is not None else "not_loaded",
+            model=getattr(diarize_engine, "model_name", settings.diarize_model),
+        )
+        self._restyle_engine: RestyleEngine | None = restyle_engine
+        self._restyle_state = _EngineSlot(
+            state="ready" if restyle_engine is not None else "not_loaded",
+            model=getattr(restyle_engine, "model_name", settings.image_model),
+        )
+        self._dress_engine: DressEngine | None = dress_engine
+        self._dress_state = _EngineSlot(
+            state="ready" if dress_engine is not None else "not_loaded",
+            model=getattr(dress_engine, "model_name", "Local cutout overlay try-on + MediaPipe pose"),
         )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
@@ -257,6 +296,31 @@ class WorkerService:
             self._translator_engine = TranslatorEngine(self.settings)
         return self._translator_engine
 
+    def _get_verify_engine(self) -> VerifyImageEngine:
+        if self._verify_engine is None:
+            self._verify_engine = VerifyImageEngine(self.settings)
+        return self._verify_engine
+
+    def _get_pronounce_engine(self) -> PronounceEngine:
+        if self._pronounce_engine is None:
+            self._pronounce_engine = PronounceEngine(self.settings)
+        return self._pronounce_engine
+
+    def _get_diarize_engine(self) -> DiarizeEngine:
+        if self._diarize_engine is None:
+            self._diarize_engine = DiarizeEngine(self.settings)
+        return self._diarize_engine
+
+    def _get_restyle_engine(self) -> RestyleEngine:
+        if self._restyle_engine is None:
+            self._restyle_engine = RestyleEngine(self.settings)
+        return self._restyle_engine
+
+    def _get_dress_engine(self) -> DressEngine:
+        if self._dress_engine is None:
+            self._dress_engine = DressEngine(self.settings)
+        return self._dress_engine
+
     def gesture_available(self) -> bool:
         """True only when a gesture engine module is configured and importable."""
         backend = str(getattr(self.settings, "gesture_backend", "none") or "none").strip().lower()
@@ -271,6 +335,17 @@ class WorkerService:
             return importlib.util.find_spec(module) is not None
         except Exception:
             return False
+
+    def _voice_convert_available(self) -> bool:
+        if self._voice_convert_injected:
+            return self._get_voice_convert_engine().available()
+        backend = str(getattr(self.settings, "voice_convert_backend", "pipeline") or "pipeline").strip().lower()
+        if backend in {"", "none", "disabled"}:
+            return False
+        if backend == "pipeline":
+            self._ensure_engines()
+            return self._stt is not None and self._tts is not None
+        return self._get_voice_convert_engine().available()
 
     def erase_capable(self) -> bool:
         """True when the active erase engine (injected or module-backed) is available."""
@@ -318,8 +393,8 @@ class WorkerService:
         return self._optional_module_available("omni_backend", "omni_module")
 
     def interpreter_available(self) -> bool:
-        """True only when a streaming translation engine module is configured and importable."""
-        return self._optional_module_available("interpreter_backend", "interpreter_module")
+        """True when a streaming module or the local utterance-level translator is available."""
+        return self._optional_module_available("interpreter_backend", "interpreter_module") or self._get_translator_engine().available()
 
     def avatar3d_available(self) -> bool:
         """True only when a rigged 3D avatar engine module is configured and importable."""
@@ -365,7 +440,7 @@ class WorkerService:
             "cutout": self._get_cutout_engine().available(),
             "sculpt": self._get_sculpt_engine().available(),
             "clean": self._get_clean_engine().available(),
-            "voice_convert": self._get_voice_convert_engine().available(),
+            "voice_convert": self._voice_convert_available(),
             "gesture": self.gesture_available(),
             "erase": self._get_erase_engine().available(),
             "express": self.express_available(),
@@ -379,6 +454,11 @@ class WorkerService:
             "mirror": self._get_face_signals_engine().available(),
             "sense_audio": self._get_audio_emotion_engine().available(),
             "translate": self._get_translator_engine().available(),
+            "verify_image": self._get_verify_engine().available(),
+            "pronounce": self._get_pronounce_engine().available(),
+            "diarize": self._get_diarize_engine().available(),
+            "restyle": self._get_restyle_engine().available(),
+            "dress": self._get_dress_engine().available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -455,10 +535,16 @@ class WorkerService:
                     error=self._clean_state.error,
                 ),
                 "voice_convert": ModelStatus(
-                    state=self._voice_convert_state.state,  # type: ignore[arg-type]
+                    state=self._voice_convert_state.state  # type: ignore[arg-type]
+                    if self._voice_convert_injected
+                    else ("ready" if self._voice_convert_available() else "not_loaded"),
                     backend=self.settings.voice_convert_backend,
                     model=self._voice_convert_state.model,
-                    error=self._voice_convert_state.error,
+                    error=(
+                        self._voice_convert_state.error
+                        if self._voice_convert_injected
+                        else (None if self._voice_convert_available() else "Voice conversion is not installed")
+                    ),
                 ),
                 "gesture": ModelStatus(
                     state="ready" if self.gesture_available() else "not_loaded",
@@ -514,6 +600,36 @@ class WorkerService:
                     model=self._translate_state.model,
                     error=None if self._get_translator_engine().available() else "Translation is not installed (transformers, sentencepiece)",
                 ),
+                "verify_image": ModelStatus(
+                    state="ready" if self._get_verify_engine().available() else "not_loaded",
+                    backend=self.settings.verify_backend,
+                    model=self._verify_state.model,
+                    error=None if self._get_verify_engine().available() else "AI-image detector is not installed (transformers, torch)",
+                ),
+                "pronounce": ModelStatus(
+                    state="ready" if self._get_pronounce_engine().available() else "not_loaded",
+                    backend=self.settings.pronounce_backend,
+                    model=self._pronounce_state.model,
+                    error=None if self._get_pronounce_engine().available() else "Phoneme scoring is not installed (transformers, torch)",
+                ),
+                "diarize": ModelStatus(
+                    state="ready" if self._get_diarize_engine().available() else "not_loaded",
+                    backend=self.settings.diarize_backend,
+                    model=self._diarize_state.model,
+                    error=None if self._get_diarize_engine().available() else "Diarization is not installed (faster-whisper, speechbrain)",
+                ),
+                "restyle": ModelStatus(
+                    state="ready" if self._get_restyle_engine().available() else "not_loaded",
+                    backend=self.settings.restyle_backend,
+                    model=self._restyle_state.model,
+                    error=None if self._get_restyle_engine().available() else "AI video restyle is not installed (diffusers, ffmpeg)",
+                ),
+                "dress": ModelStatus(
+                    state="ready" if self._get_dress_engine().available() else "not_loaded",
+                    backend=self.settings.dress_backend,
+                    model=self._dress_state.model,
+                    error=None if self._get_dress_engine().available() else "Try-on is not installed (rembg, mediapipe)",
+                ),
                 "express": ModelStatus(
                     state="ready" if self.express_available() else "not_loaded",
                     backend=self.settings.express_backend,
@@ -534,9 +650,19 @@ class WorkerService:
                 ),
                 "interpreter": ModelStatus(
                     state="ready" if self.interpreter_available() else "not_loaded",
-                    backend=self.settings.interpreter_backend,
-                    model=self.settings.interpreter_model,
-                    error=None if self.interpreter_available() else f"interpreter module '{self.settings.interpreter_module}' is not installed",
+                    backend=(
+                        self.settings.interpreter_backend
+                        if self._optional_module_available("interpreter_backend", "interpreter_module")
+                        else "utterance-translator"
+                    ),
+                    model=(
+                        self.settings.interpreter_model
+                        if self._optional_module_available("interpreter_backend", "interpreter_module")
+                        else self.settings.translate_model
+                    ),
+                    error=None
+                    if self.interpreter_available()
+                    else f"interpreter module '{self.settings.interpreter_module}' is not installed and no local translator model is available",
                 ),
                 "avatar3d": ModelStatus(
                     state="ready" if self.avatar3d_available() else "not_loaded",
@@ -596,6 +722,39 @@ class WorkerService:
                             self._tts_state.error = str(exc)
                     else:
                         self._tts_state.state = "ready"
+        if getattr(self.settings, "preload_extended", False):
+            self._warmup_extended()
+
+    def _warmup_extended(self) -> None:
+        """Best-effort preload of optional engines so the first request is faster."""
+        plan: list[tuple[str, Any, Any, Any]] = [
+            ("ocr", self._get_ocr_engine(), self._ocr_state, lambda engine: engine._get_engine()),
+            ("sketch", self._get_sketch_engine(), self._sketch_state, lambda engine: engine.load()),
+            ("sense_face", self._get_face_signals_engine(), self._face_signals_state, lambda engine: engine._get_landmarker()),
+            ("sense_audio", self._get_audio_emotion_engine(), self._audio_emotion_state, lambda engine: engine._get_pipe()),
+            ("erase", self._get_erase_engine(), self._erase_state, lambda engine: engine._get_model()),
+            ("translate", self._get_translator_engine(), self._translate_state, lambda engine: engine.load()),
+            ("verify_image", self._get_verify_engine(), self._verify_state, lambda engine: engine._get_pipe()),
+            ("pronounce", self._get_pronounce_engine(), self._pronounce_state, lambda engine: engine.load()),
+            ("diarize", self._get_diarize_engine(), self._diarize_state, lambda engine: engine._load()),
+            ("image", self._get_image_engine(), self._image_state, lambda engine: engine.load()),
+        ]
+        for _name, engine, slot, loader in plan:
+            if slot.state not in {"not_loaded", "error"}:
+                continue
+            try:
+                if not engine.available():
+                    continue
+            except Exception:
+                continue
+            slot.state = "loading"
+            try:
+                loader(engine)
+                slot.state = "ready"
+                slot.error = None
+            except Exception as exc:
+                slot.state = "error"
+                slot.error = str(exc)
 
     def generate_image(
         self,
@@ -830,10 +989,60 @@ class WorkerService:
         reference_bytes: bytes | None = None,
         voice_id: str = "default",
     ) -> bytes:
-        engine = self._get_voice_convert_engine()
-        if not engine.available():
+        if not self._voice_convert_available():
             raise WorkerError("Voice conversion is not available on this worker")
         self._voice_convert_state.state = "loading"
+        backend = str(getattr(self.settings, "voice_convert_backend", "pipeline") or "pipeline").strip().lower()
+        if not self._voice_convert_injected and backend == "pipeline":
+            audio_path: Path | None = None
+            reference_path: Path | None = None
+            try:
+                self._ensure_engines()
+                if self._stt is None or self._tts is None:
+                    raise WorkerError("Voice conversion needs local STT and TTS engines")
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".audio") as handle:
+                    handle.write(audio_bytes)
+                    audio_path = Path(handle.name)
+                transcript = self.transcribe(audio_path)
+                cleaned = " ".join(str(transcript.text or "").split())
+                if not cleaned:
+                    raise WorkerError("No speech was recognized in the source audio")
+                language = str(transcript.language or "en").strip().lower()[:8] or "en"
+                ref_path: Path | None = None
+                if reference_bytes:
+                    suffix = ".wav" if reference_bytes[:4] == b"RIFF" else ".webm"
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as ref_handle:
+                        ref_handle.write(reference_bytes)
+                        ref_path = Path(ref_handle.name)
+                    reference_path = ref_path
+                result = self.synthesize(
+                    cleaned,
+                    language,
+                    voice_id=voice_id or "default",
+                    reference_audio_path=ref_path,
+                    reference_text="",
+                )
+            except WorkerError as exc:
+                self._voice_convert_state.state = "error"
+                self._voice_convert_state.error = str(exc)
+                raise
+            except Exception as exc:
+                self._voice_convert_state.state = "error"
+                self._voice_convert_state.error = exc.__class__.__name__
+                raise WorkerError(f"Voice conversion failed: {exc.__class__.__name__}") from exc
+            finally:
+                if audio_path is not None:
+                    audio_path.unlink(missing_ok=True)
+                if reference_path is not None:
+                    reference_path.unlink(missing_ok=True)
+            self._voice_convert_state.state = "ready"
+            self._voice_convert_state.error = None
+            return result
+        engine = self._get_voice_convert_engine()
+        if not engine.available():
+            self._voice_convert_state.state = "error"
+            self._voice_convert_state.error = "voice conversion engine is not installed"
+            raise WorkerError("Voice conversion is not available on this worker")
         try:
             result = engine.generate(audio_bytes, reference_bytes=reference_bytes, voice_id=voice_id)
         except EngineError as exc:
@@ -1066,4 +1275,118 @@ class WorkerService:
             raise WorkerError(f"Translation failed: {exc.__class__.__name__}") from exc
         self._translate_state.state = "ready"
         self._translate_state.error = None
+        return result
+
+    def translate_audio(self, audio_bytes: bytes, target_language: str, suffix: str = ".wav") -> dict[str, Any]:
+        engine = self._get_translator_engine()
+        if not engine.available():
+            raise WorkerError("Translation is not available on this worker")
+        self._translate_state.state = "loading"
+        try:
+            result = engine.translate_audio(audio_bytes, target_language, suffix=suffix)
+        except EngineError as exc:
+            self._translate_state.state = "error"
+            self._translate_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._translate_state.state = "error"
+            self._translate_state.error = exc.__class__.__name__
+            raise WorkerError(f"Speech translation failed: {exc.__class__.__name__}") from exc
+        self._translate_state.state = "ready"
+        self._translate_state.error = None
+        return result
+
+    def verify_image(self, image_bytes: bytes) -> dict[str, Any]:
+        engine = self._get_verify_engine()
+        if not engine.available():
+            raise WorkerError("AI-image detector is not available on this worker")
+        self._verify_state.state = "loading"
+        try:
+            result = engine.detect(image_bytes)
+        except EngineError as exc:
+            self._verify_state.state = "error"
+            self._verify_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._verify_state.state = "error"
+            self._verify_state.error = exc.__class__.__name__
+            raise WorkerError(f"AI-image detection failed: {exc.__class__.__name__}") from exc
+        self._verify_state.state = "ready"
+        self._verify_state.error = None
+        return result
+
+    def score_pronunciation(self, audio_bytes: bytes, expected_text: str, suffix: str = ".wav") -> dict[str, Any]:
+        engine = self._get_pronounce_engine()
+        if not engine.available():
+            raise WorkerError("Phoneme scoring is not available on this worker")
+        self._pronounce_state.state = "loading"
+        try:
+            result = engine.score(audio_bytes, expected_text, suffix=suffix)
+        except EngineError as exc:
+            self._pronounce_state.state = "error"
+            self._pronounce_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._pronounce_state.state = "error"
+            self._pronounce_state.error = exc.__class__.__name__
+            raise WorkerError(f"Phoneme scoring failed: {exc.__class__.__name__}") from exc
+        self._pronounce_state.state = "ready"
+        self._pronounce_state.error = None
+        return result
+
+    def diarize_audio(self, audio_bytes: bytes, suffix: str = ".wav") -> dict[str, Any]:
+        engine = self._get_diarize_engine()
+        if not engine.available():
+            raise WorkerError("Diarization is not available on this worker")
+        self._diarize_state.state = "loading"
+        try:
+            result = engine.analyze(audio_bytes, suffix=suffix)
+        except EngineError as exc:
+            self._diarize_state.state = "error"
+            self._diarize_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._diarize_state.state = "error"
+            self._diarize_state.error = exc.__class__.__name__
+            raise WorkerError(f"Diarization failed: {exc.__class__.__name__}") from exc
+        self._diarize_state.state = "ready"
+        self._diarize_state.error = None
+        return result
+
+    def restyle_video(self, video_bytes: bytes, prompt: str, strength: float = 0.35, seed: int | None = None) -> bytes:
+        engine = self._get_restyle_engine()
+        if not engine.available():
+            raise WorkerError("AI video restyle is not available on this worker")
+        self._restyle_state.state = "loading"
+        try:
+            result = engine.restyle(video_bytes, prompt, self._get_image_engine(), strength=strength, seed=seed)
+        except EngineError as exc:
+            self._restyle_state.state = "error"
+            self._restyle_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._restyle_state.state = "error"
+            self._restyle_state.error = exc.__class__.__name__
+            raise WorkerError(f"AI video restyle failed: {exc.__class__.__name__}") from exc
+        self._restyle_state.state = "ready"
+        self._restyle_state.error = None
+        return result
+
+    def dress_tryon(self, person_bytes: bytes, garment_bytes: bytes) -> bytes:
+        engine = self._get_dress_engine()
+        if not engine.available():
+            raise WorkerError("Try-on is not available on this worker")
+        self._dress_state.state = "loading"
+        try:
+            result = engine.try_on(person_bytes, garment_bytes)
+        except EngineError as exc:
+            self._dress_state.state = "error"
+            self._dress_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._dress_state.state = "error"
+            self._dress_state.error = exc.__class__.__name__
+            raise WorkerError(f"Try-on failed: {exc.__class__.__name__}") from exc
+        self._dress_state.state = "ready"
+        self._dress_state.error = None
         return result

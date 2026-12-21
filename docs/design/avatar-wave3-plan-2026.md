@@ -218,9 +218,47 @@ The first optional-model package is now installed in the demo GPU worker and wir
   translation pipeline. (`sentencepiece==0.2.0` + `protobuf==4.25.9` are required so MediaPipe and
   sentencepiece can coexist.)
 
-Still honest gates (not installed): video erase (ProPainter), semantic Sketch beyond lineart
-ControlNet, directed TTS, Express/EMO, Gaze/DeepVOG, seamless streaming Interpreter, Omni full-duplex,
-rigged Avatar 3D, try-on, splatting, acoustic diarization and phoneme pronunciation scoring.
+### Local heavy-worker package 2 (installed on the demo GPU worker)
+
+A second package replaces several honest gates with real local engines (loopback only, explicit
+heuristic labels where a research model is not used):
+
+- **Clean**: `demucs` `htdemucs` separation/denoise on `/v1/clean` (previously gated off).
+- **Revoice / voice conversion**: worker backend `pipeline` = local faster-whisper STT +
+  Qwen3-TTS Base voice cloning with the uploaded reference sample (replaces the unavailable
+  Seed-VC integration; labelled as STT + cloned TTS voice conversion).
+- **Voice Design direction**: acting directions are sent as short style instructions to
+  Qwen3-TTS CustomVoice (`instruct`); `direction_applied: true` with the instruction echoed.
+- **Mirror / Sense body**: MediaPipe HandLandmarker + PoseLandmarker alongside FaceLandmarker;
+  pose landmarks, hand presence and body keypoints are returned and shown in Mirror.
+- **Verify**: local AI-generated image classifier (`Organika/sdxl-detector`) on worker
+  `/v1/verify/image`; adds an `ai_detector` check to `/api/verify/media` and Media Desk when the
+  worker is available (explicitly labelled classifier heuristic, not forensic proof).
+- **Language pronunciation**: worker `/v1/pronounce` uses wav2vec2 phoneme CTC
+  (`facebook/wav2vec2-lv-60-espeak-cv-ft`) + dictionary phonemes (cmudict + ARPAbet-to-IPA) with
+  edit-distance scoring; `/api/language/.../pronunciation-audio` prefers phoneme scoring when
+  available and falls back to text similarity.
+- **Scribe audio / diarization**: worker `/v1/diarize` uses faster-whisper segments + SpeechBrain
+  ECAPA speaker embeddings + cosine clustering; new `POST /api/scribe/audio` and Tools Scribe audio
+  upload.
+- **AI Restyle video**: worker `/v1/restyle` applies frame-wise diffusers sd-turbo img2img +
+  ffmpeg encode (labelled with temporal-flicker note); new `POST /api/restyle/clips/ai` and Tools
+  panel AI restyle controls, while the ffmpeg colour presets stay as before.
+- **Dress try-on heuristic**: worker `/v1/dress` uses rembg garment cutout + MediaPipe pose
+  placement (geometric overlay, not neural IDM-VTON/CatVTON); `/api/dress/tryons` now stores and
+  serves PNG results with list/preview/download endpoints.
+- **Interpreter (utterance-level)**: worker `/v1/interpreter` now serves SeamlessM4T v2 text and
+  speech translation (`mode: speech-utterance`), and the backend session translate uses the local
+  worker model before falling back to the configured LLM/phrasebook (still explicitly not live
+  streaming).
+- **Preload**: `AVATAR_WORKER_PRELOAD_EXTENDED=1` warm-loads the optional engines in the worker
+  background warmup thread so first requests are faster.
+
+Still honest gates (research stacks not installed): Express/EMO neural expression animation,
+Gaze/DeepVOG, Omni full-duplex speech-to-speech, streaming SeamlessStreaming, rigged Avatar 3D
+(PIFuHD/ECON/TeCH/SMPL-X), Capture 3D/splatting, neural video try-on (IDM-VTON/CatVTON), video
+erase with ProPainter (image erase via LaMa is real), acoustic phone-level assessment beyond the
+phoneme heuristic, and full IC-Light/SwitchLight relighting.
 
 ## Open decisions before Phase 2/3/5
 

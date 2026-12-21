@@ -1,8 +1,8 @@
 """Voice Design / Direct: saved described voices, acting directions and local TTS render.
 
 Voice designs are saved locally as metadata (no model weights are needed). Rendering uses the
-configured local TTS voice (``Depends(get_voice)``) with a mapped preset voice_id; per-line
-acting/direction is not applied by the default local TTS and the result says so honestly.
+configured local TTS voice (``Depends(get_voice)``) with a mapped preset voice_id and sends the
+acting direction as a short style instruction (Qwen3-TTS CustomVoice ``instruct``).
 """
 
 from __future__ import annotations
@@ -17,13 +17,13 @@ from typing import Any
 
 from avatar.config import Settings
 
-LABEL = "Local voice design (default TTS)"
+LABEL = "Local voice design (Qwen3-TTS instruct)"
 NOTE = (
-    "Saved voice designs are stored locally and need no model weights; per-line acting/direction "
-    "falls back to the default TTS if a directed-TTS model is absent: direction not applied by "
-    "local TTS; needs local directed-TTS model."
+    "Saved voice designs are stored locally with no model weights needed; acting direction is "
+    "passed as a short style instruction to the local Qwen3-TTS CustomVoice worker and applied "
+    "as local TTS style control."
 )
-DIRECTION_NOTE = "direction not applied by local TTS; needs local directed-TTS model"
+DIRECTION_NOTE = "direction applied as a local TTS style instruction (Qwen3-TTS CustomVoice instruct)"
 MAX_NAME = 80
 MAX_DESCRIPTION = 300
 MAX_TEXT = 2000
@@ -64,26 +64,31 @@ DIRECTIONS: dict[str, dict[str, str]] = {
         "id": "calm",
         "title": "Calm",
         "description": "Steady, relaxed pacing and soft delivery.",
+        "instruct": "Speak calmly and softly, with steady relaxed pacing.",
     },
     "warm": {
         "id": "warm",
         "title": "Warm",
         "description": "Friendly, close and reassuring.",
+        "instruct": "Speak warmly and kindly, close and reassuring.",
     },
     "excited": {
         "id": "excited",
         "title": "Excited",
         "description": "Bright, energetic and quick.",
+        "instruct": "Speak with bright excited energy and a quicker lively pace.",
     },
     "whisper": {
         "id": "whisper",
         "title": "Whisper",
         "description": "Hushed, intimate and quiet.",
+        "instruct": "Speak in a quiet hushed whisper, intimate and gentle.",
     },
     "dramatic": {
         "id": "dramatic",
         "title": "Dramatic",
         "description": "Slower with deliberate pauses and weight.",
+        "instruct": "Speak slowly and dramatically with deliberate pauses and weight.",
     },
 }
 
@@ -118,7 +123,7 @@ def info() -> dict[str, Any]:
         "worker_required": False,
         "available": True,
         "model_weights_required": False,
-        "direction_applied": False,
+        "direction_applied": True,
         "direction_note": DIRECTION_NOTE,
         "note": NOTE,
     }
@@ -211,7 +216,7 @@ def create_voice(
         "direction_title": DIRECTIONS[direction_id]["title"],
         "description": cleaned_description,
         "label": "Saved local voice design",
-        "note": (f"Stored locally with no model weights needed. Direction is saved as metadata and {DIRECTION_NOTE}."),
+        "note": "Stored locally with no model weights needed. Direction is saved and sent as a TTS style instruction on render.",
         "created_at": _now_iso(),
     }
     items = list_voices(settings)
@@ -253,7 +258,13 @@ def render(
     if direction_id not in DIRECTIONS:
         raise ValueError(f"direction must be one of {', '.join(DIRECTION_ORDER)}")
     mapped_voice_id = str(preset_data["voice_id"] or "default")
-    audio = voice.synthesize(cleaned_text, language=language_code, voice_id=mapped_voice_id)
+    style_instruction = str(DIRECTIONS[direction_id]["instruct"])
+    audio = voice.synthesize(
+        cleaned_text,
+        language=language_code,
+        voice_id=mapped_voice_id,
+        instruct=style_instruction,
+    )
     if not audio:
         raise ValueError("Voice worker returned empty audio")
     render_id = f"vdr-{uuid.uuid4().hex[:10]}"
@@ -274,7 +285,8 @@ def render(
         "voice_id": mapped_voice_id,
         "direction": direction_id,
         "direction_title": DIRECTIONS[direction_id]["title"],
-        "direction_applied": False,
+        "direction_applied": True,
+        "style_instruction": style_instruction,
         "voice_design_id": design["id"] if design else None,
         "voice_design_name": design["name"] if design else None,
         "language": language_code,
@@ -283,7 +295,7 @@ def render(
         "audio_url": f"/api/voice-design/renders/{render_id}",
         "download_url": f"/api/voice-design/renders/{render_id}/download",
         "label": LABEL,
-        "note": (f"Rendered locally with TTS voice '{mapped_voice_id}'; {DIRECTION_NOTE}. No cloud service is called."),
+        "note": (f"Rendered locally with TTS voice '{mapped_voice_id}' and style instruction '{style_instruction}'; no cloud service is called."),
         "created_at": _now_iso(),
     }
     items = _read_list(_renders_path(settings), "renders")

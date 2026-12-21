@@ -61,11 +61,11 @@ class FakeVoice:
     configured = True
 
     def __init__(self) -> None:
-        self.calls: list[tuple[str, str, str]] = []
+        self.calls: list[tuple[str, str, str, str]] = []
         self.audio = _wav_bytes()
 
-    def synthesize(self, text: str, language: str = "en", voice_id: str = "default") -> bytes:
-        self.calls.append((text, language, voice_id))
+    def synthesize(self, text: str, language: str = "en", voice_id: str = "default", instruct: str = "") -> bytes:
+        self.calls.append((text, language, voice_id, instruct))
         return self.audio
 
 
@@ -430,9 +430,10 @@ def test_voice_design_info_voices_validation_and_render(tmp_path: Path) -> None:
             "dramatic",
         ]
         assert info_body["model_weights_required"] is False
-        assert info_body["direction_applied"] is False
+        assert info_body["direction_applied"] is True
         assert "no model weights" in info_body["note"].lower()
-        assert "direction not applied by local tts; needs local directed-tts model" in info_body["note"].lower()
+        assert "style instruction" in info_body["note"].lower()
+        assert "style instruction" in info_body["direction_note"].lower()
         assert info_body["local_only"] is True
 
         listed = client.get("/api/voice-design/voices")
@@ -468,7 +469,7 @@ def test_voice_design_info_voices_validation_and_render(tmp_path: Path) -> None:
             response = client.post("/api/voice-design/voices", json=bad)
             assert response.status_code == 422, response.text
 
-        # Render with a preset maps to the preset voice_id and ignores direction honestly.
+        # Render with a preset maps to the preset voice_id and passes direction as TTS instruct.
         rendered = client.post(
             "/api/voice-design/render",
             json={"text": "  Hello from the studio.  ", "preset": "bright-host", "direction": "excited"},
@@ -480,12 +481,18 @@ def test_voice_design_info_voices_validation_and_render(tmp_path: Path) -> None:
         assert record["preset"] == "bright-host"
         assert record["voice_id"] == "aiden"
         assert record["direction"] == "excited"
-        assert record["direction_applied"] is False
+        assert record["direction_applied"] is True
+        assert record["style_instruction"] == "Speak with bright excited energy and a quicker lively pace."
         assert record["audio_url"] == f"/api/voice-design/renders/{record['id']}"
         assert record["download_url"] == f"/api/voice-design/renders/{record['id']}/download"
-        assert "direction not applied by local tts; needs local directed-tts model" in record["note"].lower()
+        assert "style instruction" in record["note"].lower()
         assert "no cloud" in record["note"].lower()
-        assert fake_voice.calls[0] == ("Hello from the studio.", "en", "aiden")
+        assert fake_voice.calls[0] == (
+            "Hello from the studio.",
+            "en",
+            "aiden",
+            "Speak with bright excited energy and a quicker lively pace.",
+        )
         wav_path = settings.home / "voice-design" / "audio" / f"{record['id']}.wav"
         assert wav_path.is_file()
         audio = client.get(record["audio_url"])
@@ -509,7 +516,14 @@ def test_voice_design_info_voices_validation_and_render(tmp_path: Path) -> None:
         assert design_render["preset"] == "warm-storyteller"
         assert design_render["voice_id"] == "vivian"
         assert design_render["direction"] == "whisper"
-        assert fake_voice.calls[1] == ("Once upon a time.", "en", "vivian")
+        assert design_render["direction_applied"] is True
+        assert design_render["style_instruction"] == "Speak in a quiet hushed whisper, intimate and gentle."
+        assert fake_voice.calls[1] == (
+            "Once upon a time.",
+            "en",
+            "vivian",
+            "Speak in a quiet hushed whisper, intimate and gentle.",
+        )
 
         unknown_design = client.post(
             "/api/voice-design/render",

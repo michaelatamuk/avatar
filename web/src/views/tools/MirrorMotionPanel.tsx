@@ -113,6 +113,14 @@ export function MirrorMotionPanel() {
                   ) : (
                     <p className="field-hint">No face detected in the sampled frames.</p>
                   )}
+                  {(result.tracking.hands_enabled || result.tracking.pose_enabled) && (
+                    <p className="field-hint">
+                      {result.tracking.hands_enabled &&
+                        `Hands: ${result.tracking.hands_detected ? `present ${Math.round((result.tracking.hand_presence_ratio ?? 0) * 100)}%` : 'not detected'} - `}
+                      {result.tracking.pose_enabled &&
+                        `Body pose: ${result.tracking.pose_detected ? `present ${Math.round((result.tracking.pose_presence_ratio ?? 0) * 100)}%` : 'not detected'}`}
+                    </p>
+                  )}
                   {result.tracking.note && (
                     <p className="creator-note">{result.tracking.note}</p>
                   )}

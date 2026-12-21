@@ -24,6 +24,14 @@ export interface MirrorTracking {
   jaw_open_score?: number;
   brow_score?: number;
   head?: { yaw: number; pitch: number; roll: number };
+  hands_enabled?: boolean;
+  hands_detected?: boolean;
+  hand_presence_ratio?: number | null;
+  max_hands_per_frame?: number;
+  pose_enabled?: boolean;
+  pose_detected?: boolean;
+  pose_presence_ratio?: number;
+  body_landmarks?: Record<string, number[]>;
 }
 
 export interface MirrorAnalysis {

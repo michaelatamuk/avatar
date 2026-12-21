@@ -144,9 +144,9 @@ const voiceDesignInfoFixture = {
   worker_required: false,
   available: true,
   model_weights_required: false,
-  direction_applied: false,
-  direction_note: 'direction not applied by local TTS; needs local directed-TTS model',
-  note: 'Saved voice designs are stored locally and need no model weights; per-line acting/direction falls back to the default TTS with direction ignored when a directed-TTS model is absent.',
+  direction_applied: true,
+  direction_note: 'direction applied as a local TTS style instruction (Qwen3-TTS CustomVoice instruct)',
+  note: 'Saved voice designs are stored locally with no model weights needed; acting direction is passed as a short style instruction to the local Qwen3-TTS CustomVoice worker.',
 };
 
 const savedVoiceFixture = {
@@ -420,7 +420,7 @@ describe('Wave 3 batch 2 VoiceDesignPanel', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText(voiceDesignInfoFixture.note)).toBeInTheDocument();
     expect(
-      screen.getByText(/direction not applied by local TTS; needs local directed-TTS model/),
+      screen.getByText(/direction applied as a local TTS style instruction/),
     ).toBeInTheDocument();
     await user.type(screen.getByLabelText('Voice design name'), 'Bedtime narrator');
     await user.selectOptions(screen.getByLabelText('Voice preset'), 'warm-storyteller');

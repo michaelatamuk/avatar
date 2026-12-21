@@ -4,13 +4,18 @@ from pathlib import Path
 
 from conftest import (
     FakeAudioEmotion,
+    FakeDiarize,
+    FakeDress,
     FakeErase,
     FakeFaceSignals,
     FakeOcr,
+    FakePronounce,
+    FakeRestyle,
     FakeSketch,
     FakeSTT,
     FakeTranslator,
     FakeTTS,
+    FakeVerifyImage,
     make_client,
 )
 from fastapi.testclient import TestClient
@@ -1067,13 +1072,31 @@ def _disabled_heavy_backends() -> dict[str, str]:
         "sense_audio_backend": "none",
         "erase_backend": "none",
         "translate_backend": "none",
+        "verify_backend": "none",
+        "pronounce_backend": "none",
+        "diarize_backend": "none",
+        "restyle_backend": "none",
+        "dress_backend": "none",
     }
 
 
 def test_heavy_endpoints_are_honest_503_when_backends_disabled() -> None:
     client, _, _ = make_client(settings_overrides=_disabled_heavy_backends())
     health = client.get("/health").json()
-    for key in ("ocr", "sketch", "sense_face", "mirror", "sense_audio", "erase", "translate"):
+    for key in (
+        "ocr",
+        "sketch",
+        "sense_face",
+        "mirror",
+        "sense_audio",
+        "erase",
+        "translate",
+        "verify_image",
+        "pronounce",
+        "diarize",
+        "restyle",
+        "dress",
+    ):
         assert health["capabilities"][key] is False
         assert health["models"][key]["state"] == "not_loaded"
 
@@ -1244,3 +1267,115 @@ def test_translate_endpoint_uses_injected_engine() -> None:
     assert body["target_language"] == "ru"
     assert body["label"] == "AI-generated"
     assert fake.calls == [{"text": "Hello", "target_language": "ru", "source_language": "en"}]
+
+
+def test_verify_image_pronounce_diarize_restyle_dress_endpoints() -> None:
+    verify = FakeVerifyImage()
+    pronounce = FakePronounce()
+    diarize = FakeDiarize()
+    restyle = FakeRestyle()
+    dress = FakeDress()
+    client, _, _ = make_client(
+        verify_image=verify,
+        pronounce=pronounce,
+        diarize=diarize,
+        restyle=restyle,
+        dress=dress,
+    )
+    health = client.get("/health").json()
+    for key in ("verify_image", "pronounce", "diarize", "restyle", "dress"):
+        assert health["capabilities"][key] is True
+        assert health["models"][key]["state"] == "ready"
+
+    verified = client.post("/v1/verify/image", files={"image": ("photo.png", b"fake-png", "image/png")})
+    assert verified.status_code == 200
+    assert verified.json()["verdict"] == "likely_human_made"
+    assert verify.calls == [b"fake-png"]
+    assert client.post("/v1/verify/image", files={"image": ("notes.txt", b"hello", "text/plain")}).status_code == 415
+    assert client.post("/v1/verify/image", files={"image": ("photo.png", b"", "image/png")}).status_code == 400
+
+    scored = client.post(
+        "/v1/pronounce",
+        data={"expected_text": "  hello  "},
+        files={"audio": ("speech.wav", b"RIFFfake", "audio/wav")},
+    )
+    assert scored.status_code == 200
+    assert scored.json()["score"] == 75
+    assert pronounce.calls == [{"audio_bytes": b"RIFFfake", "expected_text": "hello", "suffix": ".wav"}]
+    assert client.post("/v1/pronounce", data={"expected_text": " "}, files={"audio": ("a.wav", b"RIFF", "audio/wav")}).status_code == 422
+    assert client.post("/v1/pronounce", data={"expected_text": "hello"}, files={"audio": ("a.txt", b"x", "text/plain")}).status_code == 415
+
+    diarized = client.post("/v1/diarize", files={"audio": ("meeting.wav", b"RIFFfake", "audio/wav")})
+    assert diarized.status_code == 200
+    assert diarized.json()["speaker_count"] == 2
+    assert diarize.calls == [{"audio_bytes": b"RIFFfake", "suffix": ".wav"}]
+
+    restyled = client.post(
+        "/v1/restyle",
+        data={"prompt": "  watercolor painting  ", "strength": 0.4, "seed": 7},
+        files={"video": ("clip.mp4", b"fake-mp4", "video/mp4")},
+    )
+    assert restyled.status_code == 200
+    assert restyled.content == b"fake-restyled-mp4"
+    assert restyled.headers["content-type"] == "video/mp4"
+    assert restyle.calls[0]["prompt"] == "watercolor painting"
+    assert restyle.calls[0]["strength"] == 0.4
+    assert restyle.calls[0]["seed"] == 7
+    assert restyle.calls[0]["editor"] is not None
+    assert client.post("/v1/restyle", data={"prompt": " "}, files={"video": ("clip.mp4", b"x", "video/mp4")}).status_code == 422
+    assert client.post("/v1/restyle", data={"prompt": "x", "strength": 1.5}, files={"video": ("clip.mp4", b"x", "video/mp4")}).status_code == 422
+    assert client.post("/v1/restyle", data={"prompt": "x"}, files={"video": ("notes.txt", b"x", "text/plain")}).status_code == 415
+
+    dressed = client.post(
+        "/v1/dress",
+        files={
+            "person": ("person.png", b"fake-person", "image/png"),
+            "garment": ("shirt.png", b"fake-garment", "image/png"),
+        },
+    )
+    assert dressed.status_code == 200
+    assert dressed.content == b"\x89PNGfake-tryon"
+    assert dress.calls == [(b"fake-person", b"fake-garment")]
+    assert client.post("/v1/dress", files={"person": ("p.png", b"x", "image/png")}).status_code == 422
+
+
+def test_voice_convert_pipeline_uses_local_stt_and_cloned_tts() -> None:
+    from avatar_worker.app import create_app
+    from avatar_worker.config import WorkerSettings
+    from avatar_worker.service import WorkerService
+
+    settings = WorkerSettings(device="cpu", _env_file=None)
+    stt = FakeSTT()
+    tts = FakeTTS()
+    service = WorkerService(settings, stt_engine=stt, tts_engine=tts)
+    client = TestClient(create_app(settings, service=service))
+    health = client.get("/health").json()
+    assert health["capabilities"]["voice_convert"] is True
+    assert health["models"]["voice_convert"]["state"] == "ready"
+
+    response = client.post(
+        "/v1/voice/convert",
+        data={"voice_id": "default"},
+        files={
+            "audio": ("source.wav", b"RIFFsource", "audio/wav"),
+            "reference": ("ref.wav", b"RIFFreference", "audio/wav"),
+        },
+    )
+    assert response.status_code == 200
+    assert response.content == b"RIFFfake-wav-bytes"
+    assert len(stt.calls) == 1
+    assert len(tts.calls) == 1
+    text, language, voice_id, reference_path, reference_text, instruct = tts.calls[0]
+    assert text == "hello from fake stt"
+    assert language == "en"
+    assert voice_id == "default"
+    assert reference_path is not None
+    assert reference_text == ""
+    assert instruct == ""
+
+    no_reference = client.post(
+        "/v1/voice/convert",
+        files={"audio": ("source.wav", b"RIFFsource", "audio/wav")},
+    )
+    assert no_reference.status_code == 200
+    assert tts.calls[-1][3] is None

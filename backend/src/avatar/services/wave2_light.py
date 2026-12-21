@@ -70,6 +70,111 @@ OCR_NEEDS_WORKER = "OCR needs a local OCR worker for images/PDF; upload TXT, Mar
 OCR_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".pdf"}
 
 
+AUDIO_SUFFIXES = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".mp4", ".aac"}
+
+
+def diarize_audio(
+    settings: Settings,
+    *,
+    file_bytes: bytes,
+    filename: str = "audio.wav",
+    content_type: str = "audio/wav",
+) -> dict[str, Any]:
+    """Acoustic speaker diarization via the local worker (faster-whisper + ECAPA embeddings)."""
+    if not file_bytes:
+        raise ValueError("Audio is empty")
+    if len(file_bytes) > settings.max_audio_upload_bytes:
+        raise ValueError("Audio is too large")
+    name = (filename or "audio.wav").lower()
+    ctype = (content_type or "").lower()
+    suffix = Path(name).suffix
+    if not (ctype.startswith(("audio/", "video/")) or suffix in AUDIO_SUFFIXES):
+        raise ValueError("Audio must be WAV, MP3, M4A, OGG, FLAC or WebM")
+    from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
+
+    status = worker_capability(settings, "diarize")
+    base_url = worker_base_url(settings)
+    if not status.get("worker_available") or not base_url:
+        raise ValueError("Acoustic diarization needs a local diarization worker (faster-whisper + speaker embeddings); no fake diarization was produced.")
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(120.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/diarize",
+                files={"audio": (filename or "audio.wav", file_bytes, content_type or "audio/wav")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        raise ValueError(f"Local diarization worker is unreachable ({exc.__class__.__name__}); no fake diarization was produced.") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise ValueError(detail or f"Local diarization worker returned HTTP {response.status_code}; no fake diarization was produced.")
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise ValueError("Local diarization worker returned an invalid response") from exc
+    if not isinstance(payload, dict):
+        raise ValueError("Local diarization worker returned an invalid response")
+    raw_turns = payload.get("turns") if isinstance(payload.get("turns"), list) else []
+    turns: list[dict[str, Any]] = []
+    for index, item in enumerate(raw_turns):
+        if not isinstance(item, dict):
+            continue
+        text = str(item.get("text") or "").strip()
+        if not text:
+            continue
+        turns.append(
+            {
+                "order": len(turns) + 1,
+                "speaker": str(item.get("speaker") or f"Speaker {index + 1}"),
+                "text": text[:2000],
+                "start_s": item.get("start_s"),
+                "end_s": item.get("end_s"),
+            }
+        )
+    if not turns:
+        raise ValueError("No speech segments were found in this audio")
+    speakers: list[str] = []
+    for turn in turns:
+        if turn["speaker"] not in speakers:
+            speakers.append(turn["speaker"])
+    chapters: list[dict[str, Any]] = []
+    chunk_size = max(3, min(8, len(turns) // 3 or 3))
+    for index in range(0, len(turns), chunk_size):
+        group = turns[index : index + chunk_size]
+        title_words = group[0]["text"].split()[:6]
+        chapters.append(
+            {
+                "order": len(chapters) + 1,
+                "title": " ".join(title_words)[:80] or f"Chapter {len(chapters) + 1}",
+                "start_turn": group[0]["order"],
+                "end_turn": group[-1]["order"],
+                "summary": group[0]["text"][:160],
+            }
+        )
+    return {
+        "turns": turns,
+        "speakers": speakers,
+        "chapters": chapters,
+        "speaker_count": len(speakers),
+        "duration_s": payload.get("duration_s"),
+        "language": payload.get("language"),
+        "acoustic": True,
+        "label": str(payload.get("label") or "Local acoustic diarization"),
+        "note": str(payload.get("note") or "Acoustic speaker labels from local speaker embeddings."),
+        "method": str(payload.get("method") or ""),
+        "model": payload.get("model"),
+        "created_at": _now(),
+    }
+
+
 def _worker_ocr(
     settings: Settings,
     file_bytes: bytes,
@@ -189,7 +294,42 @@ def scan_document(
     return result
 
 
-def verify_media(file_bytes: bytes, filename: str, content_type: str) -> dict[str, Any]:
+def _worker_verify_image(settings: Settings, file_bytes: bytes, filename: str, content_type: str) -> dict[str, Any] | None:
+    from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
+
+    status = worker_capability(settings, "verify_image")
+    base_url = worker_base_url(settings)
+    if not status.get("worker_available") or not base_url:
+        return None
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(60.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/verify/image",
+                files={"image": (filename or "image.png", file_bytes, content_type or "image/png")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        return {"available": False, "error": f"Local AI detector unreachable ({exc.__class__.__name__})"}
+    if response.status_code != 200:
+        return {"available": False, "error": f"Local AI detector returned HTTP {response.status_code}"}
+    try:
+        payload = response.json()
+    except ValueError:
+        return {"available": False, "error": "Local AI detector returned an invalid response"}
+    if not isinstance(payload, dict):
+        return {"available": False, "error": "Local AI detector returned an invalid response"}
+    payload["available"] = True
+    return payload
+
+
+def verify_media(
+    file_bytes: bytes,
+    filename: str,
+    content_type: str,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
     if not file_bytes:
         raise ValueError("File is empty")
     sha256 = hashlib.sha256(file_bytes).hexdigest()
@@ -198,7 +338,8 @@ def verify_media(file_bytes: bytes, filename: str, content_type: str) -> dict[st
     checks: list[dict[str, Any]] = [{"id": "sha256", "status": "info", "label": "SHA-256", "detail": sha256}]
     metadata: dict[str, Any] = {}
     ai_markers: list[str] = []
-    if ctype.startswith("image/") or name.endswith((".png", ".jpg", ".jpeg", ".webp")):
+    is_image = ctype.startswith("image/") or name.endswith((".png", ".jpg", ".jpeg", ".webp"))
+    if is_image:
         try:
             with Image.open(io.BytesIO(file_bytes)) as image:
                 metadata = {str(k): str(v)[:200] for k, v in (image.info or {}).items() if isinstance(v, str)}
@@ -268,16 +409,49 @@ def verify_media(file_bytes: bytes, filename: str, content_type: str) -> dict[st
             "detail": ", ".join(metadata.keys()) if metadata else "No readable embedded metadata",
         }
     )
-    return {
+    ai_detector: dict[str, Any] | None = None
+    if settings is not None and is_image:
+        ai_detector = _worker_verify_image(settings, file_bytes, filename, content_type)
+        if ai_detector is not None:
+            if ai_detector.get("available"):
+                probability = float(ai_detector.get("ai_generated_probability") or 0.0)
+                verdict = str(ai_detector.get("verdict") or "unknown")
+                checks.append(
+                    {
+                        "id": "ai_detector",
+                        "status": "warn" if probability >= 0.5 else "info",
+                        "label": "AI-image detector (local model)",
+                        "detail": f"{verdict} - {round(probability * 100)}% AI-generated probability (classifier heuristic, not forensic proof)",
+                    }
+                )
+            else:
+                checks.append(
+                    {
+                        "id": "ai_detector",
+                        "status": "unknown",
+                        "label": "AI-image detector (local model)",
+                        "detail": f"Unavailable: {ai_detector.get('error') or 'unknown error'}",
+                    }
+                )
+    note = "Local metadata/marker/hash checks only - probabilistic and not a definitive authenticity verdict; no cloud detector is called."
+    if ai_detector is not None and ai_detector.get("available"):
+        note = (
+            "Local metadata/marker/hash checks plus a local AI-image classifier heuristic; "
+            "probabilistic and not a definitive authenticity verdict; no cloud detector is called."
+        )
+    result: dict[str, Any] = {
         "filename": filename or "file",
         "size_bytes": len(file_bytes),
         "sha256": sha256,
         "checks": checks,
         "metadata": metadata,
         "label": "Local media checks",
-        "note": "Local metadata/marker/hash checks only — probabilistic and not a definitive authenticity verdict; no cloud detector is called.",
+        "note": note,
         "created_at": _now(),
     }
+    if ai_detector is not None:
+        result["ai_detector"] = ai_detector
+    return result
 
 
 def _revoice_dir(settings: Settings) -> Path:

@@ -81,8 +81,8 @@ class WorkerSettings(BaseSettings):
     clean_backend: str = "demucs"
     clean_model: str = "htdemucs"
 
-    # Optional local singing voice conversion (Karaoke AI cover): Seed-VC, no cloud APIs.
-    voice_convert_backend: str = "seed_vc"
+    # Optional local voice conversion (Revoice/Karaoke): "pipeline" = local STT + cloned TTS.
+    voice_convert_backend: str = "pipeline"
     voice_convert_model: str = "Plachtaa/seed-vc"
     voice_convert_max_seconds: int = 120
 
@@ -119,6 +119,9 @@ class WorkerSettings(BaseSettings):
     sense_face_model: str = ""
     sense_face_max_frames: int = 12
     sense_face_model_url: str = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+    sense_body_enabled: bool = True
+    sense_hand_model_url: str = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
+    sense_pose_model_url: str = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
 
     # Optional local audio emotion/prosody (Sense audio): transformers wav2vec2 classifier.
     sense_audio_backend: str = "transformers"
@@ -127,6 +130,27 @@ class WorkerSettings(BaseSettings):
 
     # Optional local text translation (Dub): SeamlessM4T v2 via transformers.
     translate_backend: str = "seamless"
+
+    # Optional local AI-generated image detector (Verify): transformers image classifier.
+    verify_backend: str = "transformers"
+    verify_model: str = "Organika/sdxl-detector"
+
+    # Optional local phoneme pronunciation scoring: wav2vec2 phoneme CTC.
+    pronounce_backend: str = "transformers"
+    pronounce_model: str = "facebook/wav2vec2-lv-60-espeak-cv-ft"
+
+    # Optional local acoustic speaker diarization: faster-whisper + speechbrain ECAPA.
+    diarize_backend: str = "speechbrain"
+    diarize_model: str = "speechbrain/spkrec-ecapa-voxceleb"
+
+    # Optional local AI video restyle: frame-wise diffusers img2img + ffmpeg.
+    restyle_backend: str = "diffusers"
+    restyle_fps: int = 8
+    restyle_max_frames: int = 72
+    ffmpeg_path: str = ""
+
+    # Optional local virtual try-on heuristic (cutout overlay + pose).
+    dress_backend: str = "heuristic"
 
     # Optional local expression animation (Express, EMO-style): disabled unless a module is installed.
     express_backend: str = "emo"
@@ -156,6 +180,7 @@ class WorkerSettings(BaseSettings):
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False
+    preload_extended: bool = False
 
     # Optional MuseTalk lip-sync runner (separate Python env under third_party/MuseTalk)
     musetalk_dir: str = ""
