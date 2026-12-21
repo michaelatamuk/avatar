@@ -10,6 +10,7 @@ import { ExpressPanel } from '../tools/ExpressPanel';
 import { GazePanel } from '../tools/GazePanel';
 import { GestureClipPanel } from '../tools/GestureClipPanel';
 import { InterpreterPanel } from '../tools/InterpreterPanel';
+import { KitchenPanel } from '../tools/KitchenPanel';
 import { MirrorMotionPanel } from '../tools/MirrorMotionPanel';
 import { MixMasterPanel } from '../tools/MixMasterPanel';
 import { RelightPanel } from '../tools/RelightPanel';
@@ -535,6 +536,18 @@ export function OtherToolsView() {
       </div>
       <div className="tools-utility-panels" id="tool-avatar-3d">
         <Avatar3DPanel />
+      </div>
+      <header className="studios-shelf-head">
+        <p className="eyebrow">Everyday helper</p>
+        <h2>Fridge to dinner</h2>
+        <p className="studios-shelf-sub">
+          Type what you have at home or add a fridge photo to get three simple meal ideas that fit
+          your time and dislikes. Local recipe templates; optional photo uses only the local vision
+          worker.
+        </p>
+      </header>
+      <div className="tools-utility-panels" id="tool-kitchen">
+        <KitchenPanel />
       </div>
     </div>
   );

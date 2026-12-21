@@ -17774,6 +17774,45 @@ def documentary_project_render(
     return project
 
 
+@router.get("/kitchen/info")
+def kitchen_info() -> dict[str, Any]:
+    from avatar.services import kitchen as kitchen_service
+
+    return kitchen_service.info()
+
+
+@router.post("/kitchen/suggest")
+async def kitchen_suggest(
+    ingredients: str = Form(default=""),
+    dislikes: str = Form(default=""),
+    max_minutes: int = Form(default=30),
+    servings: int = Form(default=2),
+    photo: UploadFile | None = File(default=None),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import kitchen as kitchen_service
+
+    photo_bytes: bytes | None = None
+    if photo is not None and photo.filename:
+        photo_bytes = await photo.read(settings.max_upload_bytes + 1)
+        if len(photo_bytes) > settings.max_upload_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Photo is too large")
+        if not photo_bytes:
+            photo_bytes = None
+    try:
+        return await run_in_threadpool(
+            kitchen_service.suggest,
+            settings,
+            ingredients=ingredients[:1200],
+            dislikes=dislikes[:300],
+            max_minutes=max_minutes,
+            servings=servings,
+            photo_bytes=photo_bytes,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
 @router.get("/access/sign/info")
 def access_sign_language_info() -> dict[str, Any]:
     return access_sign_info()
