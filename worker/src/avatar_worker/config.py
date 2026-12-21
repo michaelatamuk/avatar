@@ -86,11 +86,10 @@ class WorkerSettings(BaseSettings):
     voice_convert_model: str = "Plachtaa/seed-vc"
     voice_convert_max_seconds: int = 120
 
-    # Optional local gesture clip engine (Gesture core): disabled unless a module is installed.
-    # gesture_backend: "none" disables; otherwise gesture_module is checked with importlib.
-    gesture_backend: str = "emage"
+    # Local gesture clip animation (Gesture): "heuristic" = MediaPipe Pose landmarks + OpenCV warp.
+    gesture_backend: str = "heuristic"
     gesture_module: str = "emage"
-    gesture_model: str = "EMAGE"
+    gesture_model: str = "Local landmark gesture warp"
 
     # Optional local image-to-3D (Sculpt tool): TripoSR, no cloud APIs.
     # sculpt_backend: "triposr" (default) or "none" to disable.
@@ -101,6 +100,9 @@ class WorkerSettings(BaseSettings):
     erase_backend: str = "lama"
     erase_module: str = "simple_lama_inpainting"
     erase_model: str = "LaMa"
+    # Optional ProPainter checkout (inference_propainter.py + weights/*.pth) for optical-flow video erase.
+    propainter_dir: str = ""
+    propainter_model: str = "ProPainter"
 
     # Optional local OCR (Scan): RapidOCR (ONNX) + pypdfium2 for PDF page rendering.
     ocr_backend: str = "rapidocr"

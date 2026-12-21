@@ -184,8 +184,8 @@ export function CaptureTourPanel() {
             </p>
           )}
           <p className="creator-note">
-            360 photo tour fallback plus optional depth point-cloud GLB; not COLMAP/SfM or feature
-            or Gaussian splat reconstruction.
+            360 photo tour fallback plus optional reconstruction (local COLMAP sparse SfM when enough
+            views register, otherwise depth point-cloud GLB); no Gaussian splatting.
           </p>
         </div>
       )}

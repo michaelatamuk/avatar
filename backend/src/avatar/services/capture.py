@@ -25,10 +25,16 @@ from avatar.services.local_worker import worker_base_url, worker_capability, wor
 
 MAX_PHOTOS = 6
 RECON_LABEL = "Local depth point-cloud reconstruction"
+COLMAP_LABEL = "Local COLMAP sparse reconstruction (point cloud GLB)"
 RECON_NOTE = (
     "Local heuristic 3D reconstruction: Depth Anything V2 depth maps are unprojected into colored point clouds "
     "and arranged around a circle, then exported as GLB with trimesh. This is not COLMAP/SfM, Gaussian splatting or a "
     "watertight mesh; no cloud service is called."
+)
+COLMAP_NOTE = (
+    "Local COLMAP sparse SfM reconstruction via pycolmap (feature extraction, exhaustive matching, incremental mapping) "
+    "exported as a colored GLB point cloud with trimesh. Sparse points only: no dense mesh, texture or Gaussian splatting; "
+    "no cloud service is called."
 )
 
 
@@ -246,6 +252,7 @@ def reconstruct_space(settings: Settings, space_id: str) -> dict[str, Any] | Non
         point_count = int(response.headers.get("x-capture-points") or 0)
     except ValueError:
         point_count = 0
+    method = str(response.headers.get("x-capture-method") or "depth-cloud").strip().lower() or "depth-cloud"
     target = _space_dir(settings, space_id) / "reconstruction.glb"
     temp = target.with_name(f".reconstruction.{uuid.uuid4().hex}.tmp")
     try:
@@ -261,8 +268,9 @@ def reconstruct_space(settings: Settings, space_id: str) -> dict[str, Any] | Non
         "format": "glb",
         "point_count": point_count,
         "view_count": photo_count,
-        "label": RECON_LABEL,
-        "note": RECON_NOTE,
+        "method": method,
+        "label": COLMAP_LABEL if method == "colmap-sfm" else RECON_LABEL,
+        "note": COLMAP_NOTE if method == "colmap-sfm" else RECON_NOTE,
         "local_only": True,
         "created_at": _now_iso(),
     }

@@ -2214,12 +2214,135 @@ class EraseEngine:
             except Exception as exc:  # pragma: no cover - model runtime dependent
                 raise EngineError(f"Erase failed: {exc.__class__.__name__}") from exc
 
-    def generate_video(self, video_bytes: bytes, mask_bytes: bytes | None, fps: int = 12, max_frames: int = 72) -> bytes:
-        """Per-frame LaMa inpainting fallback for video (static mask; not ProPainter optical-flow)."""
+    def _propainter_dir(self) -> Path | None:
+        configured = str(getattr(self.settings, "propainter_dir", "") or "").strip()
+        candidates: list[Path] = []
+        if configured:
+            candidates.append(Path(configured))
+        # Repo-relative default: <avatar>/third_party/ProPainter.
+        candidates.append(Path(__file__).resolve().parents[3] / "third_party" / "ProPainter")
+        for root in candidates:
+            weights = root / "weights"
+            if not (root / "inference_propainter.py").is_file():
+                continue
+            if not all((weights / name).is_file() for name in ("ProPainter.pth", "recurrent_flow_completion.pth", "raft-things.pth")):
+                continue
+            return root
+        return None
+
+    def propainter_available(self) -> bool:
+        return self._propainter_dir() is not None
+
+    def generate_video_with_method(self, video_bytes: bytes, mask_bytes: bytes | None, fps: int = 12, max_frames: int = 72) -> tuple[bytes, str]:
+        """Prefer ProPainter optical-flow video inpainting; fall back to per-frame LaMa."""
         if not self.available():
             raise EngineError("Erase is not available on this worker")
         if not video_bytes:
             raise EngineError("Video is empty")
+        root = self._propainter_dir()
+        if root is not None:
+            result = self._generate_video_propainter(root, video_bytes, mask_bytes)
+            if result is not None:
+                return result, "propainter"
+        return self._generate_video_lama(video_bytes, mask_bytes, fps=fps, max_frames=max_frames), "per-frame-lama"
+
+    def _generate_video_propainter(self, root: Path, video_bytes: bytes, mask_bytes: bytes | None) -> bytes | None:
+        """Run local ProPainter inference CLI with a static mask; return None on any failure."""
+        if not mask_bytes:
+            return None
+        import shutil
+        import subprocess
+        import sys
+
+        from PIL import Image as PILImage
+
+        from avatar_worker.extra_engines import _find_ffmpeg, _run_ffmpeg
+
+        ffmpeg = _find_ffmpeg(self.settings)
+        with tempfile.TemporaryDirectory(prefix="avatar-erase-pp-") as tmp:
+            directory = Path(tmp)
+            source = directory / "source.mp4"
+            source.write_bytes(video_bytes)
+            first_frame = directory / "first.png"
+            try:
+                _run_ffmpeg([ffmpeg, "-y", "-i", str(source), "-frames:v", "1", str(first_frame)])
+                with PILImage.open(first_frame) as frame_image:
+                    size = frame_image.size
+                with PILImage.open(io.BytesIO(mask_bytes)) as source_mask:
+                    mask = source_mask.convert("L").resize(size, PILImage.Resampling.NEAREST)
+                mask = mask.point(lambda value: 255 if value >= 128 else 0)
+                if mask.getbbox() is None:
+                    return None
+                mask_path = directory / "mask.png"
+                mask.save(mask_path, format="PNG")
+            except Exception:
+                return None
+            out_dir = directory / "out"
+            out_dir.mkdir()
+            command = [
+                sys.executable,
+                str(root / "inference_propainter.py"),
+                "-i",
+                str(source),
+                "-m",
+                str(mask_path),
+                "-o",
+                str(out_dir),
+                "--fp16",
+            ]
+            try:
+                completed = subprocess.run(
+                    command,
+                    cwd=str(root),
+                    capture_output=True,
+                    text=True,
+                    timeout=600,
+                    check=False,
+                )
+            except Exception:
+                return None
+            if completed.returncode != 0:
+                return None
+            outputs = sorted(out_dir.glob("*/inpaint_out.mp4"))
+            if not outputs:
+                return None
+            data = outputs[0].read_bytes()
+            if len(data) < 100:
+                return None
+            # Ensure the result is a silent H.264 MP4 compatible with the browser preview.
+            normalized = directory / "erased.mp4"
+            try:
+                _run_ffmpeg(
+                    [
+                        ffmpeg,
+                        "-y",
+                        "-i",
+                        str(outputs[0]),
+                        "-an",
+                        "-c:v",
+                        "libx264",
+                        "-pix_fmt",
+                        "yuv420p",
+                        "-movflags",
+                        "+faststart",
+                        str(normalized),
+                    ]
+                )
+                if normalized.is_file() and normalized.stat().st_size > 100:
+                    return normalized.read_bytes()
+            except Exception:
+                shutil.copyfile(outputs[0], normalized)
+                if normalized.is_file() and normalized.stat().st_size > 100:
+                    return normalized.read_bytes()
+            return data
+
+    def generate_video(self, video_bytes: bytes, mask_bytes: bytes | None, fps: int = 12, max_frames: int = 72) -> bytes:
+        """Erase video objects; prefers ProPainter optical flow and falls back to per-frame LaMa."""
+        result, _ = self.generate_video_with_method(video_bytes, mask_bytes, fps=fps, max_frames=max_frames)
+        return result
+
+    def _generate_video_lama(self, video_bytes: bytes, mask_bytes: bytes | None, fps: int = 12, max_frames: int = 72) -> bytes:
+        """Per-frame LaMa inpainting fallback for video (static mask; no optical-flow temporal model)."""
         from PIL import Image as PILImage
 
         from avatar_worker.extra_engines import _find_ffmpeg, _run_ffmpeg

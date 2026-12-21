@@ -62,7 +62,8 @@ def info(settings: Settings) -> dict[str, Any]:
         "worker": worker,
         "note": (
             "Local erase worker advertises erase capability; image removal runs locally via SimpleLama/LaMa and video "
-            "removal runs via a per-frame LaMa fallback with a static white mask image (not ProPainter optical-flow; silent output)."
+            "removal prefers local ProPainter optical-flow inpainting (when installed) with a per-frame LaMa fallback, "
+            "using a static white mask image; output is silent."
             if available
             else NOTE
         ),
@@ -272,7 +273,7 @@ def video_path(settings: Settings, video_id: str) -> Path:
     return path
 
 
-def _call_worker_erase_video(settings: Settings, video_bytes: bytes, mask_bytes: bytes, filename: str, mask_filename: str) -> bytes:
+def _call_worker_erase_video(settings: Settings, video_bytes: bytes, mask_bytes: bytes, filename: str, mask_filename: str) -> tuple[bytes, str]:
     base_url = worker_base_url(settings)
     if not base_url:
         raise EraseUnavailable(VIDEO_MESSAGE)
@@ -301,7 +302,9 @@ def _call_worker_erase_video(settings: Settings, video_bytes: bytes, mask_bytes:
         raise EraseUnavailable(detail or f"Local erase worker returned HTTP {response.status_code}; no fake erased video was produced.")
     if len(response.content) < 100:
         raise EraseUnavailable("Local erase worker returned no video; no fake erased video was produced.")
-    return response.content
+    headers = getattr(response, "headers", {}) or {}
+    method = str(headers.get("x-erase-method") or "per-frame-lama").strip().lower() or "per-frame-lama"
+    return response.content, method
 
 
 def create_video(
@@ -331,7 +334,7 @@ def create_video(
         raise EraseUnavailable(VIDEO_MESSAGE)
     if not mask_bytes:
         raise ValueError(MASK_REQUIRED)
-    output = _call_worker_erase_video(settings, video_bytes, mask_bytes, filename, mask_filename)
+    output, method = _call_worker_erase_video(settings, video_bytes, mask_bytes, filename, mask_filename)
     video_id = f"erv-{uuid.uuid4().hex[:10]}"
     directory = _videos_dir(settings)
     directory.mkdir(parents=True, exist_ok=True)
@@ -349,10 +352,17 @@ def create_video(
         "format": "mp4",
         "video_url": f"/api/erase/videos/{video_id}",
         "download_url": f"/api/erase/videos/{video_id}/download",
-        "label": "Local LaMa video inpainting (per-frame fallback)",
+        "method": method,
+        "label": ("Local ProPainter optical-flow video inpainting" if method == "propainter" else "Local LaMa video inpainting (per-frame fallback)"),
         "note": (
-            "The white mask area was inpainted locally frame-by-frame with SimpleLama (LaMa) and encoded with ffmpeg; "
-            "a static mask was applied to all frames (ProPainter optical-flow video inpainting is not used); output is silent; no cloud call was made."
+            "The white mask area was inpainted locally with ProPainter optical-flow video inpainting "
+            "(RAFT flow completion + ProPainter, fp16) and normalized with ffmpeg; a static mask was applied "
+            "to all frames; output is silent; no cloud call was made."
+            if method == "propainter"
+            else (
+                "The white mask area was inpainted locally frame-by-frame with SimpleLama (LaMa) and encoded with ffmpeg; "
+                "a static mask was applied to all frames (ProPainter optical-flow video inpainting was not used); output is silent; no cloud call was made."
+            )
         ),
         "local_only": True,
         "created_at": _now_iso(),

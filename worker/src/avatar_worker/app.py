@@ -691,6 +691,8 @@ def create_app(
             )
         if not data:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
+        audio_data: bytes | None = None
+        audio_suffix = ".wav"
         if audio is not None and audio.filename:
             audio_type = (audio.content_type or "").split(";")[0].strip().lower()
             if audio_type and audio_type not in ALLOWED_AUDIO_TYPES:
@@ -704,6 +706,10 @@ def create_app(
                     status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                     detail="Audio is too large",
                 )
+            if not audio_data:
+                audio_data = None
+            else:
+                audio_suffix = Path(audio.filename or "audio.wav").suffix[:8].lower() or ".wav"
         if not svc.gesture_available():
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -713,10 +719,11 @@ def create_app(
                     "fake body motion was produced."
                 ),
             )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=("Gesture engine module is present but gesture inference is not configured in this worker; no fake body motion was produced."),
-        )
+        try:
+            result = svc.gesture_animate(data, audio_data, audio_suffix)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="video/mp4")
 
     @app.post("/v1/erase", dependencies=[Depends(verify_token)])
     async def erase(
@@ -813,10 +820,10 @@ def create_app(
                 detail="A mask image is required: upload a PNG where white marks the area to remove",
             )
         try:
-            result = svc.erase_video(data, mask_data)
+            result, method = svc.erase_video(data, mask_data)
         except WorkerError as exc:
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
-        return Response(content=result, media_type="video/mp4")
+        return Response(content=result, media_type="video/mp4", headers={"X-Erase-Method": method})
 
     @app.post("/v1/express", dependencies=[Depends(verify_token)])
     async def express(
@@ -1082,13 +1089,17 @@ def create_app(
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Photo {index + 1} is empty")
             payloads.append(data)
         try:
-            result, point_count = svc.reconstruct_capture(payloads)
+            result, point_count, method = svc.reconstruct_capture(payloads)
         except WorkerError as exc:
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(
             content=result,
             media_type="model/gltf-binary",
-            headers={"X-Capture-Points": str(point_count), "X-Capture-Views": str(len(payloads))},
+            headers={
+                "X-Capture-Points": str(point_count),
+                "X-Capture-Views": str(len(payloads)),
+                "X-Capture-Method": method,
+            },
         )
 
     @app.post("/v1/ocr", dependencies=[Depends(verify_token)])

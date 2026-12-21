@@ -176,7 +176,7 @@ describe('Wave 2 batch 5 tools', () => {
     await user.click(screen.getByRole('button', { name: 'Create photo tour' }));
     const list = await screen.findByLabelText('Photo tour list');
     expect(within(list).getByText(/Garden walk/)).toBeInTheDocument();
-    expect(within(list).getByText(/360 photo tour fallback, not 3D reconstruction/)).toBeInTheDocument();
+    expect(within(list).getByText(/360 photo tour fallback plus optional reconstruction/)).toBeInTheDocument();
     expect(within(list).getByRole('link', { name: 'Open photo tour' })).toHaveAttribute(
       'href',
       '/api/capture/spaces/cap-1/page',

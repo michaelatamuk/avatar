@@ -12,6 +12,7 @@ from conftest import (
     FakeExpress,
     FakeFaceSignals,
     FakeGaze,
+    FakeGesture,
     FakeOcr,
     FakeOmni,
     FakePronounce,
@@ -961,7 +962,7 @@ def test_express_gaze_and_omni_return_honest_503_without_modules() -> None:
 
 
 def test_gesture_returns_honest_503_without_gesture_module() -> None:
-    client, _, _ = make_client()
+    client, _, _ = make_client(settings_overrides={"gesture_backend": "none"})
     health = client.get("/health").json()
     assert health["capabilities"]["gesture"] is False
     response = client.post(
@@ -1085,6 +1086,7 @@ def _disabled_heavy_backends() -> dict[str, str]:
         "express_backend": "none",
         "gaze_backend": "none",
         "capture_backend": "none",
+        "gesture_backend": "none",
     }
 
 
@@ -1107,6 +1109,7 @@ def test_heavy_endpoints_are_honest_503_when_backends_disabled() -> None:
         "express",
         "gaze",
         "capture3d",
+        "gesture",
     ):
         assert health["capabilities"][key] is False
         assert health["models"][key]["state"] == "not_loaded"
@@ -1414,6 +1417,28 @@ def test_express_and_gaze_endpoints_with_injected_engines() -> None:
     assert client.post("/v1/gaze", files={"media": ("notes.txt", b"x", "text/plain")}).status_code == 415
 
 
+def test_gesture_endpoint_with_injected_engine() -> None:
+    gesture = FakeGesture()
+    client, _, _ = make_client(gesture=gesture)
+    health = client.get("/health").json()
+    assert health["capabilities"]["gesture"] is True
+    assert health["models"]["gesture"]["state"] == "ready"
+    response = client.post(
+        "/v1/gesture",
+        files={
+            "photo": ("person.png", b"fake-photo", "image/png"),
+            "audio": ("line.wav", b"RIFFaudio", "audio/wav"),
+        },
+    )
+    assert response.status_code == 200
+    assert response.content == b"fake-gesture-mp4"
+    assert response.headers["content-type"] == "video/mp4"
+    assert gesture.calls == [{"photo_bytes": b"fake-photo", "audio_bytes": b"RIFFaudio", "audio_suffix": ".wav"}]
+    no_audio = client.post("/v1/gesture", files={"photo": ("person.png", b"fake-photo", "image/png")})
+    assert no_audio.status_code == 200
+    assert gesture.calls[-1]["audio_bytes"] is None
+
+
 def test_omni_turn_based_endpoint_with_injected_engine() -> None:
     omni = FakeOmni()
     client, _, _ = make_client(omni=omni)
@@ -1457,6 +1482,7 @@ def test_erase_video_avatar3d_animation_and_capture_reconstruction() -> None:
     assert erased.status_code == 200
     assert erased.content == b"fake-erased-video-mp4"
     assert erased.headers["content-type"] == "video/mp4"
+    assert erased.headers["x-erase-method"] == "propainter"
     assert erase.calls == [{"video_bytes": b"fake-mp4", "mask_bytes": b"fake-mask"}]
     no_mask = client.post("/v1/erase/video", files={"video": ("clip.mp4", b"fake-mp4", "video/mp4")})
     assert no_mask.status_code == 422
@@ -1484,6 +1510,7 @@ def test_erase_video_avatar3d_animation_and_capture_reconstruction() -> None:
     assert reconstructed.headers["content-type"] == "model/gltf-binary"
     assert reconstructed.headers["x-capture-points"] == "512"
     assert reconstructed.headers["x-capture-views"] == "2"
+    assert reconstructed.headers["x-capture-method"] == "depth-cloud"
     assert capture.calls == [[b"fake-one", b"fake-two"]]
 
 

@@ -43,6 +43,7 @@ from avatar_worker.extra_engines import (
     DressEngine,
     ExpressEngine,
     GazeEngine,
+    GestureEngine,
     OmniEngine,
     PronounceEngine,
     RestyleEngine,
@@ -95,6 +96,7 @@ class WorkerService:
         capture_engine: CaptureEngine | None = None,
         avatar3d_engine: Avatar3DEngine | None = None,
         omni_engine: OmniEngine | None = None,
+        gesture_engine: GestureEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -243,6 +245,11 @@ class WorkerService:
             state="ready" if omni_engine is not None else "not_loaded",
             model=getattr(omni_engine, "model_name", settings.omni_model),
         )
+        self._gesture_engine: GestureEngine | None = gesture_engine
+        self._gesture_state = _EngineSlot(
+            state="ready" if gesture_engine is not None else "not_loaded",
+            model=getattr(gesture_engine, "model_name", "Local landmark gesture warp (MediaPipe Pose + OpenCV)"),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -381,20 +388,16 @@ class WorkerService:
             self._omni_engine = OmniEngine(self.settings)
         return self._omni_engine
 
-    def gesture_available(self) -> bool:
-        """True only when a gesture engine module is configured and importable."""
-        backend = str(getattr(self.settings, "gesture_backend", "none") or "none").strip().lower()
-        if backend in {"", "none", "off", "disabled"}:
-            return False
-        module = str(getattr(self.settings, "gesture_module", "") or "").strip()
-        if not module:
-            return False
-        try:
-            import importlib.util
+    def _get_gesture_engine(self) -> GestureEngine:
+        if self._gesture_engine is None:
+            self._gesture_engine = GestureEngine(self.settings)
+        return self._gesture_engine
 
-            return importlib.util.find_spec(module) is not None
-        except Exception:
-            return False
+    def gesture_available(self) -> bool:
+        """True when the local landmark gesture animation engine (or module) is available."""
+        if self._optional_module_available("gesture_backend", "gesture_module"):
+            return True
+        return self._get_gesture_engine().available()
 
     def _voice_convert_available(self) -> bool:
         if self._voice_convert_injected:
@@ -614,8 +617,8 @@ class WorkerService:
                 "gesture": ModelStatus(
                     state="ready" if self.gesture_available() else "not_loaded",
                     backend=self.settings.gesture_backend,
-                    model=self.settings.gesture_model,
-                    error=None if self.gesture_available() else f"gesture module '{self.settings.gesture_module}' is not installed",
+                    model=getattr(self._gesture_engine, "model_name", "Local landmark gesture warp (MediaPipe Pose + OpenCV)"),
+                    error=None if self.gesture_available() else "Gesture animation is not installed (mediapipe, opencv, ffmpeg)",
                 ),
                 "erase": ModelStatus(
                     state=self._erase_state.state  # type: ignore[arg-type]
@@ -1151,13 +1154,13 @@ class WorkerService:
         self._sculpt_state.error = None
         return result
 
-    def reconstruct_capture(self, photos: list[bytes]) -> tuple[bytes, int]:
+    def reconstruct_capture(self, photos: list[bytes]) -> tuple[bytes, int, str]:
         engine = self._get_capture_engine()
         if not engine.available():
             raise WorkerError("3D reconstruction is not available on this worker")
         self._capture_state.state = "loading"
         try:
-            data, point_count = engine.reconstruct(photos)
+            data, point_count, method = engine.reconstruct(photos)
         except EngineError as exc:
             self._capture_state.state = "error"
             self._capture_state.error = str(exc)
@@ -1168,7 +1171,7 @@ class WorkerService:
             raise WorkerError(f"3D reconstruction failed: {exc.__class__.__name__}") from exc
         self._capture_state.state = "ready"
         self._capture_state.error = None
-        return data, point_count
+        return data, point_count, method
 
     def avatar3d_animate(self, image_bytes: bytes, prompt: str = "") -> bytes:
         engine = self._get_avatar3d_engine()
@@ -1224,6 +1227,31 @@ class WorkerService:
             raise WorkerError(f"Omni reply failed: {exc.__class__.__name__}") from exc
         self._omni_state.state = "ready"
         self._omni_state.error = None
+        return result
+
+    def gesture_animate(self, photo_bytes: bytes, audio_bytes: bytes | None = None, audio_suffix: str = ".wav") -> bytes:
+        engine = self._get_gesture_engine()
+        if not self.gesture_available():
+            raise WorkerError("Gesture animation is not available on this worker")
+        self._gesture_state.state = "loading"
+        try:
+            if engine.available():
+                result = engine.animate(photo_bytes, audio_bytes=audio_bytes, audio_suffix=audio_suffix)
+            else:
+                raise WorkerError("Gesture engine adapter is not configured in this worker")
+        except EngineError as exc:
+            self._gesture_state.state = "error"
+            self._gesture_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except WorkerError:
+            self._gesture_state.state = "error"
+            raise
+        except Exception as exc:
+            self._gesture_state.state = "error"
+            self._gesture_state.error = exc.__class__.__name__
+            raise WorkerError(f"Gesture animation failed: {exc.__class__.__name__}") from exc
+        self._gesture_state.state = "ready"
+        self._gesture_state.error = None
         return result
 
     def transcribe(self, audio_path: Path) -> Transcript:
@@ -1408,13 +1436,17 @@ class WorkerService:
         self._erase_state.error = None
         return result
 
-    def erase_video(self, video_bytes: bytes, mask_bytes: bytes | None = None) -> bytes:
+    def erase_video(self, video_bytes: bytes, mask_bytes: bytes | None = None) -> tuple[bytes, str]:
         engine = self._get_erase_engine()
         if not engine.available():
             raise WorkerError("Erase is not available on this worker")
         self._erase_state.state = "loading"
         try:
-            result = engine.generate_video(video_bytes, mask_bytes)
+            with_method = getattr(engine, "generate_video_with_method", None)
+            if callable(with_method):
+                result, method = with_method(video_bytes, mask_bytes)
+            else:
+                result, method = engine.generate_video(video_bytes, mask_bytes), "per-frame-lama"
         except EngineError as exc:
             self._erase_state.state = "error"
             self._erase_state.error = str(exc)
@@ -1425,7 +1457,7 @@ class WorkerService:
             raise WorkerError(f"Video erase failed: {exc.__class__.__name__}") from exc
         self._erase_state.state = "ready"
         self._erase_state.error = None
-        return result
+        return result, method
 
     def translate_text(self, text: str, target_language: str, source_language: str = "") -> dict[str, Any]:
         engine = self._get_translator_engine()

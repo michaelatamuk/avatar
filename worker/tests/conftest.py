@@ -311,6 +311,10 @@ class FakeErase:
         self.calls.append({"video_bytes": video_bytes, "mask_bytes": mask_bytes})
         return b"fake-erased-video-mp4"
 
+    def generate_video_with_method(self, video_bytes: bytes, mask_bytes: bytes | None = None) -> tuple[bytes, str]:
+        self.calls.append({"video_bytes": video_bytes, "mask_bytes": mask_bytes})
+        return b"fake-erased-video-mp4", "propainter"
+
 
 @dataclass
 class FakeCapture:
@@ -320,9 +324,9 @@ class FakeCapture:
     def available(self) -> bool:
         return True
 
-    def reconstruct(self, photos: list[bytes]) -> tuple[bytes, int]:
+    def reconstruct(self, photos: list[bytes]) -> tuple[bytes, int, str]:
         self.calls.append(photos)
-        return b"glTFfake-capture-point-cloud", 512
+        return b"glTFfake-capture-point-cloud", 512, "depth-cloud"
 
 
 @dataclass
@@ -499,6 +503,19 @@ class FakeExpress:
 
 
 @dataclass
+class FakeGesture:
+    model_name: str = "fake-gesture"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def animate(self, photo_bytes: bytes, audio_bytes: bytes | None = None, audio_suffix: str = ".wav") -> bytes:
+        self.calls.append({"photo_bytes": photo_bytes, "audio_bytes": audio_bytes, "audio_suffix": audio_suffix})
+        return b"fake-gesture-mp4"
+
+
+@dataclass
 class FakeGaze:
     model_name: str = "fake-gaze"
     calls: list[dict[str, Any]] = field(default_factory=list)
@@ -542,6 +559,7 @@ def make_client(
     dress: FakeDress | None = None,
     express: FakeExpress | None = None,
     gaze: FakeGaze | None = None,
+    gesture: FakeGesture | None = None,
     capture: FakeCapture | None = None,
     avatar3d: FakeAvatar3D | None = None,
     omni: FakeOmni | None = None,
@@ -586,6 +604,7 @@ def make_client(
         dress_engine=dress,
         express_engine=express,
         gaze_engine=gaze,
+        gesture_engine=gesture,
         capture_engine=capture,
         avatar3d_engine=avatar3d,
         omni_engine=omni,

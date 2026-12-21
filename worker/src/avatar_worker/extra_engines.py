@@ -821,6 +821,168 @@ class _MediaPipeWarpEngine:
         return result.face_landmarks[0]
 
 
+class GestureEngine(_MediaPipeWarpEngine):
+    """Local heuristic body-gesture animation: MediaPipe pose landmarks + arm warp + audio envelope."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        super().__init__(settings)
+        self.model_name = "Local landmark gesture warp (MediaPipe Pose + OpenCV)"
+        self._pose: Any = None
+
+    def available(self) -> bool:
+        backend = str(getattr(self.settings, "gesture_backend", "heuristic") or "none").strip().lower()
+        if backend in {"", "none", "off", "disabled"}:
+            return False
+        return self._deps_available()
+
+    def _get_pose(self) -> Any:
+        if self._pose is not None:
+            return self._pose
+        try:
+            from mediapipe.tasks import python as mp_python
+            from mediapipe.tasks.python import vision
+        except ImportError as exc:  # pragma: no cover - requires mediapipe
+            raise EngineError("Gesture animation needs mediapipe") from exc
+        try:
+            path = self._asset_path("pose_landmarker_lite.task", self.settings.sense_pose_model_url)
+            options = vision.PoseLandmarkerOptions(
+                base_options=mp_python.BaseOptions(model_asset_path=str(path)),
+                num_poses=1,
+                running_mode=vision.RunningMode.IMAGE,
+            )
+            self._pose = vision.PoseLandmarker.create_from_options(options)
+            return self._pose
+        except Exception as exc:  # pragma: no cover - model runtime dependent
+            raise EngineError(f"Failed to load MediaPipe pose model: {exc.__class__.__name__}") from exc
+
+    def _detect_pose(self, pose: Any, frame: Any) -> Any:
+        import mediapipe as mp
+
+        result = pose.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=frame))
+        if not result.pose_landmarks:
+            return None
+        return result.pose_landmarks[0]
+
+    @staticmethod
+    def _audio_energy(audio_bytes: bytes, suffix: str, fps: int, frames: int) -> Any:
+        import numpy as np
+
+        allowed = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".mp4", ".aac"}
+        safe_suffix = suffix.lower() if suffix.lower() in allowed else ".webm"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=safe_suffix) as handle:
+            handle.write(audio_bytes)
+            temp_path = Path(handle.name)
+        try:
+            samples = np.asarray(decode_audio_16k(temp_path), dtype=np.float32)
+        finally:
+            temp_path.unlink(missing_ok=True)
+        if samples.size == 0:
+            return np.ones(frames, dtype=np.float32) * 0.5
+        window = max(1, 16000 // max(1, fps))
+        values = np.zeros(frames, dtype=np.float32)
+        for index in range(frames):
+            start = index * window
+            end = min(samples.size, start + window)
+            if end <= start:
+                break
+            chunk = samples[start:end]
+            values[index] = float(np.sqrt(np.mean(chunk**2)))
+        peak = float(np.max(values)) or 1.0
+        return np.clip(values / peak, 0.0, 1.0)
+
+    def animate(
+        self,
+        photo_bytes: bytes,
+        audio_bytes: bytes | None = None,
+        audio_suffix: str = ".wav",
+    ) -> bytes:
+        if not self.available():
+            raise EngineError("Gesture animation is not available on this worker")
+        import cv2
+        import numpy as np
+        from PIL import Image as PILImage
+
+        fps = 12
+        with self._lock:
+            pose = self._get_pose()
+            temp_dir = Path(tempfile.mkdtemp(prefix="avatar-gesture-"))
+            try:
+                try:
+                    with PILImage.open(io.BytesIO(photo_bytes)) as source:
+                        image = source.convert("RGB")
+                except Exception as exc:
+                    raise EngineError("Photo is not a readable image") from exc
+                if max(image.size) > 512:
+                    scale = 512 / max(image.size)
+                    image = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))), PILImage.Resampling.LANCZOS)
+                base = np.asarray(image, dtype=np.uint8).copy()
+                height, width = base.shape[:2]
+                landmarks = self._detect_pose(pose, base)
+                if landmarks is None:
+                    raise EngineError("No person pose was detected in the photo; gesture animation needs a visible upper body")
+                if audio_bytes:
+                    try:
+                        with tempfile.NamedTemporaryFile(delete=False, suffix=".audio") as handle:
+                            handle.write(audio_bytes)
+                            audio_tmp = Path(handle.name)
+                        samples = decode_audio_16k(audio_tmp)
+                        audio_tmp.unlink(missing_ok=True)
+                        duration = max(1.0, min(6.0, float(len(samples)) / 16000.0))
+                    except Exception:
+                        duration = 2.0
+                    frame_count = max(fps, min(fps * 6, int(round(duration * fps))))
+                else:
+                    frame_count = fps * 2
+                energy = self._audio_energy(audio_bytes, audio_suffix, fps, frame_count) if audio_bytes else np.ones(frame_count, dtype=np.float32) * 0.65
+
+                def point(index: int) -> tuple[float, float, float]:
+                    item = landmarks[index]
+                    return float(item.x) * width, float(item.y) * height, float(getattr(item, "visibility", 0.0) or 0.0)
+
+                shoulder_left, shoulder_right = point(11), point(12)
+                elbow_left, elbow_right = point(13), point(14)
+                wrist_left, wrist_right = point(15), point(16)
+                hip_left, hip_right = point(23), point(24)
+                hip_center = ((hip_left[0] + hip_right[0]) / 2.0, (hip_left[1] + hip_right[1]) / 2.0)
+                # Choose the more visible arm for the main wave gesture.
+                left_score = wrist_left[2] + elbow_left[2]
+                right_score = wrist_right[2] + elbow_right[2]
+                if right_score >= left_score:
+                    shoulder, elbow, wrist = shoulder_right, elbow_right, wrist_right
+                else:
+                    shoulder, elbow, wrist = shoulder_left, elbow_left, wrist_left
+                arm_length = max(12.0, ((wrist[0] - shoulder[0]) ** 2 + (wrist[1] - shoulder[1]) ** 2) ** 0.5) if wrist[2] > 0.05 else width * 0.25
+                frames: list[Any] = []
+                for index in range(frame_count):
+                    phase = 2.0 * np.pi * index / max(1, frame_count)
+                    energy_value = float(energy[min(index, len(energy) - 1)])
+                    angle = 1.6 * float(np.sin(phase))
+                    shift_x = width * 0.01 * float(np.sin(phase))
+                    shift_y = height * 0.006 * float(np.sin(phase * 2)) * (0.4 + 0.6 * energy_value)
+                    matrix = cv2.getRotationMatrix2D(hip_center, angle, 1.01)
+                    matrix[0, 2] += shift_x
+                    matrix[1, 2] += shift_y
+                    frame = cv2.warpAffine(base, matrix, (width, height), borderMode=cv2.BORDER_REFLECT)
+                    yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
+                    map_x = xx.copy()
+                    map_y = yy.copy()
+                    amplitude = arm_length * (0.10 + 0.16 * energy_value)
+                    wave_x = amplitude * float(np.sin(phase * 2.0)) * 1.3
+                    wave_y = amplitude * float(np.sin(phase * 2.0 + np.pi / 2.0)) * 0.8
+                    for joint, factor_x, factor_y in ((wrist, 1.0, 1.0), (elbow, 0.5, 0.45)):
+                        if joint[2] <= 0.05:
+                            continue
+                        radius = max(10.0, arm_length * (0.34 if joint is wrist else 0.28))
+                        weight = np.exp(-(((xx - joint[0]) / radius) ** 2) - (((yy - joint[1]) / radius) ** 2))
+                        map_x -= wave_x * factor_x * weight
+                        map_y -= wave_y * factor_y * weight
+                    frame = cv2.remap(frame, map_x, map_y, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+                    frames.append(frame)
+                return self._encode_frames(frames, fps, temp_dir, audio_bytes=audio_bytes, audio_suffix=audio_suffix)
+            finally:
+                shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 class ExpressEngine(_MediaPipeWarpEngine):
     """Local heuristic expression animation: MediaPipe landmarks + OpenCV mouth/eye warp + audio envelope."""
 
@@ -1121,13 +1283,76 @@ class CaptureEngine:
         except Exception as exc:  # pragma: no cover - model runtime dependent
             raise EngineError(f"Failed to load depth model: {exc.__class__.__name__}") from exc
 
-    def reconstruct(self, photos: list[bytes]) -> tuple[bytes, int]:
+    def _colmap_reconstruct(self, photos: list[bytes]) -> tuple[bytes, int] | None:
+        """Try a sparse COLMAP SfM reconstruction via pycolmap; return None when SfM cannot register."""
+        if len(photos) < 2:
+            return None
+        try:
+            import numpy as np
+            import pycolmap
+            import trimesh
+            from PIL import Image as PILImage
+        except Exception:
+            return None
+        temp_dir = Path(tempfile.mkdtemp(prefix="avatar-capture-colmap-"))
+        try:
+            image_dir = temp_dir / "images"
+            sparse_dir = temp_dir / "sparse"
+            image_dir.mkdir()
+            sparse_dir.mkdir()
+            for index, data in enumerate(photos):
+                try:
+                    with PILImage.open(io.BytesIO(data)) as source:
+                        source.convert("RGB").save(image_dir / f"image_{index + 1:02d}.jpg", format="JPEG", quality=92)
+                except Exception:
+                    return None
+            database = temp_dir / "database.db"
+            pycolmap.extract_features(database, image_dir, camera_mode=pycolmap.CameraMode.SINGLE, device=pycolmap.Device.cpu)
+            pycolmap.match_exhaustive(database, device=pycolmap.Device.cpu)
+            maps = pycolmap.incremental_mapping(database, image_dir, sparse_dir)
+            best: Any = None
+            for reconstruction in maps.values():
+                try:
+                    if reconstruction.num_reg_images() < 2 or reconstruction.num_points3D() < 50:
+                        continue
+                    if best is None or reconstruction.num_points3D() > best.num_points3D():
+                        best = reconstruction
+                except Exception:
+                    continue
+            if best is None:
+                return None
+            points: list[list[float]] = []
+            colors: list[list[int]] = []
+            for point in best.points3D.values():
+                xyz = getattr(point, "xyz", None)
+                rgb = getattr(point, "color", None)
+                if xyz is None or rgb is None:
+                    continue
+                points.append([float(xyz[0]), float(xyz[1]), float(xyz[2])])
+                colors.append([int(rgb[0]), int(rgb[1]), int(rgb[2]), 255])
+            if len(points) < 50:
+                return None
+            cloud = trimesh.PointCloud(vertices=np.asarray(points, dtype=np.float32), colors=np.asarray(colors, dtype=np.uint8))
+            exported = cloud.export(file_type="glb")
+            data = exported if isinstance(exported, bytes) else str(exported).encode("utf-8")
+            if len(data) < 32:
+                return None
+            return data, len(points)
+        except Exception:
+            return None
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+    def reconstruct(self, photos: list[bytes]) -> tuple[bytes, int, str]:
         if not self.available():
             raise EngineError("3D reconstruction is not available on this worker")
         if not photos:
             raise EngineError("Upload at least one photo for reconstruction")
         if len(photos) > 6:
             raise EngineError("Upload up to 6 photos for reconstruction")
+        colmap_result = self._colmap_reconstruct(photos)
+        if colmap_result is not None:
+            return colmap_result[0], colmap_result[1], "colmap-sfm"
         import numpy as np
         import trimesh
         from PIL import Image as PILImage
@@ -1183,7 +1408,7 @@ class CaptureEngine:
         data = exported if isinstance(exported, bytes) else str(exported).encode("utf-8")
         if len(data) < 32:
             raise EngineError("GLB export returned no point cloud data")
-        return data, int(vertices.shape[0])
+        return data, int(vertices.shape[0]), "depth-cloud"
 
 
 class Avatar3DEngine(_MediaPipeWarpEngine):

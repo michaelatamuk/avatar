@@ -158,7 +158,7 @@ def test_gesture_is_worker_gated_and_never_fakes_motion(tmp_path: Path, monkeypa
         assert created.status_code == 201, created.text
         clip = created.json()
         assert clip["video_url"] == f"/api/gesture/clips/{clip['id']}"
-        assert clip["label"] == "Local worker gesture clip"
+        assert clip["label"] == "Local heuristic gesture clip (landmark arm/body warp)"
         served = client.get(clip["video_url"])
         assert served.status_code == 200
         assert served.content == b"\x00\x00\x00\x18ftypmp42gesture-video"
