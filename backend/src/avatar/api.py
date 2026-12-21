@@ -1213,6 +1213,8 @@ from avatar.services.visual_novel import export_pdf as visual_novel_export_pdf
 from avatar.services.visual_novel import generate_scene_image as visual_novel_generate_scene_image
 from avatar.services.visual_novel import get_project as visual_novel_get_project
 from avatar.services.visual_novel import list_projects as visual_novel_list_projects
+from avatar.services.visual_novel import narration_path as visual_novel_narration_path
+from avatar.services.visual_novel import render_scene_narration as visual_novel_render_scene_narration
 from avatar.services.visual_novel import scan_into_project as visual_novel_scan_into_project
 from avatar.services.visual_novel import scribe_project as visual_novel_scribe_project
 from avatar.services.visual_novel import styles as visual_novel_styles
@@ -13296,6 +13298,50 @@ def visual_novel_scene_image(project_id: str, scene_id: str, settings: Settings 
     if scene is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
     return scene
+
+
+@router.post("/visual-novel/projects/{project_id}/scenes/{scene_id}/narration")
+def visual_novel_scene_narration(
+    project_id: str,
+    scene_id: str,
+    payload: PuppetNarrationRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    try:
+        scene = visual_novel_render_scene_narration(
+            settings,
+            project_id,
+            scene_id,
+            voice=voice,
+            language=payload.language,
+            voice_id=payload.voice_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    if scene is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scene not found")
+    return scene
+
+
+@router.get("/visual-novel/projects/{project_id}/scenes/{scene_id}/narration")
+def visual_novel_scene_narration_file(
+    project_id: str,
+    scene_id: str,
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    try:
+        path = visual_novel_narration_path(settings, project_id, scene_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Narration not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{scene_id}-narration.wav",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.get("/visual-novel/projects/{project_id}/page")

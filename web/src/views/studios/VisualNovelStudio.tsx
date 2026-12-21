@@ -452,7 +452,7 @@ export function VisualNovelStudio() {
             Write ordered scenes with speaker text, generate local scene illustrations and export
             a self-contained playable HTML reader with Next/Back or branching choices. Scenes
             without choices continue in order; branch flags and inventory apply in the reader and
-            voice acting is not applied yet.
+            synthetic scene voice acting can be added locally.
           </p>
         </div>
         <Link className="text-button" to="/studios">

@@ -15,6 +15,7 @@ import json
 import os
 import textwrap
 import uuid
+import wave
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,10 @@ def _clean_multiline(value: str, limit: int) -> str:
 
 def _root(settings: Settings) -> Path:
     return settings.home / "visual-novel"
+
+
+def _narration_dir(settings: Settings) -> Path:
+    return _root(settings) / "narration"
 
 
 def _projects_path(settings: Settings) -> Path:
@@ -138,7 +143,7 @@ def create_project(
             "local image worker or built-in Pillow demo renderer and are labelled AI-generated. "
             "Add choices to a scene for simple branching jumps in the HTML reader; scenes "
             "without choices continue to the next scene in order. Choices can set/require flags "
-            "and give/require inventory items in the reader; voice acting is not applied yet. No cloud service is called."
+            "and give/require inventory items in the reader; synthetic scene voice acting can be generated locally with TTS and embedded. No cloud service is called."
         ),
         "created_at": now,
         "updated_at": now,
@@ -395,6 +400,92 @@ def scan_into_project(
     return _replace(settings, project)
 
 
+def render_scene_narration(
+    settings: Settings,
+    project_id: str,
+    scene_id: str,
+    *,
+    voice: Any,
+    language: str = "en",
+    voice_id: str = "default",
+) -> dict[str, Any] | None:
+    """Generate local TTS narration for one scene; labelled synthetic, no voice cloning."""
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    scenes = project.get("scenes") if isinstance(project.get("scenes"), list) else []
+    scene = next((item for item in scenes if item.get("id") == scene_id), None)
+    if scene is None:
+        return None
+    text = str(scene.get("text") or "").strip()
+    speaker = str(scene.get("speaker") or "").strip()
+    if speaker:
+        text = f"{speaker}: {text}"
+    if not text:
+        raise ValueError("Scene text is empty")
+    wav = voice.synthesize(text, language=language or "en", voice_id=voice_id or "default")
+    if not wav:
+        raise ValueError("Local TTS returned no audio")
+    directory = _narration_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    filename = f"{project_id}-{scene_id}-narration.wav"
+    target = directory / filename
+    temp = directory / f".{filename}.tmp"
+    try:
+        temp.write_bytes(wav)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    old_name = str(scene.get("narration_filename") or "")
+    duration = 0.0
+    try:
+        with wave.open(io.BytesIO(wav), "rb") as reader:
+            rate = reader.getframerate()
+            duration = round(reader.getnframes() / float(rate), 2) if rate else 0.0
+    except Exception:
+        duration = 0.0
+    scene.update(
+        {
+            "narration_ready": True,
+            "narration_filename": filename,
+            "narration_url": f"/api/visual-novel/projects/{project_id}/scenes/{scene_id}/narration",
+            "narration_bytes": len(wav),
+            "narration_duration_seconds": duration,
+            "narration_rendered_at": _now_iso(),
+            "narration_note": "Synthetic narration generated locally with TTS from this scene's text; labelled synthetic.",
+            "narration_label": "Synthetic narration",
+        }
+    )
+    if old_name and old_name != filename:
+        (directory / old_name).unlink(missing_ok=True)
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return scene
+
+
+def narration_path(settings: Settings, project_id: str, scene_id: str) -> Path:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    scene = next((item for item in (project.get("scenes") or []) if item.get("id") == scene_id), None)
+    if scene is None or not scene.get("narration_ready"):
+        raise KeyError("Narration not found")
+    path = _narration_dir(settings) / str(scene.get("narration_filename") or "")
+    if not path.is_file():
+        raise KeyError("Narration not found")
+    return path
+
+
+def _scene_narration_b64(settings: Settings, scene: dict[str, Any]) -> str | None:
+    name = str(scene.get("narration_filename") or "")
+    if not name or not scene.get("narration_ready"):
+        return None
+    try:
+        return base64.b64encode((_narration_dir(settings) / name).read_bytes()).decode("ascii")
+    except Exception:
+        return None
+
+
 def _scene_image_b64(settings: Settings, scene: dict[str, Any]) -> str | None:
     image_id = str(scene.get("image_id") or "")
     if not image_id:
@@ -437,6 +528,7 @@ def export_html(settings: Settings, project_id: str) -> str | None:
                 "text": scene.get("text") or "",
                 "image": _scene_image_b64(settings, scene),
                 "hasImage": bool(scene.get("image_id")),
+                "audio": _scene_narration_b64(settings, scene),
                 "choices": choices,
             }
         )
@@ -495,6 +587,7 @@ footer {{ color: #9d96b8; font-size: 11px; margin-top: 18px; }}
 <div class="body">
 <div class="speaker" id="speaker"></div>
 <p class="text" id="text"></p>
+<audio id="sceneAudio" controls hidden></audio>
 <div class="choices" id="choices"></div>
 <div class="status" id="status"></div>
 <div class="bar">
@@ -504,7 +597,7 @@ footer {{ color: #9d96b8; font-size: 11px; margin-top: 18px; }}
 </div>
 </div>
 </section>
-<footer>Scene illustrations marked AI-generated are made locally. Scenes with choices jump to the chosen scene; other scenes continue in order. Arrow keys move Back/Next when there are no choices; number keys 1-6 pick a choice. Branch flags and inventory are applied in this reader; voice acting is not applied yet.</footer>
+<footer>Scene illustrations marked AI-generated are made locally. Scenes with choices jump to the chosen scene; other scenes continue in order. Arrow keys move Back/Next when there are no choices; number keys 1-6 pick a choice. Branch flags and inventory are applied in this reader; synthetic voice acting can be generated locally with TTS and embedded here.</footer>
 </main>
 <script>
 const story = {payload};
@@ -516,6 +609,7 @@ const count = document.getElementById('count');
 const back = document.getElementById('back');
 const next = document.getElementById('next');
 const choices = document.getElementById('choices');
+const sceneAudio = document.getElementById('sceneAudio');
 const statusBox = document.getElementById('status');
 const state = {{ flags: new Set(), items: new Set() }};
 function choiceAvailable(choice) {{
@@ -553,6 +647,13 @@ function render() {{
   }}
   speaker.textContent = scene.speaker || scene.title || '';
   text.textContent = scene.text || '';
+  if (scene.audio) {{
+    sceneAudio.src = 'data:audio/wav;base64,' + scene.audio;
+    sceneAudio.hidden = false;
+  }} else {{
+    sceneAudio.removeAttribute('src');
+    sceneAudio.hidden = true;
+  }}
   const hasChoices = Array.isArray(scene.choices) && scene.choices.length > 0;
   if (hasChoices) {{
     scene.choices.forEach((choice) => {{
