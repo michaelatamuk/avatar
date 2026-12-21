@@ -4,7 +4,7 @@ Companion to [avatar-expansion-plan-2026.md](avatar-expansion-plan-2026.md). Wav
 Wave 2 build the model abilities and studios; **Wave 3 makes the existing Apps and Studios
 feel alive, personal and finished**, without growing the top-level App list.
 
-Status: **in progress — Phase 0 + first 10-slice batch (Wave 3 batch 1) implemented locally and tested; deployment pending.** Batch 1 covers the capability registry, Diagram, Vector and Mix/Master cores with backend APIs, frontend Tools panels/tests, Imagine Diagram tab, Lookbook vector badge hook, and Podcast/Music Video Mix/Master hooks. Phase 2+ (Sketch, Erase, Relight, Voice/Express/Gaze/Duplex/Interpreter, Sense, Avatar 3D) is not started.
+Status: **in progress — 25 of 44 slices implemented locally and tested; deployment pending.** Batch 1 (10 slices) covers the capability registry, Diagram, Vector and Mix/Master cores with backend APIs, frontend Tools panels/tests, Imagine Diagram tab, Lookbook vector badge hook, and Podcast/Music Video Mix/Master hooks. Batch 2 (15 slices) covers Sketch (3), Erase (4), Relight (3), Voice Design / Direct (4) and Sense core heuristics (1) with backend services/routes, worker `/v1/erase` honest gate, frontend APIs/Tools panels/tests, Imagine Sketch and Remove tabs, Lookbook Relight card, Shorts/Documentary Erase cards, Persona/Casting Room Voice Design card and PracticeRoom Sense card, plus registry updates. Remaining: Express (3), Gaze (2), Duplex/Omni (4), Interpreter (4), Avatar 3D (5), and secondary hooks/optional local engines listed as follow-ups; all worker-gated abilities stay honest without models and never fake output.
 
 ## Goals
 
@@ -126,6 +126,22 @@ Podcast/Music Video Mix/Master cards. Diagram and Vector need no worker; Mix/Mas
 ffmpeg and returns an honest 422 (and disabled UI state) when it is missing. Secondary hooks
 (Lesson/Present/Briefing, Campaign, Present) and optional LLM/StarVector/Matchering engines are
 follow-ups, not faked.
+
+Batch 2 status: **implemented locally (tests + `tsc` green; deploy pending).** Backend services
+`sketch.py`, `erase.py`, `relight.py`, `voice_design.py` and `sense.py` back
+`/api/sketch/*`, `/api/erase/*`, `/api/relight/*`, `/api/voice-design/*` and `/api/sense/*`;
+the registry (`/api/wave3/info`) now advertises Sketch, Erase, Relight, Voice Design and Sense.
+Sketch cleans sketches to a real local Pillow lineart preview under `~/.avatar/sketch` and keeps
+generation honestly disabled/422 until a local sketch/ControlNet worker exists. Erase is
+worker-gated for LaMa/ProPainter with honest 422 and worker `/v1/erase` honest 503, never faking
+erasure. Relight stores real Pillow-colour-graded PNGs under `~/.avatar/relight`. Voice Design
+saves local described-voice designs without model weights and renders local TTS WAVs under
+`~/.avatar/voice-design` with direction ignored and noted honestly. Sense returns deterministic
+basic transcript heuristics labelled "Basic transcript heuristics". Frontend adds Tools panels
+`SketchPanel`, `ErasePanel`, `RelightPanel`, `VoiceDesignPanel`, `SensePanel`, Imagine Sketch and
+Remove tabs, Lookbook Relight card, Shorts/Documentary Erase cards, Persona voice-design card and
+PracticeRoom Sense card. Tests: `backend/tests/test_wave3_batch2.py`, worker API erase tests and
+`web/src/views/tools/Wave3Batch2.test.tsx`.
 
 ## Open decisions before Phase 2/3/5
 

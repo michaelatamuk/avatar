@@ -17,6 +17,8 @@ import { usePersonasOptional } from '../../state/PersonasProvider';
 import { Icon } from '../../ui/Icon';
 import { triggerBlobDownload } from '../studios/utils';
 import { DiagramPanel } from '../tools/DiagramPanel';
+import { ErasePanel } from '../tools/ErasePanel';
+import { SketchPanel } from '../tools/SketchPanel';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_REFERENCE_BYTES = 8 * 1024 * 1024;
@@ -53,7 +55,7 @@ export function ImagineStudio() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const [mode, setMode] = useState<'create' | 'edit' | 'diagram'>('create');
+  const [mode, setMode] = useState<'create' | 'edit' | 'diagram' | 'sketch' | 'erase'>('create');
   const [editFile, setEditFile] = useState<File | null>(null);
   const [editInstruction, setEditInstruction] = useState('');
   const [editStrength, setEditStrength] = useState(0.6);
@@ -334,10 +336,32 @@ export function ImagineStudio() {
         >
           Diagram
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'sketch'}
+          className={`mode-tab ${mode === 'sketch' ? 'is-active' : ''}`.trim()}
+          onClick={() => setMode('sketch')}
+        >
+          Sketch
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'erase'}
+          className={`mode-tab ${mode === 'erase' ? 'is-active' : ''}`.trim()}
+          onClick={() => setMode('erase')}
+        >
+          Remove
+        </button>
       </div>
 
       {mode === 'diagram' ? (
         <DiagramPanel />
+      ) : mode === 'sketch' ? (
+        <SketchPanel compact />
+      ) : mode === 'erase' ? (
+        <ErasePanel compact />
       ) : (
       <div className="creator-grid imagine-grid">
         <section className="creator-card" aria-label="Imagine form">
@@ -614,7 +638,7 @@ export function ImagineStudio() {
       </div>
       )}
 
-      {mode !== 'diagram' && images.length > 0 && (
+      {(mode === 'create' || mode === 'edit') && images.length > 0 && (
         <section className="creator-card imagine-gallery-card" aria-label="Imagine gallery">
           <div className="creator-result-head">
             <div>

@@ -1,9 +1,11 @@
 """Wave 3 capability registry and honest local-only foundation.
 
 Batch 1 abilities (Diagram, Vector, Mix/Master) are CPU-first and never require a GPU worker.
-The registry advertises each ability's label, availability, honest note and what local setup is
-needed when unavailable; the UI can render disabled / "needs local setup" states from this data
-without faking output. No cloud service is referenced or called.
+Batch 2 abilities (Sketch, Erase, Relight, Voice Design and Sense) add worker-gated creation
+modes and deterministic local fallbacks. The registry advertises each ability's label,
+availability, honest note and what local setup is needed when unavailable; the UI can render
+disabled / "needs local setup" states from this data without faking output. No cloud service is
+referenced or called.
 """
 
 from __future__ import annotations
@@ -12,14 +14,19 @@ from typing import Any
 
 from avatar.config import Settings
 from avatar.services import diagram as diagram_service
+from avatar.services import erase as erase_service
 from avatar.services import mix_master as mix_master_service
+from avatar.services import relight as relight_service
+from avatar.services import sense as sense_service
+from avatar.services import sketch as sketch_service
 from avatar.services import vector as vector_service
+from avatar.services import voice_design as voice_design_service
 
 BATCH_ID = "wave3-batch1"
 LABEL = "Wave 3 local-only abilities"
 NOTE = (
-    "Wave 3 batch 1 abilities run on this machine only with deterministic local fallbacks. "
-    "No cloud service is called and no GPU worker is required; optional models are marked and "
+    "Wave 3 abilities run on this machine only with deterministic local fallbacks. "
+    "No cloud service is called; optional models are marked and worker-gated abilities are "
     "never faked when missing."
 )
 
@@ -27,6 +34,10 @@ NOTE = (
 def info(settings: Settings) -> dict[str, Any]:
     mix = mix_master_service.info(settings)
     mix_available = bool(mix["ffmpeg_available"])
+    sketch = sketch_service.info(settings)
+    erase = erase_service.info(settings)
+    relight_service.info(settings)
+    voice_design_service.info()
     capabilities: list[dict[str, Any]] = [
         {
             "id": "diagram",
@@ -89,6 +100,118 @@ def info(settings: Settings) -> dict[str, Any]:
                 "GET /api/mix-master/clips/{id}/download",
             ],
             "presets": [preset["id"] for preset in mix_master_service.list_presets()],
+        },
+        {
+            "id": "sketch",
+            "title": "Sketch",
+            "description": (
+                "Clean an uploaded sketch into a local lineart preview PNG; sketch-conditioned "
+                "image generation is gated behind a local sketch/ControlNet worker."
+            ),
+            "local_only": True,
+            "worker_required": True,
+            "available": bool(sketch["available"]),
+            "label": sketch["label"],
+            "note": sketch["note"],
+            "missing_worker_note": (
+                "Sketch preview works locally with Pillow; generating an image from a sketch "
+                "needs local sketch/ControlNet worker. No fake generated image is produced."
+            ),
+            "optional_engine": "SD + ControlNet Scribble/Lineart on the local worker (optional, not enabled)",
+            "endpoints": [
+                "GET /api/sketch/info",
+                "POST /api/sketch/preview",
+                "POST /api/sketch/render",
+            ],
+            "preview_available": True,
+        },
+        {
+            "id": "erase",
+            "title": "Erase",
+            "description": ("Image and video object removal / inpainting gated behind a local LaMa/ProPainter worker; disabled honestly with no fake erase."),
+            "local_only": True,
+            "worker_required": True,
+            "available": bool(erase["available"]),
+            "label": erase["label"],
+            "note": erase["note"],
+            "missing_worker_note": (
+                "Needs local inpaint/removal worker (LaMa/ProPainter). No fake erased image or "
+                "video is produced and no records are created when it is unavailable."
+            ),
+            "optional_engine": "LaMa (image) / ProPainter or E2FGVI (video) on the local worker (optional, not enabled)",
+            "endpoints": [
+                "GET /api/erase/info",
+                "POST /api/erase/images",
+                "POST /api/erase/videos",
+            ],
+        },
+        {
+            "id": "relight",
+            "title": "Relight",
+            "description": (
+                "Apply a real local Pillow brightness/colour grade (warm, cool, golden, "
+                "soft-studio, noir) and download a PNG; neural relighting stays optional."
+            ),
+            "local_only": True,
+            "worker_required": False,
+            "available": True,
+            "label": relight_service.LABEL,
+            "note": relight_service.NOTE,
+            "missing_worker_note": (
+                "Local relight works on CPU with Pillow colour grading; real scene relighting needs local IC-Light/SwitchLight worker and is never faked."
+            ),
+            "optional_engine": "IC-Light/SwitchLight on the local worker (optional, not enabled)",
+            "endpoints": [
+                "GET /api/relight/presets",
+                "POST /api/relight/images",
+                "GET /api/relight/images/{id}",
+                "GET /api/relight/images/{id}/download",
+            ],
+            "presets": [preset["id"] for preset in relight_service.list_presets()],
+        },
+        {
+            "id": "voice_design",
+            "title": "Voice Design / Direct",
+            "description": (
+                "Save described voice designs with delivery directions and render local TTS "
+                "audio; direction is ignored with an honest note until a directed-TTS model exists."
+            ),
+            "local_only": True,
+            "worker_required": False,
+            "available": True,
+            "label": voice_design_service.LABEL,
+            "note": voice_design_service.NOTE,
+            "missing_worker_note": (
+                "No model weights are needed to save voice designs; rendering uses the local "
+                "TTS voice worker and direction falls back to default TTS with an honest note."
+            ),
+            "optional_engine": "Local directed-TTS / multi-speaker model (optional, not enabled)",
+            "endpoints": [
+                "GET /api/voice-design/info",
+                "GET /api/voice-design/voices",
+                "POST /api/voice-design/voices",
+                "POST /api/voice-design/render",
+            ],
+            "presets": [preset["id"] for preset in voice_design_service.list_presets()],
+            "directions": [direction["id"] for direction in voice_design_service.list_directions()],
+        },
+        {
+            "id": "sense",
+            "title": "Sense",
+            "description": (
+                "Deterministic transcript heuristics: word count, pace estimate from duration, "
+                "filler ratio, simple tone word lists and a 0-100 engagement score."
+            ),
+            "local_only": True,
+            "worker_required": False,
+            "available": True,
+            "label": sense_service.LABEL,
+            "note": sense_service.NOTE,
+            "missing_worker_note": (
+                "Transcript heuristics run locally on CPU; real audio emotion/prosody and face signals need a local emotion/prosody worker and are never faked."
+            ),
+            "optional_engine": "wav2vec2 emotion / MediaPipe face signals (optional, not enabled)",
+            "endpoints": ["POST /api/sense/analyze"],
         },
     ]
     return {

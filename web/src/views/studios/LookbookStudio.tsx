@@ -15,6 +15,7 @@ import {
   type LookbookLook,
   type LookbookProject,
 } from '../../api/lookbook';
+import { RelightPanel } from '../tools/RelightPanel';
 import { VectorPanel } from '../tools/VectorPanel';
 
 function errorMessage(error: unknown) {
@@ -65,6 +66,7 @@ export function LookbookStudio() {
   const [tryonBusy, setTryonBusy] = useState<string | null>(null);
   const [tryonErrors, setTryonErrors] = useState<Record<string, string>>({});
   const [showVectorTool, setShowVectorTool] = useState(false);
+  const [showRelightTool, setShowRelightTool] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -547,6 +549,17 @@ export function LookbookStudio() {
           <strong>Make a vector badge/icon</strong>
         </summary>
         {showVectorTool && <VectorPanel compact />}
+      </details>
+
+      <details
+        className="creator-card lookbook-relight-card"
+        aria-label="Relight a photo"
+        onToggle={(event) => setShowRelightTool(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>Relight a look image</strong>
+        </summary>
+        {showRelightTool && <RelightPanel compact />}
       </details>
 
       {selected && (

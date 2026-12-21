@@ -716,6 +716,53 @@ def create_app(
             detail=("Gesture engine module is present but gesture inference is not configured in this worker; no fake body motion was produced."),
         )
 
+    @app.post("/v1/erase", dependencies=[Depends(verify_token)])
+    async def erase(
+        image: UploadFile = File(...),
+        mask: UploadFile | None = File(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Optional local inpainting endpoint; honest 503 unless an erase engine is installed."""
+        content_type = (image.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Picture must be JPEG, PNG or WebP",
+            )
+        data = await image.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Picture is too large",
+            )
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
+        if mask is not None and mask.filename:
+            mask_type = (mask.content_type or "").split(";")[0].strip().lower()
+            if mask_type and mask_type not in ALLOWED_PHOTO_TYPES:
+                raise HTTPException(
+                    status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                    detail="Mask must be JPEG, PNG or WebP",
+                )
+            mask_data = await mask.read(settings.max_audio_bytes + 1)
+            if len(mask_data) > settings.max_audio_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Mask is too large",
+                )
+        if not svc.erase_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "Object removal needs local inpaint/removal worker (LaMa/ProPainter); no "
+                    f"fake erase was produced (erase module '{settings.erase_module}' is not installed)."
+                ),
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=("Erase engine module is present but inpaint inference is not configured in this worker; no fake erase was produced."),
+        )
+
     @app.post("/v1/translate", dependencies=[Depends(verify_token)])
     async def translate_local(
         text: str = Form(default=""),

@@ -17,6 +17,7 @@ import {
   type DocumentaryProject,
   type DocumentarySource,
 } from '../../api/documentary';
+import { ErasePanel } from '../tools/ErasePanel';
 import { RevoicePanel } from './RevoicePanel';
 
 function errorMessage(error: unknown): string {
@@ -986,6 +987,13 @@ export function DocumentaryStudio() {
           <strong>Revoice a narration clip</strong>
         </summary>
         <RevoicePanel />
+      </details>
+
+      <details className="creator-card documentary-erase-card" aria-label="Remove an object from a still or clip">
+        <summary>
+          <strong>Remove an object from a still or clip</strong>
+        </summary>
+        <ErasePanel compact />
       </details>
     </div>
   );

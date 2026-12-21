@@ -3,13 +3,18 @@ import { useI18n } from '../../i18n';
 import { CaptureTourPanel } from '../tools/CaptureTourPanel';
 import { DiagramPanel } from '../tools/DiagramPanel';
 import { DressTryOnPanel } from '../tools/DressTryOnPanel';
+import { ErasePanel } from '../tools/ErasePanel';
 import { GestureClipPanel } from '../tools/GestureClipPanel';
 import { MirrorMotionPanel } from '../tools/MirrorMotionPanel';
 import { MixMasterPanel } from '../tools/MixMasterPanel';
+import { RelightPanel } from '../tools/RelightPanel';
 import { RestyleClipPanel } from '../tools/RestyleClipPanel';
 import { ScanDocumentPanel } from '../tools/ScanDocumentPanel';
 import { ScribeTextPanel } from '../tools/ScribeTextPanel';
+import { SensePanel } from '../tools/SensePanel';
+import { SketchPanel } from '../tools/SketchPanel';
 import { VectorPanel } from '../tools/VectorPanel';
+import { VoiceDesignPanel } from '../tools/VoiceDesignPanel';
 import { VerifyMediaPanel } from '../tools/VerifyMediaPanel';
 import { RevoicePanel } from './RevoicePanel';
 
@@ -40,6 +45,49 @@ const WAVE3_TOOLS = [
     description:
       'Normalise an audio clip with local ffmpeg loudness or peak presets and download a WAV master. Says so honestly when ffmpeg is unavailable.',
     actionKey: 'tools.openMixMaster',
+  },
+];
+
+const WAVE3_BATCH2_TOOLS = [
+  {
+    id: 'sketch',
+    anchor: 'tool-sketch',
+    eyebrow: 'Wave 3 - Sketch',
+    title: 'Sketch to lineart preview',
+    description:
+      'Clean an uploaded sketch into a local lineart preview PNG. Generating a picture from the sketch is disabled honestly until a local sketch/ControlNet worker is available.',
+  },
+  {
+    id: 'erase',
+    anchor: 'tool-erase',
+    eyebrow: 'Wave 3 - Erase',
+    title: 'Remove objects',
+    description:
+      'Image and video object removal is gated behind a local inpaint/removal worker (LaMa/ProPainter). Disabled honestly with no fake erased output.',
+  },
+  {
+    id: 'relight',
+    anchor: 'tool-relight',
+    eyebrow: 'Wave 3 - Relight',
+    title: 'Relight a photo',
+    description:
+      'Apply a real local Pillow brightness and colour grade (warm, cool, golden, soft-studio, noir) and download a PNG. Real relighting needs a local IC-Light/SwitchLight worker.',
+  },
+  {
+    id: 'voice-design',
+    anchor: 'tool-voice-design',
+    eyebrow: 'Wave 3 - Voice Design',
+    title: 'Design a voice and direction',
+    description:
+      'Save described voice designs with delivery directions and render local TTS audio. Direction falls back to default TTS with an honest note.',
+  },
+  {
+    id: 'sense',
+    anchor: 'tool-sense',
+    eyebrow: 'Wave 3 - Sense',
+    title: 'Check transcript heuristics',
+    description:
+      'Basic transcript heuristics: word count, optional pace estimate, filler-word ratio, simple tone words and an engagement score. No audio/face model.',
   },
 ];
 
@@ -340,6 +388,43 @@ export function OtherToolsView() {
       </div>
       <div className="tools-utility-panels" id="tool-mix-master">
         <MixMasterPanel />
+      </div>
+      <header className="studios-shelf-head">
+        <p className="eyebrow">Wave 3 batch 2</p>
+        <h2>Sketch, erase, relight, voice design and sense</h2>
+        <p className="studios-shelf-sub">
+          Local creation modes and transcript heuristics with honest worker gates and no fake
+          output when a local model is missing.
+        </p>
+      </header>
+      <div className="studios-card-grid">
+        {WAVE3_BATCH2_TOOLS.map((tool) => (
+          <article key={tool.id} className="studios-card" data-tool={tool.id}>
+            <span className="eyebrow">{tool.eyebrow}</span>
+            <h3>{tool.title}</h3>
+            <p>{tool.description}</p>
+            <div className="persona-action-row">
+              <a className="ui-button ui-button-primary" href={`#${tool.anchor}`}>
+                Open {tool.title}
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="tools-utility-panels" id="tool-sketch">
+        <SketchPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-erase">
+        <ErasePanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-relight">
+        <RelightPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-voice-design">
+        <VoiceDesignPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-sense">
+        <SensePanel />
       </div>
     </div>
   );

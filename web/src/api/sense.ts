@@ -1,0 +1,52 @@
+import { jsonBody, request } from './http';
+
+export interface SenseFillers {
+  word: string;
+  count: number;
+}
+
+export interface SenseTone {
+  label: string;
+  positive: number;
+  negative: number;
+  positive_words: string[];
+  negative_words: string[];
+}
+
+export interface SenseResult {
+  label: string;
+  method?: string;
+  note: string;
+  local_only: boolean;
+  worker_required: boolean;
+  audio_model_used?: boolean;
+  text?: string;
+  word_count: number;
+  unique_word_count?: number;
+  sentence_count?: number;
+  filler_count: number;
+  filler_ratio: number;
+  fillers?: SenseFillers[];
+  duration_s?: number | null;
+  words_per_minute?: number | null;
+  pace_wpm?: number | null;
+  pace_label?: string | null;
+  tone: string;
+  tone_label?: string;
+  positive_words?: string[];
+  negative_words?: string[];
+  tone_detail?: SenseTone;
+  engagement_score: number;
+  engagement_band?: string;
+}
+
+export function analyzeSense(input: {
+  text?: string;
+  transcript?: string;
+  duration_s?: number | null;
+}): Promise<SenseResult> {
+  return request<SenseResult>('/api/sense/analyze', {
+    method: 'POST',
+    ...jsonBody(input),
+  });
+}

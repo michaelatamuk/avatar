@@ -97,6 +97,11 @@ class WorkerSettings(BaseSettings):
     sculpt_backend: str = "triposr"
     sculpt_model: str = "stabilityai/TripoSR"
 
+    # Optional local object removal / inpainting (Erase): disabled unless a module is installed.
+    erase_backend: str = "lama"
+    erase_module: str = "simple_lama_inpainting"
+    erase_model: str = "LaMa"
+
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False

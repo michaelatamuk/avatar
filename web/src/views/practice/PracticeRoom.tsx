@@ -19,6 +19,7 @@ import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
 import { MemoryDrawer } from '../persona/MemoryDrawer';
+import { SensePanel } from '../tools/SensePanel';
 import {
   loadPracticePlan,
   markPlanSessionDone,
@@ -629,6 +630,13 @@ export function PracticeRoom() {
           </div>
         </section>
       </div>
+
+      <details className="creator-card practice-sense-card" aria-label="Transcript signals">
+        <summary>
+          <strong>Check transcript signals (basic)</strong>
+        </summary>
+        <SensePanel compact />
+      </details>
 
       {persona && (
         <MemoryDrawer

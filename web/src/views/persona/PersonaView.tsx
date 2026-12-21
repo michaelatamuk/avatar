@@ -23,6 +23,7 @@ import type { CoachSession, KnowledgeDocument, PresenterScript, RenderJob } from
 import { Icon } from '../../ui/Icon';
 import { Avatar, Button, Tabs } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
+import { VoiceDesignPanel } from '../tools/VoiceDesignPanel';
 import { MemoryDrawer } from './MemoryDrawer';
 import { MemoryPanel } from './MemoryPanel';
 
@@ -575,6 +576,13 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
           </div>
         )}
       </section>
+
+      <details className="creator-card persona-voice-design-card" aria-label="Voice design">
+        <summary>
+          <strong>Design a voice</strong>
+        </summary>
+        <VoiceDesignPanel compact />
+      </details>
     </div>
   );
 }

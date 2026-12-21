@@ -56,21 +56,37 @@ def test_wave3_info_registry_reports_local_capabilities(tmp_path: Path) -> None:
     assert body["missing_worker_pattern"]["available"] is False
     assert body["missing_worker_pattern"]["badge"] == "Needs local setup"
     capabilities = {item["id"]: item for item in body["capabilities"]}
-    assert set(capabilities) == {"diagram", "vector", "mix_master"}
+    assert set(capabilities) == {
+        "diagram",
+        "vector",
+        "mix_master",
+        "sketch",
+        "erase",
+        "relight",
+        "voice_design",
+        "sense",
+    }
     for capability in capabilities.values():
         assert capability["local_only"] is True
-        assert capability["worker_required"] is False
+        assert isinstance(capability["worker_required"], bool)
         assert isinstance(capability["available"], bool)
         assert capability["label"]
         assert capability["note"]
         assert capability["missing_worker_note"]
         assert capability["endpoints"]
     assert capabilities["diagram"]["available"] is True
+    assert capabilities["diagram"]["worker_required"] is False
     assert capabilities["diagram"]["label"] == "Local diagram"
     assert capabilities["vector"]["available"] is True
+    assert capabilities["vector"]["worker_required"] is False
     assert capabilities["vector"]["label"] == "Local vector SVG"
     assert capabilities["mix_master"]["label"] == "Local audio master"
+    assert capabilities["mix_master"]["worker_required"] is False
     assert capabilities["mix_master"]["available"] is mix_master_service.ffmpeg_available(settings)
+    assert capabilities["sketch"]["worker_required"] is True
+    assert capabilities["sketch"]["available"] is False
+    assert capabilities["erase"]["worker_required"] is True
+    assert capabilities["erase"]["available"] is False
 
 
 def test_wave3_info_disables_mix_master_honestly_without_ffmpeg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

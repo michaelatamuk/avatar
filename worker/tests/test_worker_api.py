@@ -810,6 +810,45 @@ def test_voice_convert_forwards_source_reference_and_voice() -> None:
     assert empty.status_code == 400
 
 
+def test_erase_returns_honest_503_without_erase_module() -> None:
+    client, _, _ = make_client()
+    health = client.get("/health").json()
+    assert health["capabilities"]["erase"] is False
+    assert health["models"]["erase"]["state"] == "not_loaded"
+    response = client.post(
+        "/v1/erase",
+        files={"image": ("photo.png", b"fake-png", "image/png")},
+    )
+    assert response.status_code == 503
+    detail = response.json()["detail"].lower()
+    assert "needs local inpaint/removal worker" in detail
+    assert "no fake erase" in detail
+    bad_type = client.post(
+        "/v1/erase",
+        files={"image": ("notes.txt", b"hello", "text/plain")},
+    )
+    assert bad_type.status_code == 415
+    bad_mask = client.post(
+        "/v1/erase",
+        files={
+            "image": ("photo.png", b"fake-png", "image/png"),
+            "mask": ("mask.txt", b"hello", "text/plain"),
+        },
+    )
+    assert bad_mask.status_code == 415
+    empty = client.post(
+        "/v1/erase",
+        files={"image": ("photo.png", b"", "image/png")},
+    )
+    assert empty.status_code == 400
+    small_client, _, _ = make_client(max_audio_bytes=4)
+    large = small_client.post(
+        "/v1/erase",
+        files={"image": ("photo.png", b"0123456789", "image/png")},
+    )
+    assert large.status_code == 413
+
+
 def test_gesture_returns_honest_503_without_gesture_module() -> None:
     client, _, _ = make_client()
     health = client.get("/health").json()

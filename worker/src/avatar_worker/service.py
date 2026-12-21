@@ -199,6 +199,21 @@ class WorkerService:
         except Exception:
             return False
 
+    def erase_available(self) -> bool:
+        """True only when an inpaint engine module is configured and importable."""
+        backend = str(getattr(self.settings, "erase_backend", "none") or "none").strip().lower()
+        if backend in {"", "none", "off", "disabled"}:
+            return False
+        module = str(getattr(self.settings, "erase_module", "") or "").strip()
+        if not module:
+            return False
+        try:
+            import importlib.util
+
+            return importlib.util.find_spec(module) is not None
+        except Exception:
+            return False
+
     def _ensure_engines(self) -> None:
         if self._engines_created:
             return
@@ -241,6 +256,7 @@ class WorkerService:
             "clean": self._get_clean_engine().available(),
             "voice_convert": self._get_voice_convert_engine().available(),
             "gesture": self.gesture_available(),
+            "erase": self.erase_available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -327,6 +343,12 @@ class WorkerService:
                     backend=self.settings.gesture_backend,
                     model=self.settings.gesture_model,
                     error=None if self.gesture_available() else f"gesture module '{self.settings.gesture_module}' is not installed",
+                ),
+                "erase": ModelStatus(
+                    state="ready" if self.erase_available() else "not_loaded",
+                    backend=self.settings.erase_backend,
+                    model=self.settings.erase_model,
+                    error=None if self.erase_available() else f"erase module '{self.settings.erase_module}' is not installed",
                 ),
             },
         )

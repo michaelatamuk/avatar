@@ -22,6 +22,7 @@ import {
   type ShortsSuggestion,
 } from '../../api/shorts';
 import type { DubJob } from '../../api/studios';
+import { ErasePanel } from '../tools/ErasePanel';
 import { RevoicePanel } from './RevoicePanel';
 
 function errorMessage(error: unknown): string {
@@ -991,6 +992,13 @@ export function ShortsStudio() {
           <strong>Revoice a short clip</strong>
         </summary>
         <RevoicePanel />
+      </details>
+
+      <details className="creator-card shorts-erase-card" aria-label="Remove an object from a clip">
+        <summary>
+          <strong>Remove an object from a clip</strong>
+        </summary>
+        <ErasePanel compact />
       </details>
     </div>
   );

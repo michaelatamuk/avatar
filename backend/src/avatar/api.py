@@ -17531,3 +17531,364 @@ def mix_master_clip_download(clip_id: str, settings: Settings = Depends(get_sett
         filename=f"{clip_id}.wav",
         content_disposition_type="attachment",
     )
+
+
+# ---------------------------------------------------------------- Wave 3 batch 2 (local-only)
+
+
+from avatar.schemas import (  # noqa: E402
+    SenseAnalyzeRequest,
+    VoiceDesignCreateRequest,
+    VoiceDesignRenderRequest,
+)
+
+
+@router.get("/sketch/info")
+def sketch_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import sketch as sketch_service
+
+    return sketch_service.info(settings)
+
+
+@router.post("/sketch/preview")
+async def sketch_preview(
+    image: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import sketch as sketch_service
+
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Sketch image is too large")
+    try:
+        return await run_in_threadpool(
+            sketch_service.preview_sketch,
+            settings,
+            image_bytes=data,
+            filename=image.filename or "sketch.png",
+            media_type=image.content_type or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/sketch/previews/{preview_id}")
+def sketch_preview_file(preview_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import sketch as sketch_service
+
+    try:
+        path = sketch_service.preview_path(settings, preview_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sketch preview not found") from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=f"{preview_id}.png",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/sketch/previews/{preview_id}/download")
+def sketch_preview_download(preview_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import sketch as sketch_service
+
+    try:
+        path = sketch_service.preview_path(settings, preview_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sketch preview not found") from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=f"sketch-lineart-{preview_id}.png",
+        content_disposition_type="attachment",
+    )
+
+
+@router.post("/sketch/render")
+async def sketch_render(
+    sketch: UploadFile = File(...),
+    prompt: str = Form(default=""),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import sketch as sketch_service
+
+    data = await sketch.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Sketch image is too large")
+    try:
+        return await run_in_threadpool(
+            sketch_service.render_sketch,
+            settings,
+            sketch_bytes=data,
+            filename=sketch.filename or "sketch.png",
+            media_type=sketch.content_type or "",
+            prompt=prompt,
+        )
+    except sketch_service.SketchUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/erase/info")
+def erase_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import erase as erase_service
+
+    return erase_service.info(settings)
+
+
+@router.post("/erase/images", status_code=status.HTTP_201_CREATED)
+async def erase_image_create(
+    image: UploadFile = File(...),
+    mask: UploadFile | None = File(default=None),
+    prompt: str = Form(default=""),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import erase as erase_service
+
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Image is too large")
+    mask_data = b""
+    mask_filename = ""
+    if mask is not None and mask.filename:
+        mask_data = await mask.read(settings.max_upload_bytes + 1)
+        if len(mask_data) > settings.max_upload_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Mask is too large")
+        mask_filename = mask.filename
+    try:
+        return await run_in_threadpool(
+            erase_service.create_image,
+            settings,
+            image_bytes=data,
+            filename=image.filename or "image.png",
+            media_type=image.content_type or "",
+            mask_bytes=mask_data,
+            mask_filename=mask_filename,
+            prompt=prompt,
+        )
+    except erase_service.EraseUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/erase/videos", status_code=status.HTTP_201_CREATED)
+async def erase_video_create(
+    video: UploadFile = File(...),
+    prompt: str = Form(default=""),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import erase as erase_service
+
+    data = await video.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large")
+    try:
+        return await run_in_threadpool(
+            erase_service.create_video,
+            settings,
+            video_bytes=data,
+            filename=video.filename or "clip.mp4",
+            media_type=video.content_type or "",
+            prompt=prompt,
+        )
+    except erase_service.EraseUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/relight/presets")
+def relight_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import relight as relight_service
+
+    return relight_service.info(settings)
+
+
+@router.post("/relight/images", status_code=status.HTTP_201_CREATED)
+async def relight_image_create(
+    image: UploadFile = File(...),
+    preset: str = Form(default="warm"),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import relight as relight_service
+
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Image is too large")
+    try:
+        return await run_in_threadpool(
+            relight_service.create_image,
+            settings,
+            image_bytes=data,
+            filename=image.filename or "image.png",
+            media_type=image.content_type or "",
+            preset=preset,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/relight/images")
+def relight_images_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import relight as relight_service
+
+    return {"images": relight_service.list_images(settings)}
+
+
+@router.get("/relight/images/{image_id}")
+def relight_image_file(image_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import relight as relight_service
+
+    try:
+        path = relight_service.image_path(settings, image_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Relit image not found") from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=f"{image_id}.png",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/relight/images/{image_id}/download")
+def relight_image_download(image_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import relight as relight_service
+
+    try:
+        path = relight_service.image_path(settings, image_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Relit image not found") from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=f"relight-{image_id}.png",
+        content_disposition_type="attachment",
+    )
+
+
+@router.get("/voice-design/info")
+def voice_design_info() -> dict[str, Any]:
+    from avatar.services import voice_design as voice_design_service
+
+    return voice_design_service.info()
+
+
+@router.get("/voice-design/voices")
+def voice_design_voices_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import voice_design as voice_design_service
+
+    return {
+        "voices": voice_design_service.list_voices(settings),
+        "label": voice_design_service.LABEL,
+        "note": voice_design_service.NOTE,
+    }
+
+
+@router.post("/voice-design/voices", status_code=status.HTTP_201_CREATED)
+def voice_design_voice_create(
+    payload: VoiceDesignCreateRequest,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import voice_design as voice_design_service
+
+    try:
+        return voice_design_service.create_voice(
+            settings,
+            name=payload.name,
+            preset=payload.preset,
+            direction=payload.direction,
+            description=payload.description,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/voice-design/render")
+def voice_design_render(
+    payload: VoiceDesignRenderRequest,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    from avatar.services import voice_design as voice_design_service
+
+    try:
+        return voice_design_service.render(
+            settings,
+            voice,
+            text=payload.text,
+            voice_design_id=payload.voice_design_id,
+            preset=payload.preset,
+            direction=payload.direction,
+            language=payload.language,
+        )
+    except KeyError as exc:
+        detail = str(exc.args[0]) if exc.args else "Voice design not found"
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail) from exc
+    except VoiceUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/voice-design/renders/{render_id}")
+def voice_design_render_audio(render_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import voice_design as voice_design_service
+
+    try:
+        path = voice_design_service.render_path(settings, render_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Voice design render not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"{render_id}.wav",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/voice-design/renders/{render_id}/download")
+def voice_design_render_download(render_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import voice_design as voice_design_service
+
+    try:
+        path = voice_design_service.render_path(settings, render_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Voice design render not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"voice-design-{render_id}.wav",
+        content_disposition_type="attachment",
+    )
+
+
+@router.get("/sense/info")
+def sense_info() -> dict[str, Any]:
+    from avatar.services import sense as sense_service
+
+    return {
+        "label": sense_service.LABEL,
+        "note": sense_service.NOTE,
+        "local_only": True,
+        "worker_required": False,
+    }
+
+
+@router.post("/sense/analyze")
+def sense_analyze(payload: SenseAnalyzeRequest) -> dict[str, Any]:
+    from avatar.services import sense as sense_service
+
+    try:
+        return sense_service.analyze(
+            text=payload.text,
+            transcript=payload.transcript,
+            duration_s=payload.duration_s,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc

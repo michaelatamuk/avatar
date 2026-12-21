@@ -2249,3 +2249,24 @@ class VectorRenderRequest(BaseModel):
     style: str = Field(default="badge", max_length=40)
     palette: str = Field(default="calm", max_length=40)
     size: int | None = Field(default=None, ge=16, le=4096)
+
+
+class VoiceDesignCreateRequest(BaseModel):
+    name: str = Field(default="", max_length=200)
+    preset: str = Field(default="", max_length=80)
+    direction: str = Field(default="", max_length=40)
+    description: str = Field(default="", max_length=1000)
+
+
+class VoiceDesignRenderRequest(BaseModel):
+    text: str = Field(default="", max_length=10000)
+    voice_design_id: str = Field(default="", max_length=80)
+    preset: str = Field(default="", max_length=80)
+    direction: str = Field(default="", max_length=40)
+    language: str = Field(default="en", max_length=16)
+
+
+class SenseAnalyzeRequest(BaseModel):
+    text: str = Field(default="", max_length=100000)
+    transcript: str = Field(default="", max_length=100000)
+    duration_s: float | None = Field(default=None, ge=0, le=86400)
