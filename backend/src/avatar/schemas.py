@@ -2276,3 +2276,13 @@ class DuplexSessionCreate(BaseModel):
     persona_name: str = Field(default="", max_length=120)
     language: str = Field(default="en", max_length=16)
     voice_id: str = Field(default="", max_length=80)
+
+
+class InterpreterSessionCreate(BaseModel):
+    source_language: str = Field(default="en", max_length=32)
+    target_language: str = Field(default="es", max_length=32)
+    title: str = Field(default="", max_length=120)
+
+
+class InterpreterTranslateRequest(BaseModel):
+    text: str = Field(default="", max_length=10000)

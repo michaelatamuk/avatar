@@ -4,7 +4,7 @@ Companion to [avatar-expansion-plan-2026.md](avatar-expansion-plan-2026.md). Wav
 Wave 2 build the model abilities and studios; **Wave 3 makes the existing Apps and Studios
 feel alive, personal and finished**, without growing the top-level App list.
 
-Status: **in progress — 35 of 44 slices implemented locally and tested; deployment pending.** Batch 1 (10 slices) covers the capability registry, Diagram, Vector and Mix/Master cores with backend APIs, frontend Tools panels/tests, Imagine Diagram tab, Lookbook vector badge hook, and Podcast/Music Video Mix/Master hooks. Batch 2 (15 slices) covers Sketch (3), Erase (4), Relight (3), Voice Design / Direct (4) and Sense core heuristics (1) with backend services/routes, worker `/v1/erase` honest gate, frontend APIs/Tools panels/tests, Imagine Sketch and Remove tabs, Lookbook Relight card, Shorts/Documentary Erase cards, Persona/Casting Room Voice Design card and PracticeRoom Sense card, plus registry updates. Batch 3 (10 slices) covers Express (3), Gaze (2), the remaining Sense audio/face gates (2) and Duplex/Omni (3: worker `/v1/omni` gate plus backend turn-based STT + LLM + TTS sessions, Tools DuplexPanel and TalkView/PresentStudio hooks). Remaining: Interpreter (4), Avatar 3D (5), the optional local Omni full-duplex model adapter and secondary hooks/optional local engines listed as follow-ups; all worker-gated abilities stay honest without models and never fake output.
+Status: **complete locally — 44 of 44 slices implemented locally and tested; deployment pending.** Batch 1 (10 slices) covers the capability registry, Diagram, Vector and Mix/Master cores with backend APIs, frontend Tools panels/tests, Imagine Diagram tab, Lookbook vector badge hook, and Podcast/Music Video Mix/Master hooks. Batch 2 (15 slices) covers Sketch (3), Erase (4), Relight (3), Voice Design / Direct (4) and Sense core heuristics (1) with backend services/routes, worker `/v1/erase` honest gate, frontend APIs/Tools panels/tests, Imagine Sketch and Remove tabs, Lookbook Relight card, Shorts/Documentary Erase cards, Persona/Casting Room Voice Design card and PracticeRoom Sense card, plus registry updates. Batch 3 (10 slices) covers Express (3), Gaze (2), the remaining Sense audio/face gates (2) and Duplex/Omni (3: worker `/v1/omni` gate plus backend turn-based STT + LLM + TTS sessions, Tools DuplexPanel and TalkView/PresentStudio hooks). Batch 4 (9 slices) completes Interpreter (4: worker `/v1/interpreter` honest gate, backend sessions/translation with configured non-mock LLM or labelled local phrase/echo fallback, Tools InterpreterPanel, Dub/Talk hooks) and Avatar 3D (5: worker `/v1/avatar3d` honest rig gate, backend static GLB via local TripoSR sculpt worker or honest 422, Tools Avatar3DPanel, Persona/Exhibit hooks, Present/Live Show disabled 3D avatar clip card). All worker-gated abilities (Sketch generation, Erase, Express, Gaze, Omni full-duplex, streaming Interpreter, rigged Avatar 3D and animated 3D avatar clips) stay honest without their optional local models and never fake output. Optional local engines (ControlNet Sketch, LaMa/ProPainter, IC-Light/SwitchLight, directed TTS, wav2vec2/MediaPipe, EMO/JoyVASA/Hallo, DeepVOG, Qwen-Omni/Moshi, SeamlessStreaming, PIFuHD/ECON/TeCH/SMPL-X) remain uninstalled optional follow-ups; secondary hooks not listed in the batch statuses remain optional polish.
 
 ## Goals
 
@@ -163,10 +163,39 @@ Express/Gaze card in Present Studio and a compact turn-based duplex box in TalkV
 `web/src/views/tools/Wave3Batch3.test.tsx`; unused optional engines (EMO/DeepVOG/Omni) remain
 uninstalled and are never faked.
 
+Batch 4 status: **implemented locally (tests + `tsc` + ruff green; deploy pending) — Wave 3 is
+44/44 slices complete locally.** Interpreter (`services/interpreter.py`, `GET /api/interpreter/info`,
+`POST/GET /api/interpreter/sessions`, `GET /api/interpreter/sessions/{id}`,
+`POST /api/interpreter/sessions/{id}/translate`, worker `/v1/interpreter` honest streaming gate)
+stores short sessions under `~/.avatar/interpreter`, validates languages/text/turn limits, and
+translates through the configured non-mock LLM when available or a deterministic clearly-labelled
+local phrase/echo fallback with an honest note; `/api/interpreter/info` reports streaming worker
+availability and the local Dub pipeline (STT + LLM + TTS) audio-fallback note with a latency
+caveat. Avatar 3D (`services/avatar3d.py`, `GET /api/avatar-3d/info`, `GET/POST /api/avatar-3d/models`,
+worker `/v1/avatar3d` honest rig gate) reports local Sculpt/TripoSR and rigged avatar-3d worker
+availability plus viewer/export limits; uploads use `sculpt_service.create_model(mode='model')` to
+return a real local GLB record stored under `~/.avatar/avatar-3d` referencing the GLB/preview, or
+return an honest 422 ("needs local TripoSR sculpt worker") with no fake model or stored record.
+The Wave 3 registry (`/api/wave3/info`) now advertises `interpreter` (`worker_required: true`,
+`fallback_available: true`) and `avatar3d` (`worker_required: true`, sculpt/rigged availability
+flags) with honest notes. Frontend adds `api/interpreter.ts`, `api/avatar3d.ts`, Tools
+`InterpreterPanel` and `Avatar3DPanel` (mounted on `/tools`), compact `InterpreterPanel` hooks in
+Dub Studio and TalkView, compact `Avatar3DPanel` hooks in PersonaView Look & voice and Exhibit
+Studio, and a compact disabled "3D avatar clip" card (`Avatar3DClipCard`) in Present Studio and
+Live Show Studio driven by `/api/avatar-3d/info`. Tests: `backend/tests/test_wave3_batch4.py`,
+worker `/v1/interpreter` and `/v1/avatar3d` gate tests, and
+`web/src/views/tools/Wave3Batch4.test.tsx`; batch 1/2 registry expectations updated for the final
+13 Wave 3 capabilities. Honest model limits: streaming Interpreter (SeamlessStreaming/quantized
+Omni), rigged/animated Avatar 3D (PIFuHD/ECON/TeCH/SMPL-X), Duplex/Omni full-duplex,
+Express (EMO), Gaze (DeepVOG) and the other worker-gated abilities remain disabled without their
+optional local engines and never fake output.
+
 ## Open decisions before Phase 2/3/5
 
 - Model licences: Kokoro, local multi-speaker TTS, F5-TTS, Qwen-Omni, SeamlessStreaming, IC-Light,
   ProPainter, PIFuHD/ECON/TeCH — record licence notes before recommending weights.
-- Avatar 3D viewer/export target and GB budget for a browser GLB viewer.
+- Avatar 3D viewer/export target and GB budget for a browser GLB viewer. (Wave 3 local delivery
+  keeps static GLB download + source-portrait preview; a live rigged viewer and animated 3D avatar
+  clips stay honestly disabled until a local avatar-3d worker exists.)
 - Where Sense signals appear: avoid clinical claims in Care; label everything as heuristic.
 - Keep Apps hub at 9–10; all Wave 3 modes live inside existing Apps/Studios.

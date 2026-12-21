@@ -240,6 +240,14 @@ class WorkerService:
         """True only when a full-duplex Omni engine module is configured and importable."""
         return self._optional_module_available("omni_backend", "omni_module")
 
+    def interpreter_available(self) -> bool:
+        """True only when a streaming translation engine module is configured and importable."""
+        return self._optional_module_available("interpreter_backend", "interpreter_module")
+
+    def avatar3d_available(self) -> bool:
+        """True only when a rigged 3D avatar engine module is configured and importable."""
+        return self._optional_module_available("avatar3d_backend", "avatar3d_module")
+
     def _ensure_engines(self) -> None:
         if self._engines_created:
             return
@@ -286,6 +294,8 @@ class WorkerService:
             "express": self.express_available(),
             "gaze": self.gaze_available(),
             "omni": self.omni_available(),
+            "interpreter": self.interpreter_available(),
+            "avatar3d": self.avatar3d_available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -396,6 +406,18 @@ class WorkerService:
                     backend=self.settings.omni_backend,
                     model=self.settings.omni_model,
                     error=None if self.omni_available() else f"omni module '{self.settings.omni_module}' is not installed",
+                ),
+                "interpreter": ModelStatus(
+                    state="ready" if self.interpreter_available() else "not_loaded",
+                    backend=self.settings.interpreter_backend,
+                    model=self.settings.interpreter_model,
+                    error=None if self.interpreter_available() else f"interpreter module '{self.settings.interpreter_module}' is not installed",
+                ),
+                "avatar3d": ModelStatus(
+                    state="ready" if self.avatar3d_available() else "not_loaded",
+                    backend=self.settings.avatar3d_backend,
+                    model=self.settings.avatar3d_model,
+                    error=None if self.avatar3d_available() else f"avatar3d module '{self.settings.avatar3d_module}' is not installed",
                 ),
             },
         )

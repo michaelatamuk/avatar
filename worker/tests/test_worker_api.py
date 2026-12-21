@@ -962,3 +962,88 @@ def test_gesture_returns_honest_503_without_gesture_module() -> None:
         files={"photo": ("person.png", b"", "image/png")},
     )
     assert empty.status_code == 400
+
+
+def test_interpreter_and_avatar3d_return_honest_503_without_modules() -> None:
+    client, _, _ = make_client()
+    health = client.get("/health").json()
+    assert health["capabilities"]["interpreter"] is False
+    assert health["capabilities"]["avatar3d"] is False
+    assert health["models"]["interpreter"]["state"] == "not_loaded"
+    assert health["models"]["avatar3d"]["state"] == "not_loaded"
+    assert "interpreter module" in (health["models"]["interpreter"]["error"] or "")
+    assert "avatar3d module" in (health["models"]["avatar3d"]["error"] or "")
+
+    interpreted = client.post(
+        "/v1/interpreter",
+        data={"text": "Hello", "source_language": "en", "target_language": "es"},
+    )
+    assert interpreted.status_code == 503
+    detail = interpreted.json()["detail"].lower()
+    assert "needs local streaming translation worker" in detail
+    assert "no fake streaming translation" in detail
+    with_audio = client.post(
+        "/v1/interpreter",
+        data={"source_language": "en", "target_language": "es"},
+        files={"audio": ("speech.wav", b"RIFFaudio", "audio/wav")},
+    )
+    assert with_audio.status_code == 503
+    assert client.post("/v1/interpreter", data={"text": "  ", "target_language": "es"}).status_code == 422
+    assert client.post("/v1/interpreter", data={"text": "Hello"}).status_code == 422
+    assert client.post("/v1/interpreter", data={"text": "a" * 4001, "target_language": "es"}).status_code == 422
+    assert (
+        client.post(
+            "/v1/interpreter",
+            data={"text": "Hello", "target_language": "es"},
+            files={"audio": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/v1/interpreter",
+            data={"text": "Hello", "target_language": "es"},
+            files={"audio": ("speech.wav", b"", "audio/wav")},
+        ).status_code
+        == 400
+    )
+    small_client, _, _ = make_client(max_audio_bytes=4)
+    assert (
+        small_client.post(
+            "/v1/interpreter",
+            data={"target_language": "es"},
+            files={"audio": ("speech.wav", b"0123456789", "audio/wav")},
+        ).status_code
+        == 413
+    )
+
+    avatar = client.post(
+        "/v1/avatar3d",
+        files={"image": ("portrait.png", b"fake-png", "image/png")},
+    )
+    assert avatar.status_code == 503
+    avatar_detail = avatar.json()["detail"].lower()
+    assert "needs local avatar-3d worker" in avatar_detail
+    assert "no fake 3d avatar" in avatar_detail
+    assert (
+        client.post(
+            "/v1/avatar3d",
+            files={"image": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/v1/avatar3d",
+            files={"image": ("portrait.png", b"", "image/png")},
+        ).status_code
+        == 400
+    )
+    small_client, _, _ = make_client(max_audio_bytes=4)
+    assert (
+        small_client.post(
+            "/v1/avatar3d",
+            files={"image": ("portrait.png", b"0123456789", "image/png")},
+        ).status_code
+        == 413
+    )

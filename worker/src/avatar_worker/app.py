@@ -888,6 +888,88 @@ def create_app(
             detail="Omni engine module is present but full-duplex inference is not configured in this worker; no fake full-duplex audio was produced.",
         )
 
+    @app.post("/v1/interpreter", dependencies=[Depends(verify_token)])
+    async def interpreter(
+        text: str = Form(default=""),
+        source_language: str = Form(default=""),
+        target_language: str = Form(default=""),
+        audio: UploadFile | None = File(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Optional local streaming translation endpoint; honest 503 unless a streaming engine is installed."""
+        cleaned = " ".join(str(text or "").split())
+        if len(cleaned) > 4000:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text is too long")
+        tgt = " ".join(str(target_language or "").split()).lower()
+        if not tgt:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Target language is required")
+        if len(tgt) > 32 or len(str(source_language or "").strip()) > 32:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Language code is too long")
+        audio_data = b""
+        if audio is not None and audio.filename:
+            audio_type = (audio.content_type or "").split(";")[0].strip().lower()
+            if audio_type and audio_type not in ALLOWED_AUDIO_TYPES:
+                raise HTTPException(
+                    status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                    detail="Audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+                )
+            audio_data = await audio.read(settings.max_audio_bytes + 1)
+            if len(audio_data) > settings.max_audio_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Audio is too large",
+                )
+            if not audio_data:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+        if not cleaned and not audio_data:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text or audio is required")
+        if not svc.interpreter_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "Streaming speech-to-speech translation needs local streaming translation worker "
+                    "(SeamlessStreaming / quantized Omni); no fake streaming translation was produced "
+                    f"(interpreter module '{settings.interpreter_module}' is not installed)."
+                ),
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Interpreter engine module is present but streaming inference is not configured in this worker; no fake streaming translation was produced.",
+        )
+
+    @app.post("/v1/avatar3d", dependencies=[Depends(verify_token)])
+    async def avatar3d(
+        image: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Optional local rigged 3D avatar endpoint; honest 503 unless a rigged-avatar engine is installed."""
+        content_type = (image.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Portrait must be JPEG, PNG or WebP",
+            )
+        data = await image.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Portrait is too large",
+            )
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Portrait is empty")
+        if not svc.avatar3d_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "Rigged 3D avatar generation needs local avatar-3d worker (PIFuHD/ECON/TeCH/SMPL-X); "
+                    f"no fake 3D avatar was produced (avatar3d module '{settings.avatar3d_module}' is not installed)."
+                ),
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Avatar 3D engine module is present but rigged avatar inference is not configured in this worker; no fake 3D avatar was produced.",
+        )
+
     @app.post("/v1/translate", dependencies=[Depends(verify_token)])
     async def translate_local(
         text: str = Form(default=""),

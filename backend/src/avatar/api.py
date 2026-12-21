@@ -173,6 +173,8 @@ from avatar.schemas import (
     HealthClaimCheckRequest,
     HealthRead,
     IdleLoopRequest,
+    InterpreterSessionCreate,
+    InterpreterTranslateRequest,
     KaraokeProjectUpdate,
     KioskSessionCreate,
     KnowledgeChunkRead,
@@ -18088,3 +18090,114 @@ def duplex_session_audio(
         content_disposition_type="inline",
         headers={"Cache-Control": "private, max-age=3600"},
     )
+
+
+@router.get("/interpreter/info")
+def interpreter_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import interpreter as interpreter_service
+
+    return interpreter_service.info(settings)
+
+
+@router.post("/interpreter/sessions", status_code=status.HTTP_201_CREATED)
+def interpreter_session_create(
+    payload: InterpreterSessionCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import interpreter as interpreter_service
+
+    try:
+        return interpreter_service.create_session(
+            settings,
+            source_language=payload.source_language,
+            target_language=payload.target_language,
+            title=payload.title,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/interpreter/sessions")
+def interpreter_sessions_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import interpreter as interpreter_service
+
+    return {
+        "sessions": interpreter_service.list_sessions(settings),
+        "label": interpreter_service.LABEL,
+        "local_only": True,
+        "note": interpreter_service.info(settings)["note"],
+    }
+
+
+@router.get("/interpreter/sessions/{session_id}")
+def interpreter_session_read(session_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import interpreter as interpreter_service
+
+    try:
+        return interpreter_service.get_session(settings, session_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Interpreter session not found") from exc
+
+
+@router.post("/interpreter/sessions/{session_id}/translate")
+def interpreter_session_translate(
+    session_id: str,
+    payload: InterpreterTranslateRequest,
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict[str, Any]:
+    from avatar.services import interpreter as interpreter_service
+
+    try:
+        return interpreter_service.translate(settings, session_id=session_id, text=payload.text, llm=llm)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Interpreter session not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/avatar-3d/info")
+def avatar3d_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import avatar3d as avatar3d_service
+
+    return avatar3d_service.info(settings)
+
+
+@router.get("/avatar-3d/models")
+def avatar3d_models_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import avatar3d as avatar3d_service
+
+    return {
+        "models": avatar3d_service.list_models(settings),
+        "label": avatar3d_service.LABEL,
+        "local_only": True,
+        "note": avatar3d_service.VIEWER_NOTE,
+    }
+
+
+@router.get("/avatar-3d/models/{model_id}")
+def avatar3d_model_read(model_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import avatar3d as avatar3d_service
+
+    record = avatar3d_service.get_model(settings, model_id)
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Avatar 3D model not found")
+    return record
+
+
+@router.post("/avatar-3d/models", status_code=status.HTTP_201_CREATED)
+async def avatar3d_model_create(
+    image: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import avatar3d as avatar3d_service
+
+    data = await image.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Upload is too large")
+    try:
+        return await run_in_threadpool(avatar3d_service.create_model, settings, image_bytes=data)
+    except avatar3d_service.Avatar3DUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc

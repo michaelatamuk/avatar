@@ -16,6 +16,7 @@ import {
   type LiveShowProject,
 } from '../../api/liveShow';
 import { soundClips, type SoundClip } from '../../api/sound';
+import { Avatar3DClipCard } from '../tools/Avatar3DClipCard';
 import { RevoicePanel } from './RevoicePanel';
 import { ScribeSummary } from './ScribeSummary';
 
@@ -213,6 +214,7 @@ export function LiveShowStudio() {
   const [projects, setProjects] = useState<LiveShowProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAvatar3dClip, setShowAvatar3dClip] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [host, setHost] = useState('');
@@ -841,6 +843,17 @@ export function LiveShowStudio() {
           <strong>Revoice a host clip</strong>
         </summary>
         <RevoicePanel />
+      </details>
+
+      <details
+        className="creator-card live-show-avatar3d-card"
+        aria-label="3D avatar clip"
+        onToggle={(event) => setShowAvatar3dClip(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>3D avatar clip (needs local avatar-3d worker)</strong>
+        </summary>
+        {showAvatar3dClip && <Avatar3DClipCard compact />}
       </details>
     </div>
   );

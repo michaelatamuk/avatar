@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n';
+import { Avatar3DPanel } from '../tools/Avatar3DPanel';
 import { CaptureTourPanel } from '../tools/CaptureTourPanel';
 import { DiagramPanel } from '../tools/DiagramPanel';
 import { DressTryOnPanel } from '../tools/DressTryOnPanel';
@@ -8,6 +9,7 @@ import { ErasePanel } from '../tools/ErasePanel';
 import { ExpressPanel } from '../tools/ExpressPanel';
 import { GazePanel } from '../tools/GazePanel';
 import { GestureClipPanel } from '../tools/GestureClipPanel';
+import { InterpreterPanel } from '../tools/InterpreterPanel';
 import { MirrorMotionPanel } from '../tools/MirrorMotionPanel';
 import { MixMasterPanel } from '../tools/MixMasterPanel';
 import { RelightPanel } from '../tools/RelightPanel';
@@ -118,6 +120,25 @@ const WAVE3_BATCH3_TOOLS = [
     title: 'Try a turn-based conversation',
     description:
       'Full-duplex speech needs a local Omni worker. Without it, turns use the existing local STT + LLM + TTS pipeline with an honest latency note.',
+  },
+];
+
+const WAVE3_BATCH4_TOOLS = [
+  {
+    id: 'interpreter',
+    anchor: 'tool-interpreter',
+    eyebrow: 'Wave 3 - Interpreter',
+    title: 'Translate in a bilingual session',
+    description:
+      'Streaming speech translation needs a local streaming worker. Without it, text sessions use the configured non-mock LLM or a labelled local phrase/echo fallback, with the Dub pipeline as the audio fallback.',
+  },
+  {
+    id: 'avatar-3d',
+    anchor: 'tool-avatar-3d',
+    eyebrow: 'Wave 3 - Avatar 3D',
+    title: 'Create a 3D avatar',
+    description:
+      'Make a static GLB avatar from a portrait with the local TripoSR sculpt worker. Rigged avatars and 3D avatar clips need a local avatar-3d worker and stay disabled honestly without it.',
   },
 ];
 
@@ -486,6 +507,34 @@ export function OtherToolsView() {
       </div>
       <div className="tools-utility-panels" id="tool-duplex">
         <DuplexPanel />
+      </div>
+      <header className="studios-shelf-head">
+        <p className="eyebrow">Wave 3 batch 4</p>
+        <h2>Interpreter and 3D avatar</h2>
+        <p className="studios-shelf-sub">
+          Text translation with an honest streaming worker gate and static GLB avatar creation
+          through the local TripoSR sculpt worker; rigged animation stays worker-gated.
+        </p>
+      </header>
+      <div className="studios-card-grid">
+        {WAVE3_BATCH4_TOOLS.map((tool) => (
+          <article key={tool.id} className="studios-card" data-tool={tool.id}>
+            <span className="eyebrow">{tool.eyebrow}</span>
+            <h3>{tool.title}</h3>
+            <p>{tool.description}</p>
+            <div className="persona-action-row">
+              <a className="ui-button ui-button-primary" href={`#${tool.anchor}`}>
+                Open {tool.title}
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="tools-utility-panels" id="tool-interpreter">
+        <InterpreterPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-avatar-3d">
+        <Avatar3DPanel />
       </div>
     </div>
   );

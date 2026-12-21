@@ -14,6 +14,7 @@ import type { Message } from '../../types';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
 import { DuplexPanel } from '../tools/DuplexPanel';
+import { InterpreterPanel } from '../tools/InterpreterPanel';
 
 const STARTERS = [
   'Tell me a story',
@@ -49,6 +50,7 @@ export function TalkView() {
   const audioCacheRef = useRef<Record<string, string>>({});
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [showDuplex, setShowDuplex] = useState(false);
+  const [showInterpreter, setShowInterpreter] = useState(false);
   const [liveCallId, setLiveCallId] = useState<string | null>(null);
   const [videoBusy, setVideoBusy] = useState(false);
   const [videoBusyMessageId, setVideoBusyMessageId] = useState<string | null>(null);
@@ -512,6 +514,17 @@ export function TalkView() {
           <strong>Try full-duplex conversation (turn-based fallback)</strong>
         </summary>
         {showDuplex && <DuplexPanel compact />}
+      </details>
+
+      <details
+        className="creator-card talk-interpreter-card"
+        aria-label="Text interpreter"
+        onToggle={(event) => setShowInterpreter(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>Translate text (local LLM or script fallback)</strong>
+        </summary>
+        {showInterpreter && <InterpreterPanel compact />}
       </details>
 
       {persona && memoryOpen && (

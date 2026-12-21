@@ -68,6 +68,8 @@ def test_wave3_info_registry_reports_local_capabilities(tmp_path: Path) -> None:
         "express",
         "gaze",
         "duplex",
+        "interpreter",
+        "avatar3d",
     }
     for capability in capabilities.values():
         assert capability["local_only"] is True

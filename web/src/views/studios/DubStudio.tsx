@@ -13,6 +13,7 @@ import {
 } from '../../api/studios';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
+import { InterpreterPanel } from '../tools/InterpreterPanel';
 import { RevoicePanel } from './RevoicePanel';
 
 function errorMessage(error: unknown): string {
@@ -40,6 +41,7 @@ export function DubStudio() {
   const [editScript, setEditScript] = useState('');
   const [editVoiceId, setEditVoiceId] = useState('default');
   const [saving, setSaving] = useState(false);
+  const [showInterpreter, setShowInterpreter] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -462,6 +464,17 @@ export function DubStudio() {
           )}
         </section>
       )}
+
+      <details
+        className="creator-card dub-interpreter-card"
+        aria-label="Text interpreter"
+        onToggle={(event) => setShowInterpreter(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>Translate text (interpreter fallback)</strong>
+        </summary>
+        {showInterpreter && <InterpreterPanel compact />}
+      </details>
     </div>
   );
 }

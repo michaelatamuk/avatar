@@ -117,6 +117,16 @@ class WorkerSettings(BaseSettings):
     omni_module: str = "qwen_omni"
     omni_model: str = "Qwen/Qwen2.5-Omni-7B"
 
+    # Optional local streaming speech translation (Interpreter): disabled unless a module is installed.
+    interpreter_backend: str = "seamless_streaming"
+    interpreter_module: str = "seamless_streaming"
+    interpreter_model: str = "SeamlessStreaming"
+
+    # Optional local rigged 3D avatar engine (Avatar 3D): disabled unless a module is installed.
+    avatar3d_backend: str = "avatar3d"
+    avatar3d_module: str = "avatar3d_engine"
+    avatar3d_model: str = "PIFuHD/ECON/TeCH/SMPL-X"
+
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False

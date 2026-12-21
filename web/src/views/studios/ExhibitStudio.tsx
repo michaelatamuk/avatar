@@ -13,6 +13,7 @@ import {
   type ExhibitObject,
   type ExhibitProject,
 } from '../../api/exhibit';
+import { Avatar3DPanel } from '../tools/Avatar3DPanel';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -247,6 +248,7 @@ export function ExhibitStudio() {
   const [eIntro, setEIntro] = useState('');
   const [eGuide, setEGuide] = useState('');
   const [savingExhibit, setSavingExhibit] = useState(false);
+  const [showAvatar3d, setShowAvatar3d] = useState(false);
   const [objectFilter, setObjectFilter] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -685,6 +687,17 @@ export function ExhibitStudio() {
           )}
         </section>
       )}
+
+      <details
+        className="creator-card exhibit-avatar3d-card"
+        aria-label="Avatar 3D"
+        onToggle={(event) => setShowAvatar3d(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>Create a 3D avatar from a portrait (needs local sculpt worker)</strong>
+        </summary>
+        {showAvatar3d && <Avatar3DPanel compact />}
+      </details>
     </div>
   );
 }

@@ -3,10 +3,13 @@
 Batch 1 abilities (Diagram, Vector, Mix/Master) are CPU-first and never require a GPU worker.
 Batch 2 abilities (Sketch, Erase, Relight, Voice Design and Sense) add worker-gated creation
 modes and deterministic local fallbacks. Batch 3 adds Express, Gaze, Sense audio/face gates and
-Duplex/Omni (turn-based STT + LLM + TTS fallback). The registry advertises each ability's label,
-availability, honest note and what local setup is needed when unavailable; the UI can render
-disabled / "needs local setup" states from this data without faking output. No cloud service is
-referenced or called.
+Duplex/Omni (turn-based STT + LLM + TTS fallback). Batch 4 adds Interpreter (text translation
+through the configured non-mock LLM or labelled local phrase/echo fallback, with the local Dub
+pipeline as the audio fallback) and Avatar 3D (static GLB through the local TripoSR sculpt worker;
+rigged avatars and 3D avatar clips gated behind a local avatar-3d worker). The registry advertises
+each ability's label, availability, honest note and what local setup is needed when unavailable;
+the UI can render disabled / "needs local setup" states from this data without faking output. No
+cloud service is referenced or called.
 """
 
 from __future__ import annotations
@@ -14,11 +17,13 @@ from __future__ import annotations
 from typing import Any
 
 from avatar.config import Settings
+from avatar.services import avatar3d as avatar3d_service
 from avatar.services import diagram as diagram_service
 from avatar.services import duplex as duplex_service
 from avatar.services import erase as erase_service
 from avatar.services import express as express_service
 from avatar.services import gaze as gaze_service
+from avatar.services import interpreter as interpreter_service
 from avatar.services import mix_master as mix_master_service
 from avatar.services import relight as relight_service
 from avatar.services import sense as sense_service
@@ -45,6 +50,8 @@ def info(settings: Settings) -> dict[str, Any]:
     express = express_service.info(settings)
     gaze = gaze_service.info(settings)
     duplex = duplex_service.info(settings)
+    interpreter = interpreter_service.info(settings)
+    avatar3d = avatar3d_service.info(settings)
     capabilities: list[dict[str, Any]] = [
         {
             "id": "diagram",
@@ -281,6 +288,58 @@ def info(settings: Settings) -> dict[str, Any]:
             ),
             "optional_engine": duplex["optional_engine"],
             "endpoints": list(duplex["endpoints"]),
+        },
+        {
+            "id": "interpreter",
+            "title": "Interpreter",
+            "description": (
+                "Streaming speech-to-speech translation gated behind a local streaming translation worker; "
+                "without it, text sessions translate through the configured non-mock LLM or a labelled local "
+                "phrase/echo fallback, with the local Dub pipeline (STT + LLM + TTS) as the audio fallback."
+            ),
+            "local_only": True,
+            "worker_required": True,
+            "available": bool(interpreter["streaming_worker_available"]),
+            "fallback_available": bool(interpreter["fallback_available"]),
+            "label": interpreter["label"],
+            "note": interpreter["note"],
+            "streaming_note": interpreter["streaming_note"],
+            "fallback_note": interpreter["fallback_note"],
+            "missing_worker_note": (
+                "Streaming speech-to-speech translation needs a local streaming worker "
+                "(SeamlessStreaming / quantized Omni). Without it, text translation uses the configured "
+                "non-mock LLM or a deterministic labelled local phrase/echo fallback, and the local Dub "
+                "pipeline (STT + LLM + TTS) is the audio fallback with a latency note; no fake streaming "
+                "audio is produced."
+            ),
+            "optional_engine": interpreter["optional_engine"],
+            "endpoints": list(interpreter["endpoints"]),
+        },
+        {
+            "id": "avatar3d",
+            "title": "Avatar 3D",
+            "description": (
+                "Single-photo 3D head/body and rigged avatar export. Static GLB models use the local "
+                "TripoSR sculpt worker; rigged animation and 3D avatar clips need a local avatar-3d worker "
+                "and stay disabled honestly when missing."
+            ),
+            "local_only": True,
+            "worker_required": True,
+            "available": bool(avatar3d["rigged_avatar_available"]),
+            "fallback_available": bool(avatar3d["sculpt_available"]),
+            "sculpt_available": bool(avatar3d["sculpt_available"]),
+            "rigged_avatar_available": bool(avatar3d["rigged_avatar_available"]),
+            "label": avatar3d["label"],
+            "note": avatar3d["note"],
+            "viewer_note": avatar3d["viewer_note"],
+            "rigged_note": avatar3d["rigged_note"],
+            "missing_worker_note": (
+                "Static GLB export needs the local TripoSR sculpt worker; rigged 3D avatars, a live rigged "
+                "viewer and animated 3D avatar clips need a local avatar-3d worker (PIFuHD/ECON/TeCH/SMPL-X). "
+                "No fake GLB or rigged animation is produced when they are unavailable."
+            ),
+            "optional_engine": avatar3d["optional_engine"],
+            "endpoints": list(avatar3d["endpoints"]),
         },
     ]
     return {

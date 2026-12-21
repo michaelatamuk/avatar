@@ -14,6 +14,7 @@ import { useVoice } from '../../state/VoiceProvider';
 import { Icon } from '../../ui/Icon';
 import { Button, Spinner, Stepper } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
+import { Avatar3DClipCard } from '../tools/Avatar3DClipCard';
 import { ExpressPanel } from '../tools/ExpressPanel';
 import { GazePanel } from '../tools/GazePanel';
 import { usePresenterBrand } from './hooks/usePresenterBrand';
@@ -97,6 +98,7 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
 
   const [step, setStep] = useState<StepId>('script');
   const [showPresenceTools, setShowPresenceTools] = useState(false);
+  const [showAvatar3dClip, setShowAvatar3dClip] = useState(false);
   const [templateId, setTemplateId] = useState(initialTemplate?.id ?? 'custom');
   const [aspect, setAspect] = useState(initialTemplate?.aspect ?? 'original');
   const [captions, setCaptions] = useState(initialTemplate?.captions ?? 'none');
@@ -1183,6 +1185,16 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
                 <GazePanel compact />
               </>
             )}
+          </details>
+          <details
+            className="creator-card present-avatar3d-card"
+            aria-label="3D avatar clip"
+            onToggle={(event) => setShowAvatar3dClip(event.currentTarget.open)}
+          >
+            <summary>
+              <strong>3D avatar clip (needs local avatar-3d worker)</strong>
+            </summary>
+            {showAvatar3dClip && <Avatar3DClipCard compact />}
           </details>
         </aside>
       </div>

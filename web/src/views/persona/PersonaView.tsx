@@ -23,6 +23,7 @@ import type { CoachSession, KnowledgeDocument, PresenterScript, RenderJob } from
 import { Icon } from '../../ui/Icon';
 import { Avatar, Button, Tabs } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
+import { Avatar3DPanel } from '../tools/Avatar3DPanel';
 import { VoiceDesignPanel } from '../tools/VoiceDesignPanel';
 import { MemoryDrawer } from './MemoryDrawer';
 import { MemoryPanel } from './MemoryPanel';
@@ -188,6 +189,7 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
   const [figurine, setFigurine] = useState<SculptModel | null>(null);
   const [figurineBusy, setFigurineBusy] = useState<'turntable' | 'model' | null>(null);
   const [figurineError, setFigurineError] = useState<string | null>(null);
+  const [showAvatar3d, setShowAvatar3d] = useState(false);
 
   useEffect(
     () => () => {
@@ -582,6 +584,17 @@ function LookVoiceTab({ personaId }: { personaId: string }) {
           <strong>Design a voice</strong>
         </summary>
         <VoiceDesignPanel compact />
+      </details>
+
+      <details
+        className="creator-card persona-avatar3d-card"
+        aria-label="Avatar 3D"
+        onToggle={(event) => setShowAvatar3d(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>Create a 3D avatar from a photo</strong>
+        </summary>
+        {showAvatar3d && <Avatar3DPanel compact />}
       </details>
     </div>
   );
