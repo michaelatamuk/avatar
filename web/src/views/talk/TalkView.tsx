@@ -15,7 +15,7 @@ import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
 import { DuplexPanel } from '../tools/DuplexPanel';
 import { InterpreterPanel } from '../tools/InterpreterPanel';
-import { NarrationCaption } from './NarrationCaption';
+import { NarratedText } from './NarratedText';
 
 const STARTERS = [
   'Tell me a story',
@@ -404,13 +404,16 @@ export function TalkView() {
                       <ProvenanceChip persona={persona} label="AI-generated" />
                     )}
                   </div>
-                  <p className="message-content">{message.content}</p>
-                  {message.role === 'assistant' && narrationMessageId === message.id && (
-                    <NarrationCaption
-                      text={message.content}
-                      currentTime={narrationTime}
-                      duration={narrationDuration}
-                    />
+                  {message.role === 'assistant' && narrationMessageId === message.id ? (
+                    <p className="message-content is-narrating" aria-label="Narrated reply">
+                      <NarratedText
+                        text={message.content}
+                        currentTime={narrationTime}
+                        duration={narrationDuration}
+                      />
+                    </p>
+                  ) : (
+                    <p className="message-content">{message.content}</p>
                   )}
                   {message.role === 'assistant' && persona && lastAssistant?.id === message.id && (
                     <div className="talk-message-actions">

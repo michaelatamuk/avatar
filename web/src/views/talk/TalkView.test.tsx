@@ -197,28 +197,30 @@ describe('TalkView', () => {
     expect(
       await screen.findByText('First sentence here. Second sentence follows!'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Narration captions' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Play voice' }));
-    const caption = await screen.findByRole('region', { name: 'Narration captions' });
-    expect(caption).toHaveTextContent('Sentence 1 of 2');
-    expect(caption).toHaveTextContent('First sentence here.');
-    expect(caption).not.toHaveTextContent('Second sentence follows!');
-    expect(caption.querySelector('.talk-narration-word.is-current')).toHaveTextContent('First');
+    const narrated = await screen.findByLabelText('Narrated reply');
+    expect(narrated).toHaveTextContent('First sentence here.');
+    expect(narrated).toHaveTextContent('Second sentence follows!');
+    expect(screen.queryByRole('region', { name: 'Narration captions' })).not.toBeInTheDocument();
+    expect(narrated.querySelector('.narration-word.is-current')).toHaveTextContent('First');
     await waitFor(() => expect(FakeAudio.latest).not.toBeNull());
     await act(async () => {
       const audio = FakeAudio.latest!;
       audio.currentTime = 3.8;
       audio.ontimeupdate?.();
     });
-    expect(caption).toHaveTextContent('Sentence 2 of 2');
-    expect(caption).toHaveTextContent('Second sentence follows!');
+    expect(narrated.querySelector('.narration-word.is-current')).toHaveTextContent('follows!');
+    expect(narrated.querySelectorAll('.narration-word.is-spoken')).toHaveLength(5);
     await act(async () => {
       const audio = FakeAudio.latest!;
       audio.currentTime = 4;
       audio.onended?.();
     });
     await waitFor(() =>
-      expect(screen.queryByRole('region', { name: 'Narration captions' })).not.toBeInTheDocument(),
+      expect(screen.queryByLabelText('Narrated reply')).not.toBeInTheDocument(),
     );
+    expect(
+      screen.getByText('First sentence here. Second sentence follows!'),
+    ).toBeInTheDocument();
   });
 });

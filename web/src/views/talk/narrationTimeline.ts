@@ -72,3 +72,13 @@ export function activeNarrationPosition(
   if (wordIndex < 0) wordIndex = segment.words.length - 1;
   return { segmentIndex, wordIndex };
 }
+
+export function activeNarrationWordIndex(timeline: NarrationSegment[], currentTime: number): number {
+  const { segmentIndex, wordIndex } = activeNarrationPosition(timeline, currentTime);
+  if (segmentIndex < 0 || wordIndex < 0) return -1;
+  let offset = 0;
+  for (let index = 0; index < segmentIndex; index += 1) {
+    offset += timeline[index]?.words.length ?? 0;
+  }
+  return offset + wordIndex;
+}
