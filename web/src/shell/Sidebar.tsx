@@ -115,6 +115,25 @@ export function Sidebar({
 
       <div className="ui-sidebar-divider" role="separator" />
 
+      <nav className="ui-sidebar-nav" aria-label="Library and settings">
+        <NavLink
+          to={ROUTES.library}
+          className={({ isActive }) => `ui-sidebar-link ${isActive ? 'is-active' : ''}`.trim()}
+        >
+          <Icon name="folder" size={18} />
+          {t('nav.library')}
+        </NavLink>
+        <NavLink
+          to="/settings"
+          className={({ isActive }) => `ui-sidebar-link ${isActive ? 'is-active' : ''}`.trim()}
+        >
+          <Icon name="settings" size={18} />
+          {t('nav.settings')}
+        </NavLink>
+      </nav>
+
+      <div className="ui-sidebar-divider" role="separator" />
+
       <label className="ui-language-select">
         <span className="ui-sidebar-label">{t('nav.language')}</span>
         <select

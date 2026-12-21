@@ -122,24 +122,6 @@ const TOOLS: ToolCard[] = [
     to: '/ask',
     action: 'Open Ask',
   },
-  {
-    id: 'library',
-    emoji: '🗂️',
-    title: 'Library',
-    description: 'Browse everything you made — clips, notes, reminders, shares and receipts.',
-    category: 'everyday',
-    to: '/library',
-    action: 'Open Library',
-  },
-  {
-    id: 'settings',
-    emoji: '⚙️',
-    title: 'Settings',
-    description: 'Tune models, privacy, channels and local connections.',
-    category: 'everyday',
-    to: '/settings',
-    action: 'Open Settings',
-  },
 ];
 
 export function OtherToolsView() {

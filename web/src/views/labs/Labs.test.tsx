@@ -80,7 +80,7 @@ describe('LabsLayout', () => {
   it('shows Labs sections with honest Available / Needs helper / Contract only badges', async () => {
     const { user } = renderLabs();
     expect(await screen.findByRole('heading', { level: 1, name: /Connect what you actually run/ })).toBeInTheDocument();
-    for (const label of ['Connectors (MCP)', 'Developer', 'Streaming & devices', 'Play & host', 'Experimental']) {
+    for (const label of ['Connectors (MCP)', 'Developer', 'Streaming & devices', 'Experimental']) {
       expect(screen.getByRole('tab', { name: label })).toBeInTheDocument();
     }
     expect(await screen.findByRole('heading', { name: 'MCP connectors' })).toBeInTheDocument();
@@ -100,19 +100,12 @@ describe('LabsLayout', () => {
     expect(within(obs).getByText(/Needs the local video renderer/)).toBeInTheDocument();
     expect(within(obs).getByRole('link', { name: 'Open overlay page' })).toHaveAttribute('href', '/overlay');
 
-    await user.click(screen.getByRole('tab', { name: 'Play & host' }));
-    const tabletop = screen.getByRole('heading', { name: 'Tabletop' }).closest('article')!;
-    expect(within(tabletop).getByText('Contract only')).toBeInTheDocument();
-    expect(within(tabletop).getByText(/Not installed in this build/)).toBeInTheDocument();
-
     await user.click(screen.getByRole('tab', { name: 'Experimental' }));
     const insights = screen.getByRole('heading', { name: 'Local insights' }).closest('article')!;
     expect(within(insights).getByText('Available')).toBeInTheDocument();
     expect(within(insights).getByText(/events stay local/)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Availability manifest' })).toBeInTheDocument();
-    expect(screen.getByText('What is ready in this studio')).toBeInTheDocument();
-    expect(screen.getAllByText('Needs setup').length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: 'Open setup' })[0]).toHaveAttribute('href', '/settings/models');
+    expect(screen.queryByRole('region', { name: 'Availability manifest' })).not.toBeInTheDocument();
+    expect(screen.queryByText('What is ready in this studio')).not.toBeInTheDocument();
   });
 
   it('manages MCP connectors full-page: create, check health and approve tools', async () => {

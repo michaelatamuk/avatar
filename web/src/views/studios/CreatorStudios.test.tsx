@@ -24,8 +24,8 @@ describe('Other tools', () => {
     expect(screen.getByRole('link', { name: /^Scan a document/ })).toHaveAttribute('href', '/tools/scan');
     expect(screen.getByRole('link', { name: /^Verify media/ })).toHaveAttribute('href', '/tools/verify');
     expect(screen.getByRole('link', { name: /^Ask/ })).toHaveAttribute('href', '/ask');
-    expect(screen.getByRole('link', { name: /^Library/ })).toHaveAttribute('href', '/library');
-    expect(screen.getByRole('link', { name: /^Settings/ })).toHaveAttribute('href', '/settings');
+    expect(screen.queryByRole('link', { name: /^Library/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Settings/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Curator Docent/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Enhance/ })).not.toBeInTheDocument();
   });

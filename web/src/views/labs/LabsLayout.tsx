@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api } from '../../api';
 import { StagePresence } from '../../shell/StagePresence';
 import { personaRoleLabel } from '../../shell/personaRole';
 import { useCapabilities } from '../../state/CapabilitiesProvider';
 import { usePersonas } from '../../state/PersonasProvider';
-import type { SystemAvailabilityComponent } from '../../types';
 import { Icon } from '../../ui/Icon';
 import { LabsConnectors } from './LabsConnectors';
 
@@ -134,46 +132,6 @@ function buildSections(status: {
       ],
     },
     {
-      id: 'play',
-      label: 'Play & host',
-      description:
-        'Optional Studios appear here only when installed in this build. Nothing is advertised before its UI exists.',
-      cards: [
-        {
-          id: 'tabletop',
-          name: 'Tabletop',
-          status: 'Contract only',
-          summary: 'Run a tabletop session with a hosted persona.',
-          requirement: 'Not installed in this build. It appears here only when the Studio package is installed.',
-          external: { href: `${DOCS_BASE}design/studio-redesign-2026.md`, label: 'Studio roadmap' },
-        },
-        {
-          id: 'roleplay',
-          name: 'Roleplay',
-          status: 'Contract only',
-          summary: 'Practice social or training scenarios in character.',
-          requirement: 'Not installed in this build. Use Practice for rehearsal until the Studio is installed.',
-          external: { href: `${DOCS_BASE}design/studio-redesign-2026.md`, label: 'Studio roadmap' },
-        },
-        {
-          id: 'drama',
-          name: 'Drama',
-          status: 'Contract only',
-          summary: 'Short audio drama episodes with multiple roles.',
-          requirement: 'Not installed in this build; no dead controls are shown.',
-          external: { href: `${DOCS_BASE}design/studio-redesign-2026.md`, label: 'Studio roadmap' },
-        },
-        {
-          id: 'reminiscence',
-          name: 'Reminiscence',
-          status: 'Contract only',
-          summary: 'Guided memory sharing with a calm companion.',
-          requirement: 'Not installed in this build. It appears here only when the Studio is installed.',
-          external: { href: `${DOCS_BASE}design/studio-redesign-2026.md`, label: 'Studio roadmap' },
-        },
-      ],
-    },
-    {
       id: 'experimental',
       label: 'Experimental',
       description: 'Local-only experiments and diagnostics that stay off until you choose them.',
@@ -205,20 +163,6 @@ export function LabsLayout() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { meta, voiceReady, lipsyncReady, liveTransport } = useCapabilities();
   const { activePersona } = usePersonas();
-  const [availability, setAvailability] = useState<SystemAvailabilityComponent[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .systemAvailability()
-      .then((manifest) => {
-        if (!cancelled) setAvailability(manifest.components);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
   const liveMode = String((liveTransport as { mode?: string } | null)?.mode ?? 'websocket');
   const liveTurnServer = Boolean(
     (liveTransport as { turn_server_configured?: boolean } | null)?.turn_server_configured,
@@ -251,8 +195,8 @@ export function LabsLayout() {
             Connect what you <em>actually run.</em>
           </h1>
           <p className="labs-hero-sub">
-            MCP tools, API contracts, streaming helpers and optional Studios — labeled honestly as
-            Available, Needs helper or Contract only.
+            Connectors, API contracts, streaming helpers and local experiments. Studio readiness
+            and model setup live in Settings.
           </p>
         </div>
         {activePersona && (
@@ -268,34 +212,6 @@ export function LabsLayout() {
           </div>
         )}
       </header>
-
-      {availability && availability.length > 0 && (
-        <section className="labs-availability" aria-label="Availability manifest">
-          <span className="field-label">What is ready in this studio</span>
-          <div className="labs-availability-grid">
-            {availability.map((item) => (
-              <article key={item.id} className="labs-availability-item">
-                <span
-                  className={`labs-badge labs-badge-${item.status.replace(/_/g, '-')}`}
-                >
-                  {item.status === 'available'
-                    ? 'Available'
-                    : item.status === 'contract_only'
-                      ? 'Contract only'
-                      : 'Needs setup'}
-                </span>
-                <strong>{item.label}</strong>
-                <span className="note-meta">{item.detail}</span>
-                {item.status !== 'available' && (
-                  <Link className="text-button" to={item.setup}>
-                    Open setup
-                  </Link>
-                )}
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
 
       <div className="library-tabs-bar">
         <div className="ui-tabs labs-tabs" role="tablist" aria-label="Labs sections">
