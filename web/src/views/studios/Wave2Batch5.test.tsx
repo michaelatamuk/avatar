@@ -263,23 +263,10 @@ describe('Wave 2 batch 5 tools', () => {
       'href',
       '#tool-gesture',
     );
-    expect(screen.getByRole('link', { name: 'Open Photo tour spaces' })).toHaveAttribute(
-      'href',
-      '#tool-capture',
-    );
-    expect(screen.getByRole('link', { name: 'Open Restyle clips' })).toHaveAttribute(
-      'href',
-      '#tool-restyle',
-    );
-    expect(screen.getByRole('link', { name: 'Open Dress try-on' })).toHaveAttribute(
-      'href',
-      '#tool-dress',
-    );
     expect(screen.getByRole('region', { name: 'Mirror motion check' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Gesture clips' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Capture photo tours' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Restyle clips' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Dress try-on' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open Restyle clips' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Dress try-on' })).not.toBeInTheDocument();
     expect(await screen.findAllByText('Needs local gesture worker')).not.toHaveLength(0);
   });
 });

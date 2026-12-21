@@ -35,11 +35,18 @@ describe('Apps hub', () => {
       '/sing',
       '/sound',
       '/personas/new',
+      '/enhance',
+      '/cutout',
+      '/dress',
+      '/clean',
+      '/revoice',
+      '/sculpt',
+      '/restyle',
     ]) {
       expect(hrefs).toContain(href);
     }
-    expect(screen.getByRole('button', { name: /All apps/ })).toHaveTextContent('All apps 9');
-    expect(within(screen.getByLabelText('Apps')).getAllByRole('article')).toHaveLength(9);
+    expect(screen.getByRole('button', { name: /All apps/ })).toHaveTextContent('All apps 16');
+    expect(within(screen.getByLabelText('Apps')).getAllByRole('article')).toHaveLength(16);
   });
 
   it('filters by category and search through URL state', async () => {
@@ -78,7 +85,7 @@ describe('Apps hub', () => {
     expect(window.localStorage.getItem('avatar.pinnedApps.v1')).toContain('"look"');
     expect(window.localStorage.getItem('avatar.pinnedApps.v1')).not.toContain('"imagine"');
 
-    expect(screen.getByRole('button', { name: /Images/ })).toHaveTextContent('Images 1');
+    expect(screen.getByRole('button', { name: /Images/ })).toHaveTextContent('Images 4');
     expect(screen.getByRole('button', { name: /All apps/ })).toHaveAttribute('aria-pressed', 'true');
   });
 

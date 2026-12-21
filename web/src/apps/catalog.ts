@@ -166,6 +166,76 @@ export const APP_CATALOG: AppCatalogEntry[] = [
     keywords: 'persona character casting photo voice memory roles',
     cta: 'Open Personas & Casting Room',
   },
+  {
+    id: 'enhance',
+    title: 'Enhance',
+    description: 'Upscale, sharpen or gently restore a photo on this machine.',
+    to: ROUTES.enhance,
+    icon: 'image',
+    category: 'visual',
+    keywords: 'upscale sharpen restore photo enhance',
+    cta: 'Open Enhance',
+  },
+  {
+    id: 'cutout',
+    title: 'Cutout',
+    description: 'Remove a background and download a transparent PNG.',
+    to: ROUTES.cutout,
+    icon: 'image',
+    category: 'visual',
+    keywords: 'background cutout transparent png remove',
+    cta: 'Open Cutout',
+  },
+  {
+    id: 'dress',
+    title: 'Dress',
+    description: 'Try a garment on a photo locally and download the result.',
+    to: ROUTES.dress,
+    icon: 'image',
+    category: 'visual',
+    keywords: 'dress tryon garment clothes outfit photo',
+    cta: 'Open Dress',
+  },
+  {
+    id: 'clean',
+    title: 'Clean',
+    description: 'Reduce background noise or split vocals from a stereo track.',
+    to: ROUTES.clean,
+    icon: 'wave',
+    category: 'audio',
+    keywords: 'audio denoise clean vocal split',
+    cta: 'Open Clean',
+  },
+  {
+    id: 'revoice',
+    title: 'Revoice',
+    description: 'Convert a speech recording into a local target voice with consent.',
+    to: ROUTES.revoice,
+    icon: 'music',
+    category: 'audio',
+    keywords: 'revoice voice convert speech recording',
+    cta: 'Open Revoice',
+  },
+  {
+    id: 'sculpt',
+    title: 'Sculpt',
+    description: 'Turn a photo into a turntable preview or a local GLB model.',
+    to: ROUTES.sculpt,
+    icon: 'film',
+    category: 'motion',
+    keywords: 'sculpt 3d glb turntable photo model',
+    cta: 'Open Sculpt',
+  },
+  {
+    id: 'restyle',
+    title: 'Restyle',
+    description: 'Restyle a video clip with local colour filters or AI frames.',
+    to: ROUTES.restyle,
+    icon: 'film',
+    category: 'motion',
+    keywords: 'restyle video filter style clip',
+    cta: 'Open Restyle',
+  },
 ];
 
 export const DEFAULT_PINNED_APP_IDS = ['photo-clip', 'talk', 'imagine', 'present'];
@@ -191,5 +261,12 @@ export function appIdForPath(pathname: string): string | null {
   if (path === ROUTES.sing || path.startsWith('/sing/')) return 'sing';
   if (path === ROUTES.sound || path.startsWith('/sound/')) return 'sound';
   if (path === '/personas' || path.startsWith('/personas/')) return 'personas';
+  if (path === ROUTES.enhance) return 'enhance';
+  if (path === ROUTES.cutout) return 'cutout';
+  if (path === ROUTES.dress) return 'dress';
+  if (path === ROUTES.clean) return 'clean';
+  if (path === ROUTES.revoice) return 'revoice';
+  if (path === ROUTES.sculpt) return 'sculpt';
+  if (path === ROUTES.restyle) return 'restyle';
   return null;
 }

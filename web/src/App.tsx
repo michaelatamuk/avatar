@@ -65,6 +65,7 @@ import { ChoreoStudio } from './views/studios/ChoreoStudio';
 import { PodcastStudio } from './views/studios/PodcastStudio';
 import { OtherToolsView } from './views/studios/OtherToolsView';
 import { KitchenPage } from './views/tools/KitchenPage';
+import { DressPage, RestylePage, RevoicePage } from './views/tools/StandaloneToolPages';
 import { MemoirChapter } from './views/studios/MemoirChapter';
 import { MemoirHome } from './views/studios/MemoirHome';
 import { MemoirLegacySettings } from './views/studios/MemoirLegacySettings';
@@ -170,7 +171,10 @@ export default function App() {
         <Route path="/enhance" element={<EnhanceTool />} />
         <Route path="/cutout" element={<CutoutTool />} />
         <Route path="/clean" element={<CleanTool />} />
+        <Route path="/revoice" element={<RevoicePage />} />
         <Route path="/sculpt" element={<SculptTool />} />
+        <Route path="/restyle" element={<RestylePage />} />
+        <Route path="/dress" element={<DressPage />} />
         <Route path="/present" element={<PresentHome />} />
         <Route path="/present/quick" element={<QuickClipStudio />} />
         <Route path="/present/new" element={<PresentStudio />} />

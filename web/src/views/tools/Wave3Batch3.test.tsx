@@ -398,15 +398,11 @@ describe('Wave 3 batch 3 tools page and studio hooks', () => {
       screen.getByRole('link', { name: 'Open Redirect gaze in a clip' }),
     ).toHaveAttribute('href', '#tool-gaze');
     expect(
-      screen.getByRole('link', { name: 'Open Try a turn-based conversation' }),
-    ).toHaveAttribute('href', '#tool-duplex');
-    expect(
-      screen.getByRole('heading', { name: 'Express, gaze and duplex conversation' }),
+      screen.getByRole('heading', { name: 'Express and gaze' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Express' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Gaze' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Duplex conversation' })).toBeInTheDocument();
-    expect(await screen.findByText(duplexInfoFixture.note)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Duplex conversation' })).not.toBeInTheDocument();
   });
 
   it('adds a compact expression and gaze card in Present Studio', async () => {

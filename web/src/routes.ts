@@ -16,7 +16,10 @@ export const ROUTES = {
   enhance: '/enhance',
   cutout: '/cutout',
   clean: '/clean',
+  revoice: '/revoice',
   sculpt: '/sculpt',
+  restyle: '/restyle',
+  dress: '/dress',
   present: '/present',
   presentQuick: '/present/quick',
   presentNew: '/present/new',
@@ -59,7 +62,10 @@ export const APP_ROUTE_PATTERNS = [
   '/enhance',
   '/cutout',
   '/clean',
+  '/revoice',
   '/sculpt',
+  '/restyle',
+  '/dress',
   '/present',
   '/present/quick',
   '/present/new',
@@ -121,6 +127,9 @@ export function isAppRoute(pathname: string): boolean {
       '/sound',
       '/enhance',
       '/cutout',
+      '/revoice',
+      '/restyle',
+      '/dress',
       '/present',
       '/ask',
       '/studios',
@@ -130,7 +139,7 @@ export function isAppRoute(pathname: string): boolean {
       '/library',
       '/labs',
     ].includes(clean) ||
-    /^\/(practice|imagine|animate|look|sing|sound|enhance|cutout|clean|sculpt|kitchen|present|ask|studios|personas|settings)(\/|$)/.test(clean)
+    /^\/(practice|imagine|animate|look|sing|sound|enhance|cutout|clean|sculpt|revoice|restyle|dress|kitchen|present|ask|studios|personas|settings)(\/|$)/.test(clean)
   );
 }
 

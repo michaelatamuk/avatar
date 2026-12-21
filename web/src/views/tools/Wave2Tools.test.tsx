@@ -108,17 +108,13 @@ describe('Wave 2 tools', () => {
       'href',
       '#tool-verify',
     );
-    expect(screen.getByRole('link', { name: 'Open Revoice speech' })).toHaveAttribute(
-      'href',
-      '#tool-revoice',
-    );
     expect(screen.getByRole('link', { name: 'Open Scribe text' })).toHaveAttribute(
       'href',
       '#tool-scribe',
     );
     expect(screen.getByRole('region', { name: 'Scan a document' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Verify media' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Revoice a speech clip' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Scribe text' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Revoice a speech clip' })).not.toBeInTheDocument();
   });
 });
