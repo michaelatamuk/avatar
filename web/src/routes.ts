@@ -79,6 +79,7 @@ export const APP_ROUTE_PATTERNS = [
   '/studios/care',
   '/studios/:studioId?',
   '/tools',
+  '/kitchen',
   '/talk',
   '/library',
   '/personas/:id/:tab?',
@@ -124,11 +125,12 @@ export function isAppRoute(pathname: string): boolean {
       '/ask',
       '/studios',
       '/tools',
+      '/kitchen',
       '/talk',
       '/library',
       '/labs',
     ].includes(clean) ||
-    /^\/(practice|imagine|animate|look|sing|sound|enhance|cutout|clean|sculpt|present|ask|studios|personas|settings)(\/|$)/.test(clean)
+    /^\/(practice|imagine|animate|look|sing|sound|enhance|cutout|clean|sculpt|kitchen|present|ask|studios|personas|settings)(\/|$)/.test(clean)
   );
 }
 

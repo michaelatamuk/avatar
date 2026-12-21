@@ -11,7 +11,6 @@ import { ExpressPanel } from '../tools/ExpressPanel';
 import { GazePanel } from '../tools/GazePanel';
 import { GestureClipPanel } from '../tools/GestureClipPanel';
 import { InterpreterPanel } from '../tools/InterpreterPanel';
-import { KitchenPanel } from '../tools/KitchenPanel';
 import { MirrorMotionPanel } from '../tools/MirrorMotionPanel';
 import { MixMasterPanel } from '../tools/MixMasterPanel';
 import { RelightPanel } from '../tools/RelightPanel';
@@ -340,9 +339,20 @@ export function OtherToolsView() {
         </p>
       </header>
       <div className="tools-clean-top">
-        <div id="tool-kitchen">
-          <KitchenPanel />
-        </div>
+        <article className="tools-everyday-card" id="tool-kitchen">
+          <span className="tools-everyday-emoji" aria-hidden="true">🍳</span>
+          <div>
+            <p className="eyebrow">Everyday helper</p>
+            <h2>What can I cook?</h2>
+            <p className="field-hint">
+              Show what you have at home or add a fridge photo — get three simple meals with
+              pictures and short cooking steps.
+            </p>
+          </div>
+          <Link className="primary-button" to="/kitchen">
+            Open Fridge to dinner
+          </Link>
+        </article>
         <section className="tools-more-card" aria-label="All tools catalog">
           <div>
             <p className="eyebrow">All tools</p>

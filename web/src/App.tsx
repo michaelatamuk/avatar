@@ -64,6 +64,7 @@ import { PuppetStudio } from './views/studios/PuppetStudio';
 import { ChoreoStudio } from './views/studios/ChoreoStudio';
 import { PodcastStudio } from './views/studios/PodcastStudio';
 import { OtherToolsView } from './views/studios/OtherToolsView';
+import { KitchenPage } from './views/tools/KitchenPage';
 import { MemoirChapter } from './views/studios/MemoirChapter';
 import { MemoirHome } from './views/studios/MemoirHome';
 import { MemoirLegacySettings } from './views/studios/MemoirLegacySettings';
@@ -209,6 +210,7 @@ export default function App() {
         <Route path="/studios/docent" element={<DocentStudio />} />
         <Route path="/studios/care" element={<CareRunner />} />
         <Route path="/tools" element={<OtherToolsView />} />
+        <Route path="/kitchen" element={<KitchenPage />} />
         <Route path="/library" element={<LibraryView />} />
         <Route path="/settings" element={<SettingsLayout />} />
         <Route path="/settings/:section" element={<SettingsLayout />} />
