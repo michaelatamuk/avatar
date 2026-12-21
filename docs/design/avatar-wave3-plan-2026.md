@@ -287,8 +287,9 @@ A third package closes most remaining gates with real local heuristics/models an
   answers text or audio turns with the local model (`return_audio=False`) via qwen-omni-utils;
   backend Duplex uses the Omni reply when available and still labels it turn-based, not
   full-duplex streaming (TTS audio is still synthesized locally by the voice worker).
-- **Phoneme scoring normalisation**: phoneme tokens are flattened to comparable IPA characters
-  (length marks stripped, ɹ→r, ɡ→g) before edit-distance scoring.
+- **Phoneme scoring normalisation**: phoneme tokens are mapped to coarse IPA vowel classes with
+  diphthong collapse and length marks stripped (ɹ→r, ɡ→g) before edit-distance scoring, reducing
+  false mismatches while still flagging missing or substituted sounds.
 
 Still honest gates (research stacks not installed): neural EMO expression and DeepVOG gaze models
 (heuristic local warps are installed instead), full-duplex streaming Omni (turn-based Omni is
