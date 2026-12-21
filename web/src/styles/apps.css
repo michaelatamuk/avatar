@@ -3688,3 +3688,16 @@
     width: 180px;
   }
 }
+
+/* Apps hub matches the grouped Studios shelf */
+.apps-sections { display: flex; flex-direction: column; gap: 26px; }
+.apps-studios-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.apps-studios-card .eyebrow { display: inline-flex; align-items: center; gap: 6px; }
+.apps-studios-card h3 { margin: 0; font-family: var(--ds-font-display); font-size: 1.5rem; font-weight: 500; line-height: 1.15; }
+.apps-studios-pin {
+  width: 30px; height: 30px; flex: 0 0 30px; border-radius: 999px;
+  display: grid; place-items: center; cursor: pointer;
+  border: 1px solid var(--ds-line); background: transparent; color: var(--ds-ink-secondary);
+}
+.apps-studios-pin[aria-pressed='true'] { color: var(--ds-accent); border-color: var(--ds-accent); }
+.apps-studios-pin:disabled { opacity: .4; cursor: default; }
