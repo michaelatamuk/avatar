@@ -250,8 +250,8 @@ def generate_copy(settings: Settings, project_id: str) -> dict[str, Any] | None:
     return _replace(settings, project)
 
 
-def render_presenter_ad(settings: Settings, project_id: str) -> dict[str, Any] | None:
-    """Render a local slideshow MP4 from the campaign's video variant copy."""
+def render_presenter_ad(settings: Settings, project_id: str, *, voice: Any = None) -> dict[str, Any] | None:
+    """Render a local slideshow MP4 (optionally voiced with local TTS) from the campaign video variant."""
     from avatar.services import studio_video
 
     project = get_project(settings, project_id)
@@ -265,9 +265,27 @@ def render_presenter_ad(settings: Settings, project_id: str) -> dict[str, Any] |
         {"heading": str(variant.get("headline") or project.get("title") or "Campaign"), "body": str(variant.get("body") or "")},
         {"heading": "Call to action", "body": str(variant.get("cta") or "Learn more") + "\n" + "Template copy draft - review before publishing."},
     ]
-    video = studio_video.render_slideshow(settings, title=f"{project.get('title') or 'Campaign'} - presenter ad storyboard", slides=slides, accent="#f59e0b")
-    video["label"] = "Local presenter-ad storyboard slideshow"
-    video["note"] = "Local slideshow video of template campaign copy rendered with Pillow + ffmpeg; not a lip-synced presenter render."
+    wav: bytes | None = None
+    if voice is not None and bool(getattr(voice, "configured", True)):
+        try:
+            script = " ".join(part for part in (str(variant.get("headline") or ""), str(variant.get("body") or ""), str(variant.get("cta") or "")) if part)[
+                :4000
+            ]
+            wav = voice.synthesize(script, language="en", voice_id="default") if script else None
+        except Exception:
+            wav = None
+    video = studio_video.render_slideshow(
+        settings,
+        title=f"{project.get('title') or 'Campaign'} - presenter ad storyboard",
+        slides=slides,
+        accent="#f59e0b",
+        audio_bytes=wav,
+    )
+    video["label"] = "Local voiced presenter-ad storyboard" if video.get("voiced") else "Local presenter-ad storyboard slideshow"
+    video["note"] = (
+        "Local storyboard video of template campaign copy rendered with Pillow + ffmpeg; synthetic local TTS narration is muxed in. "
+        "This is not a lip-synced presenter video."
+    )
     project["presenter_ad"] = video
     project["updated_at"] = _now_iso()
     return _replace(settings, project)

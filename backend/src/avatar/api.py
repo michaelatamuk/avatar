@@ -11577,6 +11577,45 @@ def venue_spot_image(project_id: str, spot_id: str, settings: Settings = Depends
     return spot
 
 
+@router.post("/venue/projects/{project_id}/spots/{spot_id}/panorama")
+async def venue_spot_panorama(
+    project_id: str,
+    spot_id: str,
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import venue as venue_service
+
+    data = await file.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Panorama image is too large")
+    try:
+        spot = await run_in_threadpool(
+            venue_service.set_spot_panorama,
+            settings,
+            project_id,
+            spot_id,
+            file_bytes=data,
+            filename=file.filename or "panorama.png",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if spot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
+    return spot
+
+
+@router.get("/venue/projects/{project_id}/spots/{spot_id}/panorama")
+def venue_spot_panorama_file(project_id: str, spot_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import venue as venue_service
+
+    try:
+        path = venue_service.panorama_path(settings, project_id, spot_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Panorama not found") from exc
+    return FileResponse(path, media_type="image/png", filename=f"{spot_id}-panorama.png", headers={"Cache-Control": "private, max-age=3600"})
+
+
 @router.post("/venue/projects/{project_id}/spots/{spot_id}/narration")
 def venue_spot_narration(
     project_id: str,
@@ -11829,6 +11868,38 @@ def live_show_project_overlay(project_id: str, settings: Settings = Depends(get_
         media_type="text/html; charset=utf-8",
         headers={"Cache-Control": "no-store"},
     )
+
+
+@router.get("/live-show/projects/{project_id}/live-state")
+def live_show_project_live_state(
+    project_id: str,
+    elapsed: float = Query(default=0.0, ge=0.0),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import live_show as live_show_service
+
+    state = live_show_service.live_state(settings, project_id, elapsed_seconds=elapsed)
+    if state is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return state
+
+
+@router.post("/live-show/projects/{project_id}/obs/{action}")
+def live_show_project_obs_control(
+    project_id: str,
+    action: str,
+    scene_name: str = Form(default=""),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import live_show as live_show_service
+
+    try:
+        result = live_show_service.obs_control(settings, project_id, action=action, scene_name=scene_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return result
 
 
 @router.get("/live-show/projects/{project_id}/obs")
@@ -13888,11 +13959,12 @@ def exhibit_info() -> dict[str, Any]:
         "label": "Curator-approved exhibit",
         "narration_label": "Synthetic narration",
         "local_only": True,
-        "viewer_available": False,
+        "viewer_available": True,
         "note": (
             "Exhibit Studio runs on this machine: uploaded photos and curator notes stay local, "
             "only approved objects appear on the published page, and guide narration is labelled "
-            "synthetic. A live 3D model viewer is not applied yet."
+            "synthetic. A live local WebGL 3D GLB viewer is available in Exhibit Studio; a cloud "
+            "3D viewer is not applied."
         ),
     }
 
@@ -17627,11 +17699,15 @@ def choreo_project_animate(project_id: str, settings: Settings = Depends(get_set
 
 
 @router.post("/campaign/projects/{project_id}/presenter-ad")
-def campaign_project_presenter_ad(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+def campaign_project_presenter_ad(
+    project_id: str,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
     from avatar.services import campaign as campaign_service
 
     try:
-        project = campaign_service.render_presenter_ad(settings, project_id)
+        project = campaign_service.render_presenter_ad(settings, project_id, voice=voice)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
@@ -17640,11 +17716,15 @@ def campaign_project_presenter_ad(project_id: str, settings: Settings = Depends(
 
 
 @router.post("/briefing/projects/{project_id}/summary-video")
-def briefing_project_summary_video(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+def briefing_project_summary_video(
+    project_id: str,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
     from avatar.services import briefing as briefing_service
 
     try:
-        project = briefing_service.render_summary_video(settings, project_id)
+        project = briefing_service.render_summary_video(settings, project_id, voice=voice)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:
@@ -17653,11 +17733,15 @@ def briefing_project_summary_video(project_id: str, settings: Settings = Depends
 
 
 @router.post("/documentary/projects/{project_id}/render")
-def documentary_project_render(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+def documentary_project_render(
+    project_id: str,
+    settings: Settings = Depends(get_settings),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
     from avatar.services import documentary as documentary_service
 
     try:
-        project = documentary_service.render_media(settings, project_id)
+        project = documentary_service.render_media(settings, project_id, voice=voice)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     if project is None:

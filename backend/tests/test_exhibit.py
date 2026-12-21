@@ -52,7 +52,7 @@ def test_exhibit_project_objects_approval_and_page(tmp_path: Path) -> None:
         info = client.get("/api/exhibit/info")
         assert info.status_code == 200
         assert info.json()["local_only"] is True
-        assert info.json()["viewer_available"] is False
+        assert info.json()["viewer_available"] is True
         assert "not applied" in info.json()["note"]
 
         created = client.post(

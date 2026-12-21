@@ -347,7 +347,7 @@ def info() -> dict[str, Any]:
     }
 
 
-def render_summary_video(settings: Settings, project_id: str) -> dict[str, Any] | None:
+def render_summary_video(settings: Settings, project_id: str, *, voice: Any = None) -> dict[str, Any] | None:
     """Render a local summary slideshow MP4 from the deterministic briefing analysis."""
     from avatar.services import studio_video
 
@@ -375,9 +375,25 @@ def render_summary_video(settings: Settings, project_id: str) -> dict[str, Any] 
         {"heading": "Action items", "body": lines(analysis.get("actions") or analysis.get("action_items")) or "No action items extracted."},
         {"heading": "Questions", "body": lines(analysis.get("questions")) or "No questions extracted."},
     ]
-    video = studio_video.render_slideshow(settings, title=f"{project.get('title') or 'Briefing'} - summary", slides=slides, accent="#38bdf8")
-    video["label"] = "Local briefing summary storyboard video"
-    video["note"] = "Local slideshow video of deterministic briefing analysis rendered with Pillow + ffmpeg; not a talking persona video."
+    wav: bytes | None = None
+    if voice is not None and bool(getattr(voice, "configured", True)):
+        try:
+            script = f"{project.get('title') or 'Briefing'}. " + " ".join(f"{slide['heading']}: {slide['body']}" for slide in slides)[:4000]
+            wav = voice.synthesize(script, language="en", voice_id="default") if script.strip() else None
+        except Exception:
+            wav = None
+    video = studio_video.render_slideshow(
+        settings,
+        title=f"{project.get('title') or 'Briefing'} - summary",
+        slides=slides,
+        accent="#38bdf8",
+        audio_bytes=wav,
+    )
+    video["label"] = "Local voiced briefing summary video" if video.get("voiced") else "Local briefing summary storyboard video"
+    video["note"] = (
+        "Local slideshow video of deterministic briefing analysis rendered with Pillow + ffmpeg; synthetic local TTS narration may be muxed in. "
+        "Not a talking-head persona video."
+    )
     project["summary_video"] = video
     project["updated_at"] = _now_iso()
     return _replace(settings, project)

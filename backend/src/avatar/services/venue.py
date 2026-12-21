@@ -498,6 +498,90 @@ def _narration_b64(settings: Settings, spot: dict[str, Any]) -> str | None:
         return None
 
 
+def _panorama_dir(settings: Settings) -> Path:
+    return _root(settings) / "panoramas"
+
+
+def set_spot_panorama(
+    settings: Settings,
+    project_id: str,
+    spot_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str = "panorama.png",
+) -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    spots = project.get("spots") if isinstance(project.get("spots"), list) else []
+    spot = next((item for item in spots if item.get("id") == spot_id), None)
+    if spot is None:
+        return None
+    if not file_bytes:
+        raise ValueError("Panorama image is empty")
+    try:
+        with Image.open(io.BytesIO(file_bytes)) as source:
+            source.load()
+            image = source.convert("RGB")
+    except Exception as exc:
+        raise ValueError("Panorama is not a readable image") from exc
+    width, height = image.size
+    if width < 512 or height < 256:
+        raise ValueError("Panorama must be at least 512x256 pixels")
+    if width / float(height) < 1.5:
+        raise ValueError("Panorama should be a wide 2:1 equirectangular image")
+    directory = _panorama_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    name = f"{project_id}-{spot_id}-panorama.png"
+    target = directory / name
+    temp = directory / f".{name}.tmp"
+    try:
+        image.save(temp, format="PNG")
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    old_name = str(spot.get("panorama_filename") or "")
+    if old_name and old_name != name:
+        (directory / old_name).unlink(missing_ok=True)
+    spot.update(
+        {
+            "panorama_filename": name,
+            "panorama_url": f"/api/venue/projects/{project_id}/spots/{spot_id}/panorama",
+            "panorama_width": width,
+            "panorama_height": height,
+            "panorama_label": "Equirectangular 360 panorama",
+            "panorama_note": "Local 2:1 equirectangular panorama uploaded by you; rendered with a local WebGL sphere viewer and optional stereo split preview; no cloud viewer.",
+            "panorama_uploaded_at": _now_iso(),
+        }
+    )
+    project["updated_at"] = _now_iso()
+    _replace(settings, project)
+    return spot
+
+
+def panorama_path(settings: Settings, project_id: str, spot_id: str) -> Path:
+    project = get_project(settings, project_id)
+    if project is None:
+        raise KeyError("Project not found")
+    spot = next((item for item in project.get("spots") or [] if item.get("id") == spot_id), None)
+    if spot is None or not spot.get("panorama_filename"):
+        raise KeyError("Panorama not found")
+    path = _panorama_dir(settings) / str(spot.get("panorama_filename"))
+    if not path.is_file():
+        raise KeyError("Panorama not found")
+    return path
+
+
+def _panorama_b64(settings: Settings, spot: dict[str, Any]) -> str | None:
+    name = str(spot.get("panorama_filename") or "")
+    if not name:
+        return None
+    try:
+        return base64.b64encode((_panorama_dir(settings) / name).read_bytes()).decode("ascii")
+    except Exception:
+        return None
+
+
 def _image_b64(settings: Settings, spot: dict[str, Any]) -> str | None:
     image_id = str(spot.get("image_id") or "")
     if not image_id:
@@ -520,6 +604,8 @@ def export_html(settings: Settings, project_id: str) -> str | None:
                 "caption": spot.get("caption") or "",
                 "image": _image_b64(settings, spot),
                 "hasImage": bool(spot.get("image_id")),
+                "panorama": _panorama_b64(settings, spot),
+                "hasPanorama": bool(spot.get("panorama_filename")),
                 "audio": _narration_b64(settings, spot),
                 "hasAudio": bool(spot.get("narration_ready")),
             }
@@ -551,7 +637,9 @@ h1 {{ margin: 0 0 4px; font-size: 28px; }}
 .stage {{ background: #182430; border: 1px solid #2b3d4d; border-radius: 16px; overflow: hidden; }}
 .frame {{ aspect-ratio: 16/9; background: #223240; display: grid; place-items: center; overflow: hidden; cursor: grab; user-select: none; }}
 .frame img {{ width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: center; will-change: transform; }}
+.frame canvas {{ width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }}
 .viewer-hint {{ margin-top: 8px; color: #93a6b7; font-size: 11px; }}
+.pano-tools {{ margin-left: 8px; }}
 .placeholder {{ color: #a8bccd; font-size: 13px; padding: 18px; text-align: center; }}
 .body {{ padding: 14px 18px 18px; }}
 h2 {{ margin: 0 0 6px; font-size: 20px; }}
@@ -585,6 +673,7 @@ footer {{ margin-top: 18px; color: #93a6b7; font-size: 11px; }}
 <div class="bar">
 <button id="prev" type="button">Previous</button>
 <span class="count" id="count"></span>
+<button id="vrToggle" class="pano-tools" type="button" hidden>VR split view</button>
 <button id="next" type="button">Next</button>
 </div>
 </div>
@@ -593,7 +682,7 @@ footer {{ margin-top: 18px; color: #93a6b7; font-size: 11px; }}
 <h3>Accessible text version</h3>
 <ul id="textList"></ul>
 </section>
-<footer>Spot images marked AI-generated are made locally. Drag the image to pan a 360-style preview; Previous/Next buttons or the Left/Right arrow keys move between spots. True 360 capture and a VR viewer are not applied yet. Exported on {esc(_now_iso())}.</footer>
+<footer>Spot images marked AI-generated are made locally. Upload a 2:1 equirectangular panorama to use the local WebGL 360 viewer with an optional stereo VR split preview (not WebXR). Previous/Next buttons or the Left/Right arrow keys move between spots. True 360 capture is not applied yet. Exported on {esc(_now_iso())}.</footer>
 </main>
 <script>
 const spots = {payload};
@@ -606,9 +695,75 @@ const prev = document.getElementById('prev');
 const next = document.getElementById('next');
 const textList = document.getElementById('textList');
 const narration = document.getElementById('narration');
+const vrToggle = document.getElementById('vrToggle');
 let panX = 0, panY = 0, dragging = false, lastX = 0, lastY = 0;
+let pano = null;
+let stereo = false;
 function applyPan(img) {{
   img.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(1.45)';
+}}
+function stopPano() {{
+  if (pano && pano.raf) cancelAnimationFrame(pano.raf);
+  pano = null;
+}}
+function startPanorama(dataUrl) {{
+  stopPano();
+  const canvas = document.createElement('canvas');
+  canvas.width = 960; canvas.height = 540;
+  frame.appendChild(canvas);
+  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  if (!gl) return false;
+  const vs = 'attribute vec2 p; varying vec2 v; void main(){{ v=p; gl_Position=vec4(p,0.0,1.0); }}';
+  const fs = 'precision mediump float; varying vec2 v; uniform sampler2D tex; uniform vec4 vp; uniform float yaw; uniform float pitch; uniform float aspect;' +
+    'void main(){{ vec2 q=(gl_FragCoord.xy-vp.xy)/vp.zw; q=q*2.0-1.0; q.x*=aspect;' +
+    'float lon=atan(q.x, 1.0)+yaw; float lat=asin(clamp(q.y,-1.0,1.0))*-1.0+pitch;' +
+    'vec2 st=vec2(lon/6.2831853+0.5, 0.5-lat/3.14159265); gl_FragColor=texture2D(tex, fract(st)); }}';
+  function sh(type, src) {{ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }}
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  const img = new Image(); img.src = dataUrl;
+  img.onload = () => {{
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    pano.loaded = true;
+  }};
+  pano = {{ canvas, gl, prog, img, yaw: 0, pitch: 0, loaded: false, raf: 0, dragging: false, lx: 0, ly: 0 }};
+  const uYaw = gl.getUniformLocation(prog,'yaw'), uPitch = gl.getUniformLocation(prog,'pitch'), uVp = gl.getUniformLocation(prog,'vp'), uAspect = gl.getUniformLocation(prog,'aspect');
+  gl.uniform1i(gl.getUniformLocation(prog,'tex'), 0);
+  canvas.addEventListener('pointerdown', (e) => {{ pano.dragging = true; pano.lx = e.clientX; pano.ly = e.clientY; canvas.setPointerCapture(e.pointerId); }});
+  canvas.addEventListener('pointermove', (e) => {{
+    if (!pano || !pano.dragging) return;
+    pano.yaw -= (e.clientX - pano.lx) * 0.005;
+    pano.pitch = Math.max(-1.2, Math.min(1.2, pano.pitch + (e.clientY - pano.ly) * 0.004));
+    pano.lx = e.clientX; pano.ly = e.clientY;
+  }});
+  canvas.addEventListener('pointerup', () => {{ if (pano) pano.dragging = false; }});
+  function draw() {{
+    if (!pano || pano.canvas !== canvas) return;
+    pano.raf = requestAnimationFrame(draw);
+    if (!pano.loaded) return;
+    const w = canvas.width, h = canvas.height;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.clearColor(0.08, 0.1, 0.14, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    const aspect = 2.0;
+    if (stereo) {{
+      gl.viewport(0, 0, w/2, h); gl.uniform4f(uVp, 0, 0, w/2, h); gl.uniform1f(uAspect, (w/2)/h*2.0); gl.uniform1f(uYaw, pano.yaw + 0.03); gl.uniform1f(uPitch, pano.pitch); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.viewport(w/2, 0, w/2, h); gl.uniform4f(uVp, w/2, 0, w/2, h); gl.uniform1f(uAspect, (w/2)/h*2.0); gl.uniform1f(uYaw, pano.yaw - 0.03); gl.uniform1f(uPitch, pano.pitch); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }} else {{
+      gl.viewport(0, 0, w, h); gl.uniform4f(uVp, 0, 0, w, h); gl.uniform1f(uAspect, 2.0); gl.uniform1f(uYaw, pano.yaw); gl.uniform1f(uPitch, pano.pitch); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }}
+  }}
+  draw();
+  return true;
 }}
 spots.forEach((spot) => {{
   const li = document.createElement('li');
@@ -629,8 +784,13 @@ function render() {{
     narration.appendChild(audio);
   }}
   frame.innerHTML = '';
+  stopPano();
   panX = 0; panY = 0; dragging = false;
-  if (spot.image) {{
+  vrToggle.hidden = !spot.panorama;
+  vrToggle.textContent = stereo ? 'Normal view' : 'VR split view';
+  if (spot.panorama && startPanorama('data:image/png;base64,' + spot.panorama)) {{
+    // WebGL equirectangular viewer active
+  }} else if (spot.image) {{
     const img = document.createElement('img');
     img.src = 'data:image/png;base64,' + spot.image;
     img.alt = spot.title || 'Venue spot';
@@ -662,6 +822,10 @@ function render() {{
   prev.disabled = index === 0;
   next.disabled = index === spots.length - 1;
 }}
+vrToggle.addEventListener('click', () => {{
+  stereo = !stereo;
+  vrToggle.textContent = stereo ? 'Normal view' : 'VR split view';
+}});
 prev.addEventListener('click', () => {{ if (index > 0) {{ index -= 1; render(); }} }});
 next.addEventListener('click', () => {{ if (index < spots.length - 1) {{ index += 1; render(); }} }});
 document.addEventListener('keydown', (event) => {{
@@ -679,13 +843,14 @@ def info() -> dict[str, Any]:
         "styles": [dict(item) for item in STYLES],
         "label": "Local venue walkthrough",
         "local_only": True,
-        "viewer_360_available": False,
+        "viewer_360_available": True,
         "pannable_viewer_available": True,
+        "stereo_preview_available": True,
         "note": (
-            "Venue Studio builds a local guide walkthrough with spot images via Imagine, "
-            "optional labelled synthetic TTS narration, a drag-to-pan 360-style preview and an "
-            "accessible text version. True equirectangular 360 capture and a VR viewer are not "
-            "applied yet. No cloud service is called."
+            "Venue Studio builds a local guide walkthrough with spot images via Imagine, optional "
+            "labelled synthetic TTS narration, an uploadable 2:1 equirectangular WebGL 360 viewer "
+            "with stereo split-screen preview (not WebXR) and an accessible text version. True 360 "
+            "capture is not applied yet. No cloud service is called."
         ),
     }
 

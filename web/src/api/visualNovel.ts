@@ -23,6 +23,10 @@ export interface VisualNovelScene {
   image_id: string;
   image_url: string;
   image_generator: string;
+  narration_ready?: boolean;
+  narration_url?: string;
+  narration_label?: string;
+  narration_note?: string;
   choices?: VisualNovelChoice[];
 }
 
@@ -144,5 +148,20 @@ export function generateVisualNovelSceneImage(
   return request<VisualNovelScene>(
     `/api/visual-novel/projects/${encodeURIComponent(projectId)}/scenes/${encodeURIComponent(sceneId)}/image`,
     { method: 'POST' },
+  );
+}
+
+export function narrateVisualNovelScene(
+  projectId: string,
+  sceneId: string,
+  input?: { language?: string; voice_id?: string },
+): Promise<VisualNovelScene> {
+  return request<VisualNovelScene>(
+    `/api/visual-novel/projects/${encodeURIComponent(projectId)}/scenes/${encodeURIComponent(sceneId)}/narration`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: input?.language ?? 'en', voice_id: input?.voice_id ?? 'default' }),
+    },
   );
 }

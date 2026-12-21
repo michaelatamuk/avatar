@@ -7,6 +7,8 @@ local slideshow/storyboard video, not a neural talking-head or character animati
 from __future__ import annotations
 
 import re
+import subprocess
+import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
@@ -96,6 +98,7 @@ def render_slideshow(
     accent: str = "#7c5cff",
     seconds_per_slide: float = 2.5,
     fps: int = 6,
+    audio_bytes: bytes | None = None,
 ) -> dict[str, Any]:
     cleaned = [
         {
@@ -117,10 +120,40 @@ def render_slideshow(
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / f"{video_id}.mp4"
     temp = directory / f".{video_id}.mp4.tmp"
+    voiced = False
     try:
         if not _encode_mp4(settings, frames, fps, temp):
             raise ValueError("Local ffmpeg is needed to render a slideshow video")
-        temp.replace(target)
+        if audio_bytes:
+            from avatar.services.brand_kit import find_ffmpeg
+
+            ffmpeg = find_ffmpeg(settings)
+            if ffmpeg:
+                with tempfile.TemporaryDirectory(prefix="avatar-studio-audio-") as audio_dir:
+                    wav_path = Path(audio_dir) / "narration.wav"
+                    wav_path.write_bytes(audio_bytes)
+                    command = [
+                        ffmpeg,
+                        "-y",
+                        "-loglevel",
+                        "error",
+                        "-i",
+                        str(temp),
+                        "-i",
+                        str(wav_path),
+                        "-c:v",
+                        "copy",
+                        "-c:a",
+                        "aac",
+                        "-shortest",
+                        "-movflags",
+                        "+faststart",
+                        str(target),
+                    ]
+                    result = subprocess.run(command, capture_output=True, timeout=120, check=False)
+                    voiced = result.returncode == 0 and target.is_file() and target.stat().st_size > 0
+        if not voiced:
+            temp.replace(target)
     finally:
         temp.unlink(missing_ok=True)
     seconds = round(len(cleaned) * seconds_per_slide, 1)
@@ -130,8 +163,14 @@ def render_slideshow(
         "bytes": target.stat().st_size,
         "seconds": seconds,
         "slide_count": len(cleaned),
+        "voiced": voiced,
         "video_url": f"/api/studio-videos/{video_id}.mp4",
-        "label": "Local storyboard/slideshow video (Pillow + ffmpeg)",
+        "label": "Local voiced storyboard video (Pillow + ffmpeg)" if voiced else "Local storyboard/slideshow video (Pillow + ffmpeg)",
         "generator": "local-slideshow",
-        "note": "Local slideshow video rendered with Pillow frames and ffmpeg; not neural talking-head video or puppet character animation.",
+        "note": (
+            "Local slideshow video rendered with Pillow frames and ffmpeg with synthetic local TTS narration muxed in; "
+            "not neural talking-head video or puppet character animation."
+            if voiced
+            else "Local slideshow video rendered with Pillow frames and ffmpeg; not neural talking-head video or puppet character animation."
+        ),
     }

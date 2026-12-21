@@ -96,6 +96,20 @@ export interface LanguageLesson {
   created_at: string;
 }
 
+export interface LanguageSong {
+  id: string;
+  title: string;
+  style: string;
+  style_title: string;
+  voice: string;
+  lyrics: string;
+  audio_url: string;
+  generator: string;
+  label: string;
+  note: string;
+  created_at: string;
+}
+
 export interface LanguageDeck {
   id: string;
   title: string;
@@ -104,6 +118,7 @@ export interface LanguageDeck {
   level: string;
   phrases: LanguagePhrase[];
   lessons?: LanguageLesson[];
+  songs?: LanguageSong[];
   label: string;
   note: string;
   created_at: string;
@@ -250,6 +265,20 @@ export function sendLanguageRoleplayTurn(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_text: userText }),
     },
+  );
+}
+
+export function buildLanguageSong(
+  deckId: string,
+  input?: { style?: string; voice?: string },
+): Promise<LanguageSong> {
+  const params = new URLSearchParams();
+  if (input?.style) params.set('style', input.style);
+  if (input?.voice) params.set('voice', input.voice);
+  const query = params.toString();
+  return request<LanguageSong>(
+    `/api/language/decks/${encodeURIComponent(deckId)}/songs${query ? `?${query}` : ''}`,
+    { method: 'POST' },
   );
 }
 

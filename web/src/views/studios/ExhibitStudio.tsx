@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   addExhibitObject,
@@ -36,6 +36,23 @@ function ObjectCard({
   const [caption, setCaption] = useState(object.caption);
   const [facts, setFacts] = useState(object.facts);
   const [source, setSource] = useState(object.source);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerReady, setViewerReady] = useState(false);
+
+  useEffect(() => {
+    if (!viewerOpen || viewerReady) return;
+    let cancelled = false;
+    import('@google/model-viewer')
+      .then(() => {
+        if (!cancelled) setViewerReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) onError('The local 3D viewer could not load.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewerOpen, viewerReady, onError]);
   const [busy, setBusy] = useState<'save' | 'approve' | 'narration' | 'sculpt' | 'delete' | null>(null);
   const [sculptMode, setSculptMode] = useState<'turntable' | 'model'>('turntable');
 
@@ -213,6 +230,34 @@ function ObjectCard({
               </p>
             )}
             {object.sculpt_note && <p className="field-hint">{object.sculpt_note}</p>}
+            {object.sculpt_glb_url && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setViewerOpen((open) => !open)}
+              >
+                {viewerOpen ? 'Close live 3D viewer' : 'Open live 3D viewer'}
+              </button>
+            )}
+            {object.sculpt_glb_url && viewerOpen && (
+              <div className="clean-result" role="region" aria-label="Live 3D viewer">
+                {viewerReady ? (
+                  createElement('model-viewer', {
+                    src: object.sculpt_glb_url,
+                    alt: `${object.title} 3D model`,
+                    'camera-controls': true,
+                    'auto-rotate': true,
+                    style: { width: '100%', height: '360px', background: '#111827' },
+                  })
+                ) : (
+                  <p className="field-hint">Loading local 3D viewer...</p>
+                )}
+                <p className="field-hint">
+                  Live WebGL 3D viewer runs locally in this page from the stored GLB; no cloud
+                  viewer is called.
+                </p>
+              </div>
+            )}
             {object.sculpt_glb_url && (
               <a
                 className="text-button"

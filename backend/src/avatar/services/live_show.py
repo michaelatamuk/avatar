@@ -521,18 +521,136 @@ def obs_scene_collection(settings: Settings, project_id: str) -> dict[str, Any] 
     }
 
 
+def live_state(settings: Settings, project_id: str, *, elapsed_seconds: float = 0.0) -> dict[str, Any] | None:
+    """Return the active cue for a given elapsed time (local automated rundown switching)."""
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    cues = []
+    for cue in project.get("cues") or []:
+        if not isinstance(cue, dict):
+            continue
+        offset = float(cue.get("offset_seconds") or 0)
+        duration = max(0.5, float(cue.get("duration_seconds") or 0))
+        cues.append((offset, offset + duration, cue))
+    cues.sort(key=lambda item: item[0])
+    active = None
+    for start, end, cue in cues:
+        if start <= elapsed_seconds < end:
+            active = cue
+            break
+    if active is None and cues and elapsed_seconds >= cues[-1][1]:
+        # Loop the rundown for preview/automation; total duration is the last cue end.
+        total = max(end for _, end, _ in cues)
+        loop_t = elapsed_seconds % total
+        for start, end, cue in cues:
+            if start <= loop_t < end:
+                active = cue
+                break
+    return {
+        "project_id": project_id,
+        "elapsed_seconds": elapsed_seconds,
+        "active_cue_id": str(active.get("id") or "") if active else "",
+        "active_cue_title": str(active.get("title") or "") if active else "",
+        "active_overlay_text": str(active.get("overlay_text") or "") if active else "",
+        "cue_count": len(cues),
+        "local_only": True,
+        "note": "Computed locally from rundown cue offsets/durations; no cloud service is called.",
+    }
+
+
+def _obs_ws_call(action: str, *, scene_name: str = "") -> dict[str, Any]:
+    """Send one real OBS WebSocket v5 request (StartStream/StopStream/SetCurrentProgramScene)."""
+    import base64
+    import hashlib
+    import json as _json
+    import os
+
+    url = os.environ.get("AVATAR_OBS_WS_URL", "").strip() or "ws://127.0.0.1:4455"
+    password = os.environ.get("AVATAR_OBS_WS_PASSWORD", "")
+    try:
+        from websockets.sync.client import connect
+    except Exception as exc:
+        raise ValueError("OBS WebSocket control needs the 'websockets' Python library") from exc
+    try:
+        with connect(url, open_timeout=4, close_timeout=2) as ws:
+            hello = _json.loads(ws.recv(timeout=4))
+            if hello.get("op") != 0:
+                raise ValueError("OBS WebSocket did not send Hello")
+            identify: dict[str, Any] = {"rpcVersion": 1, "eventSubscriptions": 0}
+            auth = hello.get("d", {}).get("authentication")
+            if auth:
+                if not password:
+                    raise ValueError("OBS WebSocket authentication is required; set AVATAR_OBS_WS_PASSWORD")
+                secret = base64.b64encode(hashlib.sha256((password + str(auth.get("salt") or "")).encode()).digest()).decode()
+                auth_value = base64.b64encode(hashlib.sha256((secret + str(auth.get("challenge") or "")).encode()).digest()).decode()
+                identify["authentication"] = auth_value
+            ws.send(_json.dumps({"op": 1, "d": identify}))
+            identified = _json.loads(ws.recv(timeout=4))
+            if identified.get("op") != 2:
+                raise ValueError("OBS WebSocket rejected identification")
+            request_type = {
+                "start": "StartStream",
+                "stop": "StopStream",
+                "switch": "SetCurrentProgramScene",
+            }.get(action)
+            if request_type is None:
+                raise ValueError("action must be start, stop or switch")
+            data: dict[str, Any] = {}
+            if request_type == "SetCurrentProgramScene":
+                data = {"sceneName": scene_name}
+            ws.send(_json.dumps({"op": 6, "d": {"requestType": request_type, "requestId": "avatar-1", "requestData": data}}))
+            response = _json.loads(ws.recv(timeout=5))
+            status = response.get("d", {}).get("requestStatus", {})
+            if not status.get("result"):
+                raise ValueError(f"OBS rejected {request_type}: {status.get('comment') or 'unknown error'}")
+            return {
+                "action": action,
+                "request_type": request_type,
+                "ok": True,
+                "obs_url": url,
+                "local_only": True,
+                "note": "Sent to local OBS WebSocket; OBS performs the actual stream/scene action.",
+            }
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise ValueError(
+            f"OBS WebSocket is not reachable at {url} ({exc.__class__.__name__}); configure OBS WebSocket locally and set AVATAR_OBS_WS_URL/PASSWORD"
+        ) from exc
+
+
+def obs_control(settings: Settings, project_id: str, *, action: str, scene_name: str = "") -> dict[str, Any] | None:
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if action == "switch" and not scene_name:
+        scene_name = str(project.get("title") or "Avatar Studio Overlay")
+    result = _obs_ws_call(action, scene_name=scene_name)
+    result["project_id"] = project_id
+    return result
+
+
 def info() -> dict[str, Any]:
+    import os
+
+    obs_configured = bool(os.environ.get("AVATAR_OBS_WS_URL", "").strip() or os.environ.get("AVATAR_OBS_WS_PASSWORD", ""))
     return {
         "kinds": [dict(item) for item in KINDS],
         "label": "Local show rundown",
         "local_only": True,
         "live_control_available": False,
+        "automated_rundown_available": True,
         "overlay_source_available": True,
         "obs_scene_export_available": True,
+        "obs_websocket_configured": obs_configured,
+        "obs_websocket_available": True,
         "note": (
             "Live Show Studio builds a local rundown with cues, timings and overlay text and "
             "exports HTML/JSON plus a local OBS browser-source overlay and scene-collection draft. "
-            "Live switching and OBS/RTMP start-stop control are not automated by the server. No cloud service is called."
+            "Local live-state switching by elapsed time and OBS WebSocket start/stop/switch requests "
+            "are available when local OBS is configured (AVATAR_OBS_WS_URL/PASSWORD); without OBS the "
+            "server does not fake live control. No cloud service is called."
         ),
     }
 

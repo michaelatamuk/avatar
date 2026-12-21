@@ -6,6 +6,7 @@ import {
   deleteVisualNovelProject,
   deleteVisualNovelScene,
   generateVisualNovelSceneImage,
+  narrateVisualNovelScene,
   scanVisualNovelProject,
   scribeVisualNovelProject,
   updateVisualNovelScene,
@@ -385,6 +386,23 @@ export function VisualNovelStudio() {
     }
   }
 
+  async function handleNarration(sceneId: string) {
+    if (!selected || busy) return;
+    setBusy(sceneId);
+    setError(null);
+    try {
+      const scene = await narrateVisualNovelScene(selected.id, sceneId);
+      replaceProject({
+        ...selected,
+        scenes: selected.scenes.map((item) => (item.id === sceneId ? scene : item)),
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   function startEditScene(scene: VisualNovelScene) {
     setEditingSceneId(scene.id);
     setETitle(scene.title);
@@ -728,6 +746,12 @@ export function VisualNovelStudio() {
                     </div>
                     {scene.speaker && <p className="field-hint">{scene.speaker}</p>}
                     {scene.text && <p className="mv-scene-lyrics">{scene.text}</p>}
+                    {scene.narration_ready && scene.narration_url && (
+                      <div className="creator-note">
+                        <span className="field-label">Synthetic narration (local TTS)</span>
+                        <audio controls src={scene.narration_url} aria-label={`Narration: ${scene.title}`} />
+                      </div>
+                    )}
                     <p className="field-hint">{scene.prompt}</p>
                     <div className="mv-scene-actions">
                       <button
@@ -737,6 +761,14 @@ export function VisualNovelStudio() {
                         onClick={() => void handleGenerate(scene.id)}
                       >
                         {busy === scene.id ? 'Making image…' : scene.image_url ? 'Regenerate image' : 'Generate image'}
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={busy !== null}
+                        onClick={() => void handleNarration(scene.id)}
+                      >
+                        {busy === scene.id ? 'Generating narration...' : scene.narration_ready ? 'Regenerate narration' : 'Generate narration'}
                       </button>
                       <button
                         type="button"

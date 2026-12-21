@@ -24,7 +24,7 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         assert info.status_code == 200
         body = info.json()
         assert body["local_only"] is True
-        assert body["viewer_360_available"] is False
+        assert body["viewer_360_available"] is True
         assert "not applied" in body["note"]
 
         created = client.post(
@@ -85,7 +85,7 @@ def test_venue_project_spots_images_and_walkthrough_export(tmp_path: Path) -> No
         assert "event.key === 'ArrowRight'" in document
         assert "Left/Right arrow keys" in document
         assert "Accessible text version" in document
-        assert "VR viewer are not applied yet" in document
+        assert "True 360 capture is not applied yet" in document
         exported = client.get(project["export_url"])
         assert exported.status_code == 200
         assert "attachment" in exported.headers["content-disposition"]

@@ -25,9 +25,10 @@ def test_live_show_rundown_cues_and_exports(tmp_path: Path) -> None:
         body = info.json()
         assert body["local_only"] is True
         assert body["live_control_available"] is False
-        assert "not automated" in body["note"]
+        assert "does not fake live control" in body["note"]
         assert body["overlay_source_available"] is True
         assert body["obs_scene_export_available"] is True
+        assert body["automated_rundown_available"] is True
         assert [item["id"] for item in body["kinds"]] == [
             "intro",
             "segment",

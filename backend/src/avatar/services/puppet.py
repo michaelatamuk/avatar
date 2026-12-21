@@ -9,6 +9,7 @@ yet and is labelled honestly. No cloud service is called.
 from __future__ import annotations
 
 import base64
+import contextlib
 import html
 import io
 import json
@@ -337,27 +338,66 @@ def animate_project(settings: Settings, project_id: str) -> dict[str, Any] | Non
     if not scenes:
         raise ValueError("Add scenes before rendering a puppet performance video")
     cast = {str(item.get("id") or ""): str(item.get("name") or "") for item in project.get("cast") or [] if isinstance(item, dict)}
-    slides = [
-        {
-            "heading": str(scene.get("title") or "Scene"),
-            "body": "\n".join(
-                part
-                for part in (
-                    cast.get(str(scene.get("speaker_id") or ""), "") or "Narrator",
-                    str(scene.get("text") or "").strip(),
-                    (f"Sound: {scene.get('sound_effect')}" if scene.get("sound_effect") else ""),
-                )
-                if part
-            ),
-        }
-        for scene in scenes
-    ]
-    video = studio_video.render_slideshow(settings, title=str(project.get("title") or "Puppet play"), slides=slides, accent="#7c5cff")
-    video["label"] = "Local puppet storyboard slideshow"
-    video["note"] = (
-        "Local storyboard/slideshow video of the play scenes rendered with Pillow + ffmpeg; "
-        "not puppet character animation or child voice cloning; no cloud call."
-    )
+    from avatar.services.animate import _encode_mp4
+
+    cast_colors = {str(item.get("id") or ""): str(item.get("color") or "#7c5cff") for item in project.get("cast") or [] if isinstance(item, dict)}
+    width, height, fps = 960, 540, 8
+    frames: list[Image.Image] = []
+    font_title = ImageFont.load_default()
+    with contextlib.suppress(OSError):
+        font_title = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 28)
+    try:
+        font_body = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", 24)
+    except OSError:
+        font_body = font_title
+    for scene_index, scene in enumerate(scenes):
+        speaker = cast.get(str(scene.get("speaker_id") or ""), "") or "Narrator"
+        cast_colors.get(str(scene.get("speaker_id") or ""), "#7c5cff")
+        text = str(scene.get("text") or "").strip()
+        for frame_index in range(fps * 2):
+            image = Image.new("RGB", (width, height), (245, 240, 255))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((0, height - 110, width, height), fill=(220, 208, 248))
+            draw.text((32, 24), f"{project.get('title', 'Puppet play')} - {scene.get('title', 'Scene')}", font=font_title, fill=(45, 32, 80))
+            phase = frame_index / max(1, fps)
+            for cast_index, member in enumerate(project.get("cast") or []):
+                cx = 140 + cast_index * 150
+                cy = 320 + int(16 * abs((phase + cast_index * 0.35) % 2 - 1))
+                body_color = str(member.get("color") or "#7c5cff")
+                draw.ellipse((cx - 46, cy - 46, cx + 46, cy + 46), fill=body_color, outline=(35, 25, 60), width=3)
+                draw.ellipse((cx - 18, cy - 12, cx - 8, cy - 2), fill=(255, 255, 255))
+                draw.ellipse((cx + 8, cy - 12, cx + 18, cy - 2), fill=(255, 255, 255))
+                mouth = 6 + int(4 * abs((phase * 2 + cast_index) % 2 - 1))
+                draw.arc((cx - 16, cy + 4, cx + 16, cy + 4 + mouth * 2), 0, 180, fill=(35, 25, 60), width=3)
+                draw.text((cx - 48, cy + 58), str(member.get("name") or "")[:18], font=font_body, fill=(45, 32, 80))
+            draw.text((32, 86), f"Scene {scene_index + 1}/{len(scenes)} - {speaker}", font=font_body, fill=(95, 75, 150))
+            for line_index, line in enumerate(textwrap.wrap(text, width=42)[:5]):
+                draw.text((32, 124 + line_index * 34), line, font=font_body, fill=(30, 24, 55))
+            if scene.get("sound_effect"):
+                draw.text((width - 260, 24), f"Sound: {scene.get('sound_effect')}"[:34], font=font_body, fill=(120, 80, 20))
+            draw.text((width - 250, height - 34), "Local 2D paper-puppet animation", font=font_body, fill=(80, 65, 120))
+            frames.append(image)
+    video_id = f"vid-{uuid.uuid4().hex[:10]}"
+    directory = studio_video._root(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{video_id}.mp4"
+    temp = directory / f".{video_id}.mp4.tmp"
+    try:
+        if not _encode_mp4(settings, frames, fps, temp):
+            raise ValueError("Local ffmpeg is needed to render a puppet animation video")
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+    video = {
+        "id": video_id,
+        "filename": f"{video_id}.mp4",
+        "bytes": target.stat().st_size,
+        "seconds": round(len(scenes) * 2.0, 1),
+        "video_url": f"/api/studio-videos/{video_id}.mp4",
+        "label": "Local 2D paper-puppet animation",
+        "generator": "local-paper-puppet",
+        "note": "Local 2D paper-puppet animation drawn with Pillow (bobbing cast faces, scene text) and encoded with ffmpeg; no child voice cloning or cloud call.",
+    }
     project["performance"] = video
     project["updated_at"] = _now_iso()
     return _replace(settings, project)

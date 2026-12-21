@@ -522,7 +522,7 @@ labelled editor-written or synthetic. No cloud service was called.</p>
 """
 
 
-def render_media(settings: Settings, project_id: str) -> dict[str, Any] | None:
+def render_media(settings: Settings, project_id: str, *, voice: Any = None) -> dict[str, Any] | None:
     """Render a local chapter storyboard MP4 from documentary narration chapters."""
     from avatar.services import studio_video
 
@@ -541,9 +541,25 @@ def render_media(settings: Settings, project_id: str) -> dict[str, Any] | None:
         slides.append({"heading": f"{index + 1}. {chapter.get('title') or 'Chapter'}", "body": f"{chapter.get('label') or 'Narration'}\n{narration}"})
     if not slides:
         raise ValueError("Add narration chapters before rendering documentary media")
-    video = studio_video.render_slideshow(settings, title=f"{project.get('title') or 'Documentary'} - narration storyboard", slides=slides, accent="#b45309")
-    video["label"] = "Local documentary narration storyboard video"
-    video["note"] = "Local slideshow video of labelled narration chapters rendered with Pillow + ffmpeg; not a voiced or filmed documentary render."
+    wav: bytes | None = None
+    if voice is not None and bool(getattr(voice, "configured", True)):
+        try:
+            script = " ".join(str(chapter.get("narration") or "").strip() for chapter in chapters if chapter.get("narration"))
+            wav = voice.synthesize(script[:4000], language="en", voice_id="default") if script.strip() else None
+        except Exception:
+            wav = None
+    video = studio_video.render_slideshow(
+        settings,
+        title=f"{project.get('title') or 'Documentary'} - narration storyboard",
+        slides=slides,
+        accent="#b45309",
+        audio_bytes=wav,
+    )
+    video["label"] = "Local voiced documentary storyboard" if video.get("voiced") else "Local documentary narration storyboard video"
+    video["note"] = (
+        "Local slideshow video of labelled narration chapters rendered with Pillow + ffmpeg; synthetic local TTS narration may be muxed in. "
+        "Not a filmed or lip-synced documentary."
+    )
     project["render"] = video
     project["updated_at"] = _now_iso()
     return _replace(settings, project)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import io
 import json
+import math
 import os
 import textwrap
 import uuid
@@ -352,29 +353,73 @@ def compose_animation(settings: Settings, project_id: str) -> dict[str, Any] | N
     )
     if not moves:
         raise ValueError("Add moves before composing an Animate video")
-    slides = [
-        {
-            "heading": f"{index + 1}. {str(move.get('name') or 'Move')}",
-            "body": "\n".join(
-                part
-                for part in (
-                    f"Counts: {move.get('counts')}" if move.get("counts") else "",
-                    f"Formation: {move.get('formation')}" if move.get("formation") else "",
-                    str(move.get("notes") or "").strip(),
-                )
-                if part
-            ),
-        }
-        for index, move in enumerate(moves)
-    ]
-    video = studio_video.render_slideshow(
-        settings,
-        title=f"{project.get('title') or 'Routine'} - choreo storyboard",
-        slides=slides,
-        accent="#ec4899",
-    )
-    video["label"] = "Local Animate routine storyboard (slideshow)"
-    video["note"] = "Local slideshow of move cues rendered with Pillow + ffmpeg; not AI dance video or skeletal motion transfer."
+    from avatar.services.animate import _encode_mp4
+
+    width, height, fps = 960, 540, 10
+    try:
+        font_title = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 28)
+        font_body = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", 22)
+    except OSError:
+        font_title = ImageFont.load_default()
+        font_body = font_title
+    frames: list[Image.Image] = []
+    for move_index, move in enumerate(moves):
+        label = f"{move_index + 1}. {move.get('name') or 'Move'}"
+        detail = " - ".join(
+            part
+            for part in (
+                f"Counts: {move.get('counts')}" if move.get("counts") else "",
+                f"Formation: {move.get('formation')}" if move.get("formation") else "",
+                str(move.get("notes") or "").strip(),
+            )
+            if part
+        )
+        for frame_index in range(fps * 2):
+            t = frame_index / max(1, fps)
+            image = Image.new("RGB", (width, height), (22, 14, 30))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((0, 0, width, 10), fill=(236, 72, 153))
+            draw.text((32, 24), f"{project.get('title') or 'Routine'} - {label}", font=font_title, fill=(255, 235, 248))
+            draw.text((32, 66), detail[:90], font=font_body, fill=(230, 190, 220))
+            cx, cy = width // 2, 300
+            bob = 14 * math.sin(t * math.pi * 2)
+            sway = 24 * math.sin(t * math.pi * 2 + move_index)
+            hip = (cx, cy + 60 + bob)
+            neck = (cx + sway * 0.3, cy - 40 + bob)
+            head = (neck[0], neck[1] - 34)
+            draw.ellipse((head[0] - 22, head[1] - 22, head[0] + 22, head[1] + 22), outline=(255, 235, 248), width=5)
+            draw.line((neck, hip), fill=(255, 235, 248), width=6)
+            left_arm = (neck[0] - 80 - sway, neck[1] + 50 * math.cos(t * math.pi * 2))
+            right_arm = (neck[0] + 80 + sway, neck[1] + 50 * math.sin(t * math.pi * 2))
+            draw.line((neck, left_arm), fill=(236, 72, 153), width=6)
+            draw.line((neck, right_arm), fill=(236, 72, 153), width=6)
+            left_leg = (hip[0] - 54, hip[1] + 90 + 20 * math.sin(t * math.pi * 2))
+            right_leg = (hip[0] + 54, hip[1] + 90 - 20 * math.sin(t * math.pi * 2))
+            draw.line((hip, left_leg), fill=(167, 139, 250), width=6)
+            draw.line((hip, right_leg), fill=(167, 139, 250), width=6)
+            draw.text((32, height - 32), "Local procedural 2D skeleton animation (Pillow + ffmpeg)", font=font_body, fill=(200, 170, 210))
+            frames.append(image)
+    video_id = f"vid-{uuid.uuid4().hex[:10]}"
+    directory = studio_video._root(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{video_id}.mp4"
+    temp = directory / f".{video_id}.mp4.tmp"
+    try:
+        if not _encode_mp4(settings, frames, fps, temp):
+            raise ValueError("Local ffmpeg is needed to render a choreo animation")
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+    video = {
+        "id": video_id,
+        "filename": f"{video_id}.mp4",
+        "bytes": target.stat().st_size,
+        "seconds": round(len(moves) * 2.0, 1),
+        "video_url": f"/api/studio-videos/{video_id}.mp4",
+        "label": "Local procedural 2D skeleton choreo animation",
+        "generator": "local-stick-figure",
+        "note": "Local procedural 2D stick-figure animation driven by move timing/mood, rendered with Pillow + ffmpeg; not neural AI dance video or skeletal motion capture.",
+    }
     project["animation"] = video
     project["updated_at"] = _now_iso()
     return _replace(settings, project)

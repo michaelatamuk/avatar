@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   addLanguagePhrase,
   buildLanguageLesson,
+  buildLanguageSong,
   checkLanguagePronunciation,
   checkLanguagePronunciationAudio,
   createLanguageDeck,
@@ -20,6 +21,7 @@ import {
   type LanguagePhrase,
   type LanguagePronunciationAudioResult,
   type LanguagePronunciationResult,
+  type LanguageSong,
 } from '../../api/language';
 import { useLocalVoices } from '../../state/useLocalVoices';
 
@@ -346,6 +348,8 @@ export function LanguageStudio() {
   const [copiedPhrases, setCopiedPhrases] = useState(false);
   const [lesson, setLesson] = useState<LanguageLesson | null>(null);
   const [lessonBuilding, setLessonBuilding] = useState(false);
+  const [song, setSong] = useState<LanguageSong | null>(null);
+  const [songBuilding, setSongBuilding] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -394,7 +398,26 @@ export function LanguageStudio() {
     setPhraseFilter('');
     setCopiedPhrases(false);
     setLesson(null);
+    setSong(null);
   }, [selectedId]);
+
+  async function handleBuildSong() {
+    if (!selected || songBuilding) return;
+    setSongBuilding(true);
+    setError(null);
+    try {
+      const built = await buildLanguageSong(selected.id);
+      setSong(built);
+      replaceDeck({
+        ...selected,
+        songs: [built, ...((selected.songs ?? []).filter((item) => item.id !== built.id))],
+      });
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSongBuilding(false);
+    }
+  }
 
   async function handleBuildLesson() {
     if (!selected || lessonBuilding) return;
@@ -852,6 +875,14 @@ export function LanguageStudio() {
               <button
                 type="button"
                 className="secondary-button"
+                disabled={songBuilding || selected.phrases.length === 0}
+                onClick={() => void handleBuildSong()}
+              >
+                {songBuilding ? 'Making practice song...' : 'Make a practice song'}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
                 disabled={editingDeck}
                 onClick={startEditDeck}
               >
@@ -897,6 +928,17 @@ export function LanguageStudio() {
               </a>
             </div>
           </div>
+          {song && (
+            <div className="clean-result" role="region" aria-label="Practice song">
+              <div className="mv-scene-head">
+                <strong>{song.title}</strong>
+                <span className="imagine-badge">{song.label}</span>
+              </div>
+              <p className="creator-note">Lyrics: {song.lyrics}</p>
+              {song.audio_url && <audio controls src={song.audio_url} aria-label="Practice song audio" />}
+              <p className="creator-note">{song.note}</p>
+            </div>
+          )}
           {lesson && (
             <div className="clean-result" role="region" aria-label="Mini-lesson">
               <div className="mv-scene-head">
