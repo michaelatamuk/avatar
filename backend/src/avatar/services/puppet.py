@@ -324,11 +324,43 @@ def delete_scene(settings: Settings, project_id: str, scene_id: str) -> bool:
 
 
 def animate_project(settings: Settings, project_id: str) -> dict[str, Any] | None:
-    """Honest gate: puppet performance video needs a local gesture/animation worker."""
+    """Render a local storyboard/slideshow MP4 of the play's scenes (not puppet character animation)."""
+    from avatar.services import studio_video
+
     project = get_project(settings, project_id)
     if project is None:
         return None
-    raise ValueError("Puppet performance video needs local gesture/animation worker; no fake puppet animation was produced")
+    scenes = sorted(
+        [item for item in project.get("scenes", []) if isinstance(item, dict)],
+        key=lambda item: int(item.get("order") or 0),
+    )
+    if not scenes:
+        raise ValueError("Add scenes before rendering a puppet performance video")
+    cast = {str(item.get("id") or ""): str(item.get("name") or "") for item in project.get("cast") or [] if isinstance(item, dict)}
+    slides = [
+        {
+            "heading": str(scene.get("title") or "Scene"),
+            "body": "\n".join(
+                part
+                for part in (
+                    cast.get(str(scene.get("speaker_id") or ""), "") or "Narrator",
+                    str(scene.get("text") or "").strip(),
+                    (f"Sound: {scene.get('sound_effect')}" if scene.get("sound_effect") else ""),
+                )
+                if part
+            ),
+        }
+        for scene in scenes
+    ]
+    video = studio_video.render_slideshow(settings, title=str(project.get("title") or "Puppet play"), slides=slides, accent="#7c5cff")
+    video["label"] = "Local puppet storyboard slideshow"
+    video["note"] = (
+        "Local storyboard/slideshow video of the play scenes rendered with Pillow + ffmpeg; "
+        "not puppet character animation or child voice cloning; no cloud call."
+    )
+    project["performance"] = video
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
 
 
 def scribe_project(settings: Settings, project_id: str) -> dict[str, Any] | None:

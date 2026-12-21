@@ -347,6 +347,42 @@ def info() -> dict[str, Any]:
     }
 
 
+def render_summary_video(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    """Render a local summary slideshow MP4 from the deterministic briefing analysis."""
+    from avatar.services import studio_video
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    analysis = project.get("analysis") if isinstance(project.get("analysis"), dict) else {}
+    if not analysis:
+        raise ValueError("Analyze the transcript before rendering a summary video")
+
+    def lines(value: Any) -> str:
+        if isinstance(value, list):
+            parts = []
+            for item in value[:8]:
+                if isinstance(item, dict):
+                    parts.append(str(item.get("text") or item.get("title") or item.get("summary") or item))
+                else:
+                    parts.append(str(item))
+            return "\n".join(parts)
+        return str(value or "")
+
+    slides = [
+        {"heading": "Summary", "body": lines(analysis.get("summary") or analysis.get("summary_lines") or project.get("transcript", "")[:400])},
+        {"heading": "Decisions", "body": lines(analysis.get("decisions")) or "No decisions extracted."},
+        {"heading": "Action items", "body": lines(analysis.get("actions") or analysis.get("action_items")) or "No action items extracted."},
+        {"heading": "Questions", "body": lines(analysis.get("questions")) or "No questions extracted."},
+    ]
+    video = studio_video.render_slideshow(settings, title=f"{project.get('title') or 'Briefing'} - summary", slides=slides, accent="#38bdf8")
+    video["label"] = "Local briefing summary storyboard video"
+    video["note"] = "Local slideshow video of deterministic briefing analysis rendered with Pillow + ffmpeg; not a talking persona video."
+    project["summary_video"] = video
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def _pdf_font(size: int) -> Any:
     for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
         if Path(candidate).is_file():

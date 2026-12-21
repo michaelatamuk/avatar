@@ -24,7 +24,7 @@ def test_choreo_routine_moves_timing_and_exports(tmp_path: Path) -> None:
         assert info.status_code == 200
         body = info.json()
         assert body["local_only"] is True
-        assert body["motion_transfer_available"] is False
+        assert body["motion_transfer_available"] is True
         assert "not applied" in body["note"]
 
         created = client.post(

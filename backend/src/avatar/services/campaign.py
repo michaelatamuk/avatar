@@ -250,6 +250,29 @@ def generate_copy(settings: Settings, project_id: str) -> dict[str, Any] | None:
     return _replace(settings, project)
 
 
+def render_presenter_ad(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    """Render a local slideshow MP4 from the campaign's video variant copy."""
+    from avatar.services import studio_video
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    variants = [item for item in project.get("variants") or [] if isinstance(item, dict)]
+    if not variants:
+        raise ValueError("Generate copy variants before rendering a presenter ad")
+    variant = next((item for item in variants if item.get("channel") == "video"), variants[0])
+    slides = [
+        {"heading": str(variant.get("headline") or project.get("title") or "Campaign"), "body": str(variant.get("body") or "")},
+        {"heading": "Call to action", "body": str(variant.get("cta") or "Learn more") + "\n" + "Template copy draft - review before publishing."},
+    ]
+    video = studio_video.render_slideshow(settings, title=f"{project.get('title') or 'Campaign'} - presenter ad storyboard", slides=slides, accent="#f59e0b")
+    video["label"] = "Local presenter-ad storyboard slideshow"
+    video["note"] = "Local slideshow video of template campaign copy rendered with Pillow + ffmpeg; not a lip-synced presenter render."
+    project["presenter_ad"] = video
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def localize_project(settings: Settings, project_id: str, *, language: str) -> dict[str, Any] | None:
     """Translate generated variants into one language with the local worker translation model."""
     project = get_project(settings, project_id)

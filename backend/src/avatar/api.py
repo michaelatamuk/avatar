@@ -13398,11 +13398,11 @@ def documentary_info() -> dict[str, Any]:
         "label": "Documentary treatment",
         "source_label": "Real source",
         "local_only": True,
-        "render_available": False,
+        "render_available": True,
         "note": (
             "Documentary Studio keeps real interview/archive notes labelled 'Real source' and "
-            "narration chapters labelled editor-written or synthetic. HTML treatment export is "
-            "local; audio/video documentary render is not applied yet."
+            "narration chapters labelled editor-written or synthetic. Local chapter storyboard "
+            "slideshow render is available; voiced/audio documentary render is not applied yet."
         ),
     }
 
@@ -17573,6 +17573,96 @@ def shorts_project_dub(
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return job
+
+
+@router.get("/studio-videos/{video_id}.mp4")
+def studio_video_file(video_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import studio_video
+
+    try:
+        path = studio_video.video_path(settings, video_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Studio video not found") from exc
+    return FileResponse(path, media_type="video/mp4", filename=f"{video_id}.mp4", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.post("/choreo/projects/{project_id}/motion")
+async def choreo_project_motion(
+    project_id: str,
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import choreo as choreo_service
+
+    data = await file.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video upload is too large")
+    try:
+        project = await run_in_threadpool(
+            choreo_service.motion_transfer,
+            settings,
+            project_id,
+            file_bytes=data,
+            filename=file.filename or "clip.mp4",
+            media_type=file.content_type or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/choreo/projects/{project_id}/animate")
+def choreo_project_animate(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import choreo as choreo_service
+
+    try:
+        project = choreo_service.compose_animation(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/campaign/projects/{project_id}/presenter-ad")
+def campaign_project_presenter_ad(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import campaign as campaign_service
+
+    try:
+        project = campaign_service.render_presenter_ad(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/briefing/projects/{project_id}/summary-video")
+def briefing_project_summary_video(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import briefing as briefing_service
+
+    try:
+        project = briefing_service.render_summary_video(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/documentary/projects/{project_id}/render")
+def documentary_project_render(project_id: str, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import documentary as documentary_service
+
+    try:
+        project = documentary_service.render_media(settings, project_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.get("/access/sign/info")

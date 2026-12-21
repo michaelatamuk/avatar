@@ -1,0 +1,137 @@
+"""Local slideshow MP4 renderer shared by studio storyboard/video outputs.
+
+Uses Pillow for frames and local ffmpeg for H.264 encoding. This is deliberately labelled as a
+local slideshow/storyboard video, not a neural talking-head or character animation model.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
+
+from avatar.config import Settings
+from avatar.services.animate import _encode_mp4
+
+
+def _root(settings: Settings) -> Path:
+    return settings.home / "studio-videos"
+
+
+def video_path(settings: Settings, video_id: str) -> Path:
+    if not re.fullmatch(r"vid-[a-f0-9]+", str(video_id or "")):
+        raise KeyError("Video not found")
+    path = _root(settings) / f"{video_id}.mp4"
+    if not path.is_file():
+        raise KeyError("Video not found")
+    return path
+
+
+def _font(size: int) -> Any:
+    for candidate in (
+        "C:/Windows/Fonts/arialbd.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    ):
+        if Path(candidate).is_file():
+            try:
+                return ImageFont.truetype(candidate, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _wrap(draw: Any, text: str, font: Any, width: int) -> list[str]:
+    lines: list[str] = []
+    for paragraph in str(text or "").splitlines() or [""]:
+        words = paragraph.split()
+        if not words:
+            lines.append("")
+            continue
+        current = words[0]
+        for word in words[1:]:
+            trial = f"{current} {word}"
+            if draw.textlength(trial, font=font) <= width:
+                current = trial
+            else:
+                lines.append(current)
+                current = word
+        lines.append(current)
+    return lines[:12]
+
+
+def _slide_image(title: str, heading: str, body: str, accent: str, index: int, total: int) -> Image.Image:
+    width, height = 960, 540
+    image = Image.new("RGB", (width, height), (20, 18, 35))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, width, 12), fill=accent)
+    font_title = _font(24)
+    font_heading = _font(42)
+    font_body = _font(28)
+    font_small = _font(18)
+    draw.text((48, 36), title[:70], font=font_title, fill=(220, 214, 255))
+    y = 120
+    for line in _wrap(draw, heading, font_heading, width - 96):
+        draw.text((48, y), line, font=font_heading, fill=(255, 255, 255))
+        y += 52
+    y += 18
+    for line in _wrap(draw, body, font_body, width - 96):
+        draw.text((48, y), line, font=font_body, fill=(224, 220, 245))
+        y += 38
+    draw.text((48, height - 42), f"Local storyboard video - slide {index + 1}/{total}", font=font_small, fill=(160, 152, 190))
+    draw.text((width - 240, height - 42), "AI-generated slideshow", font=font_small, fill=(255, 217, 138))
+    return image
+
+
+def render_slideshow(
+    settings: Settings,
+    *,
+    title: str,
+    slides: list[dict[str, str]],
+    accent: str = "#7c5cff",
+    seconds_per_slide: float = 2.5,
+    fps: int = 6,
+) -> dict[str, Any]:
+    cleaned = [
+        {
+            "heading": str(slide.get("heading") or "").strip() or f"Slide {index + 1}",
+            "body": str(slide.get("body") or "").strip(),
+        }
+        for index, slide in enumerate(slides[:12])
+        if isinstance(slide, dict)
+    ]
+    if not cleaned:
+        raise ValueError("Add content before rendering a video")
+    frames_per_slide = max(2, int(round(seconds_per_slide * fps)))
+    frames: list[Image.Image] = []
+    for index, slide in enumerate(cleaned):
+        frame = _slide_image(title, slide["heading"], slide["body"], accent, index, len(cleaned))
+        frames.extend([frame] * frames_per_slide)
+    video_id = f"vid-{uuid.uuid4().hex[:10]}"
+    directory = _root(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{video_id}.mp4"
+    temp = directory / f".{video_id}.mp4.tmp"
+    try:
+        if not _encode_mp4(settings, frames, fps, temp):
+            raise ValueError("Local ffmpeg is needed to render a slideshow video")
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+    seconds = round(len(cleaned) * seconds_per_slide, 1)
+    return {
+        "id": video_id,
+        "filename": f"{video_id}.mp4",
+        "bytes": target.stat().st_size,
+        "seconds": seconds,
+        "slide_count": len(cleaned),
+        "video_url": f"/api/studio-videos/{video_id}.mp4",
+        "label": "Local storyboard/slideshow video (Pillow + ffmpeg)",
+        "generator": "local-slideshow",
+        "note": "Local slideshow video rendered with Pillow frames and ffmpeg; not neural talking-head video or puppet character animation.",
+    }

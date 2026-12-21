@@ -24,7 +24,7 @@ def test_documentary_project_sources_chapters_and_labels(tmp_path: Path) -> None
         assert info.status_code == 200
         body = info.json()
         assert body["local_only"] is True
-        assert body["render_available"] is False
+        assert body["render_available"] is True
         assert "not applied" in body["note"]
 
         created = client.post(

@@ -314,6 +314,72 @@ def analyze_mirror(
     return _replace(settings, project)
 
 
+def motion_transfer(
+    settings: Settings,
+    project_id: str,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str = "",
+) -> dict[str, Any] | None:
+    """Store a local reference-motion guide from frame-difference analysis (not skeletal transfer)."""
+    from avatar.services import mirror as mirror_service
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    report = mirror_service.analyze(settings, file_bytes=file_bytes, filename=filename, media_type=media_type)
+    project["motion_transfer"] = {
+        "report": report,
+        "label": "Local reference motion guide (frame-difference)",
+        "note": "Uses local frame-difference motion analysis as a rehearsal guide; skeletal motion transfer to a character is not applied.",
+        "created_at": _now_iso(),
+    }
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
+def compose_animation(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    """Render a local slideshow MP4 of routine moves/timing."""
+    from avatar.services import studio_video
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    moves = sorted(
+        [item for item in project.get("moves", []) if isinstance(item, dict)],
+        key=lambda item: int(item.get("order") or 0),
+    )
+    if not moves:
+        raise ValueError("Add moves before composing an Animate video")
+    slides = [
+        {
+            "heading": f"{index + 1}. {str(move.get('name') or 'Move')}",
+            "body": "\n".join(
+                part
+                for part in (
+                    f"Counts: {move.get('counts')}" if move.get("counts") else "",
+                    f"Formation: {move.get('formation')}" if move.get("formation") else "",
+                    str(move.get("notes") or "").strip(),
+                )
+                if part
+            ),
+        }
+        for index, move in enumerate(moves)
+    ]
+    video = studio_video.render_slideshow(
+        settings,
+        title=f"{project.get('title') or 'Routine'} - choreo storyboard",
+        slides=slides,
+        accent="#ec4899",
+    )
+    video["label"] = "Local Animate routine storyboard (slideshow)"
+    video["note"] = "Local slideshow of move cues rendered with Pillow + ffmpeg; not AI dance video or skeletal motion transfer."
+    project["animation"] = video
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def scan_into_project(
     settings: Settings,
     project_id: str,
@@ -430,7 +496,8 @@ def info() -> dict[str, Any]:
     return {
         "label": "Local routine sheet",
         "local_only": True,
-        "motion_transfer_available": False,
+        "motion_transfer_available": True,
+        "animate_composition_available": True,
         "note": (
             "Choreo Studio builds a local routine sheet with counts and estimated timing from "
             "BPM and exports HTML/JSON. Motion transfer, AI dance video and Animate worker "

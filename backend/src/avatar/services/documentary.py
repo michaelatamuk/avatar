@@ -522,6 +522,33 @@ labelled editor-written or synthetic. No cloud service was called.</p>
 """
 
 
+def render_media(settings: Settings, project_id: str) -> dict[str, Any] | None:
+    """Render a local chapter storyboard MP4 from documentary narration chapters."""
+    from avatar.services import studio_video
+
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    chapters = sorted(
+        [item for item in project.get("chapters", []) if isinstance(item, dict)],
+        key=lambda item: int(item.get("order") or 0),
+    )
+    slides = []
+    for index, chapter in enumerate(chapters):
+        narration = str(chapter.get("narration") or "").strip()
+        if not narration:
+            continue
+        slides.append({"heading": f"{index + 1}. {chapter.get('title') or 'Chapter'}", "body": f"{chapter.get('label') or 'Narration'}\n{narration}"})
+    if not slides:
+        raise ValueError("Add narration chapters before rendering documentary media")
+    video = studio_video.render_slideshow(settings, title=f"{project.get('title') or 'Documentary'} - narration storyboard", slides=slides, accent="#b45309")
+    video["label"] = "Local documentary narration storyboard video"
+    video["note"] = "Local slideshow video of labelled narration chapters rendered with Pillow + ffmpeg; not a voiced or filmed documentary render."
+    project["render"] = video
+    project["updated_at"] = _now_iso()
+    return _replace(settings, project)
+
+
 def _pdf_font(size: int) -> Any:
     for candidate in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"):
         if Path(candidate).is_file():
