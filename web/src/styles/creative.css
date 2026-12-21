@@ -4118,3 +4118,67 @@ body {
     padding: 16px;
   }
 }
+
+/* Mobile Practice: compact existing plan card so scenes are reachable without a full-screen scroll */
+@media (max-width: 720px) {
+  .practice-home.practice-rehearsal .practice-hero {
+    gap: 4px;
+    margin-bottom: 2px;
+  }
+  .practice-home.practice-rehearsal .practice-hero .stage-kicker {
+    font-size: 11px;
+  }
+  .practice-home.practice-rehearsal .practice-hero .stage-kicker-muted {
+    display: none;
+  }
+  .practice-home.practice-rehearsal .practice-hero h1 {
+    font-size: 1.45rem;
+    line-height: 1.06;
+    margin: 4px 0;
+  }
+  .practice-home.practice-rehearsal .practice-hero-sub {
+    font-size: 0.84rem;
+    line-height: 1.35;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .practice-home.practice-rehearsal .practice-ticket {
+    padding: 14px 16px;
+    gap: 10px;
+    border-radius: 18px;
+  }
+  .practice-home.practice-rehearsal .practice-ticket-main {
+    min-width: 0;
+    gap: 3px;
+  }
+  .practice-home.practice-rehearsal .practice-ticket-main h2 {
+    font-size: 1.35rem;
+  }
+  .practice-home.practice-rehearsal .practice-ticket-main .field-hint {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .practice-home.practice-rehearsal .practice-ticket-dots {
+    margin-top: 4px;
+  }
+  .practice-home.practice-rehearsal .practice-ticket-stub {
+    width: 100%;
+  }
+  .practice-home.practice-rehearsal .practice-ticket-stub .persona-action-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .practice-home.practice-rehearsal .practice-ticket-stub .ui-button {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 14px;
+  }
+  .practice-home.practice-rehearsal .practice-ticket-stub .ui-button-ghost,
+  .practice-home.practice-rehearsal .practice-ticket-stub .text-button {
+    min-height: 32px;
+  }
+}
