@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { installFetchMock, type FetchMock, type RecordedRequest } from '../../test/fetchMock';
 import {
@@ -26,6 +26,7 @@ afterEach(() => {
   fetchMock = null;
   window.localStorage.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function Providers({ children }: { children: React.ReactNode }) {
@@ -147,5 +148,77 @@ describe('TalkView', () => {
       ).toBe(true),
     );
     expect(await screen.findByLabelText('Nova video reply')).toHaveAttribute('src', 'blob:video-reply');
+  });
+
+  it('shows the narrated sentence and active word while the reply audio plays', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:voice-reply');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    class FakeAudio {
+      static latest: FakeAudio | null = null;
+      src: string;
+      duration = 4;
+      currentTime = 0;
+      onloadedmetadata: (() => void) | null = null;
+      ontimeupdate: (() => void) | null = null;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      play = vi.fn(async () => {
+        this.onloadedmetadata?.();
+        this.ontimeupdate?.();
+      });
+      pause = vi.fn();
+      constructor(src: string) {
+        this.src = src;
+        FakeAudio.latest = this;
+      }
+    }
+    vi.stubGlobal('Audio', FakeAudio);
+    const assistant = makeMessage({
+      id: 'a-cap',
+      conversation_id: 'conv-1',
+      role: 'assistant',
+      content: 'First sentence here. Second sentence follows!',
+    });
+    const detail = makeConversationDetail(conversation, [assistant]);
+    fetchMock = installFetchMock([
+      ...common.map((route) =>
+        route.path === '/api/conversations/conv-1' ? { ...route, body: detail } : route,
+      ),
+      { method: 'POST', path: '/api/tts', text: 'RIFFfake-wav', contentType: 'audio/wav' },
+    ]);
+    const { user } = renderWithProviders(
+      <Providers>
+        <Routes>
+          <Route path="/talk" element={<TalkView />} />
+        </Routes>
+      </Providers>,
+      { route: '/talk' },
+    );
+    expect(
+      await screen.findByText('First sentence here. Second sentence follows!'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Narration captions' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Play voice' }));
+    const caption = await screen.findByRole('region', { name: 'Narration captions' });
+    expect(caption).toHaveTextContent('Sentence 1 of 2');
+    expect(caption).toHaveTextContent('First sentence here.');
+    expect(caption).not.toHaveTextContent('Second sentence follows!');
+    expect(caption.querySelector('.talk-narration-word.is-current')).toHaveTextContent('First');
+    await waitFor(() => expect(FakeAudio.latest).not.toBeNull());
+    await act(async () => {
+      const audio = FakeAudio.latest!;
+      audio.currentTime = 3.8;
+      audio.ontimeupdate?.();
+    });
+    expect(caption).toHaveTextContent('Sentence 2 of 2');
+    expect(caption).toHaveTextContent('Second sentence follows!');
+    await act(async () => {
+      const audio = FakeAudio.latest!;
+      audio.currentTime = 4;
+      audio.onended?.();
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Narration captions' })).not.toBeInTheDocument(),
+    );
   });
 });

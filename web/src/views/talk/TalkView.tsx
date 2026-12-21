@@ -15,6 +15,7 @@ import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
 import { DuplexPanel } from '../tools/DuplexPanel';
 import { InterpreterPanel } from '../tools/InterpreterPanel';
+import { NarrationCaption } from './NarrationCaption';
 
 const STARTERS = [
   'Tell me a story',
@@ -45,6 +46,9 @@ export function TalkView() {
   const [error, setError] = useState<string | null>(null);
   const [replyAudioStatus, setReplyAudioStatus] = useState<'idle' | 'preparing' | 'playing'>('idle');
   const [audioMessageId, setAudioMessageId] = useState<string | null>(null);
+  const [narrationMessageId, setNarrationMessageId] = useState<string | null>(null);
+  const [narrationTime, setNarrationTime] = useState(0);
+  const [narrationDuration, setNarrationDuration] = useState(0);
   const [cachedIds, setCachedIds] = useState<string[]>([]);
   const [needsPlayId, setNeedsPlayId] = useState<string | null>(null);
   const audioCacheRef = useRef<Record<string, string>>({});
@@ -137,12 +141,19 @@ export function TalkView() {
     [],
   );
 
+  function clearNarration() {
+    setNarrationMessageId(null);
+    setNarrationTime(0);
+    setNarrationDuration(0);
+  }
+
   function stopAudio() {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
     setReplyAudioStatus('idle');
+    clearNarration();
   }
 
   async function ensureConversation(): Promise<string | null> {
@@ -163,11 +174,29 @@ export function TalkView() {
       const audio = new Audio(url);
       audioRef.current = audio;
       setReplyAudioStatus('playing');
+      setNarrationMessageId(messageId ?? null);
+      setNarrationTime(0);
+      setNarrationDuration(0);
       const finish = () => {
         setReplyAudioStatus('idle');
         setAudioMessageId(null);
-        if (audioRef.current === audio) audioRef.current = null;
+        if (audioRef.current === audio) {
+          audioRef.current = null;
+          clearNarration();
+        }
         if (!cached) URL.revokeObjectURL(url);
+      };
+      audio.onloadedmetadata = () => {
+        if (audioRef.current === audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+          setNarrationDuration(audio.duration);
+        }
+      };
+      audio.ontimeupdate = () => {
+        if (audioRef.current !== audio) return;
+        setNarrationTime(audio.currentTime);
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          setNarrationDuration(audio.duration);
+        }
       };
       audio.onended = finish;
       audio.onerror = finish;
@@ -376,6 +405,13 @@ export function TalkView() {
                     )}
                   </div>
                   <p className="message-content">{message.content}</p>
+                  {message.role === 'assistant' && narrationMessageId === message.id && (
+                    <NarrationCaption
+                      text={message.content}
+                      currentTime={narrationTime}
+                      duration={narrationDuration}
+                    />
+                  )}
                   {message.role === 'assistant' && persona && lastAssistant?.id === message.id && (
                     <div className="talk-message-actions">
                       {audioMessageId === message.id && replyAudioStatus !== 'idle' && (

@@ -163,6 +163,69 @@
   margin-top: 8px;
 }
 
+.talk-narration-caption {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 14px;
+  background: var(--ds-surface);
+}
+
+.talk-narration-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.talk-narration-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-hover);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.talk-narration-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ds-ink-secondary);
+}
+
+.talk-narration-word.is-spoken {
+  color: var(--ds-ink);
+}
+
+.talk-narration-word.is-current {
+  color: var(--ds-ink);
+  background: var(--ds-accent-soft);
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px var(--ds-accent-soft);
+  font-weight: 650;
+}
+
+.talk-narration-progress {
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--ds-line);
+  overflow: hidden;
+}
+
+.talk-narration-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ds-accent);
+  transition: width 120ms linear;
+}
+
 .talk-inline-status {
   display: inline-flex;
   align-items: center;
