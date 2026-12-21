@@ -21,6 +21,7 @@ from avatar.services import express as express_service
 from avatar.services import gaze as gaze_service
 from avatar.services import interpreter as interpreter_service
 from avatar.services import local_worker
+from avatar.services import relight as relight_service
 from avatar.services import restyle as restyle_service
 
 
@@ -837,3 +838,56 @@ def test_dress_tryon_uses_worker_and_serves_png(tmp_path: Path, monkeypatch: Any
         )
         assert failed.status_code == 422
         assert "try-on failed" in failed.json()["detail"].lower()
+
+
+def test_relight_uses_local_iclight_worker_when_available(tmp_path: Path, monkeypatch: Any) -> None:
+    settings = _settings(tmp_path)
+    relit_png = _png_bytes((240, 190, 120), (32, 24))
+    monkeypatch.setattr(
+        relight_service,
+        "worker_status",
+        lambda _settings: {
+            "worker_configured": True,
+            "worker_local": True,
+            "worker_relight_available": True,
+            "worker_model": "IC-Light SD1.5 fc",
+            "worker_error": None,
+        },
+    )
+    monkeypatch.setattr(relight_service, "worker_base_url", lambda _settings: "http://127.0.0.1:8793")
+    monkeypatch.setattr(relight_service, "worker_headers", lambda _settings: {"X-Avatar-Token": "t"})
+    calls = _patch_httpx(monkeypatch, lambda url, kwargs: FakeResponse(200, content=relit_png))
+    with TestClient(create_app(settings)) as client:
+        info = client.get("/api/relight/presets").json()
+        assert info["neural_available"] is True
+        assert info["label"] == relight_service.NEURAL_LABEL
+        response = client.post(
+            "/api/relight/images",
+            data={"preset": "golden", "prompt": "warm sunset rim light"},
+            files={"image": ("room.png", _png_bytes(), "image/png")},
+        )
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert body["method"] == "iclight"
+        assert body["label"] == relight_service.NEURAL_LABEL
+        assert body["prompt"] == "warm sunset rim light"
+        assert calls and calls[0][0] == "http://127.0.0.1:8793/v1/relight"
+        assert set(calls[0][1]["files"]) == {"image"}
+        stored = settings.home / "relight" / "images" / f"{body['id']}.png"
+        assert stored.read_bytes() == relit_png
+
+    def failing(url: str, kwargs: dict[str, Any]) -> FakeResponse:
+        del url, kwargs
+        return FakeResponse(503, payload={"detail": "IC-Light failed"})
+
+    _patch_httpx(monkeypatch, failing)
+    with TestClient(create_app(settings)) as client:
+        fallback = client.post(
+            "/api/relight/images",
+            data={"preset": "warm"},
+            files={"image": ("room.png", _png_bytes(), "image/png")},
+        )
+        assert fallback.status_code == 201, fallback.text
+        body = fallback.json()
+        assert body["method"] == "pillow-grade"
+        assert "ic-light worker fallback" in body["note"].lower()

@@ -183,6 +183,15 @@ class WorkerSettings(BaseSettings):
     capture_backend: str = "depth"
     capture_model: str = "depth-anything/Depth-Anything-V2-Small-hf"
 
+    # Local neural relighting (Relight): IC-Light SD1.5 offset checkpoint merged onto an SD1.5 base.
+    relight_backend: str = "iclight"
+    relight_dir: str = ""
+    relight_base_model: str = "stable-diffusion-v1-5/stable-diffusion-v1-5"
+    relight_model: str = "IC-Light SD1.5 fc"
+    relight_steps: int = 20
+    relight_strength: float = 0.55
+    relight_max_px: int = 768
+
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False

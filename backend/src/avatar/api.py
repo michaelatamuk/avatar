@@ -17939,6 +17939,7 @@ def relight_presets(settings: Settings = Depends(get_settings)) -> dict[str, Any
 async def relight_image_create(
     image: UploadFile = File(...),
     preset: str = Form(default="warm"),
+    prompt: str = Form(default=""),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     from avatar.services import relight as relight_service
@@ -17954,6 +17955,7 @@ async def relight_image_create(
             filename=image.filename or "image.png",
             media_type=image.content_type or "",
             preset=preset,
+            prompt=prompt,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc

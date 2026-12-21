@@ -299,12 +299,26 @@ A third package closes most remaining gates with real local heuristics/models an
   diphthong collapse and length marks stripped (ɹ→r, ɡ→g) before edit-distance scoring, reducing
   false mismatches while still flagging missing or substituted sounds.
 
+### Local heavy-worker package 5
+
+- **IC-Light SD1.5 neural relight**: the IC-Light offset checkpoint (`iclight_sd15_fc.safetensors`,
+  1.7 GB) is installed under `third_party/IC-Light/models` and merged onto the cached
+  `stable-diffusion-v1-5/stable-diffusion-v1-5` base UNet by `worker/src/avatar_worker/relight_engine.py`.
+  Worker `POST /v1/relight` runs a local img2img pass conditioned on the image latent (preset prompt
+  mapping for warm/cool/golden/soft-studio/noir; returns PNG + `X-Relight-Method: iclight`).
+  Backend `relight_service` prefers this local worker when `/health` advertises `relight` and
+  honestly falls back to the deterministic Pillow colour grade with a recorded fallback note; records
+  include `method` (`iclight` / `pillow-grade`) and the prompt, visible in the existing Relight UI.
+  On the demo worker the first call loaded the model + rendered in 12.4 s (0.5 s warm) and returned a
+  755 KB PNG; no cloud call is made.
+
 Still honest gates (research stacks not installed): neural EMO/JoyVASA/Hallo expression, DeepVOG
-gaze, IDM-VTON/CatVTON video try-on, IC-Light/SwitchLight relighting, full-duplex streaming Omni
-(turn-based Omni is available), live streaming SeamlessStreaming (utterance-level SeamlessM4T is
-available), rigged 3D mesh animation (2.5D landmark animation is available), Gaussian splatting
-(COLMAP sparse SfM and depth point-cloud GLB are available), neural EMAGE/TalkSHOW gesture models
-(the local landmark warp is available), and neural phoneme assessment beyond the heuristic.
+gaze, IDM-VTON/CatVTON video try-on, SwitchLight relighting (IC-Light SD1.5 is available),
+full-duplex streaming Omni (turn-based Omni is available), live streaming SeamlessStreaming
+(utterance-level SeamlessM4T is available), rigged 3D mesh animation (2.5D landmark animation is
+available), Gaussian splatting (COLMAP sparse SfM and depth point-cloud GLB are available), neural
+EMAGE/TalkSHOW gesture models (the local landmark warp is available), and neural phoneme assessment
+beyond the heuristic.
 
 ## Open decisions before Phase 2/3/5
 

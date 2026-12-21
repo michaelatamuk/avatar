@@ -16,6 +16,7 @@ from conftest import (
     FakeOcr,
     FakeOmni,
     FakePronounce,
+    FakeRelight,
     FakeRestyle,
     FakeSketch,
     FakeSTT,
@@ -1437,6 +1438,33 @@ def test_gesture_endpoint_with_injected_engine() -> None:
     no_audio = client.post("/v1/gesture", files={"photo": ("person.png", b"fake-photo", "image/png")})
     assert no_audio.status_code == 200
     assert gesture.calls[-1]["audio_bytes"] is None
+
+
+def test_relight_endpoint_with_injected_engine() -> None:
+    relight = FakeRelight()
+    client, _, _ = make_client(relight=relight)
+    health = client.get("/health").json()
+    assert health["capabilities"]["relight"] is True
+    assert health["models"]["relight"]["state"] == "ready"
+    response = client.post(
+        "/v1/relight",
+        data={"preset": "golden", "prompt": "sunset rim light", "steps": 12, "strength": 0.4, "seed": 7},
+        files={"image": ("room.png", b"fake-png", "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.content == b"\x89PNGfake-relit-image"
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["x-relight-method"] == "iclight"
+    assert relight.calls[0]["preset"] == "golden"
+    assert relight.calls[0]["prompt"] == "sunset rim light"
+    assert relight.calls[0]["steps"] == 12
+    assert relight.calls[0]["strength"] == 0.4
+    assert relight.calls[0]["seed"] == 7
+    bad = client.post("/v1/relight", files={"image": ("notes.txt", b"x", "text/plain")})
+    assert bad.status_code == 415
+    no_model = make_client(settings_overrides={"relight_backend": "none"})[0]
+    assert no_model.get("/health").json()["capabilities"]["relight"] is False
+    assert no_model.post("/v1/relight", files={"image": ("x.png", b"x", "image/png")}).status_code == 503
 
 
 def test_omni_turn_based_endpoint_with_injected_engine() -> None:

@@ -670,6 +670,43 @@ def create_app(
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=result, media_type="model/gltf-binary")
 
+    @app.post("/v1/relight", dependencies=[Depends(verify_token)])
+    async def relight(
+        image: UploadFile = File(...),
+        preset: str = Form(default="warm"),
+        prompt: str = Form(default=""),
+        steps: int = Form(default=0),
+        strength: float = Form(default=0.0),
+        seed: int = Form(default=42),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Local IC-Light SD1.5 relight; honest 503 when the local model is not installed."""
+        content_type = (image.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Picture must be JPEG, PNG or WebP")
+        data = await image.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Picture is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
+        if not svc.relight_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Neural relight needs local IC-Light checkpoint and SD1.5 base on the worker; no cloud call was made.",
+            )
+        try:
+            result = svc.relight_image(
+                data,
+                preset=preset,
+                prompt=prompt,
+                steps=steps,
+                strength=strength,
+                seed=seed,
+            )
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="image/png", headers={"X-Relight-Method": "iclight"})
+
     @app.post("/v1/gesture", dependencies=[Depends(verify_token)])
     async def gesture(
         photo: UploadFile = File(...),

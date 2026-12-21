@@ -12,6 +12,7 @@ export interface RelightInfo {
   local_only: boolean;
   worker_required: boolean;
   available: boolean;
+  neural_available?: boolean;
   optional_engine?: string;
   note: string;
 }
@@ -29,6 +30,8 @@ export interface RelightRecord {
   format: string;
   image_url: string;
   download_url: string;
+  method?: string;
+  prompt?: string;
   label: string;
   note: string;
   local_only?: boolean;
@@ -42,9 +45,11 @@ export function relightPresets(): Promise<RelightInfo> {
 export function createRelightImage(input: {
   image: File;
   preset: string;
+  prompt?: string;
 }): Promise<RelightRecord> {
   const form = new FormData();
   form.append('image', input.image, input.image.name);
   form.append('preset', input.preset);
+  if (input.prompt) form.append('prompt', input.prompt);
   return request<RelightRecord>('/api/relight/images', { method: 'POST', body: form });
 }

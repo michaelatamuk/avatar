@@ -503,6 +503,37 @@ class FakeExpress:
 
 
 @dataclass
+class FakeRelight:
+    model_name: str = "fake-iclight"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def relight(
+        self,
+        image_bytes: bytes,
+        *,
+        preset: str = "warm",
+        prompt: str = "",
+        steps: int = 20,
+        strength: float = 0.55,
+        seed: int = 42,
+    ) -> bytes:
+        self.calls.append(
+            {
+                "image_bytes": image_bytes,
+                "preset": preset,
+                "prompt": prompt,
+                "steps": steps,
+                "strength": strength,
+                "seed": seed,
+            }
+        )
+        return b"\x89PNGfake-relit-image"
+
+
+@dataclass
 class FakeGesture:
     model_name: str = "fake-gesture"
     calls: list[dict[str, Any]] = field(default_factory=list)
@@ -560,6 +591,7 @@ def make_client(
     express: FakeExpress | None = None,
     gaze: FakeGaze | None = None,
     gesture: FakeGesture | None = None,
+    relight: FakeRelight | None = None,
     capture: FakeCapture | None = None,
     avatar3d: FakeAvatar3D | None = None,
     omni: FakeOmni | None = None,
@@ -605,6 +637,7 @@ def make_client(
         express_engine=express,
         gaze_engine=gaze,
         gesture_engine=gesture,
+        relight_engine=relight,
         capture_engine=capture,
         avatar3d_engine=avatar3d,
         omni_engine=omni,

@@ -50,6 +50,7 @@ from avatar_worker.extra_engines import (
     VerifyImageEngine,
 )
 from avatar_worker.lipsync import LipsyncError, MuseTalkLipsync
+from avatar_worker.relight_engine import ICLightEngine
 from avatar_worker.schemas import ModelStatus, VoiceInfo, VoicesResponse, WorkerHealth
 
 
@@ -97,6 +98,7 @@ class WorkerService:
         avatar3d_engine: Avatar3DEngine | None = None,
         omni_engine: OmniEngine | None = None,
         gesture_engine: GestureEngine | None = None,
+        relight_engine: ICLightEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -250,6 +252,11 @@ class WorkerService:
             state="ready" if gesture_engine is not None else "not_loaded",
             model=getattr(gesture_engine, "model_name", "Local landmark gesture warp (MediaPipe Pose + OpenCV)"),
         )
+        self._relight_engine: ICLightEngine | None = relight_engine
+        self._relight_state = _EngineSlot(
+            state="ready" if relight_engine is not None else "not_loaded",
+            model=getattr(relight_engine, "model_name", settings.relight_model),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -393,6 +400,14 @@ class WorkerService:
             self._gesture_engine = GestureEngine(self.settings)
         return self._gesture_engine
 
+    def _get_relight_engine(self) -> ICLightEngine:
+        if self._relight_engine is None:
+            self._relight_engine = ICLightEngine(self.settings)
+        return self._relight_engine
+
+    def relight_available(self) -> bool:
+        return self._get_relight_engine().available()
+
     def gesture_available(self) -> bool:
         """True when the local landmark gesture animation engine (or module) is available."""
         if self._optional_module_available("gesture_backend", "gesture_module"):
@@ -527,6 +542,7 @@ class WorkerService:
             "restyle": self._get_restyle_engine().available(),
             "dress": self._get_dress_engine().available(),
             "capture3d": self._get_capture_engine().available(),
+            "relight": self.relight_available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -703,6 +719,12 @@ class WorkerService:
                     backend=self.settings.capture_backend,
                     model=self._capture_state.model,
                     error=None if self._get_capture_engine().available() else "Capture reconstruction is not installed (transformers, depth model, trimesh)",
+                ),
+                "relight": ModelStatus(
+                    state="ready" if self.relight_available() else "not_loaded",
+                    backend=self.settings.relight_backend,
+                    model=self._relight_state.model,
+                    error=None if self.relight_available() else "IC-Light relight is not installed (IC-Light checkpoint, SD1.5 base, diffusers)",
                 ),
                 "express": ModelStatus(
                     state="ready" if self.express_available() else "not_loaded",
@@ -1227,6 +1249,41 @@ class WorkerService:
             raise WorkerError(f"Omni reply failed: {exc.__class__.__name__}") from exc
         self._omni_state.state = "ready"
         self._omni_state.error = None
+        return result
+
+    def relight_image(
+        self,
+        image_bytes: bytes,
+        *,
+        preset: str = "warm",
+        prompt: str = "",
+        steps: int = 0,
+        strength: float = 0.0,
+        seed: int = 42,
+    ) -> bytes:
+        engine = self._get_relight_engine()
+        if not self.relight_available():
+            raise WorkerError("IC-Light relight is not available on this worker")
+        self._relight_state.state = "loading"
+        try:
+            result = engine.relight(
+                image_bytes,
+                preset=preset,
+                prompt=prompt,
+                steps=int(steps or self.settings.relight_steps),
+                strength=float(strength or self.settings.relight_strength),
+                seed=seed,
+            )
+        except EngineError as exc:
+            self._relight_state.state = "error"
+            self._relight_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._relight_state.state = "error"
+            self._relight_state.error = exc.__class__.__name__
+            raise WorkerError(f"Relight failed: {exc.__class__.__name__}") from exc
+        self._relight_state.state = "ready"
+        self._relight_state.error = None
         return result
 
     def gesture_animate(self, photo_bytes: bytes, audio_bytes: bytes | None = None, audio_suffix: str = ".wav") -> bytes:

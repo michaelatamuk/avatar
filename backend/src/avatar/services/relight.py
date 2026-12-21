@@ -19,9 +19,23 @@ from typing import Any
 from PIL import Image, ImageEnhance, ImageOps
 
 from avatar.config import Settings
+from avatar.services.local_worker import (
+    worker_base_url,
+    worker_capability,
+    worker_headers,
+)
 
 LABEL = "Local relight (basic grade)"
 NOTE = "Pillow colour grade; real relighting needs local IC-Light/SwitchLight worker"
+NEURAL_LABEL = "Local IC-Light SD1.5 relight"
+NEURAL_NOTE = "Relit locally on this worker with the IC-Light SD1.5 offset checkpoint (img2img condition) and an SD1.5 base; no cloud call is made."
+PROMPT_BY_PRESET: dict[str, str] = {
+    "warm": "warm golden sunlight from the left, cozy soft atmosphere",
+    "cool": "cool blue window light, soft cinematic illumination",
+    "golden": "golden hour sunlight, warm rim light, glowing highlights",
+    "soft-studio": "soft studio lighting, even softbox light, gentle shadows",
+    "noir": "dramatic black and white film noir lighting, high contrast, hard shadows",
+}
 PRESET_ORDER = ("warm", "cool", "golden", "soft-studio", "noir")
 PRESETS: dict[str, dict[str, Any]] = {
     "warm": {
@@ -86,17 +100,65 @@ def list_presets() -> list[dict[str, str]]:
     return [{key: PRESETS[preset_id][key] for key in ("id", "title", "description")} for preset_id in PRESET_ORDER]
 
 
+def worker_status(settings: Settings) -> dict[str, Any]:
+    status = worker_capability(settings, "relight")
+    status["worker_relight_available"] = bool(status.pop("worker_available"))
+    return status
+
+
 def info(settings: Settings) -> dict[str, Any]:
-    del settings
+    worker = worker_status(settings)
+    neural = bool(worker["worker_relight_available"])
     return {
         "presets": list_presets(),
-        "label": LABEL,
+        "label": NEURAL_LABEL if neural else LABEL,
         "local_only": True,
         "worker_required": False,
         "available": True,
-        "optional_engine": "IC-Light/SwitchLight (optional, not enabled)",
-        "note": NOTE,
+        "neural_available": neural,
+        "worker": worker,
+        "optional_engine": "IC-Light SD1.5 (local worker)" if neural else "IC-Light/SwitchLight (optional, not enabled)",
+        "note": NEURAL_NOTE if neural else NOTE,
     }
+
+
+def _call_worker_relight(
+    settings: Settings,
+    image_bytes: bytes,
+    *,
+    filename: str,
+    media_type: str,
+    preset: str,
+    prompt: str,
+) -> bytes:
+    base_url = worker_base_url(settings)
+    if not base_url:
+        raise RuntimeError("Local relight worker is not configured")
+    import httpx
+
+    data = {"preset": preset, "prompt": prompt}
+    try:
+        with httpx.Client(timeout=max(180.0, float(settings.worker_timeout_seconds) * 2)) as client:
+            response = client.post(
+                f"{base_url}/v1/relight",
+                data=data,
+                files={"image": (filename or "image.png", image_bytes, media_type or "image/png")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        raise RuntimeError(f"Local relight worker is unreachable ({exc.__class__.__name__})") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise RuntimeError(detail or f"Local relight worker returned HTTP {response.status_code}")
+    if len(response.content) < 100:
+        raise RuntimeError("Local relight worker returned no image")
+    return response.content
 
 
 def _root(settings: Settings) -> Path:
@@ -174,8 +236,8 @@ def create_image(
     filename: str = "image.png",
     media_type: str = "",
     preset: str = "warm",
+    prompt: str = "",
 ) -> dict[str, Any]:
-    del media_type
     if not image_bytes:
         raise ValueError("Upload an image to relight")
     if len(image_bytes) > settings.max_upload_bytes:
@@ -192,10 +254,46 @@ def create_image(
     if max(original.size) > MAX_PIXELS:
         raise ValueError(f"Image is larger than {MAX_PIXELS} px")
     spec = PRESETS[preset_id]
-    graded = _grade(original, spec)
-    buffer = io.BytesIO()
-    graded.save(buffer, format="PNG")
-    png = buffer.getvalue()
+    worker = worker_status(settings)
+    neural_used = False
+    worker_error: str | None = None
+    graded: Image.Image | None = None
+    png = b""
+    method = "pillow-grade"
+    label = LABEL
+    note = NOTE
+    if worker["worker_relight_available"]:
+        try:
+            png = _call_worker_relight(
+                settings,
+                image_bytes,
+                filename=filename,
+                media_type=media_type,
+                preset=preset_id,
+                prompt=(prompt or "").strip() or PROMPT_BY_PRESET.get(preset_id, ""),
+            )
+            try:
+                with Image.open(io.BytesIO(png)) as relit_source:
+                    relit_source.load()
+                    graded = relit_source.convert("RGB")
+            except Exception as exc:
+                raise RuntimeError("IC-Light worker returned an unreadable image") from exc
+            neural_used = True
+            method = "iclight"
+            label = NEURAL_LABEL
+            note = NEURAL_NOTE
+        except Exception as exc:
+            worker_error = str(exc)[:200]
+            graded = None
+            png = b""
+    if not neural_used:
+        graded = _grade(original, spec)
+        buffer = io.BytesIO()
+        graded.save(buffer, format="PNG")
+        png = buffer.getvalue()
+        if worker_error:
+            note = f"{NOTE} (IC-Light worker fallback: {worker_error})"
+    assert graded is not None
     image_id = f"rlt-{uuid.uuid4().hex[:10]}"
     directory = _images_dir(settings)
     directory.mkdir(parents=True, exist_ok=True)
@@ -219,8 +317,10 @@ def create_image(
         "format": "png",
         "image_url": f"/api/relight/images/{image_id}",
         "download_url": f"/api/relight/images/{image_id}/download",
-        "label": LABEL,
-        "note": NOTE,
+        "method": method,
+        "prompt": (prompt or "").strip() or PROMPT_BY_PRESET.get(preset_id, ""),
+        "label": label,
+        "note": note,
         "local_only": True,
         "created_at": _now_iso(),
     }
