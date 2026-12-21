@@ -286,10 +286,10 @@ def verify_integrity(settings: Settings, record_id: str) -> dict[str, Any] | Non
     }
 
 
-def scan_for_record(file_bytes: bytes, filename: str, media_type: str) -> dict[str, Any]:
+def scan_for_record(settings: Settings, file_bytes: bytes, filename: str, media_type: str) -> dict[str, Any]:
     from avatar.services.wave2_light import scan_document
 
-    result = scan_document(file_bytes, filename, media_type)
+    result = scan_document(file_bytes, filename, media_type, settings=settings)
     text = _clean_multiline(str(result.get("text") or ""), 2000)
     if not text:
         raise ValueError("No readable text found in this document")
@@ -309,7 +309,7 @@ def scan_for_record(file_bytes: bytes, filename: str, media_type: str) -> dict[s
 def create_record_from_scan(settings: Settings, *, file_bytes: bytes, filename: str, media_type: str) -> dict[str, Any]:
     from avatar.services.wave2_light import scan_document
 
-    result = scan_document(file_bytes, filename, media_type)
+    result = scan_document(file_bytes, filename, media_type, settings=settings)
     text = _clean_multiline(str(result.get("text") or ""), 2000)
     if not text:
         raise ValueError("No readable text found in this document")

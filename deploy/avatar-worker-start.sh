@@ -19,6 +19,11 @@ HOST="${AVATAR_WORKER_HOST:-127.0.0.1}"
 PORT="${AVATAR_WORKER_PORT:-8793}"
 LOG_LEVEL="${AVATAR_WORKER_LOG_LEVEL:-info}"
 
+# Optional local TripoSR checkout for image-to-3D sculpting (not pip-installable).
+if [ -d "$ROOT/third_party/TripoSR" ]; then
+  export PYTHONPATH="$ROOT/third_party/TripoSR${PYTHONPATH:+:$PYTHONPATH}"
+fi
+
 NV_ROOT="$(echo "$VENV"/lib/python*/site-packages/nvidia)"
 if [ -d "$NV_ROOT" ]; then
   LIBS=""

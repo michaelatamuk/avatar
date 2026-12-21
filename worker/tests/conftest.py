@@ -214,6 +214,120 @@ class FakeVoiceConvert:
         return b"RIFFfake-cover-wav"
 
 
+@dataclass
+class FakeOcr:
+    model_name: str = "fake-ocr"
+    calls: list[tuple[bytes, str]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def recognize(self, file_bytes: bytes, filename: str = "document.png") -> dict[str, Any]:
+        self.calls.append((file_bytes, filename))
+        return {
+            "text": "Hello OCR 2026",
+            "pages": [{"page": 1, "text": "Hello OCR 2026", "lines": [{"text": "Hello OCR 2026", "confidence": 0.98}]}],
+            "page_count": 1,
+            "source": "pdf-ocr" if filename.lower().endswith(".pdf") else "ocr",
+            "engine": self.model_name,
+            "label": "Local OCR (RapidOCR)",
+            "local_only": True,
+        }
+
+
+@dataclass
+class FakeSketch:
+    model_name: str = "fake-sketch"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, sketch_bytes: bytes, prompt: str, **kwargs: Any) -> bytes:
+        self.calls.append({"sketch_bytes": sketch_bytes, "prompt": prompt, **kwargs})
+        return b"\x89PNGfake-sketch-render"
+
+
+@dataclass
+class FakeFaceSignals:
+    model_name: str = "fake-face"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def analyze(self, media_bytes: bytes, is_video: bool = False) -> dict[str, Any]:
+        self.calls.append({"media_bytes": media_bytes, "is_video": is_video})
+        return {
+            "label": "Local MediaPipe face signals",
+            "method": "mediapipe face_landmarker",
+            "note": "heuristics only",
+            "local_only": True,
+            "model": self.model_name,
+            "frames_analyzed": 1,
+            "frames_with_face": 1,
+            "face_detected": True,
+            "face_presence_ratio": 1.0,
+            "eye_contact_ratio": 0.9,
+            "smile_score": 0.4,
+        }
+
+
+@dataclass
+class FakeAudioEmotion:
+    model_name: str = "fake-audio-emotion"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def analyze(self, audio_bytes: bytes, suffix: str = ".wav") -> dict[str, Any]:
+        self.calls.append({"audio_bytes": audio_bytes, "suffix": suffix})
+        return {
+            "label": "Local audio emotion/prosody",
+            "method": "transformers audio-classification + numpy prosody",
+            "note": "local only",
+            "local_only": True,
+            "model": self.model_name,
+            "audio_model_used": True,
+            "emotion": {"top": "neutral", "top_score": 0.8, "labels": [{"label": "neutral", "raw_label": "neu", "score": 0.8}]},
+            "prosody": {"duration_s": 0.4, "pitch_hz": 120.0},
+        }
+
+
+@dataclass
+class FakeErase:
+    model_name: str = "fake-erase"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def generate(self, image_bytes: bytes, mask_bytes: bytes | None = None) -> bytes:
+        self.calls.append({"image_bytes": image_bytes, "mask_bytes": mask_bytes})
+        return b"\x89PNGfake-erased-image"
+
+
+@dataclass
+class FakeTranslator:
+    model_name: str = "fake-translator"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def translate(self, text: str, target_language: str, source_language: str = "") -> dict[str, Any]:
+        self.calls.append({"text": text, "target_language": target_language, "source_language": source_language})
+        return {
+            "text": f"[{target_language}] {text}",
+            "source_language": source_language or "eng",
+            "target_language": target_language,
+            "model": self.model_name,
+            "generator": "worker-model",
+            "label": "AI-generated",
+        }
+
+
 def make_client(
     token: str = "",
     max_audio_bytes: int = 1024 * 1024,
@@ -230,14 +344,24 @@ def make_client(
     sculpt: FakeSculpt | None = None,
     clean: FakeClean | None = None,
     voice_convert: FakeVoiceConvert | None = None,
+    ocr: FakeOcr | None = None,
+    sketch: FakeSketch | None = None,
+    face_signals: FakeFaceSignals | None = None,
+    audio_emotion: FakeAudioEmotion | None = None,
+    erase: FakeErase | None = None,
+    translator: FakeTranslator | None = None,
+    settings_overrides: dict[str, Any] | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
-    settings = WorkerSettings(
-        token=token,
-        max_audio_bytes=max_audio_bytes,
-        max_tts_chars=max_tts_chars,
-        device="cpu",
-        _env_file=None,  # type: ignore[call-arg]
-    )
+    options: dict[str, Any] = {
+        "token": token,
+        "max_audio_bytes": max_audio_bytes,
+        "max_tts_chars": max_tts_chars,
+        "device": "cpu",
+        "_env_file": None,
+    }
+    if settings_overrides:
+        options.update(settings_overrides)
+    settings = WorkerSettings(**options)
     fake_stt = stt or FakeSTT()
     fake_tts = tts or FakeTTS()
     service = WorkerService(
@@ -254,6 +378,12 @@ def make_client(
         sculpt_engine=sculpt or FakeSculpt(),
         clean_engine=clean or FakeClean(),
         voice_convert_engine=voice_convert or FakeVoiceConvert(),
+        ocr_engine=ocr,
+        sketch_engine=sketch,
+        face_signals_engine=face_signals,
+        audio_emotion_engine=audio_emotion,
+        erase_engine=erase,
+        translator_engine=translator,
     )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 

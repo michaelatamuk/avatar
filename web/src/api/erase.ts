@@ -13,7 +13,12 @@ export interface EraseInfo {
 
 export interface EraseResult {
   id?: string;
+  filename?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
   image_url?: string;
+  download_url?: string;
   video_url?: string;
   label?: string;
   note?: string;

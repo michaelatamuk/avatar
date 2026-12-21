@@ -3,7 +3,8 @@ import { APP_ROUTE_PATTERNS, PUBLIC_ROUTE_PATTERNS, ROUTES, isAppRoute } from '.
 
 describe('routes', () => {
   it('builds typed paths with encoded ids', () => {
-    expect(ROUTES.home).toBe('/');
+    expect(ROUTES.start).toBe('/');
+    expect(ROUTES.home).toBe('/home');
     expect(ROUTES.apps).toBe('/apps');
     expect(ROUTES.practiceSession('s 1')).toBe('/practice/s/s%201');
     expect(ROUTES.practiceReview('abc')).toBe('/practice/s/abc/review');
@@ -27,6 +28,7 @@ describe('routes', () => {
 
   it('classifies app, public and server paths', () => {
     expect(isAppRoute('/')).toBe(true);
+    expect(isAppRoute('/home')).toBe(true);
     expect(isAppRoute('/apps')).toBe(true);
     expect(isAppRoute('/practice/s/abc/review')).toBe(true);
     expect(isAppRoute('/imagine')).toBe(true);

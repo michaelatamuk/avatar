@@ -8,6 +8,24 @@ export interface MirrorPair {
   changed_bbox: number[] | null;
 }
 
+export interface MirrorTracking {
+  available?: boolean;
+  error?: string;
+  label?: string;
+  method?: string;
+  note?: string;
+  face_detected?: boolean;
+  frames_analyzed?: number;
+  frames_with_face?: number;
+  face_presence_ratio?: number;
+  eye_contact_ratio?: number;
+  smile_score?: number;
+  blink_score?: number;
+  jaw_open_score?: number;
+  brow_score?: number;
+  head?: { yaw: number; pitch: number; roll: number };
+}
+
 export interface MirrorAnalysis {
   id: string;
   kind: 'image' | 'video';
@@ -21,6 +39,7 @@ export interface MirrorAnalysis {
   motion_level: string;
   motion_regions: number[][];
   pairs?: MirrorPair[];
+  tracking?: MirrorTracking | null;
   label: string;
   note: string;
   created_at: string;

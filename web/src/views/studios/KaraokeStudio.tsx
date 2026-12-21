@@ -11,6 +11,7 @@ import {
   type KaraokeInfo,
   type KaraokeProject,
 } from '../../api/karaoke';
+import { fetchTextFile } from '../../api/textFiles';
 import { singSongs, type SingSong } from '../../api/sing';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import type { Persona } from '../../types';
@@ -147,11 +148,7 @@ export function KaraokeStudio() {
     setCopyingLrc(true);
     setError(null);
     try {
-      const response = await fetch(selected.lrc_url);
-      if (!response.ok) {
-        throw new Error(`Could not read the LRC file (${response.status}).`);
-      }
-      const text = await response.text();
+      const text = await fetchTextFile(selected.lrc_url, 'Could not read the LRC file');
       if (!text.trim()) {
         setError('There are no lyric lines to copy yet.');
         return;

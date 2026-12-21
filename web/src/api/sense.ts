@@ -78,14 +78,62 @@ export function analyzeSense(input: {
   });
 }
 
-export function analyzeSenseAudio(audio: File): Promise<SenseResult> {
-  const form = new FormData();
-  form.append('audio', audio, audio.name);
-  return request<SenseResult>('/api/sense/analyze-audio', { method: 'POST', body: form });
+export interface SenseEmotionLabel {
+  label: string;
+  raw_label?: string;
+  score: number;
 }
 
-export function analyzeSenseFace(media: File): Promise<SenseResult> {
+export interface SenseAudioResult {
+  label: string;
+  method?: string;
+  note?: string;
+  local_only?: boolean;
+  worker_required?: boolean;
+  audio_model_used?: boolean;
+  model?: string;
+  emotion?: { top: string; top_score: number; labels: SenseEmotionLabel[] };
+  prosody?: {
+    duration_s?: number;
+    rms_mean?: number;
+    rms_peak?: number;
+    silence_ratio?: number;
+    energy_variation?: number;
+    zero_crossing_rate?: number;
+    pitch_hz?: number | null;
+    voiced_ratio?: number;
+  };
+}
+
+export interface SenseFaceResult {
+  label: string;
+  method?: string;
+  note?: string;
+  local_only?: boolean;
+  worker_required?: boolean;
+  model?: string;
+  face_detected?: boolean;
+  frames_analyzed?: number;
+  frames_with_face?: number;
+  face_presence_ratio?: number;
+  eye_contact_ratio?: number;
+  smile_score?: number;
+  blink_score?: number;
+  jaw_open_score?: number;
+  brow_score?: number;
+  head?: { yaw: number; pitch: number; roll: number };
+  gaze_offset?: { x: number; y: number };
+  media_type?: string;
+}
+
+export function analyzeSenseAudio(audio: File): Promise<SenseAudioResult> {
+  const form = new FormData();
+  form.append('audio', audio, audio.name);
+  return request<SenseAudioResult>('/api/sense/analyze-audio', { method: 'POST', body: form });
+}
+
+export function analyzeSenseFace(media: File): Promise<SenseFaceResult> {
   const form = new FormData();
   form.append('media', media, media.name);
-  return request<SenseResult>('/api/sense/analyze-face', { method: 'POST', body: form });
+  return request<SenseFaceResult>('/api/sense/analyze-face', { method: 'POST', body: form });
 }

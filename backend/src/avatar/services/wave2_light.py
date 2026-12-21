@@ -66,11 +66,70 @@ def scribe_analyze(text: str) -> dict[str, Any]:
     }
 
 
-def _extract_text(file_bytes: bytes, filename: str, content_type: str) -> tuple[str, str]:
+OCR_NEEDS_WORKER = "OCR needs a local OCR worker for images/PDF; upload TXT, Markdown, CSV or DOCX, or connect a local OCR worker."
+OCR_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".pdf"}
+
+
+def _worker_ocr(
+    settings: Settings,
+    file_bytes: bytes,
+    filename: str,
+    content_type: str,
+) -> tuple[str, str, dict[str, Any]]:
+    from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
+
+    status = worker_capability(settings, "ocr")
+    base_url = worker_base_url(settings)
+    if not status.get("worker_available") or not base_url:
+        raise ValueError(OCR_NEEDS_WORKER)
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(60.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/ocr",
+                files={"file": (filename or "document.png", file_bytes, content_type or "application/octet-stream")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        raise ValueError(f"Local OCR worker is unreachable ({exc.__class__.__name__})") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise ValueError(detail or f"Local OCR worker returned HTTP {response.status_code}")
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise ValueError("Local OCR worker returned an invalid response") from exc
+    if not isinstance(payload, dict):
+        raise ValueError("Local OCR worker returned an invalid response")
+    text = str(payload.get("text") or "").strip()
+    if not text:
+        raise ValueError("No readable text found in this document")
+    source = str(payload.get("source") or "ocr")
+    meta: dict[str, Any] = {
+        "engine": str(payload.get("engine") or "RapidOCR"),
+        "page_count": int(payload.get("page_count") or 1),
+        "pages": payload.get("pages") if isinstance(payload.get("pages"), list) else [],
+    }
+    return text[:50000], source, meta
+
+
+def _extract_text(
+    file_bytes: bytes,
+    filename: str,
+    content_type: str,
+    settings: Settings | None = None,
+) -> tuple[str, str, dict[str, Any]]:
     name = (filename or "").lower()
     ctype = (content_type or "").lower()
     if ctype.startswith("text/") or name.endswith((".txt", ".md", ".csv", ".json")):
-        return file_bytes.decode("utf-8", "replace")[:50000], "text"
+        return file_bytes.decode("utf-8", "replace")[:50000], "text", {}
     if name.endswith(".docx") or "wordprocessingml" in ctype:
         import xml.etree.ElementTree as ET
         import zipfile
@@ -79,31 +138,55 @@ def _extract_text(file_bytes: bytes, filename: str, content_type: str) -> tuple[
             with zipfile.ZipFile(io.BytesIO(file_bytes)) as zf:
                 root = ET.fromstring(zf.read("word/document.xml"))
             parts = [node.text or "" for node in root.iter() if node.tag.endswith("}t")]
-            return " ".join(parts)[:50000], "docx"
+            return " ".join(parts)[:50000], "docx", {}
         except Exception as exc:
             raise ValueError("Could not read DOCX document") from exc
-    raise ValueError("OCR needs a local OCR worker for images/PDF; upload TXT, Markdown, CSV or DOCX, or connect a local OCR worker.")
+    suffix = Path(name).suffix
+    is_image_or_pdf = ctype.startswith("image/") or ctype == "application/pdf" or suffix in OCR_SUFFIXES or file_bytes[:5] == b"%PDF-"
+    if settings is not None and is_image_or_pdf:
+        return _worker_ocr(settings, file_bytes, filename, content_type)
+    raise ValueError(OCR_NEEDS_WORKER)
 
 
-def scan_document(file_bytes: bytes, filename: str, content_type: str) -> dict[str, Any]:
+def scan_document(
+    file_bytes: bytes,
+    filename: str,
+    content_type: str,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
     if not file_bytes:
         raise ValueError("Document is empty")
-    text, source = _extract_text(file_bytes, filename, content_type)
+    text, source, meta = _extract_text(file_bytes, filename, content_type, settings=settings)
     cleaned = " ".join(text.split())
     if not cleaned:
         raise ValueError("No readable text found in this document")
     tables = [line.split(",") for line in text.splitlines()[:50] if "," in line][:10]
-    return {
+    ocr_used = source in {"ocr", "pdf-ocr"}
+    if ocr_used:
+        engine = str(meta.get("engine") or "RapidOCR")
+        note = f"Text extracted locally with local OCR worker ({engine}); no cloud OCR was called."
+        label = "Local OCR scan"
+    else:
+        engine = ""
+        note = "Text extracted locally from " + source + "; image/PDF OCR needs a local OCR worker (no fake OCR)."
+        label = "Local document scan"
+    result: dict[str, Any] = {
         "filename": filename or "document",
         "source": source,
         "text": text[:50000],
         "chars": len(cleaned),
         "words": len(cleaned.split()),
         "tables": tables,
-        "label": "Local document scan",
-        "note": "Text extracted locally from " + source + "; image/PDF OCR needs a local OCR worker (no fake OCR).",
+        "label": label,
+        "ocr_used": ocr_used,
+        "note": note,
         "created_at": _now(),
     }
+    if ocr_used:
+        result["ocr"] = {"engine": engine, "page_count": int(meta.get("page_count") or 1)}
+        if meta.get("pages"):
+            result["pages"] = meta["pages"]
+    return result
 
 
 def verify_media(file_bytes: bytes, filename: str, content_type: str) -> dict[str, Any]:

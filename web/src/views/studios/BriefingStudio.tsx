@@ -11,6 +11,7 @@ import {
   updateBriefingProject,
   type BriefingProject,
 } from '../../api/briefing';
+import { fetchTextFile } from '../../api/textFiles';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -91,11 +92,7 @@ export function BriefingStudio() {
     setError(null);
     try {
       const url = selected.json_url.replace('format=json', 'format=md');
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Could not read the Markdown briefing (${response.status}).`);
-      }
-      const text = await response.text();
+      const text = await fetchTextFile(url, 'Could not read the Markdown briefing');
       if (!text.trim()) {
         setError('The Markdown briefing is empty.');
         return;

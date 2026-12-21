@@ -343,7 +343,7 @@ def test_sense_info_and_audio_face_honest_gates(tmp_path: Path, monkeypatch) -> 
             files={"audio": ("speech.wav", _wav_bytes(), "audio/wav")},
         )
         assert still_audio.status_code == 422
-        assert "no fake audio emotion/prosody scores" in still_audio.json()["detail"].lower()
+        assert "no fake scores" in still_audio.json()["detail"].lower()
         still_face = client.post(
             "/api/sense/analyze-face",
             files={"media": ("face.png", _png_bytes(), "image/png")},

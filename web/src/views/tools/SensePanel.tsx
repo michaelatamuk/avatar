@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { analyzeSense, analyzeSenseAudio, analyzeSenseFace, type SenseResult } from '../../api/sense';
+import {
+  analyzeSense,
+  analyzeSenseAudio,
+  analyzeSenseFace,
+  type SenseAudioResult,
+  type SenseFaceResult,
+  type SenseResult,
+} from '../../api/sense';
 
 const FALLBACK_NOTE =
   'No audio/face model; needs local emotion/prosody worker for real signals';
@@ -22,14 +29,17 @@ export function SensePanel({ compact = false }: { compact?: boolean }) {
   const [faceFile, setFaceFile] = useState<File | null>(null);
   const [mediaBusy, setMediaBusy] = useState<'audio' | 'face' | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [audioResult, setAudioResult] = useState<SenseAudioResult | null>(null);
+  const [faceResult, setFaceResult] = useState<SenseFaceResult | null>(null);
 
   async function handleAudioSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!audioFile || mediaBusy) return;
     setMediaBusy('audio');
     setMediaError(null);
+    setAudioResult(null);
     try {
-      await analyzeSenseAudio(audioFile);
+      setAudioResult(await analyzeSenseAudio(audioFile));
     } catch (caught) {
       setMediaError(errorMessage(caught));
     } finally {
@@ -42,8 +52,9 @@ export function SensePanel({ compact = false }: { compact?: boolean }) {
     if (!faceFile || mediaBusy) return;
     setMediaBusy('face');
     setMediaError(null);
+    setFaceResult(null);
     try {
-      await analyzeSenseFace(faceFile);
+      setFaceResult(await analyzeSenseFace(faceFile));
     } catch (caught) {
       setMediaError(errorMessage(caught));
     } finally {
@@ -170,6 +181,82 @@ export function SensePanel({ compact = false }: { compact?: boolean }) {
           <p className="form-error" role="alert">
             {mediaError}
           </p>
+        )}
+        {audioResult && (
+          <div className="scan-result" aria-label="Sense audio result">
+            <div className="creator-result-head">
+              <div>
+                <strong>Audio emotion/prosody</strong>
+                <p className="field-hint">
+                  {audioResult.emotion?.top
+                    ? `${audioResult.emotion.top} (${(audioResult.emotion.top_score * 100).toFixed(0)}%)
+                      ${audioResult.prosody?.duration_s ? ` - ${audioResult.prosody.duration_s}s` : ''}`
+                    : audioResult.label}
+                </p>
+              </div>
+              <span className="imagine-badge">{audioResult.label}</span>
+            </div>
+            {audioResult.prosody && (
+              <ul className="sense-metrics">
+                {typeof audioResult.prosody.duration_s === 'number' && (
+                  <li>Duration: {audioResult.prosody.duration_s}s</li>
+                )}
+                {typeof audioResult.prosody.pitch_hz === 'number' && (
+                  <li>Pitch: {audioResult.prosody.pitch_hz} Hz</li>
+                )}
+                {typeof audioResult.prosody.silence_ratio === 'number' && (
+                  <li>Silence ratio: {(audioResult.prosody.silence_ratio * 100).toFixed(0)}%</li>
+                )}
+                {typeof audioResult.prosody.energy_variation === 'number' && (
+                  <li>Energy variation: {audioResult.prosody.energy_variation}</li>
+                )}
+              </ul>
+            )}
+            {audioResult.emotion?.labels && audioResult.emotion.labels.length > 1 && (
+              <p className="field-hint">
+                {audioResult.emotion.labels
+                  .slice(0, 4)
+                  .map((item) => `${item.label} ${(item.score * 100).toFixed(0)}%`)
+                  .join(' - ')}
+              </p>
+            )}
+            <p className="creator-note">{audioResult.note}</p>
+          </div>
+        )}
+        {faceResult && (
+          <div className="scan-result" aria-label="Sense face result">
+            <div className="creator-result-head">
+              <div>
+                <strong>Face signals</strong>
+                <p className="field-hint">
+                  {faceResult.face_detected
+                    ? `${faceResult.frames_with_face ?? 0}/${faceResult.frames_analyzed ?? 0} frame(s) with a face`
+                    : 'No face detected'}
+                </p>
+              </div>
+              <span className="imagine-badge">{faceResult.label}</span>
+            </div>
+            {faceResult.face_detected && (
+              <ul className="sense-metrics">
+                {typeof faceResult.face_presence_ratio === 'number' && (
+                  <li>Face presence: {(faceResult.face_presence_ratio * 100).toFixed(0)}%</li>
+                )}
+                {typeof faceResult.eye_contact_ratio === 'number' && (
+                  <li>Eye-contact proxy: {(faceResult.eye_contact_ratio * 100).toFixed(0)}%</li>
+                )}
+                {typeof faceResult.smile_score === 'number' && (
+                  <li>Smile score: {(faceResult.smile_score * 100).toFixed(0)}%</li>
+                )}
+                {faceResult.head && (
+                  <li>
+                    Head pose (deg/ratio): yaw {faceResult.head.yaw}, pitch {faceResult.head.pitch},
+                    roll {faceResult.head.roll}
+                  </li>
+                )}
+              </ul>
+            )}
+            <p className="creator-note">{faceResult.note}</p>
+          </div>
         )}
       </div>
 

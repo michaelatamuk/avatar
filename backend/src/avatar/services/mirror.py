@@ -16,7 +16,7 @@ from typing import Any
 from PIL import Image
 
 from avatar.config import Settings
-from avatar.services.local_worker import worker_capability
+from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
 
 VIDEO_SUFFIXES = {".mp4": "mp4", ".webm": "webm", ".mov": "mov"}
 IMAGE_SUFFIXES = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".webp": "webp"}
@@ -35,19 +35,60 @@ def _worker_status(settings: Settings) -> dict[str, Any]:
 
 
 def info(settings: Settings) -> dict[str, Any]:
+    worker = _worker_status(settings)
+    tracking_available = bool(worker["worker_tracking_available"])
     return {
         "label": "Local frame-difference motion check",
         "local_only": True,
         "upload_images": True,
         "upload_videos": True,
-        "worker": _worker_status(settings),
-        "tracking_available": False,
+        "worker": worker,
+        "tracking_available": tracking_available,
         "note": (
-            "Mirror samples frames locally and compares simple frame differences to estimate "
-            "motion and changed regions. It does not perform face/hand tracking or body "
-            "transfer; real-time face/hand tracking needs a local MediaPipe/worker."
+            "Mirror samples frames locally and compares simple frame differences to estimate motion and changed regions. "
+            "A local MediaPipe FaceLandmarker worker adds face presence, eye-contact proxy and head-pose heuristics; "
+            "real-time hand/body tracking and body transfer are still not performed here."
+            if tracking_available
+            else "Mirror samples frames locally and compares simple frame differences to estimate motion and changed regions. "
+            "It does not perform face/hand tracking or body transfer; real-time face/hand tracking needs a local MediaPipe/worker."
         ),
     }
+
+
+def _worker_tracking(
+    settings: Settings,
+    file_bytes: bytes,
+    filename: str,
+    media_type: str,
+    is_video: bool,
+) -> dict[str, Any] | None:
+    worker = _worker_status(settings)
+    if not worker["worker_tracking_available"]:
+        return None
+    base_url = worker_base_url(settings)
+    if not base_url:
+        return None
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(60.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/sense/face",
+                files={"media": (filename or "media.png", file_bytes, media_type or "application/octet-stream")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        return {"available": False, "error": f"Local face-tracking worker is unreachable ({exc.__class__.__name__})"}
+    if response.status_code != 200:
+        return {"available": False, "error": f"Local face-tracking worker returned HTTP {response.status_code}"}
+    try:
+        payload = response.json()
+    except ValueError:
+        return {"available": False, "error": "Local face-tracking worker returned an invalid response"}
+    if not isinstance(payload, dict):
+        return {"available": False, "error": "Local face-tracking worker returned an invalid response"}
+    payload["available"] = True
+    return payload
 
 
 def _motion_level(score: int) -> str:
@@ -192,7 +233,14 @@ def analyze(
             }.get(ctype, "")
         if not video_suffix:
             raise ValueError("Video must be MP4, WebM or MOV")
-        return _analyze_video(settings, file_bytes, clean_name, video_suffix)
-    if suffix in IMAGE_SUFFIXES or ctype.startswith("image/"):
-        return _analyze_image(file_bytes, clean_name)
-    raise ValueError("Upload an image (PNG, JPEG, WebP) or a video (MP4, WebM, MOV)")
+        result = _analyze_video(settings, file_bytes, clean_name, video_suffix)
+        is_video = True
+    elif suffix in IMAGE_SUFFIXES or ctype.startswith("image/"):
+        result = _analyze_image(file_bytes, clean_name)
+        is_video = False
+    else:
+        raise ValueError("Upload an image (PNG, JPEG, WebP) or a video (MP4, WebM, MOV)")
+    tracking = _worker_tracking(settings, file_bytes, clean_name, media_type, is_video)
+    if tracking is not None:
+        result["tracking"] = tracking
+    return result

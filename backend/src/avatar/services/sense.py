@@ -16,7 +16,7 @@ from typing import Any
 from PIL import Image
 
 from avatar.config import Settings
-from avatar.services.local_worker import worker_capability
+from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
 
 LABEL = "Basic transcript heuristics"
 NOTE = "No audio/face model; needs local emotion/prosody worker for real signals"
@@ -159,17 +159,17 @@ def info(settings: Settings) -> dict[str, Any]:
                 "available": audio_available,
                 "worker_required": True,
                 "needs_local_audio_worker": not audio_available,
-                "label": AUDIO_LABEL,
+                "label": "Local audio emotion/prosody" if audio_available else AUDIO_LABEL,
                 "worker": audio_worker,
-                "note": AUDIO_NOTE,
+                "note": ("Local wav2vec2 emotion classifier plus numpy energy/pitch prosody on the local worker." if audio_available else AUDIO_NOTE),
             },
             "face_signals": {
                 "available": face_available,
                 "worker_required": True,
                 "needs_local_face_worker": not face_available,
-                "label": FACE_LABEL,
+                "label": "Local MediaPipe face signals" if face_available else FACE_LABEL,
                 "worker": face_worker,
-                "note": FACE_NOTE,
+                "note": ("Local MediaPipe FaceLandmarker landmarks/blendshapes with simple geometric heuristics." if face_available else FACE_NOTE),
             },
         },
         "endpoints": [
@@ -198,9 +198,37 @@ def analyze_audio(
     worker = audio_worker_status(settings)
     if not worker["worker_sense_audio_available"]:
         raise SenseUnavailable(AUDIO_MESSAGE)
-    raise SenseUnavailable(
-        "Local worker advertises audio emotion/prosody capability but no inference adapter is configured; no fake audio emotion/prosody scores were produced."
-    )
+    base_url = worker_base_url(settings)
+    if not base_url:
+        raise SenseUnavailable(AUDIO_MESSAGE)
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(60.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/sense/audio",
+                files={"audio": (filename or "audio.wav", audio_bytes, media_type or "application/octet-stream")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        raise SenseUnavailable(f"Local audio emotion/prosody worker is unreachable ({exc.__class__.__name__}); no fake scores were produced.") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise SenseUnavailable(detail or f"Local audio emotion/prosody worker returned HTTP {response.status_code}; no fake scores were produced.")
+    try:
+        result = response.json()
+    except ValueError as exc:
+        raise SenseUnavailable("Local audio emotion/prosody worker returned an invalid response; no fake scores were produced.") from exc
+    if not isinstance(result, dict):
+        raise SenseUnavailable("Local audio emotion/prosody worker returned an invalid response; no fake scores were produced.")
+    result["worker_required"] = True
+    return result
 
 
 def analyze_face(
@@ -231,7 +259,38 @@ def analyze_face(
     worker = face_worker_status(settings)
     if not worker["worker_sense_face_available"]:
         raise SenseUnavailable(FACE_MESSAGE)
-    raise SenseUnavailable("Local worker advertises face-signals capability but no inference adapter is configured; no fake face signals were produced.")
+    base_url = worker_base_url(settings)
+    if not base_url:
+        raise SenseUnavailable(FACE_MESSAGE)
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(60.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/sense/face",
+                files={"media": (filename or "face.png", media_bytes, media_type or "application/octet-stream")},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        raise SenseUnavailable(f"Local face-signals worker is unreachable ({exc.__class__.__name__}); no fake face signals were produced.") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise SenseUnavailable(detail or f"Local face-signals worker returned HTTP {response.status_code}; no fake face signals were produced.")
+    try:
+        result = response.json()
+    except ValueError as exc:
+        raise SenseUnavailable("Local face-signals worker returned an invalid response; no fake face signals were produced.") from exc
+    if not isinstance(result, dict):
+        raise SenseUnavailable("Local face-signals worker returned an invalid response; no fake face signals were produced.")
+    result["worker_required"] = True
+    result["media_type"] = "video" if is_video else "image"
+    return result
 
 
 def analyze(

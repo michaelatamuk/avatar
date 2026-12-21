@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { previewSketch, renderSketch, sketchInfo, type SketchPreview } from '../../api/sketch';
+import {
+  previewSketch,
+  renderSketch,
+  sketchInfo,
+  type SketchPreview,
+  type SketchRenderResult,
+} from '../../api/sketch';
 
 const FALLBACK_NOTE =
   'Sketch preview only; generated image needs local sketch/ControlNet worker';
@@ -17,6 +23,7 @@ export function SketchPanel({ compact = false }: { compact?: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [prompt, setPrompt] = useState('');
   const [preview, setPreview] = useState<SketchPreview | null>(null);
+  const [renderResult, setRenderResult] = useState<SketchRenderResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,9 +65,14 @@ export function SketchPanel({ compact = false }: { compact?: boolean }) {
     if (!file || !prompt.trim() || generating || unavailable) return;
     setGenerating(true);
     setError(null);
+    setRenderResult(null);
     try {
-      await renderSketch({ sketch: file, prompt: prompt.trim() });
-      setError(renderNote);
+      const rendered = await renderSketch({ sketch: file, prompt: prompt.trim() });
+      if (rendered.image_url) {
+        setRenderResult(rendered);
+      } else {
+        setError(renderNote);
+      }
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -93,6 +105,7 @@ export function SketchPanel({ compact = false }: { compact?: boolean }) {
             onChange={(event) => {
               setFile(event.target.files?.[0] ?? null);
               setPreview(null);
+              setRenderResult(null);
               setError(null);
             }}
           />
@@ -149,6 +162,35 @@ export function SketchPanel({ compact = false }: { compact?: boolean }) {
         </div>
         <p className="creator-note">{renderNote}</p>
       </div>
+
+      {renderResult?.image_url && (
+        <div className="scan-result" aria-label="Sketch render result">
+          <div className="creator-result-head">
+            <div>
+              <strong>{renderResult.prompt ?? 'Sketch render'}</strong>
+              <p className="field-hint">
+                {renderResult.width && renderResult.height
+                  ? `${renderResult.width} x ${renderResult.height} px - PNG`
+                  : 'PNG image'}
+              </p>
+            </div>
+            <span className="imagine-badge">{renderResult.label}</span>
+          </div>
+          <img className="sketch-preview" src={renderResult.image_url} alt="Sketch render" />
+          <p className="creator-note">{renderResult.note}</p>
+          {renderResult.download_url && (
+            <div className="creator-actions">
+              <a
+                className="secondary-button"
+                href={renderResult.download_url}
+                download={`${renderResult.id ?? 'sketch-render'}.png`}
+              >
+                Download render PNG
+              </a>
+            </div>
+          )}
+        </div>
+      )}
 
       {error && (
         <p className="form-error" role="alert">

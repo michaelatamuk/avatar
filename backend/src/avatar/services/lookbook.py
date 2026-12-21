@@ -313,7 +313,7 @@ def scan_into_project(
     project = get_project(settings, project_id)
     if project is None:
         return None
-    result = scan_document(file_bytes, filename, media_type)
+    result = scan_document(file_bytes, filename, media_type, settings=settings)
     text = _clean_multiline(str(result.get("text") or ""), 12000)
     if not text:
         raise ValueError("No readable text found in this document")

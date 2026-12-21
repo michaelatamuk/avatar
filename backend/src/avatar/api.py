@@ -1357,10 +1357,10 @@ def serialize_persona(persona: Persona, likeness_warning: str | None = None) -> 
         id=persona.id,
         name=persona.name,
         tagline=persona.tagline,
-        mode=persona.mode,  # type: ignore[arg-type]
+        mode=persona.mode,
         role_label=getattr(persona, "role_label", "") or "",
         purpose=getattr(persona, "purpose", "") or "",
-        enabled_jobs=jobs,  # type: ignore[arg-type]
+        enabled_jobs=jobs,
         tools_enabled=tools_enabled,
         language=persona.language,
         system_prompt=persona.system_prompt,
@@ -2697,10 +2697,7 @@ def meta(
     settings: Settings = Depends(get_settings),
     llm: LLMProvider = Depends(get_llm),
 ) -> MetaRead:
-    modes = [
-        ModeInfo(id=spec.id, label=spec.label, description=spec.description)  # type: ignore[arg-type]
-        for spec in MODES.values()
-    ]
+    modes = [ModeInfo(id=spec.id, label=spec.label, description=spec.description) for spec in MODES.values()]
     configured = settings.llm_configured or not llm.is_mock
     vision: VisionClient | None = getattr(request.app.state, "vision", None)
     return MetaRead(
@@ -10262,7 +10259,7 @@ def get_conversation(conversation_id: str, session: Session = Depends(get_sessio
         id=conversation.id,
         persona_id=conversation.persona_id,
         title=conversation.title,
-        mode=conversation.mode,  # type: ignore[arg-type]
+        mode=conversation.mode,
         created_at=conversation.created_at,
         updated_at=conversation.updated_at,
         messages=[MessageRead.model_validate(m) for m in list_messages(session, conversation.id)],
@@ -10531,7 +10528,7 @@ def post_message(
     safety_card: SafetyCardRead | None = None
     if crisis:
         card = crisis_card(payload.content)
-        safety_card = SafetyCardRead(**card)  # type: ignore[arg-type]
+        safety_card = SafetyCardRead(**card)
         AuditLog(settings.home).record(
             "crisis_support_shown",
             conversation_id=conversation.id,
@@ -10649,7 +10646,7 @@ async def look_at_image(
         vision_model=vision_model,
         flagged=guard.flagged,
     )
-    safety_card = SafetyCardRead(**crisis_card(prompt_text)) if crisis else None  # type: ignore[arg-type]
+    safety_card = SafetyCardRead(**crisis_card(prompt_text)) if crisis else None
     _enqueue_webhook(
         request,
         "chat.reply",
@@ -12365,7 +12362,10 @@ def provenance_studio_info() -> dict[str, Any]:
 
 
 @router.post("/provenance/scan")
-async def provenance_scan_document(file: UploadFile = File(...)) -> dict[str, Any]:
+async def provenance_scan_document(
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
     filename = (file.filename or "document.txt")[:200]
     data = await file.read(15 * 1024 * 1024 + 1)
     if len(data) > 15 * 1024 * 1024:
@@ -12376,6 +12376,7 @@ async def provenance_scan_document(file: UploadFile = File(...)) -> dict[str, An
     try:
         return await run_in_threadpool(
             provenance_scan_for_record,
+            settings,
             data,
             filename,
             file.content_type or "",
@@ -17634,6 +17635,39 @@ async def sketch_render(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
+@router.get("/sketch/renders/{render_id}")
+def sketch_render_file(render_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import sketch as sketch_service
+
+    try:
+        path = sketch_service.render_path(settings, render_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sketch render not found") from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=f"{render_id}.png",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/sketch/renders/{render_id}/download")
+def sketch_render_download(render_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import sketch as sketch_service
+
+    try:
+        path = sketch_service.render_path(settings, render_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sketch render not found") from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=f"sketch-render-{render_id}.png",
+        content_disposition_type="attachment",
+    )
+
+
 @router.get("/erase/info")
 def erase_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     from avatar.services import erase as erase_service
@@ -17701,6 +17735,46 @@ async def erase_video_create(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/erase/images")
+def erase_images_list(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import erase as erase_service
+
+    return {"images": erase_service.list_images(settings)}
+
+
+@router.get("/erase/images/{image_id}")
+def erase_image_file(image_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import erase as erase_service
+
+    try:
+        path = erase_service.image_path(settings, image_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Erased image not found") from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=f"{image_id}.png",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/erase/images/{image_id}/download")
+def erase_image_download(image_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    from avatar.services import erase as erase_service
+
+    try:
+        path = erase_service.image_path(settings, image_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Erased image not found") from exc
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=f"erase-{image_id}.png",
+        content_disposition_type="attachment",
+    )
 
 
 @router.get("/relight/presets")

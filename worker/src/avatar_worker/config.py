@@ -102,6 +102,32 @@ class WorkerSettings(BaseSettings):
     erase_module: str = "simple_lama_inpainting"
     erase_model: str = "LaMa"
 
+    # Optional local OCR (Scan): RapidOCR (ONNX) + pypdfium2 for PDF page rendering.
+    ocr_backend: str = "rapidocr"
+    ocr_max_pages: int = 12
+
+    # Optional local sketch-conditioned generation (Sketch): diffusers ControlNet + SD 1.5.
+    sketch_backend: str = "diffusers"
+    sketch_model: str = "stable-diffusion-v1-5/stable-diffusion-v1-5"
+    sketch_controlnet_model: str = "lllyasviel/control_v11p_sd15_lineart"
+    sketch_steps: int = 20
+    sketch_guidance: float = 7.0
+    sketch_max_side: int = 512
+
+    # Optional local face signals (Sense face / Mirror): MediaPipe FaceLandmarker.
+    sense_face_backend: str = "mediapipe"
+    sense_face_model: str = ""
+    sense_face_max_frames: int = 12
+    sense_face_model_url: str = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+
+    # Optional local audio emotion/prosody (Sense audio): transformers wav2vec2 classifier.
+    sense_audio_backend: str = "transformers"
+    sense_audio_model: str = "superb/wav2vec2-base-superb-er"
+    sense_audio_max_seconds: int = 30
+
+    # Optional local text translation (Dub): SeamlessM4T v2 via transformers.
+    translate_backend: str = "seamless"
+
     # Optional local expression animation (Express, EMO-style): disabled unless a module is installed.
     express_backend: str = "emo"
     express_module: str = "emo_engine"

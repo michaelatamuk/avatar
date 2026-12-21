@@ -99,6 +99,31 @@ export function MirrorMotionPanel() {
             </p>
           )}
           <p className="creator-note">{result.note}</p>
+          {result.tracking && (
+            <div className="scan-result" aria-label="Mirror tracking result">
+              {result.tracking.available ? (
+                <>
+                  <strong>{result.tracking.label ?? 'Local MediaPipe face signals'}</strong>
+                  {result.tracking.face_detected ? (
+                    <p className="field-hint">
+                      Face presence {Math.round((result.tracking.face_presence_ratio ?? 0) * 100)}% -
+                      eye-contact proxy {Math.round((result.tracking.eye_contact_ratio ?? 0) * 100)}% -
+                      smile score {Math.round((result.tracking.smile_score ?? 0) * 100)}%
+                    </p>
+                  ) : (
+                    <p className="field-hint">No face detected in the sampled frames.</p>
+                  )}
+                  {result.tracking.note && (
+                    <p className="creator-note">{result.tracking.note}</p>
+                  )}
+                </>
+              ) : (
+                <p className="field-hint">
+                  {result.tracking.error ?? 'Face tracking was not available for this media.'}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </section>

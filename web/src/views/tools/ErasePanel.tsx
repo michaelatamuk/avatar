@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createEraseImage, createEraseVideo } from '../../api/erase';
+import { createEraseImage, createEraseVideo, type EraseResult } from '../../api/erase';
 
 const NOTICE =
   'Object removal needs local inpaint/removal worker (LaMa/ProPainter); no fake erased image or video is produced.';
@@ -15,20 +15,28 @@ function isVideoFile(file: File): boolean {
 
 export function ErasePanel({ compact = false }: { compact?: boolean }) {
   const [file, setFile] = useState<File | null>(null);
+  const [mask, setMask] = useState<File | null>(null);
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<EraseResult | null>(null);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!file || busy) return;
     setBusy(true);
     setError(null);
+    setResult(null);
     try {
       if (isVideoFile(file)) {
         await createEraseVideo({ video: file, prompt: prompt.trim() });
       } else {
-        await createEraseImage({ image: file, prompt: prompt.trim() });
+        const erased = await createEraseImage({
+          image: file,
+          mask,
+          prompt: prompt.trim(),
+        });
+        setResult(erased);
       }
     } catch (caught) {
       setError(errorMessage(caught));
@@ -58,6 +66,7 @@ export function ErasePanel({ compact = false }: { compact?: boolean }) {
             onChange={(event) => {
               setFile(event.target.files?.[0] ?? null);
               setError(null);
+              setResult(null);
             }}
           />
           {file && (
@@ -66,6 +75,26 @@ export function ErasePanel({ compact = false }: { compact?: boolean }) {
             </span>
           )}
         </label>
+        {file && !isVideoFile(file) && (
+          <label className="field">
+            <span className="field-label">Mask image (white marks the area to remove)</span>
+            <input
+              aria-label="Mask image"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={busy}
+              onChange={(event) => {
+                setMask(event.target.files?.[0] ?? null);
+                setError(null);
+                setResult(null);
+              }}
+            />
+            <span className="field-hint">
+              Required for local LaMa image inpainting: paint the object white and the rest black.
+            </span>
+            {mask && <span className="field-hint">{mask.name}</span>}
+          </label>
+        )}
         <label className="field">
           <span className="field-label">What to remove (optional)</span>
           <input
@@ -78,7 +107,7 @@ export function ErasePanel({ compact = false }: { compact?: boolean }) {
         </label>
         <div className="creator-actions">
           <button type="submit" className="primary-button" disabled={busy || !file}>
-            {busy ? 'Checking local worker...' : 'Erase object'}
+            {busy ? 'Erasing locally...' : 'Erase object'}
           </button>
         </div>
       </form>
@@ -86,6 +115,34 @@ export function ErasePanel({ compact = false }: { compact?: boolean }) {
         <p className="form-error" role="alert">
           {error}
         </p>
+      )}
+      {result?.image_url && (
+        <div className="scan-result" aria-label="Erase result">
+          <div className="creator-result-head">
+            <div>
+              <strong>{result.filename ?? result.id}</strong>
+              <p className="field-hint">
+                {result.width && result.height
+                  ? `${result.width} x ${result.height} px - PNG`
+                  : 'PNG image'}
+              </p>
+            </div>
+            <span className="imagine-badge">{result.label}</span>
+          </div>
+          <img className="erase-preview" src={result.image_url} alt="Erased image" />
+          <p className="creator-note">{result.note}</p>
+          {result.download_url && (
+            <div className="creator-actions">
+              <a
+                className="secondary-button"
+                href={result.download_url}
+                download={`${result.id ?? 'erase'}.png`}
+              >
+                Download PNG
+              </a>
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

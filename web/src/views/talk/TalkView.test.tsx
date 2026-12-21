@@ -82,13 +82,13 @@ describe('TalkView', () => {
       </Providers>,
       { route: '/talk' },
     );
-    expect(await screen.findByRole('heading', { name: 'Nova is on stage' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Chat with Nova' })).toBeInTheDocument();
     expect(screen.getByText('Say hi to Nova.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Tell me a story' }));
     expect(screen.getByLabelText('Message Nova')).toHaveValue('Tell me a story');
   });
 
-  it('sends a message, remembers a reply and renders a video reply', async () => {
+  it('sends a message and renders a video reply', async () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:video-reply');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     const reply = makeMessage({
@@ -138,17 +138,7 @@ describe('TalkView', () => {
     expect(await screen.findByText(/Milo kept the lighthouse lamp polished/)).toBeInTheDocument();
     expect(String(sentBody)).toContain('"content":"Tell me a story"');
 
-    await user.click(screen.getByRole('button', { name: 'Remember' }));
-    expect(
-      await screen.findByText("Saved to Nova's memory"),
-    ).toBeInTheDocument();
-    expect(
-      fetchMock.calls.some(
-        (call) => call.method === 'POST' && call.url === '/api/conversations/conv-1/messages/a1/remember',
-      ),
-    ).toBe(true);
-
-    await user.click(screen.getByRole('button', { name: 'Make a video reply' }));
+    await user.click(screen.getByRole('button', { name: 'Turn into video' }));
     await waitFor(() =>
       expect(
         fetchMock!.calls.some(

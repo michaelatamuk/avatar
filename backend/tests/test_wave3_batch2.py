@@ -206,8 +206,9 @@ def test_sketch_render_stays_honest_even_if_worker_capability_is_advertised(tmp_
         )
         assert render.status_code == 422
         detail = render.json()["detail"].lower()
-        assert "no sketch/controlnet inference adapter" in detail
+        assert "needs local sketch/controlnet worker" in detail
         assert "no fake generated image" in detail
+        assert not (settings.home / "sketch" / "renders").exists()
 
 
 # ---------------------------------------------------------------- Erase
@@ -301,10 +302,19 @@ def test_erase_info_and_honest_422_without_worker(tmp_path: Path, monkeypatch) -
         )
         still_honest = client.post(
             "/api/erase/images",
-            files={"image": ("photo.png", _png_bytes(), "image/png")},
+            files={
+                "image": ("photo.png", _png_bytes(), "image/png"),
+                "mask": ("mask.png", _png_bytes((255, 255, 255)), "image/png"),
+            },
         )
         assert still_honest.status_code == 422
         assert "no fake erased image" in still_honest.json()["detail"].lower()
+        mask_required = client.post(
+            "/api/erase/images",
+            files={"image": ("photo.png", _png_bytes(), "image/png")},
+        )
+        assert mask_required.status_code == 422
+        assert "mask image is required" in mask_required.json()["detail"].lower()
         assert not (settings.home / "erase").exists()
 
 

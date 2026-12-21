@@ -2,7 +2,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from conftest import FakeSTT, FakeTTS, make_client
+from conftest import (
+    FakeAudioEmotion,
+    FakeErase,
+    FakeFaceSignals,
+    FakeOcr,
+    FakeSketch,
+    FakeSTT,
+    FakeTranslator,
+    FakeTTS,
+    make_client,
+)
 from fastapi.testclient import TestClient
 
 
@@ -1047,3 +1057,190 @@ def test_interpreter_and_avatar3d_return_honest_503_without_modules() -> None:
         ).status_code
         == 413
     )
+
+
+def _disabled_heavy_backends() -> dict[str, str]:
+    return {
+        "ocr_backend": "none",
+        "sketch_backend": "none",
+        "sense_face_backend": "none",
+        "sense_audio_backend": "none",
+        "erase_backend": "none",
+        "translate_backend": "none",
+    }
+
+
+def test_heavy_endpoints_are_honest_503_when_backends_disabled() -> None:
+    client, _, _ = make_client(settings_overrides=_disabled_heavy_backends())
+    health = client.get("/health").json()
+    for key in ("ocr", "sketch", "sense_face", "mirror", "sense_audio", "erase", "translate"):
+        assert health["capabilities"][key] is False
+        assert health["models"][key]["state"] == "not_loaded"
+
+    ocr = client.post("/v1/ocr", files={"file": ("scan.png", b"fake-png", "image/png")})
+    assert ocr.status_code == 503
+    assert "ocr is not available" in ocr.json()["detail"].lower()
+
+    sketch = client.post(
+        "/v1/sketch",
+        data={"prompt": "a cabin"},
+        files={"sketch": ("drawing.png", b"fake-png", "image/png")},
+    )
+    assert sketch.status_code == 503
+    assert "sketch generation is not available" in sketch.json()["detail"].lower()
+
+    face = client.post("/v1/sense/face", files={"media": ("face.png", b"fake-png", "image/png")})
+    assert face.status_code == 503
+    assert "face signals are not available" in face.json()["detail"].lower()
+
+    audio = client.post("/v1/sense/audio", files={"audio": ("voice.wav", b"RIFFfake", "audio/wav")})
+    assert audio.status_code == 503
+    assert "audio emotion is not available" in audio.json()["detail"].lower()
+
+    translate = client.post("/v1/translate", data={"text": "Hello", "target_language": "ru", "source_language": "en"})
+    assert translate.status_code == 503
+    detail = translate.json()["detail"].lower()
+    assert "local translation model" in detail
+    assert "dub studio still works" in detail
+
+
+def test_ocr_endpoint_recognizes_with_injected_engine() -> None:
+    fake = FakeOcr()
+    client, _, _ = make_client(ocr=fake)
+    health = client.get("/health").json()
+    assert health["capabilities"]["ocr"] is True
+    assert health["models"]["ocr"]["state"] == "ready"
+    response = client.post("/v1/ocr", files={"file": ("scan.png", b"fake-png", "image/png")})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["text"] == "Hello OCR 2026"
+    assert body["source"] == "ocr"
+    assert body["label"] == "Local OCR (RapidOCR)"
+    pdf = client.post("/v1/ocr", files={"file": ("scan.pdf", b"%PDF-fake", "application/pdf")})
+    assert pdf.status_code == 200
+    assert pdf.json()["source"] == "pdf-ocr"
+    assert [call[1] for call in fake.calls] == ["scan.png", "scan.pdf"]
+    assert client.post("/v1/ocr", files={"file": ("notes.txt", b"hello", "text/plain")}).status_code == 415
+    assert client.post("/v1/ocr", files={"file": ("scan.png", b"", "image/png")}).status_code == 400
+    small_client, _, _ = make_client(ocr=FakeOcr(), max_audio_bytes=4)
+    assert small_client.post("/v1/ocr", files={"file": ("scan.png", b"0123456789", "image/png")}).status_code == 413
+
+
+def test_sketch_endpoint_generates_with_injected_engine() -> None:
+    fake = FakeSketch()
+    client, _, _ = make_client(sketch=fake)
+    health = client.get("/health").json()
+    assert health["capabilities"]["sketch"] is True
+    assert health["models"]["sketch"]["state"] == "ready"
+    response = client.post(
+        "/v1/sketch",
+        data={"prompt": "  a lantern cabin  ", "negative_prompt": "blurry", "steps": 12, "guidance": 7.5, "seed": 42},
+        files={"sketch": ("drawing.png", b"fake-png", "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content == b"\x89PNGfake-sketch-render"
+    assert fake.calls == [
+        {
+            "sketch_bytes": b"fake-png",
+            "prompt": "a lantern cabin",
+            "negative_prompt": "blurry",
+            "steps": 12,
+            "guidance": 7.5,
+            "seed": 42,
+        }
+    ]
+    assert (
+        client.post(
+            "/v1/sketch",
+            data={"prompt": "  "},
+            files={"sketch": ("drawing.png", b"fake-png", "image/png")},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v1/sketch",
+            data={"prompt": "a cabin"},
+            files={"sketch": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/v1/sketch",
+            data={"prompt": "a cabin"},
+            files={"sketch": ("drawing.png", b"", "image/png")},
+        ).status_code
+        == 400
+    )
+
+
+def test_sense_face_and_audio_endpoints_with_injected_engines() -> None:
+    face = FakeFaceSignals()
+    audio = FakeAudioEmotion()
+    client, _, _ = make_client(face_signals=face, audio_emotion=audio)
+    health = client.get("/health").json()
+    assert health["capabilities"]["sense_face"] is True
+    assert health["capabilities"]["mirror"] is True
+    assert health["capabilities"]["sense_audio"] is True
+    assert health["models"]["sense_face"]["state"] == "ready"
+    assert health["models"]["sense_audio"]["state"] == "ready"
+
+    image = client.post("/v1/sense/face", files={"media": ("face.png", b"fake-png", "image/png")})
+    assert image.status_code == 200
+    body = image.json()
+    assert body["face_detected"] is True
+    assert body["source"] == "image"
+    video = client.post("/v1/sense/face", files={"media": ("clip.mp4", b"fake-mp4", "video/mp4")})
+    assert video.status_code == 200
+    assert video.json()["source"] == "video"
+    assert [call["is_video"] for call in face.calls] == [False, True]
+    assert client.post("/v1/sense/face", files={"media": ("notes.txt", b"hello", "text/plain")}).status_code == 415
+    assert client.post("/v1/sense/face", files={"media": ("face.png", b"", "image/png")}).status_code == 400
+
+    clip = client.post("/v1/sense/audio", files={"audio": ("voice.wav", b"RIFFfake", "audio/wav")})
+    assert clip.status_code == 200
+    audio_body = clip.json()
+    assert audio_body["emotion"]["top"] == "neutral"
+    assert audio_body["prosody"]["pitch_hz"] == 120.0
+    assert audio.calls[0]["suffix"] == ".wav"
+    assert client.post("/v1/sense/audio", files={"audio": ("notes.txt", b"hello", "text/plain")}).status_code == 415
+    assert client.post("/v1/sense/audio", files={"audio": ("voice.wav", b"", "audio/wav")}).status_code == 400
+
+
+def test_erase_endpoint_works_with_injected_engine_and_requires_mask() -> None:
+    fake = FakeErase()
+    client, _, _ = make_client(erase=fake)
+    health = client.get("/health").json()
+    assert health["capabilities"]["erase"] is True
+    assert health["models"]["erase"]["state"] == "ready"
+    missing_mask = client.post("/v1/erase", files={"image": ("photo.png", b"fake-png", "image/png")})
+    assert missing_mask.status_code == 422
+    assert "mask image is required" in missing_mask.json()["detail"].lower()
+    response = client.post(
+        "/v1/erase",
+        files={
+            "image": ("photo.png", b"fake-png", "image/png"),
+            "mask": ("mask.png", b"fake-mask", "image/png"),
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content == b"\x89PNGfake-erased-image"
+    assert fake.calls == [{"image_bytes": b"fake-png", "mask_bytes": b"fake-mask"}]
+
+
+def test_translate_endpoint_uses_injected_engine() -> None:
+    fake = FakeTranslator()
+    client, _, _ = make_client(translator=fake)
+    health = client.get("/health").json()
+    assert health["capabilities"]["translate"] is True
+    assert health["models"]["translate"]["state"] == "ready"
+    response = client.post("/v1/translate", data={"text": "Hello", "target_language": "ru", "source_language": "en"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["text"] == "[ru] Hello"
+    assert body["target_language"] == "ru"
+    assert body["label"] == "AI-generated"
+    assert fake.calls == [{"text": "Hello", "target_language": "ru", "source_language": "en"}]

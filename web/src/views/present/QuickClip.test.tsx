@@ -237,19 +237,19 @@ describe('Next steps shelf', () => {
       </Providers>,
     );
     const shelf = screen.getByRole('region', { name: 'Try next' });
-    expect(shelf).toHaveTextContent('Your first clip is done. What sounds fun now?');
+    expect(shelf).toHaveTextContent('Try next');
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(10);
     expect(items[0]).toHaveTextContent('Add your voice');
     expect(items[0]).toHaveTextContent('Suggested next');
-    expect(items[1]).toHaveTextContent('Start a live call');
-    expect(items[2]).toHaveTextContent('Chat and video replies');
-    expect(items[3]).toHaveTextContent('Make a bedtime story');
-    expect(items[4]).toHaveTextContent('Rehearse a real conversation');
-    expect(items[5]).toHaveTextContent('Ask your own documents');
-    expect(items[6]).toHaveTextContent('Record a memory');
-    expect(items[7]).toHaveTextContent('Set up a venue docent');
-    expect(items[8]).toHaveTextContent('Run a care session');
+    expect(items[1]).toHaveTextContent('Talk & Play');
+    expect(items[2]).toHaveTextContent('Make a bedtime story');
+    expect(items[3]).toHaveTextContent('Rehearse a real conversation');
+    expect(items[4]).toHaveTextContent('Ask your own documents');
+    expect(items[5]).toHaveTextContent('Record a memory');
+    expect(items[6]).toHaveTextContent('Set up a venue docent');
+    expect(items[7]).toHaveTextContent('Run a care session');
+    expect(items[8]).toHaveTextContent('Make another clip');
     expect(items[9]).toHaveTextContent('Tune models, privacy and Labs');
   });
 
@@ -271,9 +271,9 @@ describe('Next steps shelf', () => {
     );
     await waitFor(() => {
       const items = screen.getAllByRole('listitem');
-      expect(items[0]).toHaveTextContent('Done');
       expect(items[0]).not.toHaveTextContent('Suggested next');
       expect(items[1]).toHaveTextContent('Suggested next');
+      expect(items[1]).toHaveTextContent('Talk & Play');
     });
   });
 });

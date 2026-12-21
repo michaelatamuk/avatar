@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from avatar_worker import __version__
 from avatar_worker.config import WorkerSettings
@@ -12,16 +13,22 @@ from avatar_worker.engines import (
     SUPPORTED_LANGUAGES,
     VOICE_PRESETS,
     AnimateEngine,
+    AudioEmotionEngine,
     CleanEngine,
     CutoutEngine,
     EngineError,
     EnhanceEngine,
+    EraseEngine,
+    FaceSignalsEngine,
     ImageEngine,
+    OcrEngine,
     SculptEngine,
     SingEngine,
+    SketchEngine,
     SoundEngine,
     STTEngine,
     Transcript,
+    TranslatorEngine,
     TTSEngine,
     VisionEngine,
     VoiceConvertEngine,
@@ -59,6 +66,12 @@ class WorkerService:
         sculpt_engine: SculptEngine | None = None,
         clean_engine: CleanEngine | None = None,
         voice_convert_engine: VoiceConvertEngine | None = None,
+        ocr_engine: OcrEngine | None = None,
+        sketch_engine: SketchEngine | None = None,
+        face_signals_engine: FaceSignalsEngine | None = None,
+        audio_emotion_engine: AudioEmotionEngine | None = None,
+        erase_engine: EraseEngine | None = None,
+        translator_engine: TranslatorEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -126,6 +139,36 @@ class WorkerService:
             state="ready" if voice_convert_engine is not None else "not_loaded",
             model=getattr(voice_convert_engine, "model_name", settings.voice_convert_model),
         )
+        self._ocr_engine: OcrEngine | None = ocr_engine
+        self._ocr_state = _EngineSlot(
+            state="ready" if ocr_engine is not None else "not_loaded",
+            model=getattr(ocr_engine, "model_name", "RapidOCR"),
+        )
+        self._sketch_engine: SketchEngine | None = sketch_engine
+        self._sketch_state = _EngineSlot(
+            state="ready" if sketch_engine is not None else "not_loaded",
+            model=getattr(sketch_engine, "model_name", settings.sketch_model),
+        )
+        self._face_signals_engine: FaceSignalsEngine | None = face_signals_engine
+        self._face_signals_state = _EngineSlot(
+            state="ready" if face_signals_engine is not None else "not_loaded",
+            model=getattr(face_signals_engine, "model_name", "MediaPipe FaceLandmarker"),
+        )
+        self._audio_emotion_engine: AudioEmotionEngine | None = audio_emotion_engine
+        self._audio_emotion_state = _EngineSlot(
+            state="ready" if audio_emotion_engine is not None else "not_loaded",
+            model=getattr(audio_emotion_engine, "model_name", settings.sense_audio_model),
+        )
+        self._erase_engine: EraseEngine | None = erase_engine
+        self._erase_state = _EngineSlot(
+            state="ready" if erase_engine is not None else "not_loaded",
+            model=getattr(erase_engine, "model_name", settings.erase_model),
+        )
+        self._translator_engine: TranslatorEngine | None = translator_engine
+        self._translate_state = _EngineSlot(
+            state="ready" if translator_engine is not None else "not_loaded",
+            model=getattr(translator_engine, "model_name", settings.translate_model),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -184,6 +227,36 @@ class WorkerService:
             self._lipsync = MuseTalkLipsync(self.settings)
         return self._lipsync
 
+    def _get_ocr_engine(self) -> OcrEngine:
+        if self._ocr_engine is None:
+            self._ocr_engine = OcrEngine(self.settings)
+        return self._ocr_engine
+
+    def _get_sketch_engine(self) -> SketchEngine:
+        if self._sketch_engine is None:
+            self._sketch_engine = SketchEngine(self.settings)
+        return self._sketch_engine
+
+    def _get_face_signals_engine(self) -> FaceSignalsEngine:
+        if self._face_signals_engine is None:
+            self._face_signals_engine = FaceSignalsEngine(self.settings)
+        return self._face_signals_engine
+
+    def _get_audio_emotion_engine(self) -> AudioEmotionEngine:
+        if self._audio_emotion_engine is None:
+            self._audio_emotion_engine = AudioEmotionEngine(self.settings)
+        return self._audio_emotion_engine
+
+    def _get_erase_engine(self) -> EraseEngine:
+        if self._erase_engine is None:
+            self._erase_engine = EraseEngine(self.settings)
+        return self._erase_engine
+
+    def _get_translator_engine(self) -> TranslatorEngine:
+        if self._translator_engine is None:
+            self._translator_engine = TranslatorEngine(self.settings)
+        return self._translator_engine
+
     def gesture_available(self) -> bool:
         """True only when a gesture engine module is configured and importable."""
         backend = str(getattr(self.settings, "gesture_backend", "none") or "none").strip().lower()
@@ -198,6 +271,10 @@ class WorkerService:
             return importlib.util.find_spec(module) is not None
         except Exception:
             return False
+
+    def erase_capable(self) -> bool:
+        """True when the active erase engine (injected or module-backed) is available."""
+        return self._get_erase_engine().available()
 
     def erase_available(self) -> bool:
         """True only when an inpaint engine module is configured and importable."""
@@ -290,12 +367,18 @@ class WorkerService:
             "clean": self._get_clean_engine().available(),
             "voice_convert": self._get_voice_convert_engine().available(),
             "gesture": self.gesture_available(),
-            "erase": self.erase_available(),
+            "erase": self._get_erase_engine().available(),
             "express": self.express_available(),
             "gaze": self.gaze_available(),
             "omni": self.omni_available(),
             "interpreter": self.interpreter_available(),
             "avatar3d": self.avatar3d_available(),
+            "ocr": self._get_ocr_engine().available(),
+            "sketch": self._get_sketch_engine().available(),
+            "sense_face": self._get_face_signals_engine().available(),
+            "mirror": self._get_face_signals_engine().available(),
+            "sense_audio": self._get_audio_emotion_engine().available(),
+            "translate": self._get_translator_engine().available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -384,10 +467,52 @@ class WorkerService:
                     error=None if self.gesture_available() else f"gesture module '{self.settings.gesture_module}' is not installed",
                 ),
                 "erase": ModelStatus(
-                    state="ready" if self.erase_available() else "not_loaded",
+                    state=self._erase_state.state  # type: ignore[arg-type]
+                    if self._erase_engine is not None
+                    else ("ready" if self.erase_available() else "not_loaded"),
                     backend=self.settings.erase_backend,
-                    model=self.settings.erase_model,
-                    error=None if self.erase_available() else f"erase module '{self.settings.erase_module}' is not installed",
+                    model=self._erase_state.model,
+                    error=(
+                        self._erase_state.error
+                        if self._erase_engine is not None
+                        else (None if self.erase_available() else f"erase module '{self.settings.erase_module}' is not installed")
+                    ),
+                ),
+                "ocr": ModelStatus(
+                    state="ready" if self._get_ocr_engine().available() else "not_loaded",
+                    backend=self.settings.ocr_backend,
+                    model=self._ocr_state.model,
+                    error=None if self._get_ocr_engine().available() else "OCR is not installed (rapidocr, pypdfium2)",
+                ),
+                "sketch": ModelStatus(
+                    state="ready" if self._get_sketch_engine().available() else "not_loaded",
+                    backend=self.settings.sketch_backend,
+                    model=self._sketch_state.model,
+                    error=None if self._get_sketch_engine().available() else "Sketch is not installed (diffusers, torch)",
+                ),
+                "sense_face": ModelStatus(
+                    state="ready" if self._get_face_signals_engine().available() else "not_loaded",
+                    backend=self.settings.sense_face_backend,
+                    model=self._face_signals_state.model,
+                    error=None if self._get_face_signals_engine().available() else "Face signals are not installed (mediapipe)",
+                ),
+                "mirror": ModelStatus(
+                    state="ready" if self._get_face_signals_engine().available() else "not_loaded",
+                    backend=self.settings.sense_face_backend,
+                    model=self._face_signals_state.model,
+                    error=None if self._get_face_signals_engine().available() else "Mirror tracking is not installed (mediapipe)",
+                ),
+                "sense_audio": ModelStatus(
+                    state="ready" if self._get_audio_emotion_engine().available() else "not_loaded",
+                    backend=self.settings.sense_audio_backend,
+                    model=self._audio_emotion_state.model,
+                    error=None if self._get_audio_emotion_engine().available() else "Audio emotion is not installed (transformers, torch)",
+                ),
+                "translate": ModelStatus(
+                    state="ready" if self._get_translator_engine().available() else "not_loaded",
+                    backend=self.settings.translate_backend,
+                    model=self._translate_state.model,
+                    error=None if self._get_translator_engine().available() else "Translation is not installed (transformers, sentencepiece)",
                 ),
                 "express": ModelStatus(
                     state="ready" if self.express_available() else "not_loaded",
@@ -813,3 +938,132 @@ class WorkerService:
             self._tts_state.state = "ready"
             self._tts_state.error = None
             return audio
+
+    def recognize_document(self, file_bytes: bytes, filename: str = "document.png") -> dict[str, Any]:
+        engine = self._get_ocr_engine()
+        if not engine.available():
+            raise WorkerError("OCR is not available on this worker")
+        self._ocr_state.state = "loading"
+        try:
+            result = engine.recognize(file_bytes, filename)
+        except EngineError as exc:
+            self._ocr_state.state = "error"
+            self._ocr_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._ocr_state.state = "error"
+            self._ocr_state.error = exc.__class__.__name__
+            raise WorkerError(f"OCR failed: {exc.__class__.__name__}") from exc
+        self._ocr_state.state = "ready"
+        self._ocr_state.error = None
+        return result
+
+    def generate_sketch(
+        self,
+        sketch_bytes: bytes,
+        prompt: str,
+        negative_prompt: str = "",
+        steps: int = 0,
+        guidance: float | None = None,
+        seed: int | None = None,
+    ) -> bytes:
+        engine = self._get_sketch_engine()
+        if not engine.available():
+            raise WorkerError("Sketch generation is not available on this worker")
+        self._sketch_state.state = "loading"
+        try:
+            result = engine.generate(
+                sketch_bytes,
+                prompt,
+                negative_prompt=negative_prompt,
+                steps=steps,
+                guidance=guidance,
+                seed=seed,
+            )
+        except EngineError as exc:
+            self._sketch_state.state = "error"
+            self._sketch_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._sketch_state.state = "error"
+            self._sketch_state.error = exc.__class__.__name__
+            raise WorkerError(f"Sketch generation failed: {exc.__class__.__name__}") from exc
+        self._sketch_state.state = "ready"
+        self._sketch_state.error = None
+        return result
+
+    def analyze_face_signals(self, media_bytes: bytes, is_video: bool = False) -> dict[str, Any]:
+        engine = self._get_face_signals_engine()
+        if not engine.available():
+            raise WorkerError("Face signals are not available on this worker")
+        self._face_signals_state.state = "loading"
+        try:
+            result = engine.analyze(media_bytes, is_video=is_video)
+        except EngineError as exc:
+            self._face_signals_state.state = "error"
+            self._face_signals_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._face_signals_state.state = "error"
+            self._face_signals_state.error = exc.__class__.__name__
+            raise WorkerError(f"Face signals failed: {exc.__class__.__name__}") from exc
+        self._face_signals_state.state = "ready"
+        self._face_signals_state.error = None
+        return result
+
+    def analyze_audio_emotion(self, audio_bytes: bytes, suffix: str = ".wav") -> dict[str, Any]:
+        engine = self._get_audio_emotion_engine()
+        if not engine.available():
+            raise WorkerError("Audio emotion is not available on this worker")
+        self._audio_emotion_state.state = "loading"
+        try:
+            result = engine.analyze(audio_bytes, suffix=suffix)
+        except EngineError as exc:
+            self._audio_emotion_state.state = "error"
+            self._audio_emotion_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._audio_emotion_state.state = "error"
+            self._audio_emotion_state.error = exc.__class__.__name__
+            raise WorkerError(f"Audio emotion failed: {exc.__class__.__name__}") from exc
+        self._audio_emotion_state.state = "ready"
+        self._audio_emotion_state.error = None
+        return result
+
+    def erase_image(self, image_bytes: bytes, mask_bytes: bytes | None = None) -> bytes:
+        engine = self._get_erase_engine()
+        if not engine.available():
+            raise WorkerError("Erase is not available on this worker")
+        self._erase_state.state = "loading"
+        try:
+            result = engine.generate(image_bytes, mask_bytes)
+        except EngineError as exc:
+            self._erase_state.state = "error"
+            self._erase_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._erase_state.state = "error"
+            self._erase_state.error = exc.__class__.__name__
+            raise WorkerError(f"Erase failed: {exc.__class__.__name__}") from exc
+        self._erase_state.state = "ready"
+        self._erase_state.error = None
+        return result
+
+    def translate_text(self, text: str, target_language: str, source_language: str = "") -> dict[str, Any]:
+        engine = self._get_translator_engine()
+        if not engine.available():
+            raise WorkerError("Translation is not available on this worker")
+        self._translate_state.state = "loading"
+        try:
+            result = engine.translate(text, target_language, source_language)
+        except EngineError as exc:
+            self._translate_state.state = "error"
+            self._translate_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._translate_state.state = "error"
+            self._translate_state.error = exc.__class__.__name__
+            raise WorkerError(f"Translation failed: {exc.__class__.__name__}") from exc
+        self._translate_state.state = "ready"
+        self._translate_state.error = None
+        return result

@@ -36,9 +36,17 @@ export interface SketchRenderInput {
 
 export interface SketchRenderResult {
   id?: string;
+  filename?: string;
+  prompt?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
   image_url?: string;
+  download_url?: string;
   label?: string;
   note?: string;
+  local_only?: boolean;
+  created_at?: string;
 }
 
 export function sketchInfo(): Promise<SketchInfo> {

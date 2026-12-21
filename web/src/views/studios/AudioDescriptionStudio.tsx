@@ -20,6 +20,7 @@ import {
   type AudioDescriptionInfo,
   type AudioDescriptionProject,
 } from '../../api/audioDescription';
+import { fetchTextFile } from '../../api/textFiles';
 import { useLocalVoices } from '../../state/useLocalVoices';
 import { ScribeSummary } from './ScribeSummary';
 
@@ -416,11 +417,7 @@ export function AudioDescriptionStudio() {
     setCopyingSrt(true);
     setError(null);
     try {
-      const response = await fetch(selected.srt_url);
-      if (!response.ok) {
-        throw new Error(`Could not read the SRT file (${response.status}).`);
-      }
-      const text = await response.text();
+      const text = await fetchTextFile(selected.srt_url, 'Could not read the SRT file');
       if (!text.trim()) {
         setError('There are no description cues to copy yet.');
         return;

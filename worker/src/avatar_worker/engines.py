@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import inspect
 import io
+import math
 import tempfile
 import threading
 from dataclasses import dataclass
@@ -1418,7 +1419,7 @@ class VoiceConvertEngine:
             raise EngineError("Voice conversion is not installed: add the worker 'voice_convert' extra (seed-vc / RVC)")
         with self._lock:
             try:
-                import seed_vc  # type: ignore[import-not-found]
+                import seed_vc
             except ImportError as exc:  # pragma: no cover - requires voice extra
                 raise EngineError("Voice conversion is not installed: add the worker 'voice_convert' extra (seed-vc / RVC)") from exc
             try:
@@ -1440,3 +1441,832 @@ class VoiceConvertEngine:
                 raise
             except Exception as exc:  # pragma: no cover - model runtime dependent
                 raise EngineError(f"Voice conversion failed: {exc.__class__.__name__}") from exc
+
+
+def _parse_ocr_result(engine: Any, image: Any) -> list[dict[str, Any]]:
+    """Normalise both RapidOCR 1.x (list of boxes) and RapidOCR 3.x (output object) results."""
+    result = engine(image)
+    lines: list[dict[str, Any]] = []
+    if isinstance(result, tuple):
+        raw = result[0]
+        if raw:
+            for item in raw:
+                try:
+                    text = str(item[1]).strip()
+                    score = round(float(item[2]), 3)
+                except (IndexError, TypeError, ValueError):
+                    continue
+                if text:
+                    lines.append({"text": text, "confidence": score})
+        return lines
+    txts = getattr(result, "txts", None)
+    scores = getattr(result, "scores", None)
+    if txts:
+        for index, text in enumerate(txts):
+            cleaned = str(text).strip()
+            if not cleaned:
+                continue
+            score = 0.0
+            if scores is not None and index < len(scores):
+                try:
+                    score = round(float(scores[index]), 3)
+                except (TypeError, ValueError):
+                    score = 0.0
+            lines.append({"text": cleaned, "confidence": score})
+    return lines
+
+
+class OcrEngine:
+    """Optional local OCR engine backed by RapidOCR (ONNX) and pypdfium2 for PDFs."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.model_name = "RapidOCR (PP-OCR ONNX)"
+        self._engine: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.ocr_backend.strip().lower()
+        if backend in {"", "none", "disabled"}:
+            return False
+        return importlib.util.find_spec("rapidocr") is not None or importlib.util.find_spec("rapidocr_onnxruntime") is not None
+
+    def _get_engine(self) -> Any:
+        if self._engine is not None:
+            return self._engine
+        try:
+            from rapidocr import RapidOCR
+
+            self._engine = RapidOCR()
+            return self._engine
+        except ImportError:
+            pass
+        try:
+            from rapidocr_onnxruntime import RapidOCR as LegacyRapidOCR
+
+            self._engine = LegacyRapidOCR()
+            return self._engine
+        except ImportError as exc:  # pragma: no cover - requires ocr extra
+            raise EngineError("OCR is not installed: add the worker 'ocr' extra (rapidocr, pypdfium2)") from exc
+
+    def _ocr_image(self, engine: Any, image_bytes: bytes) -> list[dict[str, Any]]:
+        import numpy as np
+        from PIL import Image as PILImage
+
+        try:
+            with PILImage.open(io.BytesIO(image_bytes)) as source:
+                rgb = source.convert("RGB")
+        except Exception as exc:
+            raise EngineError("OCR input is not a readable image") from exc
+        return _parse_ocr_result(engine, np.asarray(rgb))
+
+    def recognize(self, file_bytes: bytes, filename: str = "document.png") -> dict[str, Any]:
+        if not self.available():
+            raise EngineError("OCR is not available on this worker")
+        if not file_bytes:
+            raise EngineError("Document is empty")
+        with self._lock:
+            engine = self._get_engine()
+            try:
+                lowered = (filename or "").strip().lower()
+                is_pdf = file_bytes[:5] == b"%PDF-" or lowered.endswith(".pdf")
+                pages: list[dict[str, Any]] = []
+                if is_pdf:
+                    import pypdfium2 as pdfium
+
+                    try:
+                        document = pdfium.PdfDocument(file_bytes)
+                    except Exception as exc:
+                        raise EngineError("PDF could not be opened for OCR") from exc
+                    page_count = len(document)
+                    limit = max(1, min(page_count, self.settings.ocr_max_pages))
+                    for index in range(limit):
+                        page = document[index]
+                        bitmap = page.render(scale=2.0)
+                        pil_image = bitmap.to_pil().convert("RGB")
+                        buffer = io.BytesIO()
+                        pil_image.save(buffer, format="PNG")
+                        lines = self._ocr_image(engine, buffer.getvalue())
+                        text = "\n".join(item["text"] for item in lines).strip()
+                        pages.append({"page": index + 1, "text": text, "lines": lines})
+                        page.close()
+                    source = "pdf-ocr"
+                else:
+                    lines = self._ocr_image(engine, file_bytes)
+                    text = "\n".join(item["text"] for item in lines).strip()
+                    pages.append({"page": 1, "text": text, "lines": lines})
+                    source = "ocr"
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - runtime dependent
+                raise EngineError(f"OCR failed: {exc.__class__.__name__}") from exc
+        combined = "\n\n".join(page["text"] for page in pages if page["text"]).strip()
+        if not combined:
+            raise EngineError("No readable text found in this document")
+        return {
+            "text": combined,
+            "pages": pages,
+            "page_count": len(pages),
+            "source": source,
+            "engine": self.model_name,
+            "label": "Local OCR (RapidOCR)",
+            "local_only": True,
+        }
+
+
+class SketchEngine:
+    """Optional local sketch-conditioned image generation (ControlNet + SD 1.5)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.sketch_model
+        self.controlnet_model = settings.sketch_controlnet_model
+        self._pipe: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.sketch_backend.strip().lower()
+        if backend in {"", "none", "disabled"} or not self.model_name.strip():
+            return False
+        return importlib.util.find_spec("diffusers") is not None and importlib.util.find_spec("torch") is not None
+
+    def load(self) -> None:
+        try:
+            import torch
+            from diffusers import ControlNetModel, StableDiffusionControlNetPipeline, UniPCMultistepScheduler
+        except ImportError as exc:  # pragma: no cover - requires sketch extra
+            raise EngineError("Sketch generation is not installed: add the worker 'sketch' extra (diffusers, torch)") from exc
+        try:
+            dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
+            controlnet = ControlNetModel.from_pretrained(self.controlnet_model, torch_dtype=dtype)
+            pipe = StableDiffusionControlNetPipeline.from_pretrained(
+                self.model_name,
+                controlnet=controlnet,
+                torch_dtype=dtype,
+                safety_checker=None,
+                requires_safety_checker=False,
+            )
+            pipe.scheduler = UniPCMultistepScheduler.from_config(pipe.scheduler.config)
+            pipe = pipe.to(self.device)
+            self._pipe = pipe
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load sketch model: {exc.__class__.__name__}") from exc
+
+    def _prepare_sketch(self, sketch_bytes: bytes) -> Any:
+        from PIL import Image as PILImage
+        from PIL import ImageFilter, ImageOps
+
+        try:
+            with PILImage.open(io.BytesIO(sketch_bytes)) as source:
+                image = source.convert("RGB")
+        except Exception as exc:
+            raise EngineError("Sketch is not a valid image") from exc
+        gray = ImageOps.grayscale(image)
+        if max(gray.size) > 1024:
+            scale = 1024 / max(gray.size)
+            gray = gray.resize((max(1, int(gray.width * scale)), max(1, int(gray.height * scale))), PILImage.Resampling.LANCZOS)
+        # Normalise to dark lines on a clean white background, which lineart ControlNet expects.
+        edges = ImageOps.autocontrast(gray.filter(ImageFilter.FIND_EDGES))
+        lineart = ImageOps.invert(edges).point(lambda value: 0 if value < 200 else 255)
+        side = max(256, min(768, int(self.settings.sketch_max_side)))
+        side = max(256, (side // 8) * 8)
+        fitted = ImageOps.fit(lineart.convert("RGB"), (side, side), method=PILImage.Resampling.LANCZOS)
+        return fitted
+
+    def generate(
+        self,
+        sketch_bytes: bytes,
+        prompt: str,
+        negative_prompt: str = "",
+        steps: int = 0,
+        guidance: float | None = None,
+        seed: int | None = None,
+    ) -> bytes:
+        if not self.available():
+            raise EngineError("Sketch generation is not available on this worker")
+        with self._lock:
+            if self._pipe is None:
+                self.load()
+            try:
+                import torch
+
+                control = self._prepare_sketch(sketch_bytes)
+                step_count = steps if steps > 0 else max(4, self.settings.sketch_steps)
+                guidance_value = guidance if guidance is not None and guidance > 0 else max(1.0, self.settings.sketch_guidance)
+                generator = torch.Generator(device=self.device).manual_seed(int(seed) if seed is not None else 0)
+                with torch.inference_mode():
+                    result = self._pipe(
+                        prompt=prompt,
+                        image=control,
+                        negative_prompt=negative_prompt.strip() or None,
+                        num_inference_steps=step_count,
+                        guidance_scale=guidance_value,
+                        generator=generator,
+                    )
+                image = result.images[0]
+                buffer = io.BytesIO()
+                image.save(buffer, format="PNG")
+                return buffer.getvalue()
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Sketch generation failed: {exc.__class__.__name__}") from exc
+
+
+FACE_BLENDSHAPE_NAMES = {
+    "smile": ("mouthSmileLeft", "mouthSmileRight"),
+    "blink": ("eyeBlinkLeft", "eyeBlinkRight"),
+    "jaw_open": ("jawOpen",),
+    "brow": ("browInnerUp", "browOuterUpLeft", "browOuterUpRight"),
+}
+
+
+class FaceSignalsEngine:
+    """Optional local face signals backed by MediaPipe FaceLandmarker (heuristics only)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.model_name = "MediaPipe FaceLandmarker"
+        self._landmarker: Any = None
+        self._mp: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.sense_face_backend.strip().lower()
+        if backend in {"", "none", "disabled"}:
+            return False
+        return importlib.util.find_spec("mediapipe") is not None
+
+    def _model_path(self) -> Path:
+        configured = str(self.settings.sense_face_model or "").strip()
+        if configured:
+            path = Path(configured).expanduser()
+            if path.is_file():
+                return path
+        cache = self.settings.cache_dir or self.settings.hf_home or (Path.home() / ".cache" / "avatar-worker")
+        cache = Path(cache)
+        if cache.name == "huggingface":
+            cache = cache.parent / "avatar-worker"
+        cache.mkdir(parents=True, exist_ok=True)
+        target = cache / "face_landmarker.task"
+        if not target.is_file():
+            import os
+            import urllib.request
+
+            temp = cache / "face_landmarker.task.tmp"
+            try:
+                urllib.request.urlretrieve(self.settings.sense_face_model_url, temp)
+                os.replace(temp, target)
+            except Exception as exc:  # pragma: no cover - network dependent
+                temp.unlink(missing_ok=True)
+                raise EngineError(f"Could not download MediaPipe face model: {exc.__class__.__name__}") from exc
+        return target
+
+    def _get_landmarker(self) -> Any:
+        if self._landmarker is not None:
+            return self._landmarker
+        try:
+            import mediapipe as mp
+            from mediapipe.tasks import python as mp_python
+            from mediapipe.tasks.python import vision
+        except ImportError as exc:  # pragma: no cover - requires mediapipe
+            raise EngineError("Face signals are not installed: add the worker 'face' extra (mediapipe)") from exc
+        try:
+            options = vision.FaceLandmarkerOptions(
+                base_options=mp_python.BaseOptions(model_asset_path=str(self._model_path())),
+                output_face_blendshapes=True,
+                output_facial_transformation_matrixes=True,
+                num_faces=1,
+                running_mode=vision.RunningMode.IMAGE,
+            )
+            self._landmarker = vision.FaceLandmarker.create_from_options(options)
+            self._mp = mp
+            return self._landmarker
+        except Exception as exc:  # pragma: no cover - model runtime dependent
+            raise EngineError(f"Failed to load MediaPipe face model: {exc.__class__.__name__}") from exc
+
+    def _video_frames(self, data: bytes) -> list[Any]:
+        import av
+        import numpy as np
+
+        frames: list[Any] = []
+        max_frames = max(1, int(self.settings.sense_face_max_frames))
+        try:
+            with av.open(io.BytesIO(data)) as container:
+                if not container.streams.video:
+                    raise EngineError("Video has no video stream")
+                stream = container.streams.video[0]
+                estimated = int(getattr(stream, "frames", 0) or 0)
+                if not estimated and container.duration and stream.average_rate:
+                    estimated = int(container.duration / 1_000_000 * float(stream.average_rate))
+                stride = max(1, estimated // max_frames) if estimated > max_frames else 1
+                for index, frame in enumerate(container.decode(stream)):
+                    if index % stride != 0:
+                        continue
+                    array = frame.to_ndarray(format="rgb24")
+                    frames.append(np.ascontiguousarray(array))
+                    if len(frames) >= max_frames:
+                        break
+        except EngineError:
+            raise
+        except Exception as exc:
+            raise EngineError("Video could not be decoded for face signals") from exc
+        return frames
+
+    def _image_frames(self, data: bytes) -> list[Any]:
+        import numpy as np
+        from PIL import Image as PILImage
+
+        try:
+            with PILImage.open(io.BytesIO(data)) as source:
+                return [np.ascontiguousarray(np.asarray(source.convert("RGB")))]
+        except Exception as exc:
+            raise EngineError("Media is not a readable image") from exc
+
+    @staticmethod
+    def _dist(a: tuple[float, float], b: tuple[float, float]) -> float:
+        return max(1e-6, ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5)
+
+    def _frame_signals(self, landmarks: Any, blendshapes: Any) -> dict[str, Any]:
+        def point(index: int) -> tuple[float, float]:
+            item = landmarks[index]
+            return float(item.x), float(item.y)
+
+        right_eye, left_eye = point(33), point(263)
+        nose, chin = point(1), point(152)
+        iris_center = ((point(468)[0] + point(473)[0]) / 2.0, (point(468)[1] + point(473)[1]) / 2.0)
+        eye_center = ((right_eye[0] + left_eye[0]) / 2.0, (right_eye[1] + left_eye[1]) / 2.0)
+        eye_span = self._dist(right_eye, left_eye)
+        face_span = self._dist(point(234), point(454))
+        yaw = (nose[0] - eye_center[0]) / max(1e-6, eye_span / 2.0)
+        vertical = (nose[1] - eye_center[1]) / max(1e-6, self._dist(eye_center, chin))
+        pitch = vertical - 0.55
+        roll = math.degrees(math.atan2(left_eye[1] - right_eye[1], left_eye[0] - right_eye[0]))
+        horizontal_gaze = (iris_center[0] - eye_center[0]) / max(1e-6, eye_span / 2.0)
+        vertical_gaze = (iris_center[1] - eye_center[1]) / max(1e-6, eye_span / 2.0)
+        scores: dict[str, float] = {}
+        if blendshapes:
+            for category in blendshapes:
+                name = str(getattr(category, "category_name", ""))
+                try:
+                    scores[name] = float(getattr(category, "score", 0.0))
+                except (TypeError, ValueError):
+                    continue
+        summary: dict[str, float] = {}
+        for key, names in FACE_BLENDSHAPE_NAMES.items():
+            values = [scores[name] for name in names if name in scores]
+            summary[key] = round(sum(values) / len(values), 3) if values else 0.0
+        eye_contact = abs(yaw) < 0.35 and abs(roll) < 16.0 and abs(horizontal_gaze) < 0.42 and abs(vertical_gaze) < 0.45
+        return {
+            "yaw": round(yaw, 3),
+            "pitch": round(pitch, 3),
+            "roll": round(roll, 2),
+            "gaze_x": round(horizontal_gaze, 3),
+            "gaze_y": round(vertical_gaze, 3),
+            "eye_contact": bool(eye_contact),
+            "face_scale": round(face_span, 3),
+            **summary,
+        }
+
+    def analyze(self, media_bytes: bytes, is_video: bool = False) -> dict[str, Any]:
+        if not self.available():
+            raise EngineError("Face signals are not available on this worker")
+        if not media_bytes:
+            raise EngineError("Media is empty")
+        with self._lock:
+            landmarker = self._get_landmarker()
+            mp = self._mp
+            frames = self._video_frames(media_bytes) if is_video else self._image_frames(media_bytes)
+            if not frames:
+                raise EngineError("Could not sample frames from this media")
+            signals: list[dict[str, Any]] = []
+            for frame in frames:
+                try:
+                    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame)
+                    detected = landmarker.detect(mp_image)
+                except Exception as exc:  # pragma: no cover - runtime dependent
+                    raise EngineError(f"Face analysis failed: {exc.__class__.__name__}") from exc
+                if detected.face_landmarks:
+                    blendshapes = detected.face_blendshapes[0] if detected.face_blendshapes else None
+                    signals.append(self._frame_signals(detected.face_landmarks[0], blendshapes))
+        total = len(frames)
+        with_face = len(signals)
+        if not signals:
+            return {
+                "label": "Local MediaPipe face signals",
+                "method": "mediapipe face_landmarker",
+                "note": "No face was detected in the uploaded media; no face signals were estimated.",
+                "local_only": True,
+                "model": self.model_name,
+                "frames_analyzed": total,
+                "frames_with_face": 0,
+                "face_detected": False,
+                "face_presence_ratio": 0.0,
+            }
+
+        def mean(key: str) -> float:
+            return round(sum(float(item[key]) for item in signals) / with_face, 3)
+
+        return {
+            "label": "Local MediaPipe face signals",
+            "method": "mediapipe face_landmarker",
+            "note": (
+                "MediaPipe FaceLandmarker landmarks and blendshapes with simple geometric heuristics for "
+                "head pose, gaze proxy and smile; not emotion recognition or a clinical measurement."
+            ),
+            "local_only": True,
+            "model": self.model_name,
+            "frames_analyzed": total,
+            "frames_with_face": with_face,
+            "face_detected": True,
+            "face_presence_ratio": round(with_face / max(1, total), 3),
+            "eye_contact_ratio": round(sum(1 for item in signals if item["eye_contact"]) / with_face, 3),
+            "smile_score": mean("smile"),
+            "blink_score": mean("blink"),
+            "jaw_open_score": mean("jaw_open"),
+            "brow_score": mean("brow"),
+            "head": {"yaw": mean("yaw"), "pitch": mean("pitch"), "roll": mean("roll")},
+            "gaze_offset": {"x": mean("gaze_x"), "y": mean("gaze_y")},
+        }
+
+
+class AudioEmotionEngine:
+    """Optional local audio emotion/prosody analysis (wav2vec2 classifier + numpy prosody)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.sense_audio_model
+        self._pipe: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.sense_audio_backend.strip().lower()
+        if backend in {"", "none", "disabled"} or not self.model_name.strip():
+            return False
+        return importlib.util.find_spec("transformers") is not None and importlib.util.find_spec("torch") is not None
+
+    def _get_pipe(self) -> Any:
+        if self._pipe is not None:
+            return self._pipe
+        try:
+            from transformers import pipeline
+        except ImportError as exc:  # pragma: no cover - requires transformers
+            raise EngineError("Audio emotion is not installed: add the worker 'sense' extra (transformers, torch)") from exc
+        try:
+            device = 0 if self.device.startswith("cuda") else -1
+            self._pipe = pipeline("audio-classification", model=self.model_name, device=device)
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load audio emotion model: {exc.__class__.__name__}") from exc
+        return self._pipe
+
+    @staticmethod
+    def _decode_to_array(audio_bytes: bytes, suffix: str) -> Any:
+        import numpy as np
+
+        allowed = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".mp4", ".aac"}
+        safe_suffix = suffix.lower() if suffix.lower() in allowed else ".wav"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=safe_suffix) as handle:
+            handle.write(audio_bytes)
+            target = Path(handle.name)
+        try:
+            samples = decode_audio_16k(target)
+        finally:
+            target.unlink(missing_ok=True)
+        return np.asarray(samples, dtype=np.float32)
+
+    @staticmethod
+    def _prosody(samples: Any) -> dict[str, Any]:
+        import numpy as np
+
+        rate = 16000
+        duration = float(samples.shape[0]) / rate
+        if samples.shape[0] < 320:
+            samples = np.pad(samples, (0, 320 - samples.shape[0]))
+        frame_len, hop = 400, 160
+        windows = np.lib.stride_tricks.sliding_window_view(samples, frame_len)[::hop].astype(np.float64)
+        rms_frames = np.sqrt(np.mean(windows**2, axis=1) + 1e-12)
+        rms_mean = float(np.mean(rms_frames))
+        silence_ratio = float(np.mean(rms_frames < 0.01))
+        energy_variation = float(np.std(rms_frames) / (rms_mean + 1e-9))
+        zcr = float(np.mean(np.abs(np.diff(np.signbit(samples).astype(np.float32)))))
+        min_lag, max_lag = int(rate / 400), int(rate / 60)
+        pitch_values: list[float] = []
+        voiced_frames = 0
+        threshold = max(0.02, rms_mean * 0.6)
+        step = max(1, windows.shape[0] // 80)
+        for index in range(0, windows.shape[0], step):
+            if rms_frames[index] < threshold:
+                continue
+            voiced_frames += 1
+            frame = windows[index] - np.mean(windows[index])
+            if not np.any(frame):
+                continue
+            autocorr = np.correlate(frame, frame, mode="full")[frame_len - 1 :]
+            if autocorr[0] <= 0 or max_lag >= autocorr.shape[0]:
+                continue
+            window = autocorr[min_lag:max_lag]
+            lag = int(np.argmax(window)) + min_lag
+            if window.max() > 0.3 * autocorr[0]:
+                pitch_values.append(rate / lag)
+        pitch = float(np.median(pitch_values)) if pitch_values else None
+        return {
+            "duration_s": round(duration, 2),
+            "rms_mean": round(rms_mean, 4),
+            "rms_peak": round(float(np.max(np.abs(samples))), 4),
+            "silence_ratio": round(silence_ratio, 3),
+            "energy_variation": round(energy_variation, 3),
+            "zero_crossing_rate": round(zcr, 4),
+            "pitch_hz": round(pitch, 1) if pitch is not None else None,
+            "voiced_ratio": round(voiced_frames / max(1, windows.shape[0] // step), 3),
+        }
+
+    @staticmethod
+    def _friendly_label(raw: str) -> str:
+        mapping = {
+            "neu": "neutral",
+            "hap": "happy",
+            "ang": "angry",
+            "sad": "sad",
+            "exc": "excited",
+            "calm": "calm",
+            "fear": "fearful",
+            "disg": "disgust",
+            "surp": "surprised",
+        }
+        lowered = raw.strip().lower()
+        return mapping.get(lowered, raw)
+
+    def analyze(self, audio_bytes: bytes, suffix: str = ".wav") -> dict[str, Any]:
+        if not self.available():
+            raise EngineError("Audio emotion is not available on this worker")
+        if not audio_bytes:
+            raise EngineError("Audio is empty")
+        with self._lock:
+            pipe = self._get_pipe()
+            try:
+                samples = self._decode_to_array(audio_bytes, suffix)
+                max_samples = max(1, int(self.settings.sense_audio_max_seconds)) * 16000
+                if samples.shape[0] > max_samples:
+                    samples = samples[:max_samples]
+                if not samples.size:
+                    raise EngineError("Audio contains no decodable samples")
+                prosody = self._prosody(samples)
+                try:
+                    raw = pipe(samples, sampling_rate=16000, top_k=6)
+                except TypeError:
+                    raw = pipe(samples, top_k=6)
+                entries = raw if isinstance(raw, list) else [raw]
+                labels: list[dict[str, Any]] = []
+                for item in entries:
+                    if isinstance(item, dict):
+                        label = str(item.get("label") or "")
+                        score = float(item.get("score") or 0.0)
+                        labels.append({"label": self._friendly_label(label), "raw_label": label, "score": round(score, 3)})
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Audio emotion analysis failed: {exc.__class__.__name__}") from exc
+        if not labels:
+            raise EngineError("Audio emotion model returned no labels")
+        labels.sort(key=lambda entry: -float(entry["score"]))
+        return {
+            "label": "Local audio emotion/prosody",
+            "method": "transformers audio-classification + numpy prosody",
+            "note": ("Local wav2vec2 emotion classifier plus simple numpy energy/pitch prosody; not a clinical, deception or personality assessment."),
+            "local_only": True,
+            "model": self.model_name,
+            "audio_model_used": True,
+            "emotion": {"top": labels[0]["label"], "top_score": labels[0]["score"], "labels": labels},
+            "prosody": prosody,
+        }
+
+
+class EraseEngine:
+    """Optional local image inpainting backed by SimpleLama (LaMa TorchScript)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.erase_model
+        self._model: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = self.settings.erase_backend.strip().lower()
+        if backend in {"", "none", "off", "disabled"}:
+            return False
+        module = str(self.settings.erase_module or "").strip()
+        if not module:
+            return False
+        if module == "simple_lama_inpainting":
+            return importlib.util.find_spec("simple_lama_inpainting") is not None
+        return importlib.util.find_spec(module) is not None
+
+    def _get_model(self) -> Any:
+        if self._model is not None:
+            return self._model
+        try:
+            import torch
+            from simple_lama_inpainting import SimpleLama
+        except ImportError as exc:  # pragma: no cover - requires erase extra
+            raise EngineError("Erase is not installed: add the worker 'erase' extra (simple-lama-inpainting)") from exc
+        try:
+            device = torch.device(self.device if self.device.startswith("cuda") and torch.cuda.is_available() else "cpu")
+            self._model = SimpleLama(device=device)
+            return self._model
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load erase model: {exc.__class__.__name__}") from exc
+
+    def generate(self, image_bytes: bytes, mask_bytes: bytes | None = None) -> bytes:
+        if not self.available():
+            raise EngineError("Erase is not available on this worker")
+        if not mask_bytes:
+            raise EngineError("A mask image is required: upload a PNG where white marks the area to remove")
+        from PIL import Image as PILImage
+
+        try:
+            with PILImage.open(io.BytesIO(image_bytes)) as source:
+                image = source.convert("RGB")
+            with PILImage.open(io.BytesIO(mask_bytes)) as source_mask:
+                mask = source_mask.convert("L")
+        except Exception as exc:
+            raise EngineError("Image or mask is not a readable picture") from exc
+        if mask.size != image.size:
+            mask = mask.resize(image.size, PILImage.Resampling.NEAREST)
+        mask = mask.point(lambda value: 255 if value >= 128 else 0)
+        if mask.getbbox() is None:
+            raise EngineError("Mask has no white area to erase")
+        with self._lock:
+            model = self._get_model()
+            try:
+                result = model(image, mask)
+                buffer = io.BytesIO()
+                result.convert("RGB").save(buffer, format="PNG")
+                return buffer.getvalue()
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Erase failed: {exc.__class__.__name__}") from exc
+
+
+SEAMLESS_LANGUAGE_CODES: dict[str, str] = {
+    "af": "afr",
+    "am": "amh",
+    "ar": "arb",
+    "az": "azj",
+    "be": "bel",
+    "bg": "bul",
+    "bn": "ben",
+    "bs": "bos",
+    "ca": "cat",
+    "cs": "ces",
+    "cy": "cym",
+    "da": "dan",
+    "de": "deu",
+    "el": "ell",
+    "en": "eng",
+    "es": "spa",
+    "et": "est",
+    "eu": "eus",
+    "fa": "pes",
+    "fi": "fin",
+    "fr": "fra",
+    "ga": "gle",
+    "gl": "glg",
+    "gu": "guj",
+    "he": "heb",
+    "hi": "hin",
+    "hr": "hrv",
+    "hu": "hun",
+    "hy": "hye",
+    "id": "ind",
+    "is": "isl",
+    "it": "ita",
+    "ja": "jpn",
+    "jv": "jav",
+    "ka": "kat",
+    "kk": "kaz",
+    "km": "khm",
+    "kn": "kan",
+    "ko": "kor",
+    "lo": "lao",
+    "lt": "lit",
+    "lv": "lav",
+    "mk": "mkd",
+    "ml": "mal",
+    "mr": "mar",
+    "ms": "zsm",
+    "my": "mya",
+    "nl": "nld",
+    "no": "nob",
+    "pa": "pan",
+    "pl": "pol",
+    "pt": "por",
+    "ro": "ron",
+    "ru": "rus",
+    "si": "sin",
+    "sk": "slk",
+    "sl": "slv",
+    "so": "som",
+    "sq": "als",
+    "sr": "srp",
+    "sv": "swe",
+    "sw": "swh",
+    "ta": "tam",
+    "te": "tel",
+    "th": "tha",
+    "tl": "tgl",
+    "tr": "tur",
+    "uk": "ukr",
+    "ur": "urd",
+    "uz": "uzb",
+    "vi": "vie",
+    "zh": "cmn",
+}
+
+
+class TranslatorEngine:
+    """Optional local text translation backed by SeamlessM4T v2 (transformers, no cloud calls)."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.device = settings.resolved_device()
+        self.model_name = settings.translate_model
+        self._processor: Any = None
+        self._model: Any = None
+        self._lock = threading.Lock()
+
+    def available(self) -> bool:
+        backend = str(getattr(self.settings, "translate_backend", "seamless") or "none").strip().lower()
+        if backend in {"", "none", "disabled"} or not self.model_name.strip():
+            return False
+        return importlib.util.find_spec("transformers") is not None and importlib.util.find_spec("torch") is not None
+
+    def load(self) -> None:
+        try:
+            import torch
+            from transformers import AutoProcessor, SeamlessM4Tv2Model
+        except ImportError as exc:  # pragma: no cover - requires translate extra
+            raise EngineError("Translation is not installed: add transformers and sentencepiece") from exc
+        try:
+            processor_cls: Any = AutoProcessor
+            self._processor = processor_cls.from_pretrained(self.model_name)
+            dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
+            model_cls: Any = SeamlessM4Tv2Model
+            model = model_cls.from_pretrained(self.model_name, torch_dtype=dtype)
+            model.to(self.device)
+            model.eval()
+            self._model = model
+        except Exception as exc:  # pragma: no cover - model download/runtime dependent
+            raise EngineError(f"Failed to load translation model: {exc.__class__.__name__}") from exc
+
+    @staticmethod
+    def _code(value: str, fallback: str = "") -> str:
+        lowered = (value or "").strip().lower()
+        if not lowered:
+            return fallback
+        if lowered in SEAMLESS_LANGUAGE_CODES:
+            return SEAMLESS_LANGUAGE_CODES[lowered]
+        return lowered.split("-")[0]
+
+    def translate(self, text: str, target_language: str, source_language: str = "") -> dict[str, Any]:
+        if not self.available():
+            raise EngineError("Translation is not available on this worker")
+        source_code = self._code(source_language, "eng")
+        target_code = self._code(target_language)
+        if not target_code:
+            raise EngineError("Target language is required")
+        with self._lock:
+            if self._model is None:
+                self.load()
+            try:
+                import torch
+
+                processor = self._processor
+                model = self._model
+                inputs = processor(text=text, src_lang=source_code, return_tensors="pt")
+                inputs = {key: value.to(self.device) if hasattr(value, "to") else value for key, value in inputs.items()}
+                with torch.inference_mode():
+                    output = model.generate(**inputs, tgt_lang=target_code, generate_speech=False)
+                tokens = output[0]
+                if hasattr(tokens, "tolist"):
+                    tokens = tokens.tolist()
+                if tokens and isinstance(tokens[0], list):
+                    tokens = tokens[0]
+                translated = str(processor.decode(tokens, skip_special_tokens=True)).strip()
+                if not translated:
+                    raise EngineError("Translation model returned empty text")
+            except EngineError:
+                raise
+            except Exception as exc:  # pragma: no cover - model runtime dependent
+                raise EngineError(f"Translation failed: {exc.__class__.__name__}") from exc
+        return {
+            "text": translated,
+            "source_language": source_code,
+            "target_language": target_code,
+            "model": self.model_name,
+            "generator": "worker-model",
+            "label": "AI-generated",
+        }

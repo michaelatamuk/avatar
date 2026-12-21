@@ -60,7 +60,7 @@ describe('Studio shell', () => {
   });
 
   it('shows the demo banner on a mock studio home until a real model is connected', async () => {
-    renderWithProviders(<App />, { route: '/' });
+    renderWithProviders(<App />, { route: '/home' });
     expect(await screen.findByLabelText('Demo model')).toBeInTheDocument();
   });
 

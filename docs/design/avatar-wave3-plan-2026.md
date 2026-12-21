@@ -190,6 +190,38 @@ Omni), rigged/animated Avatar 3D (PIFuHD/ECON/TeCH/SMPL-X), Duplex/Omni full-dup
 Express (EMO), Gaze (DeepVOG) and the other worker-gated abilities remain disabled without their
 optional local engines and never fake output.
 
+### Local heavy-worker package 1 (installed on the demo GPU worker)
+
+The first optional-model package is now installed in the demo GPU worker and wired end to end
+(loopback only, honest 503/422 errors when a model or input mask is missing):
+
+- **TripoSR** (`stabilityai/TripoSR`, checkpoint cached) via a `third_party/TripoSR` checkout plus
+  a CPU marching-cubes shim for `torchmcubes`; `/v1/sculpt` returns real GLB models (used by
+  Sculpt, Exhibit, Persona figurines and Avatar 3D model creation).
+- **OCR**: `rapidocr` (PP-OCR ONNX) + `pypdfium2` for PDF page rendering; worker `/v1/ocr` reads
+  images and PDFs, and `wave2_light.scan_document` sends image/PDF uploads to the local OCR worker
+  before raising the honest gate. All Scan endpoints in Studios/Media Desk now pass `settings`.
+- **MediaPipe FaceLandmarker** (`mediapipe==0.10.21`, `face_landmarker.task` cached): worker
+  `/v1/sense/face` returns face presence, blendshape smile/blink/brow/jaw summaries, head-pose and
+  eye-contact proxy heuristics; Sense face analysis and Mirror tracking call it when available.
+- **Audio emotion/prosody**: `superb/wav2vec2-base-superb-er` audio-classification plus numpy
+  energy/pitch/silence prosody on worker `/v1/sense/audio`; surfaced in SensePanel and Practice/
+  Care/Podcast hooks.
+- **Erase (images)**: `simple-lama-inpainting` (LaMa TorchScript) on worker `/v1/erase`; requires a
+  white mask image, stores PNG results under `~/.avatar/erase/images` with list/preview/download
+  endpoints. Video removal (ProPainter) stays an honest gate.
+- **Sketch**: diffusers `ControlNetModel` (`lllyasviel/control_v11p_sd15_lineart`) +
+  `stable-diffusion-v1-5/stable-diffusion-v1-5` on worker `/v1/sketch`; backend stores renders under
+  `~/.avatar/sketch/renders` with preview/download endpoints.
+- **SeamlessM4T v2** (`facebook/seamless-m4t-v2-large`, fp16): worker `/v1/translate` now uses
+  `AutoProcessor` + `SeamlessM4Tv2Model` with ISO-to-Seamless language mapping instead of a generic
+  translation pipeline. (`sentencepiece==0.2.0` + `protobuf==4.25.9` are required so MediaPipe and
+  sentencepiece can coexist.)
+
+Still honest gates (not installed): video erase (ProPainter), semantic Sketch beyond lineart
+ControlNet, directed TTS, Express/EMO, Gaze/DeepVOG, seamless streaming Interpreter, Omni full-duplex,
+rigged Avatar 3D, try-on, splatting, acoustic diarization and phoneme pronunciation scoring.
+
 ## Open decisions before Phase 2/3/5
 
 - Model licences: Kokoro, local multi-speaker TTS, F5-TTS, Qwen-Omni, SeamlessStreaming, IC-Light,

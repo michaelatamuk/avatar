@@ -19,14 +19,18 @@ from typing import Any
 from PIL import Image, ImageFilter, ImageOps
 
 from avatar.config import Settings
-from avatar.services.local_worker import worker_capability
+from avatar.services.local_worker import worker_base_url, worker_capability, worker_headers
 
 LABEL = "Sketch preview only"
 NOTE = "Sketch preview only; generated image needs local sketch/ControlNet worker"
 RENDER_NOTE = "Sketch-conditioned image generation needs local sketch/ControlNet worker; no fake generated image was produced."
+RENDER_LABEL = "Local sketch render (ControlNet)"
+RENDER_READY_NOTE = "Local sketch/ControlNet worker is ready; sketch-conditioned generation runs locally."
+RENDER_STORED_NOTE = "Rendered locally from the sketch with lineart ControlNet on the local worker; no cloud call was made."
 MAX_PIXELS = 6000
 MAX_PREVIEW_SIDE = 1400
 MAX_PROMPT = 1000
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
 class SketchUnavailable(RuntimeError):
@@ -55,7 +59,14 @@ def info(settings: Settings) -> dict[str, Any]:
         "needs_local_sketch_worker": not available,
         "worker": worker,
         "note": NOTE,
-        "render_note": ("Local sketch worker advertises sketch capability; generation stays local." if available else RENDER_NOTE),
+        "render_note": (RENDER_READY_NOTE if available else RENDER_NOTE),
+        "endpoints": [
+            "GET /api/sketch/info",
+            "POST /api/sketch/preview",
+            "POST /api/sketch/render",
+            "GET /api/sketch/renders/{render_id}",
+            "GET /api/sketch/renders/{render_id}/download",
+        ],
     }
 
 
@@ -147,6 +158,49 @@ def preview_path(settings: Settings, preview_id: str) -> Path:
     return path
 
 
+def _renders_dir(settings: Settings) -> Path:
+    return settings.home / "sketch" / "renders"
+
+
+def render_path(settings: Settings, render_id: str) -> Path:
+    if not re.fullmatch(r"skr-[a-z0-9]+", str(render_id or "")):
+        raise KeyError("Sketch render not found")
+    path = _renders_dir(settings) / f"{render_id}.png"
+    if not path.is_file():
+        raise KeyError("Sketch render not found")
+    return path
+
+
+def _call_worker_sketch(settings: Settings, sketch_bytes: bytes, prompt: str, filename: str) -> bytes:
+    base_url = worker_base_url(settings)
+    if not base_url:
+        raise SketchUnavailable(RENDER_NOTE)
+    import httpx
+
+    try:
+        with httpx.Client(timeout=max(120.0, float(settings.worker_timeout_seconds))) as client:
+            response = client.post(
+                f"{base_url}/v1/sketch",
+                files={"sketch": (filename or "sketch.png", sketch_bytes, "image/png")},
+                data={"prompt": prompt},
+                headers=worker_headers(settings),
+            )
+    except httpx.HTTPError as exc:
+        raise SketchUnavailable(f"Local sketch worker is unreachable ({exc.__class__.__name__}); no fake generated image was produced.") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise SketchUnavailable(detail or f"Local sketch worker returned HTTP {response.status_code}; no fake generated image was produced.")
+    if len(response.content) < 8 or response.content[:8] != PNG_MAGIC:
+        raise SketchUnavailable("Local sketch worker returned no valid PNG image; no fake generated image was produced.")
+    return response.content
+
+
 def render_sketch(
     settings: Settings,
     *,
@@ -169,7 +223,34 @@ def render_sketch(
     worker = worker_status(settings)
     if not worker["worker_sketch_available"]:
         raise SketchUnavailable(RENDER_NOTE)
-    raise SketchUnavailable(
-        "Local sketch worker advertises the capability but no sketch/ControlNet inference "
-        "adapter is configured in Avatar; no fake generated image was produced."
-    )
+    png = _call_worker_sketch(settings, sketch_bytes, cleaned_prompt, filename)
+    try:
+        with Image.open(io.BytesIO(png)) as rendered:
+            width, height = rendered.size
+    except Exception as exc:
+        raise SketchUnavailable("Local sketch worker returned an unreadable image; no fake generated image was produced.") from exc
+    render_id = f"skr-{uuid.uuid4().hex[:10]}"
+    directory = _renders_dir(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{render_id}.png"
+    temp = directory / f".{render_id}.tmp"
+    try:
+        temp.write_bytes(png)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
+    return {
+        "id": render_id,
+        "filename": Path(filename or "sketch.png").name[:200],
+        "prompt": cleaned_prompt,
+        "width": width,
+        "height": height,
+        "bytes": len(png),
+        "format": "png",
+        "image_url": f"/api/sketch/renders/{render_id}",
+        "download_url": f"/api/sketch/renders/{render_id}/download",
+        "label": RENDER_LABEL,
+        "note": RENDER_STORED_NOTE,
+        "local_only": True,
+        "created_at": _now_iso(),
+    }

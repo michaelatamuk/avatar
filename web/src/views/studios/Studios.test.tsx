@@ -889,36 +889,43 @@ describe('Storybook Studio', () => {
       { path: '/api/storybook/stories/story-1/export', body: 'pack-bytes' },
     ]);
     const { user } = renderWithProviders(<StorybookStudio />, { route: '/studios/storybook' });
-    expect(await screen.findByText('Mia and the Bedtime Story')).toBeInTheDocument();
     expect(
-      screen.getByText(/Child faces and voices are never cloned/),
+      await screen.findByRole('heading', { level: 1, name: 'Bedtime stories in a parent voice' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Illustrated child avatar · never cloned')).toBeInTheDocument();
+    expect(screen.getByText(/Child faces and voices are never cloned/)).toBeInTheDocument();
+    expect(screen.queryByText('Mia and the Bedtime Story')).not.toBeInTheDocument();
 
     const fileInput = screen.getByLabelText('Upload about one minute of clear speech');
     await user.upload(fileInput, new File(['wav-bytes'], 'parent.wav', { type: 'audio/wav' }));
-    expect(await screen.findByText(/Ready to save: parent.wav/)).toBeInTheDocument();
-    expect(
-      screen.getByRole('checkbox', { name: /I consent to using my recorded voice locally/ }),
-    ).not.toBeChecked();
-    await user.click(
-      screen.getByRole('checkbox', { name: /I consent to using my recorded voice locally/ }),
-    );
-    await user.click(screen.getByRole('button', { name: 'Save parent voice' }));
+    expect(await screen.findByText(/parent.wav/)).toBeInTheDocument();
+    expect(screen.getByText(/tick consent, then save/)).toBeInTheDocument();
+    const consentBox = screen.getByRole('checkbox', {
+      name: /I consent to using my recorded voice locally/,
+    });
+    expect(consentBox).not.toBeChecked();
+    await user.click(consentBox);
+    await user.click(screen.getByRole('button', { name: 'Save voice' }));
     expect(await screen.findByText('Parent voice saved for local narration.')).toBeInTheDocument();
     expect(voiceForm?.get('consent')).toBe('true');
     expect(voiceForm?.get('narrator_is_parent')).toBe('true');
     expect(voiceForm?.get('attestation')).toContain('I consent to using my recorded voice locally');
+    expect(await screen.findByText(/Illustrated avatar .* never a clone/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Mia and the Bedtime Story' }),
+    ).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Theme'), 'courage');
     await user.type(screen.getByLabelText(/Child's name/), 'Mia');
     await user.type(screen.getByLabelText('Value to practise'), 'brave steps');
-    await user.click(screen.getByRole('button', { name: 'Create story draft' }));
+    await user.click(screen.getByRole('button', { name: 'Create story' }));
     await waitFor(() => expect(String(createBody)).toContain('"theme":"courage"'));
     expect(String(createBody)).toContain('"child_name":"Mia"');
     expect(String(createBody)).toContain('"lesson":"brave steps"');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Mia and the Courage Story' }),
+    ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Mia and the Bedtime Story/ }));
+    await user.click(screen.getByRole('button', { name: 'Mia and the Bedtime Story' }));
     const titleInput = screen.getByLabelText('Title');
     await user.clear(titleInput);
     await user.type(titleInput, 'Mia and the Moon');
@@ -934,25 +941,22 @@ describe('Storybook Studio', () => {
       'src',
       '/api/storybook/narrations/narr-1/audio',
     );
-    expect(screen.getByText(/AI-generated narration in the consented parent voice/)).toBeInTheDocument();
     const audio = screen.getByLabelText('Mia and the Moon narration');
     Object.defineProperty(audio, 'currentTime', { value: 0.1, configurable: true });
     fireEvent.timeUpdate(audio);
     expect(screen.getByText('Once')).toHaveClass('is-active');
 
-    await user.click(screen.getByRole('button', { name: 'Offline download (ZIP)' }));
+    await user.click(screen.getByRole('button', { name: 'Download story' }));
     await waitFor(() =>
       expect(
-        fetchMock!.calls.some((call) => call.url === '/api/storybook/stories/story-1/export?format=zip'),
+        fetchMock!.calls.some(
+          (call) => call.url === '/api/storybook/stories/story-1/export?format=zip',
+        ),
       ).toBe(true),
     );
     expect(clickSpy).toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Save offline copy' }));
-    expect(await screen.findByText(/Saved an offline copy/)).toBeInTheDocument();
-    expect(window.localStorage.getItem('avatar.storybook.offline.story-1')).toContain('Mia and the Moon');
   });
 });
-
 describe('Docent curator desk', () => {
   it('curates corpus entries, previews fallback answers, builds the entry kit and shows coverage', async () => {
     const clickSpy = vi

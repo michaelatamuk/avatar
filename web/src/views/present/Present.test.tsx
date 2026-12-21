@@ -179,7 +179,7 @@ describe('PresentHome', () => {
       { route: '/present' },
     );
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Turn a script into a talking head video/ }),
+      await screen.findByRole('heading', { level: 1, name: /Turn a script into a talking-head clip/ }),
     ).toBeInTheDocument();
     expect(screen.getByText('Draft-only mode')).toBeInTheDocument();
     expect(

@@ -739,6 +739,7 @@ def create_app(
             )
         if not data:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Picture is empty")
+        mask_data: bytes | None = None
         if mask is not None and mask.filename:
             mask_type = (mask.content_type or "").split(";")[0].strip().lower()
             if mask_type and mask_type not in ALLOWED_PHOTO_TYPES:
@@ -752,7 +753,9 @@ def create_app(
                     status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                     detail="Mask is too large",
                 )
-        if not svc.erase_available():
+            if not mask_data:
+                mask_data = None
+        if not svc.erase_capable():
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail=(
@@ -760,10 +763,16 @@ def create_app(
                     f"fake erase was produced (erase module '{settings.erase_module}' is not installed)."
                 ),
             )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=("Erase engine module is present but inpaint inference is not configured in this worker; no fake erase was produced."),
-        )
+        if mask_data is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="A mask image is required: upload a PNG where white marks the area to remove",
+            )
+        try:
+            result = svc.erase_image(data, mask_data)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="image/png")
 
     @app.post("/v1/express", dependencies=[Depends(verify_token)])
     async def express(
@@ -970,11 +979,130 @@ def create_app(
             detail="Avatar 3D engine module is present but rigged avatar inference is not configured in this worker; no fake 3D avatar was produced.",
         )
 
+    @app.post("/v1/ocr", dependencies=[Depends(verify_token)])
+    async def ocr(
+        file: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> dict[str, Any]:
+        """Local OCR for images and PDFs through RapidOCR (no cloud calls)."""
+        filename = file.filename or "document.png"
+        content_type = (file.content_type or "").split(";")[0].strip().lower()
+        suffix = Path(filename).suffix.lower()
+        allowed_docs = ALLOWED_PHOTO_TYPES | {"application/pdf", "application/octet-stream", ""}
+        allowed_suffixes = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".pdf"}
+        if (content_type and content_type not in allowed_docs) or (suffix and suffix not in allowed_suffixes):
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="OCR accepts PNG, JPEG, WebP, TIFF or PDF files",
+            )
+        data = await file.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Document is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Document is empty")
+        try:
+            return svc.recognize_document(data, filename)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+    @app.post("/v1/sketch", dependencies=[Depends(verify_token)])
+    async def sketch(
+        sketch: UploadFile = File(...),
+        prompt: str = Form(...),
+        negative_prompt: str = Form(default=""),
+        steps: int = Form(default=0),
+        guidance: float = Form(default=-1.0),
+        seed: int | None = Form(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Local sketch-conditioned image generation (ControlNet + SD 1.5)."""
+        cleaned = " ".join(prompt.split())
+        if not cleaned:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt cannot be empty")
+        if len(cleaned) > 1000:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Prompt is longer than 1000 characters")
+        if steps < 0 or steps > 80:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Steps must be between 0 and 80")
+        content_type = (sketch.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Sketch must be JPEG, PNG or WebP",
+            )
+        data = await sketch.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Sketch is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sketch is empty")
+        try:
+            result = svc.generate_sketch(
+                data,
+                cleaned,
+                negative_prompt=" ".join(negative_prompt.split())[:500],
+                steps=steps,
+                guidance=guidance if guidance > 0 else None,
+                seed=seed,
+            )
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="image/png")
+
+    @app.post("/v1/sense/face", dependencies=[Depends(verify_token)])
+    async def sense_face(
+        media: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> dict[str, Any]:
+        """Local MediaPipe face signals (landmarks/blendshape heuristics, no cloud calls)."""
+        content_type = (media.content_type or "").split(";")[0].strip().lower()
+        suffix = Path(media.filename or "").suffix.lower()
+        if content_type and content_type not in ALLOWED_EXPRESS_MEDIA_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Media must be a JPEG/PNG/WebP image or MP4/WebM/MOV video",
+            )
+        is_video = content_type.startswith("video/") or suffix in {".mp4", ".webm", ".mov"}
+        data = await media.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Media is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Media is empty")
+        try:
+            result = svc.analyze_face_signals(data, is_video=is_video)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        result["source"] = "video" if is_video else "image"
+        return result
+
+    @app.post("/v1/sense/audio", dependencies=[Depends(verify_token)])
+    async def sense_audio(
+        audio: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> dict[str, Any]:
+        """Local audio emotion/prosody analysis (wav2vec2 classifier + numpy prosody)."""
+        content_type = (audio.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_AUDIO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+            )
+        data = await audio.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Audio is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+        suffix = Path(audio.filename or "audio.wav").suffix[:8].lower() or ".wav"
+        try:
+            result = svc.analyze_audio_emotion(data, suffix=suffix)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return result
+
     @app.post("/v1/translate", dependencies=[Depends(verify_token)])
     async def translate_local(
         text: str = Form(default=""),
         target_language: str = Form(...),
         source_language: str = Form(default=""),
+        svc: WorkerService = Depends(get_service),
     ) -> dict[str, Any]:
         """Optional local translation through a configured SeamlessM4T model; no cloud calls."""
         cleaned = " ".join(str(text or "").split())
@@ -988,36 +1116,18 @@ def create_app(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Target language is required",
             )
+        if len(tgt) > 32 or len(str(source_language or "").strip()) > 32:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Language code is too long")
         try:
-            from transformers import pipeline  # type: ignore[import-not-found]
-
-            device = 0 if str(getattr(settings, "device", "auto")).lower() != "cpu" else -1
-            translator = pipeline("translation", model=settings.translate_model, device=device)
-            kwargs = {"tgt_lang": tgt}
-            src = str(source_language or "").strip().lower()
-            if src:
-                kwargs["src_lang"] = src
-            result = translator(cleaned, **kwargs)
-            translated = str((result[0] if isinstance(result, list) and result else {}).get("translation_text") or "").strip()
-            if not translated:
-                raise RuntimeError("empty translation")
-        except Exception as exc:  # pragma: no cover - depends on optional local weights
+            return svc.translate_text(cleaned, tgt, str(source_language or "").strip().lower())
+        except WorkerError as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail=(
                     f"Local translation model ({settings.translate_model}) is not installed or could not load "
-                    f"in this worker ({exc.__class__.__name__}). Dub Studio still works with its local STT + "
-                    "configured LLM + TTS path."
+                    f"in this worker ({exc}). Dub Studio still works with its local STT + configured LLM + TTS path."
                 ),
             ) from exc
-        return {
-            "text": translated,
-            "source_language": src,
-            "target_language": tgt,
-            "model": settings.translate_model,
-            "generator": "worker-model",
-            "label": "AI-generated",
-        }
 
     return app
 
