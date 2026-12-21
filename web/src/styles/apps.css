@@ -3391,3 +3391,102 @@
   grid-column: auto;
   grid-row: auto;
 }
+
+/* Fridge to dinner - clean visual kitchen helper */
+.kitchen-panel {
+  max-width: 1180px;
+  margin: 0 auto;
+  background: #171622;
+  border: 1px solid #2b2940;
+  border-radius: 26px;
+  padding: 28px;
+  color: #f7f5fc;
+}
+.kitchen-head { margin-bottom: 18px; }
+.kitchen-head h2 { margin: 0; font-size: 30px; letter-spacing: -0.02em; }
+.kitchen-head p { margin: 6px 0 0; color: #a8a2bb; font-size: 15px; }
+.kitchen-input-row { display: grid; grid-template-columns: minmax(240px, 380px) 1fr; gap: 22px; align-items: start; }
+.kitchen-photo-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 280px;
+  border-radius: 24px;
+  background: radial-gradient(circle at 50% 35%, #302b3e, #1c1a27);
+  border: 1px solid #302d3f;
+  cursor: pointer;
+  overflow: hidden;
+}
+.kitchen-photo-tile input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.kitchen-photo-tile img { width: 100%; height: 100%; object-fit: cover; }
+.kitchen-fridge { font-size: 96px; filter: drop-shadow(0 14px 24px rgba(0,0,0,.35)); }
+.kitchen-photo-button {
+  position: absolute; left: 18px; bottom: 18px;
+  background: #f7f5fc; color: #18161f; border-radius: 999px;
+  padding: 9px 16px; font-weight: 700; font-size: 14px;
+}
+.kitchen-picker { display: flex; flex-direction: column; gap: 10px; }
+.kitchen-caption { color: #a8a2bb; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.kitchen-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.kitchen-chip {
+  display: inline-flex; align-items: center; gap: 8px; border: 2px solid transparent;
+  border-radius: 22px; padding: 10px 16px; font: inherit; font-weight: 700; font-size: 14px;
+  opacity: .48; cursor: pointer; transition: opacity .15s ease, transform .15s ease, border-color .15s ease;
+}
+.kitchen-chip span { font-size: 24px; line-height: 1; }
+.kitchen-chip.is-active { opacity: 1; border-color: rgba(255,255,255,.28); transform: translateY(-1px); }
+.kitchen-extra, .kitchen-extra-wrap input {
+  width: 100%; box-sizing: border-box; background: #211f2c; border: 1px solid #343044;
+  color: #f7f5fc; border-radius: 14px; padding: 11px 14px; font: inherit;
+}
+.kitchen-extra-wrap { display: flex; align-items: center; gap: 8px; }
+.kitchen-extra-wrap span { color: #8e88a4; }
+.kitchen-toggles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kitchen-toggle {
+  display: inline-flex; align-items: center; gap: 7px; border-radius: 999px;
+  background: #221f2e; border: 1px solid #343044; color: #e9e5f5;
+  padding: 8px 12px; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer;
+}
+.kitchen-toggle select { background: transparent; border: 0; color: inherit; font: inherit; outline: none; }
+.kitchen-toggle select option { background: #221f2e; color: #fff; }
+.kitchen-toggle.is-active { border-color: #f7f5fc; background: #2d2a3b; }
+.kitchen-submit { align-self: flex-start; background: #f7f5fc; color: #18161f; border-radius: 999px; padding: 11px 22px; border: 0; font-weight: 800; cursor: pointer; }
+.kitchen-results { margin-top: 26px; }
+.kitchen-result-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.kitchen-result-head h3 { margin: 0; font-size: 22px; }
+.kitchen-result-head span { color: #a8a2bb; font-size: 13px; }
+.kitchen-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.kitchen-dish-card {
+  text-align: left; background: #1c1b26; border: 1px solid #2c2a39; border-radius: 24px;
+  padding: 12px; color: #f7f5fc; cursor: pointer; font: inherit; transition: transform .15s ease, border-color .15s ease;
+}
+.kitchen-dish-card:hover { transform: translateY(-2px); border-color: #6d5bd0; }
+.kitchen-dish-visual {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  height: 190px; border-radius: 18px;
+  background: radial-gradient(circle at 50% 42%, #3a3444 0%, #282531 72%);
+}
+.kitchen-time-badge { position: absolute; left: 12px; top: 12px; background: #111017; color: #fff; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 800; }
+.kitchen-dish-emoji { font-size: 104px; filter: drop-shadow(0 16px 18px rgba(0,0,0,.35)); }
+.kitchen-dish-title { display: block; margin: 14px 4px 8px; font-size: 18px; font-weight: 800; }
+.kitchen-dish-meta { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 4px; color: #8e88a4; }
+.kitchen-dots { display: inline-flex; gap: 6px; }
+.kitchen-dots i { width: 10px; height: 10px; border-radius: 50%; background: #3a3647; display: inline-block; }
+.kitchen-dots i.is-on { background: #6fe3b0; }
+.kitchen-step { margin-top: 26px; display: grid; grid-template-columns: 280px 1fr; gap: 22px; background: #1c1b26; border: 1px solid #2c2a39; border-radius: 24px; padding: 18px; }
+.kitchen-step-visual { display: flex; align-items: center; justify-content: center; height: 240px; border-radius: 18px; background: radial-gradient(circle at 50% 42%, #3a3444 0%, #282531 72%); font-size: 120px; }
+.kitchen-step-body { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.kitchen-step-meta { display: flex; justify-content: space-between; gap: 12px; color: #a8a2bb; font-size: 13px; font-weight: 700; }
+.kitchen-step-text { margin: 0; font-size: 24px; line-height: 1.35; font-weight: 700; }
+.kitchen-step-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.kitchen-timer { display: inline-flex; align-items: center; gap: 10px; background: #22202d; border: 1px solid #343044; color: #f7f5fc; border-radius: 18px; padding: 12px 18px; font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
+.kitchen-timer-icon { font-size: 24px; }
+.kitchen-step-nav { display: flex; gap: 10px; }
+.kitchen-small-note { color: #8e88a4; font-size: 12px; margin: 10px 0 0; }
+.kitchen-disclaimer { margin-top: 18px; }
+@media (max-width: 860px) {
+  .kitchen-input-row, .kitchen-step { grid-template-columns: 1fr; }
+  .kitchen-cards { grid-template-columns: 1fr; }
+  .kitchen-photo-tile { height: 210px; }
+}
