@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 import { Avatar3DPanel } from '../tools/Avatar3DPanel';
@@ -311,15 +312,72 @@ const OTHER_TOOLS = [
   },
 ];
 
+const TOOL_GROUPS = [
+  { id: 'everyday', label: 'Everyday', hint: 'Food, documents, checks', anchor: 'tool-kitchen' },
+  { id: 'create', label: 'Photo & video', hint: 'Enhance, cutout, capture, dress…', anchor: 'tool-mirror' },
+  { id: 'audio', label: 'Voice & sound', hint: 'Revoice, master, interpreter, duplex', anchor: 'tool-revoice' },
+  { id: 'advanced', label: '3D & experiments', hint: 'Avatar 3D, gesture, gaze, diagram…', anchor: 'tool-diagram' },
+];
+
 export function OtherToolsView() {
   const { t } = useI18n();
+  const [legacyOpen, setLegacyOpen] = useState(false);
+
+  function openGroup(anchor: string) {
+    setLegacyOpen(true);
+    window.setTimeout(() => {
+      document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  }
+
   return (
     <div className="studios-shelf">
       <header className="studios-shelf-head">
         <p className="eyebrow">{t('tools.eyebrow')}</p>
         <h1>{t('tools.title')}</h1>
-        <p className="studios-shelf-sub">{t('tools.subtitle')}</p>
+        <p className="studios-shelf-sub">
+          Everyday helpers first. Everything else — photo, voice, 3D and local experiments — is one click away.
+        </p>
       </header>
+      <div className="tools-clean-top">
+        <div id="tool-kitchen">
+          <KitchenPanel />
+        </div>
+        <section className="tools-more-card" aria-label="All tools catalog">
+          <div>
+            <p className="eyebrow">All tools</p>
+            <h2>More tools</h2>
+            <p className="field-hint">
+              Photo and video, voice and sound, documents, checks, 3D and advanced local
+              experiments. Pick a group to open the full list.
+            </p>
+          </div>
+          <div className="tools-group-grid">
+            {TOOL_GROUPS.map((group) => (
+              <button
+                key={group.id}
+                type="button"
+                className="tools-group-card"
+                onClick={() => openGroup(group.anchor)}
+              >
+                <strong>{group.label}</strong>
+                <span>{group.hint}</span>
+              </button>
+            ))}
+          </div>
+          <div className="tools-more-actions">
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => setLegacyOpen((value) => !value)}
+            >
+              {legacyOpen ? 'Hide full tool list' : 'Show all tools & experiments'}
+            </button>
+            <span className="field-hint">~30 local helpers, grouped for browsing.</span>
+          </div>
+        </section>
+      </div>
+      <div className={`tools-legacy${legacyOpen ? '' : ' is-collapsed'}`}>
       <div className="studios-card-grid">
         {OTHER_TOOLS.map((tool) => (
           <article key={tool.id} className="studios-card" data-tool={tool.id}>
@@ -537,17 +595,6 @@ export function OtherToolsView() {
       <div className="tools-utility-panels" id="tool-avatar-3d">
         <Avatar3DPanel />
       </div>
-      <header className="studios-shelf-head">
-        <p className="eyebrow">Everyday helper</p>
-        <h2>Fridge to dinner</h2>
-        <p className="studios-shelf-sub">
-          Type what you have at home or add a fridge photo to get three simple meal ideas that fit
-          your time and dislikes. Local recipe templates; optional photo uses only the local vision
-          worker.
-        </p>
-      </header>
-      <div className="tools-utility-panels" id="tool-kitchen">
-        <KitchenPanel />
       </div>
     </div>
   );

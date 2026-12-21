@@ -70,7 +70,7 @@ function StepView({
             {done ? 'Done' : `${index + 1} / ${steps.length}`}
           </span>
         </div>
-        <p className="kitchen-step-text">{done ? 'Готово! Приятного аппетита.' : steps[index]}</p>
+        <p className="kitchen-step-text">{done ? 'Done! Enjoy your meal.' : steps[index]}</p>
         <div className="kitchen-step-controls">
           <button
             type="button"
@@ -190,8 +190,8 @@ export function KitchenPanel() {
   return (
     <section className="creator-card kitchen-panel" aria-label="Fridge to dinner">
       <div className="kitchen-head">
-        <h2>Что приготовить?</h2>
-        <p>Из того, что уже есть дома</p>
+        <h2>What can I cook?</h2>
+        <p>From what you already have at home</p>
       </div>
 
       <form className="kitchen-form" onSubmit={(event) => void handleSubmit(event)}>
@@ -204,7 +204,7 @@ export function KitchenPanel() {
                 🧊
               </span>
             )}
-            <span className="kitchen-photo-button">📷 Фото</span>
+            <span className="kitchen-photo-button">📷 Photo</span>
             <input
               aria-label="Fridge or food photo"
               type="file"
@@ -218,7 +218,7 @@ export function KitchenPanel() {
           </label>
 
           <div className="kitchen-picker">
-            <span className="kitchen-caption">Что есть</span>
+            <span className="kitchen-caption">What you have</span>
             <div className="kitchen-chips">
               {COMMON.map((item) => {
                 const active = selected.includes(item.id);
@@ -240,7 +240,7 @@ export function KitchenPanel() {
             <input
               className="kitchen-extra"
               aria-label="Extra ingredients"
-              placeholder="или напиши: яйца, рис, сыр…"
+              placeholder="or type: eggs, rice, cheese…"
               value={extraText}
               onChange={(event) => {
                 setExtraText(event.target.value);
@@ -255,10 +255,10 @@ export function KitchenPanel() {
                   value={maxMinutes}
                   onChange={(event) => setMaxMinutes(Number(event.target.value))}
                 >
-                  <option value={10}>10 мин</option>
-                  <option value={20}>20 мин</option>
-                  <option value={30}>30 мин</option>
-                  <option value={60}>60 мин</option>
+                  <option value={10}>10 min</option>
+                  <option value={20}>20 min</option>
+                  <option value={30}>30 min</option>
+                  <option value={60}>60 min</option>
                 </select>
               </label>
               <label className="kitchen-toggle">
@@ -280,14 +280,14 @@ export function KitchenPanel() {
                 aria-pressed={noOnion}
                 onClick={() => setNoOnion((value) => !value)}
               >
-                <span aria-hidden="true">⊘</span> без лука
+                <span aria-hidden="true">⊘</span> no onion
               </button>
             </div>
             <label className="kitchen-extra-wrap">
               <span aria-hidden="true">✎</span>
               <input
                 aria-label="Dislikes or restrictions"
-                placeholder="не люблю рыбу, без острого…"
+                placeholder="no fish, not spicy…"
                 value={dislikes}
                 onChange={(event) => setDislikes(event.target.value)}
               />
@@ -297,7 +297,7 @@ export function KitchenPanel() {
               className="primary-button kitchen-submit"
               disabled={busy || (!selectedSummary && !photo)}
             >
-              {busy ? 'Ищем…' : 'Показать блюда'}
+              {busy ? 'Looking…' : 'Show meals'}
             </button>
           </div>
         </div>
@@ -313,9 +313,9 @@ export function KitchenPanel() {
         <div className="kitchen-results" aria-label="Recipe suggestions">
           {result.photo_note && <p className="kitchen-small-note">{result.photo_note}</p>}
           <div className="kitchen-result-head">
-            <h3>Можно приготовить</h3>
+            <h3>Can make now</h3>
             <span>
-              {result.ingredients.length ? result.ingredients.join(' · ') : 'фото + текст'}
+              {result.ingredients.length ? result.ingredients.join(' · ') : 'photo + text'}
             </span>
           </div>
           <div className="kitchen-cards">
@@ -330,7 +330,7 @@ export function KitchenPanel() {
                   onClick={() => setActiveRecipe(recipe)}
                 >
                   <span className="kitchen-dish-visual">
-                    <span className="kitchen-time-badge">{recipe.minutes} мин</span>
+                    <span className="kitchen-time-badge">{recipe.minutes} min</span>
                     <span className="kitchen-dish-emoji" aria-hidden="true">
                       {dishEmoji(recipe.id)}
                     </span>
