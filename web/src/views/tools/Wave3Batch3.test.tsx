@@ -391,17 +391,9 @@ describe('Wave 3 batch 3 tools page and studio hooks', () => {
       { path: '/api/duplex/info', body: duplexInfoFixture },
     ]);
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
-    expect(
-      screen.getByRole('link', { name: 'Open Add expression to a clip' }),
-    ).toHaveAttribute('href', '#tool-express');
-    expect(
-      screen.getByRole('link', { name: 'Open Redirect gaze in a clip' }),
-    ).toHaveAttribute('href', '#tool-gaze');
-    expect(
-      screen.getByRole('heading', { name: 'Express and gaze' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Express' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Gaze' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Other tools' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Express' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Gaze' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Duplex conversation' })).not.toBeInTheDocument();
   });
 

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { RevoicePanel } from '../studios/RevoicePanel';
+import { RelightPanel } from './RelightPanel';
 import { RestyleClipPanel } from './RestyleClipPanel';
 import { DressTryOnPanel } from './DressTryOnPanel';
 
@@ -39,6 +40,14 @@ export function DressPage() {
   return (
     <ToolPageShell eyebrow="Apps / Dress">
       <DressTryOnPanel />
+    </ToolPageShell>
+  );
+}
+
+export function RelightPage() {
+  return (
+    <ToolPageShell eyebrow="Apps / Relight">
+      <RelightPanel />
     </ToolPageShell>
   );
 }

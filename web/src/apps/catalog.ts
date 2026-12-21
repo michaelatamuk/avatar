@@ -236,6 +236,16 @@ export const APP_CATALOG: AppCatalogEntry[] = [
     keywords: 'restyle video filter style clip',
     cta: 'Open Restyle',
   },
+  {
+    id: 'relight',
+    title: 'Relight',
+    description: 'Relight a photo locally with IC-Light or a simple colour grade.',
+    to: ROUTES.relight,
+    icon: 'image',
+    category: 'visual',
+    keywords: 'relight photo light ic-light grade',
+    cta: 'Open Relight',
+  },
 ];
 
 export const DEFAULT_PINNED_APP_IDS = ['photo-clip', 'talk', 'imagine', 'present'];
@@ -268,5 +278,6 @@ export function appIdForPath(pathname: string): string | null {
   if (path === ROUTES.revoice) return 'revoice';
   if (path === ROUTES.sculpt) return 'sculpt';
   if (path === ROUTES.restyle) return 'restyle';
+  if (path === ROUTES.relight) return 'relight';
   return null;
 }

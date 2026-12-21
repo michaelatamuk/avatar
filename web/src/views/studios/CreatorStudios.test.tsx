@@ -20,10 +20,13 @@ describe('Other tools', () => {
   it('lists every non-Avatar tool with its own destination', () => {
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
     expect(screen.getByRole('heading', { name: 'Other tools' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^What can I cook\?/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Scan a document/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Verify media/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Ask/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Ask' })).toHaveAttribute('href', '/ask');
     expect(screen.getByRole('link', { name: 'Open Library' })).toHaveAttribute('href', '/library');
     expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/settings');
-    expect(screen.getByRole('link', { name: /Labs & API/ })).toHaveAttribute('href', '/labs');
     expect(screen.queryByRole('link', { name: 'Open Curator Docent' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Open Enhance' })).not.toBeInTheDocument();
   });

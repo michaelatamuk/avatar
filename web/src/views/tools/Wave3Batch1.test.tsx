@@ -418,16 +418,9 @@ describe('Wave 3 tools page cards and panels', () => {
       { path: '/api/mix-master/presets', body: mixInfoFixture },
     ]);
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
-    expect(screen.getByRole('link', { name: 'Open Diagram' })).toHaveAttribute(
-      'href',
-      '#tool-diagram',
-    );
-    expect(screen.getByRole('link', { name: 'Open Vector' })).toHaveAttribute('href', '#tool-vector');
-    expect(screen.getByRole('link', { name: 'Open Mix / Master' })).toHaveAttribute(
-      'href',
-      '#tool-mix-master',
-    );
-    expect(screen.getByRole('heading', { name: 'Diagram, vector and audio mastering' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Diagram/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Vector/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Mix \/ Master/ })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Diagram' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Vector' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Mix and master' })).toBeInTheDocument();

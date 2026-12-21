@@ -18,6 +18,7 @@ import {
 } from '../../api/venue';
 import { soundClips, type SoundClip } from '../../api/sound';
 import { useLocalVoices } from '../../state/useLocalVoices';
+import { CaptureTourPanel } from '../tools/CaptureTourPanel';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -848,6 +849,10 @@ export function VenueStudio() {
           )}
         </section>
       )}
+      <details className="creator-card">
+        <summary>Photo tour &amp; 3D capture helper</summary>
+        <CaptureTourPanel />
+      </details>
     </div>
   );
 }

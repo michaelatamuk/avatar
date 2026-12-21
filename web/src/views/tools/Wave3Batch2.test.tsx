@@ -498,35 +498,13 @@ describe('Wave 3 batch 2 tools page and studio hooks', () => {
       { path: '/api/voice-design/voices', body: { voices: [] } },
     ]);
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
-    expect(screen.getByRole('link', { name: 'Open Sketch to lineart preview' })).toHaveAttribute(
-      'href',
-      '#tool-sketch',
-    );
-    expect(screen.getByRole('link', { name: 'Open Remove objects' })).toHaveAttribute(
-      'href',
-      '#tool-erase',
-    );
-    expect(screen.getByRole('link', { name: 'Open Relight a photo' })).toHaveAttribute(
-      'href',
-      '#tool-relight',
-    );
-    expect(screen.getByRole('link', { name: 'Open Design a voice and direction' })).toHaveAttribute(
-      'href',
-      '#tool-voice-design',
-    );
-    expect(screen.getByRole('link', { name: 'Open Check transcript heuristics' })).toHaveAttribute(
-      'href',
-      '#tool-sense',
-    );
-    expect(
-      screen.getByRole('heading', { name: 'Sketch, erase, relight, voice design and sense' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Sketch' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Erase' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Relight' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Voice design' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Other tools' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Sense/ })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Sense' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText(relightPresetsFixture.note)).toBeInTheDocument());
+    expect(screen.queryByRole('region', { name: 'Sketch' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Erase' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Relight' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Voice design' })).not.toBeInTheDocument();
   });
 
   it('adds Sketch and Remove tabs inside Imagine Studio', async () => {

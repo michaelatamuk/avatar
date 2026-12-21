@@ -3607,3 +3607,44 @@
   .tools-everyday-card { grid-template-columns: 1fr; }
   .tools-everyday-card .primary-button { justify-self: start; }
 }
+
+/* Unified Tools hub */
+.tools-hub { max-width: 1240px; margin: 0 auto; }
+.tools-filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.tools-filter-chip {
+  border: 1px solid #343044; background: #1d1a2b; color: #cfc8e0;
+  border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer;
+}
+.tools-filter-chip.is-active { background: #f7f5fc; color: #17131f; border-color: #f7f5fc; }
+.tools-unified-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px;
+}
+.tools-unified-card {
+  display: flex; align-items: flex-start; gap: 14px; text-align: left;
+  background: #1a1924; border: 1px solid #2c2a39; border-radius: 18px;
+  padding: 14px; color: #f7f5fc; font: inherit; cursor: pointer;
+  transition: border-color .15s ease, transform .15s ease, background .15s ease;
+}
+.tools-unified-card:hover { border-color: #6d5bd0; transform: translateY(-1px); }
+.tools-unified-card.is-active { border-color: #ff7fb2; background: #221d30; }
+.tools-unified-icon {
+  width: 46px; height: 46px; flex: 0 0 46px; border-radius: 14px;
+  display: grid; place-items: center; font-size: 24px;
+  background: radial-gradient(circle at 50% 35%, #362f48, #211c31);
+  border: 1px solid #3a3350;
+}
+.tools-unified-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tools-unified-text strong { font-size: 15px; color: #f7f5fc; }
+.tools-unified-text span { font-size: 12.5px; line-height: 1.35; color: #a8a2bb; }
+.tools-stage { margin-top: 4px; }
+.tools-panel-wrap.is-hidden { display: none; }
+.tools-panel-wrap { display: block; }
+.tools-link-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.tools-link-panel h2 { margin: 0; }
+@media (max-width: 980px) {
+  .tools-unified-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .tools-unified-grid { grid-template-columns: 1fr; }
+}

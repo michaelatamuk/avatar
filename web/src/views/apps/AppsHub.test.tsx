@@ -42,11 +42,12 @@ describe('Apps hub', () => {
       '/revoice',
       '/sculpt',
       '/restyle',
+      '/relight',
     ]) {
       expect(hrefs).toContain(href);
     }
-    expect(screen.getByRole('button', { name: /All apps/ })).toHaveTextContent('All apps 16');
-    expect(within(screen.getByLabelText('Apps')).getAllByRole('article')).toHaveLength(16);
+    expect(screen.getByRole('button', { name: /All apps/ })).toHaveTextContent('All apps 17');
+    expect(within(screen.getByLabelText('Apps')).getAllByRole('article')).toHaveLength(17);
   });
 
   it('filters by category and search through URL state', async () => {
@@ -85,7 +86,7 @@ describe('Apps hub', () => {
     expect(window.localStorage.getItem('avatar.pinnedApps.v1')).toContain('"look"');
     expect(window.localStorage.getItem('avatar.pinnedApps.v1')).not.toContain('"imagine"');
 
-    expect(screen.getByRole('button', { name: /Images/ })).toHaveTextContent('Images 4');
+    expect(screen.getByRole('button', { name: /Images/ })).toHaveTextContent('Images 5');
     expect(screen.getByRole('button', { name: /All apps/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
