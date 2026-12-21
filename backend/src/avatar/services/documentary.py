@@ -541,11 +541,24 @@ def render_media(settings: Settings, project_id: str, *, voice: Any = None) -> d
         slides.append({"heading": f"{index + 1}. {chapter.get('title') or 'Chapter'}", "body": f"{chapter.get('label') or 'Narration'}\n{narration}"})
     if not slides:
         raise ValueError("Add narration chapters before rendering documentary media")
+    script = " ".join(str(chapter.get("narration") or "").strip() for chapter in chapters if chapter.get("narration"))[:4000]
+    if voice is not None and bool(getattr(voice, "configured", True)):
+        try:
+            video = studio_video.render_talking_presenter(
+                settings,
+                voice=voice,
+                text=script,
+                title=str(project.get("title") or "Documentary"),
+            )
+            project["render"] = video
+            project["updated_at"] = _now_iso()
+            return _replace(settings, project)
+        except Exception:
+            pass
     wav: bytes | None = None
     if voice is not None and bool(getattr(voice, "configured", True)):
         try:
-            script = " ".join(str(chapter.get("narration") or "").strip() for chapter in chapters if chapter.get("narration"))
-            wav = voice.synthesize(script[:4000], language="en", voice_id="default") if script.strip() else None
+            wav = voice.synthesize(script, language="en", voice_id="default") if script.strip() else None
         except Exception:
             wav = None
     video = studio_video.render_slideshow(

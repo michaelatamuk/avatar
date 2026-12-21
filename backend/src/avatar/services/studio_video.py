@@ -90,6 +90,66 @@ def _slide_image(title: str, heading: str, body: str, accent: str, index: int, t
     return image
 
 
+def render_talking_presenter(
+    settings: Settings,
+    *,
+    voice: Any,
+    text: str,
+    title: str,
+) -> dict[str, Any]:
+    """Generate a local presenter portrait, TTS speech and lip-synced MP4 via the local worker."""
+    if voice is None or not bool(getattr(voice, "configured", True)):
+        raise ValueError("Local voice/lipsync worker is not configured")
+    cleaned = " ".join(str(text or "").split())
+    if not cleaned:
+        raise ValueError("Presenter script is empty")
+    from avatar.services import imagine as imagine_service
+
+    portrait = imagine_service.generate_image(
+        settings,
+        prompt="friendly studio presenter, upper body portrait, looking at camera, soft neutral background",
+        style="portrait",
+        aspect="1:1",
+    )
+    photo_path = imagine_service.image_path(settings, str(portrait.get("id") or ""))
+    photo_bytes = photo_path.read_bytes()
+    wav = voice.synthesize(cleaned[:4000], language="en", voice_id="default")
+    if not wav:
+        raise ValueError("Local TTS returned no audio")
+    payload = voice.lipsync(
+        photo_bytes,
+        "presenter.png",
+        "image/png",
+        wav,
+        "speech.wav",
+        "audio/wav",
+    )
+    if not payload:
+        raise ValueError("Local lipsync worker returned no video")
+    video_id = f"vid-{uuid.uuid4().hex[:10]}"
+    directory = _root(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{video_id}.mp4"
+    temp = directory / f".{video_id}.mp4.tmp"
+    try:
+        temp.write_bytes(payload)
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+    return {
+        "id": video_id,
+        "filename": f"{video_id}.mp4",
+        "bytes": target.stat().st_size,
+        "seconds": 0,
+        "slide_count": 0,
+        "voiced": True,
+        "video_url": f"/api/studio-videos/{video_id}.mp4",
+        "label": "Local lip-synced talking presenter (local portrait + TTS + lipsync)",
+        "generator": "worker-lipsync",
+        "note": "Presenter portrait generated locally, synthetic local TTS speech and local lipsync worker video; no cloud call.",
+    }
+
+
 def render_slideshow(
     settings: Settings,
     *,

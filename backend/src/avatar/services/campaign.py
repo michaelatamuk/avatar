@@ -265,12 +265,23 @@ def render_presenter_ad(settings: Settings, project_id: str, *, voice: Any = Non
         {"heading": str(variant.get("headline") or project.get("title") or "Campaign"), "body": str(variant.get("body") or "")},
         {"heading": "Call to action", "body": str(variant.get("cta") or "Learn more") + "\n" + "Template copy draft - review before publishing."},
     ]
+    script = " ".join(part for part in (str(variant.get("headline") or ""), str(variant.get("body") or ""), str(variant.get("cta") or "")) if part)[:4000]
+    if voice is not None and bool(getattr(voice, "configured", True)):
+        try:
+            video = studio_video.render_talking_presenter(
+                settings,
+                voice=voice,
+                text=script,
+                title=str(project.get("title") or "Campaign"),
+            )
+            project["presenter_ad"] = video
+            project["updated_at"] = _now_iso()
+            return _replace(settings, project)
+        except Exception:
+            pass
     wav: bytes | None = None
     if voice is not None and bool(getattr(voice, "configured", True)):
         try:
-            script = " ".join(part for part in (str(variant.get("headline") or ""), str(variant.get("body") or ""), str(variant.get("cta") or "")) if part)[
-                :4000
-            ]
             wav = voice.synthesize(script, language="en", voice_id="default") if script else None
         except Exception:
             wav = None
