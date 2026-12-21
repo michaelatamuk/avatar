@@ -186,3 +186,32 @@ export function deleteLiveShowCue(projectId: string, cueId: string): Promise<voi
     { method: 'DELETE' },
   );
 }
+
+export interface LiveShowState {
+  project_id: string;
+  elapsed_seconds: number;
+  active_cue_id: string;
+  active_cue_title: string;
+  active_overlay_text: string;
+  cue_count: number;
+  note: string;
+}
+
+export function liveShowState(projectId: string, elapsed: number): Promise<LiveShowState> {
+  return request<LiveShowState>(
+    `/api/live-show/projects/${encodeURIComponent(projectId)}/live-state?elapsed=${encodeURIComponent(String(elapsed))}`,
+  );
+}
+
+export function liveShowObsControl(
+  projectId: string,
+  action: 'start' | 'stop' | 'switch',
+  sceneName = '',
+): Promise<{ action: string; request_type: string; ok: boolean; note: string }> {
+  const form = new FormData();
+  if (sceneName) form.append('scene_name', sceneName);
+  return request<{ action: string; request_type: string; ok: boolean; note: string }>(
+    `/api/live-show/projects/${encodeURIComponent(projectId)}/obs/${action}`,
+    { method: 'POST', body: form },
+  );
+}

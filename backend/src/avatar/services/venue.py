@@ -674,6 +674,7 @@ footer {{ margin-top: 18px; color: #93a6b7; font-size: 11px; }}
 <button id="prev" type="button">Previous</button>
 <span class="count" id="count"></span>
 <button id="vrToggle" class="pano-tools" type="button" hidden>VR split view</button>
+<button id="xrToggle" class="pano-tools" type="button" hidden>Enter WebXR VR</button>
 <button id="next" type="button">Next</button>
 </div>
 </div>
@@ -696,6 +697,7 @@ const next = document.getElementById('next');
 const textList = document.getElementById('textList');
 const narration = document.getElementById('narration');
 const vrToggle = document.getElementById('vrToggle');
+const xrToggle = document.getElementById('xrToggle');
 let panX = 0, panY = 0, dragging = false, lastX = 0, lastY = 0;
 let pano = null;
 let stereo = false;
@@ -704,7 +706,9 @@ function applyPan(img) {{
 }}
 function stopPano() {{
   if (pano && pano.raf) cancelAnimationFrame(pano.raf);
+  if (pano && pano.xrSession) {{ try {{ pano.xrSession.end(); }} catch (err) {{}} }}
   pano = null;
+  xrToggle.hidden = true;
 }}
 function startPanorama(dataUrl) {{
   stopPano();
@@ -763,6 +767,47 @@ function startPanorama(dataUrl) {{
     }}
   }}
   draw();
+  if (navigator.xr && navigator.xr.isSessionSupported) {{
+    navigator.xr.isSessionSupported('immersive-vr').then((ok) => {{ if (ok && pano && pano.canvas === canvas) xrToggle.hidden = false; }}).catch(() => {{}});
+    xrToggle.onclick = async () => {{
+      if (!pano || pano.canvas !== canvas) return;
+      try {{
+        const session = await navigator.xr.requestSession('immersive-vr', {{ optionalFeatures: ['local-floor', 'bounded-floor'] }});
+        await gl.makeXRCompatible();
+        session.updateRenderState({{ baseLayer: new XRWebGLLayer(session, gl) }});
+        const refSpace = await session.requestReferenceSpace('local');
+        pano.xrSession = session;
+        session.addEventListener('end', () => {{ if (pano) pano.xrSession = null; }});
+        const xrDraw = (time, frame) => {{
+          if (!pano || pano.xrSession !== session) return;
+          session.requestAnimationFrame(xrDraw);
+          if (!pano.loaded) return;
+          const pose = frame.getViewerPose(refSpace);
+          if (!pose) return;
+          const layer = session.renderState.baseLayer;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+          gl.clearColor(0.08, 0.1, 0.14, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+          const vp = gl.getUniformLocation(prog, 'vp'), yawLoc = gl.getUniformLocation(prog, 'yaw'), pitchLoc = gl.getUniformLocation(prog, 'pitch'), aspectLoc = gl.getUniformLocation(prog, 'aspect');
+          for (const view of pose.views) {{
+            const v = layer.getViewport(view);
+            const m = view.transform.inverse.matrix;
+            const dx = -m[8], dy = -m[9], dz = -m[10];
+            const yaw = Math.atan2(-dx, -dz);
+            const pitch = Math.max(-1.2, Math.min(1.2, Math.asin(Math.max(-1, Math.min(1, -dy)))));
+            gl.viewport(v.x, v.y, v.width, v.height);
+            gl.uniform4f(vp, v.x, v.y, v.width, v.height);
+            gl.uniform1f(aspectLoc, v.width / Math.max(1, v.height) * 2.0);
+            gl.uniform1f(yawLoc, yaw);
+            gl.uniform1f(pitchLoc, pitch);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          }}
+        }};
+        session.requestAnimationFrame(xrDraw);
+      }} catch (err) {{
+        xrToggle.textContent = 'WebXR unavailable';
+      }}
+    }};
+  }}
   return true;
 }}
 spots.forEach((spot) => {{
@@ -787,6 +832,7 @@ function render() {{
   stopPano();
   panX = 0; panY = 0; dragging = false;
   vrToggle.hidden = !spot.panorama;
+  xrToggle.hidden = !spot.panorama;
   vrToggle.textContent = stereo ? 'Normal view' : 'VR split view';
   if (spot.panorama && startPanorama('data:image/png;base64,' + spot.panorama)) {{
     // WebGL equirectangular viewer active

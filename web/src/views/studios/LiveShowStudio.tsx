@@ -7,7 +7,9 @@ import {
   createLiveShowProject,
   deleteLiveShowCue,
   deleteLiveShowProject,
+  liveShowObsControl,
   liveShowProjects,
+  liveShowState,
   scanLiveShowProject,
   scribeLiveShowProject,
   updateLiveShowCue,
@@ -214,6 +216,9 @@ export function LiveShowStudio() {
   const [projects, setProjects] = useState<LiveShowProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [obsBusy, setObsBusy] = useState(false);
+  const [obsMessage, setObsMessage] = useState('');
+  const [liveTitle, setLiveTitle] = useState('');
   const [showAvatar3dClip, setShowAvatar3dClip] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -271,6 +276,30 @@ export function LiveShowStudio() {
   useEffect(() => {
     setSoundChoice(selected?.sound_id ?? '');
   }, [selected?.id, selected?.sound_id]);
+
+  async function handleObs(action: 'start' | 'stop' | 'switch') {
+    if (!selected || obsBusy) return;
+    setObsBusy(true);
+    setObsMessage('');
+    try {
+      const result = await liveShowObsControl(selected.id, action);
+      setObsMessage(`${result.request_type}: ${result.note}`);
+    } catch (caught) {
+      setObsMessage(errorMessage(caught));
+    } finally {
+      setObsBusy(false);
+    }
+  }
+
+  async function handleLiveState() {
+    if (!selected) return;
+    try {
+      const state = await liveShowState(selected.id, 0);
+      setLiveTitle(state.active_cue_title || 'No active cue');
+    } catch (caught) {
+      setObsMessage(errorMessage(caught));
+    }
+  }
 
   async function handleAttachSound() {
     if (!selected || soundBusy || !soundChoice) return;
@@ -709,6 +738,20 @@ export function LiveShowStudio() {
               >
                 Download OBS scene JSON
               </a>
+              <button type="button" className="secondary-button" disabled={obsBusy} onClick={() => void handleObs('start')}>
+                OBS start stream
+              </button>
+              <button type="button" className="secondary-button" disabled={obsBusy} onClick={() => void handleObs('stop')}>
+                OBS stop stream
+              </button>
+              <button type="button" className="secondary-button" disabled={obsBusy} onClick={() => void handleObs('switch')}>
+                OBS switch scene
+              </button>
+              <button type="button" className="secondary-button" onClick={() => void handleLiveState()}>
+                Check elapsed=0 cue
+              </button>
+              {obsMessage && <p className="field-hint">{obsMessage}</p>}
+              {liveTitle && <p className="field-hint">Cue at 0s: {liveTitle}</p>}
             </div>
           </div>
           <div className="creator-form" role="region" aria-label="Show stinger sound">
