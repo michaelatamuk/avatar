@@ -982,6 +982,55 @@ def _lesson_quiz_options(phrases: list[dict[str, Any]], index: int) -> tuple[lis
     return options, answer_index
 
 
+def build_song(
+    settings: Settings,
+    deck_id: str,
+    *,
+    style: str = "pop",
+    voice: str = "any",
+) -> dict[str, Any] | None:
+    """Create a local practice song from a deck's phrase targets and store it on the deck."""
+    from avatar.services import sing as sing_service
+
+    deck = get_deck(settings, deck_id)
+    if deck is None:
+        return None
+    phrases = [
+        item
+        for item in (deck.get("phrases") if isinstance(deck.get("phrases"), list) else [])
+        if isinstance(item, dict) and str(item.get("target") or "").strip()
+    ]
+    if not phrases:
+        raise ValueError("Add phrases before making a practice song")
+    lines = [str(item.get("target") or "").strip() for item in phrases[:8]]
+    lyrics = "\n".join(lines)
+    song = sing_service.create_song(
+        settings,
+        title=f"{deck.get('title', 'Deck')}: practice song",
+        style=style,
+        voice=voice,
+        lyrics=lyrics,
+    )
+    record = {
+        "id": song.get("id", ""),
+        "title": song.get("title", ""),
+        "style": song.get("style", ""),
+        "style_title": song.get("style_title", ""),
+        "voice": song.get("voice", ""),
+        "lyrics": song.get("lyrics", ""),
+        "audio_url": song.get("audio_url", ""),
+        "generator": song.get("generator", ""),
+        "label": song.get("label", "AI-generated"),
+        "note": song.get("note", ""),
+        "created_at": _now_iso(),
+    }
+    songs = [item for item in (deck.get("songs") if isinstance(deck.get("songs"), list) else []) if isinstance(item, dict)]
+    deck["songs"] = [record, *songs][:20]
+    deck["updated_at"] = _now_iso()
+    _write_decks(settings, [deck if item.get("id") == deck_id else item for item in _read_decks(settings)])
+    return record
+
+
 def build_lesson(
     settings: Settings,
     deck_id: str,

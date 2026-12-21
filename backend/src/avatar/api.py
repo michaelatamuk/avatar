@@ -754,6 +754,7 @@ from avatar.services.knowledge import (
 from avatar.services.knowledge import delete_document as delete_knowledge_document
 from avatar.services.language import add_phrase as language_add_phrase
 from avatar.services.language import build_lesson as language_build_lesson
+from avatar.services.language import build_song as language_build_song
 from avatar.services.language import check_pronunciation as language_check_pronunciation
 from avatar.services.language import check_pronunciation_audio as language_check_pronunciation_audio
 from avatar.services.language import create_deck as language_create_deck
@@ -17342,6 +17343,22 @@ def language_lesson_build(
     if lesson is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
     return lesson
+
+
+@router.post("/language/decks/{deck_id}/songs", status_code=status.HTTP_201_CREATED)
+def language_song_build(
+    deck_id: str,
+    style: str = Query(default="pop", max_length=24),
+    voice: str = Query(default="any", max_length=24),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    try:
+        song = language_build_song(settings, deck_id, style=style, voice=voice)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if song is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    return song
 
 
 @router.get("/language/decks/{deck_id}/lessons/{lesson_id}/audio")

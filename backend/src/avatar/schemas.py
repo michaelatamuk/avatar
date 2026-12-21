@@ -1985,6 +1985,10 @@ class VisualNovelSceneCreate(BaseModel):
 class VisualNovelChoice(BaseModel):
     label: str = Field(min_length=1, max_length=80)
     target_scene_id: str = Field(min_length=1, max_length=80)
+    set_flag: str | None = Field(default=None, max_length=40)
+    require_flag: str | None = Field(default=None, max_length=40)
+    give_item: str | None = Field(default=None, max_length=40)
+    require_item: str | None = Field(default=None, max_length=40)
 
 
 class VisualNovelSceneUpdate(BaseModel):
