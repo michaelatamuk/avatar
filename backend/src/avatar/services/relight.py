@@ -156,8 +156,8 @@ def _call_worker_relight(
         except ValueError:
             detail = ""
         raise RuntimeError(detail or f"Local relight worker returned HTTP {response.status_code}")
-    if len(response.content) < 100:
-        raise RuntimeError("Local relight worker returned no image")
+    if len(response.content) < 8 or not response.content.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise RuntimeError("Local relight worker returned no PNG image")
     return response.content
 
 
