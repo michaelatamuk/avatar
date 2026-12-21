@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { OverflowMenu, type OverflowMenuGroup } from '../components/OverflowMenu';
-import { appIdForPath, findApp, type AppCatalogEntry } from '../apps/catalog';
+import { NavLink, useLocation } from 'react-router-dom';
+import { appIdForPath } from '../apps/catalog';
 import { useI18n } from '../i18n';
 import type { Locale } from '../i18n/messages';
 import { ROUTES } from '../routes';
 import type { Persona } from '../types';
 import { Icon, type IconName } from '../ui/Icon';
 import { Avatar } from '../ui/primitives';
-import { usePinnedApps } from '../state/appPrefs';
 import { applyStudioTheme, readStudioTheme, writeStudioTheme, type StudioTheme } from '../state/theme';
 import { personaDisplayName, personaRoleLabel } from './personaRole';
 
@@ -28,6 +26,7 @@ const PRIMARY_NAV: { to: string; key: string; icon: IconName; end?: boolean }[] 
   { to: ROUTES.apps, key: 'nav.apps', icon: 'apps' },
   { to: ROUTES.studios, key: 'nav.studios', icon: 'studios' },
   { to: '/tools', key: 'nav.otherTools', icon: 'book' },
+  { to: ROUTES.labs, key: 'nav.labs', icon: 'labs' },
 ];
 
 export interface SidebarProps {
@@ -42,37 +41,12 @@ export function Sidebar({
   personas,
   activePersonaId,
   onSelectPersona,
-  onCreate,
   contextLabel = 'On this device',
 }: SidebarProps) {
-  const createGroups: OverflowMenuGroup[] = [
-    {
-      id: 'create',
-      label: 'Create',
-      items: [
-        { id: 'photo-clip', label: 'Photo clip', onSelect: () => onCreate?.('photo-clip') },
-        { id: 'clip', label: 'New clip', onSelect: () => onCreate?.('clip') },
-        { id: 'imagine', label: 'Imagine a picture', onSelect: () => onCreate?.('imagine') },
-        { id: 'animate', label: 'Animate a photo', onSelect: () => onCreate?.('animate') },
-        { id: 'look', label: 'Look at a photo', onSelect: () => onCreate?.('look') },
-        { id: 'sing', label: 'Sing a song', onSelect: () => onCreate?.('sing') },
-        { id: 'practice', label: 'Start a practice', onSelect: () => onCreate?.('practice') },
-        { id: 'ask', label: 'Ask a question', onSelect: () => onCreate?.('ask') },
-        { id: 'persona', label: 'New persona', onSelect: () => onCreate?.('persona') },
-      ],
-    },
-  ];
-
   const { locale, setLocale, t, options } = useI18n();
   const location = useLocation();
-  const pinnedIds = usePinnedApps();
-  const quickApps = pinnedIds
-    .map((appId) => findApp(appId))
-    .filter((app): app is AppCatalogEntry => Boolean(app));
   const activeAppId = appIdForPath(location.pathname);
-  const appsActive =
-    location.pathname === ROUTES.apps ||
-    (activeAppId !== null && !pinnedIds.includes(activeAppId));
+  const appsActive = location.pathname === ROUTES.apps || activeAppId !== null;
   const [theme, setTheme] = useState<StudioTheme>(() => readStudioTheme());
   useEffect(() => {
     applyStudioTheme(theme);
@@ -95,20 +69,6 @@ export function Sidebar({
           <span className="ui-sidebar-brand-tag">your AI character studio</span>
         </span>
       </div>
-      <div className="ui-sidebar-create">
-        <OverflowMenu
-          label="Create new"
-          groups={createGroups}
-          triggerClassName="ui-create-button"
-          menuClassName="ui-create-menu"
-          triggerContent={
-            <>
-              <Icon name="plus" size={16} /> Create
-            </>
-          }
-        />
-      </div>
-
       <nav className="ui-sidebar-nav" aria-label={t('nav.primary')}>
         {PRIMARY_NAV.map((item) => (
           <NavLink
@@ -125,28 +85,6 @@ export function Sidebar({
           </NavLink>
         ))}
       </nav>
-
-      {quickApps.length > 0 && (
-        <div className="ui-sidebar-quick">
-          <p className="ui-sidebar-label">{t('nav.quickApps')}</p>
-          <nav className="ui-sidebar-nav" aria-label={t('nav.quickApps')}>
-            {quickApps.map((app) => {
-              const active = activeAppId === app.id;
-              return (
-                <Link
-                  key={app.id}
-                  to={app.to}
-                  className={`ui-sidebar-link ${active ? 'is-active' : ''}`.trim()}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  <Icon name={app.icon} size={18} />
-                  {app.labelKey ? t(app.labelKey) : app.title}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-      )}
 
       <div className="ui-sidebar-divider" role="separator" />
 

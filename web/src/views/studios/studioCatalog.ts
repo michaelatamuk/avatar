@@ -376,6 +376,31 @@ export const STUDIO_CATALOG: StudioCatalogEntry[] = [
     actionKey: 'studios.openVenue',
     keywords: 'venue space immersive walkthrough accessible spots',
   },
+  {
+    id: 'docent',
+    title: 'Curator Docent Studio',
+    headline: 'A kiosk guide that answers only from approved notes',
+    description:
+      'Approve facts and answers, print QR posters and run a visitor kiosk with visible sources and an AI-docent label.',
+    category: '3d-venues',
+    status: 'available',
+    to: '/studios/docent',
+    actionKey: 'studios.openDocent',
+    keywords: 'docent museum kiosk guide curator approved sources qr',
+  },
+  /* Stories & Memory - care sessions */
+  {
+    id: 'care',
+    title: 'Care Sessions Studio',
+    headline: 'Staff-facilitated reminiscence sessions',
+    description:
+      'Pick a theme, bring photos or a song, skip the camera and keep usage stats only unless staff opt in to notes.',
+    category: 'stories-memory',
+    status: 'available',
+    to: '/studios/care',
+    actionKey: 'studios.openCare',
+    keywords: 'care reminiscence sessions memory staff photos music',
+  },
 ];
 
 export function findStudio(studioId: string): StudioCatalogEntry | undefined {

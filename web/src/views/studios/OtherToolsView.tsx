@@ -140,15 +140,6 @@ const TOOLS: ToolCard[] = [
     to: '/settings',
     action: 'Open Settings',
   },
-  {
-    id: 'labs',
-    emoji: '🧪',
-    title: 'Labs & experiments',
-    description: 'Connectors, streaming lanes, diagnostics and advanced local experiments.',
-    category: 'everyday',
-    to: '/labs',
-    action: 'Open Labs',
-  },
 ];
 
 export function OtherToolsView() {

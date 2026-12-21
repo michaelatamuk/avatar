@@ -241,9 +241,9 @@ const reminHandoff = {
 };
 
 describe('Studios shelf', () => {
-  it('lists all 26 studios as available destinations with unique ids', () => {
-    expect(STUDIO_CATALOG).toHaveLength(26);
-    expect(new Set(STUDIO_CATALOG.map((studio) => studio.id)).size).toBe(26);
+  it('lists all 28 studios as available destinations with unique ids', () => {
+    expect(STUDIO_CATALOG).toHaveLength(28);
+    expect(new Set(STUDIO_CATALOG.map((studio) => studio.id)).size).toBe(28);
     expect(STUDIO_CATALOG.every((studio) => studio.status === 'available')).toBe(true);
     expect(STUDIO_CATALOG.every((studio) => Boolean(studio.to && studio.actionKey))).toBe(true);
   });
@@ -260,8 +260,8 @@ describe('Studios shelf', () => {
     ]) {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     }
-    expect(container.querySelectorAll('[data-studio]')).toHaveLength(26);
-    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(26);
+    expect(container.querySelectorAll('[data-studio]')).toHaveLength(28);
+    expect(container.querySelectorAll('[data-status="available"]')).toHaveLength(28);
     expect(container.querySelectorAll('[data-status="planned"]')).toHaveLength(0);
     expect(screen.queryByText('Planned studio')).not.toBeInTheDocument();
 
@@ -289,8 +289,9 @@ describe('Studios shelf', () => {
       'href',
       '/studios/podcast',
     );
+    expect(screen.getByRole('link', { name: 'Open Curator Docent' })).toHaveAttribute('href', '/studios/docent');
+    expect(screen.getByRole('link', { name: 'Open session runner' })).toHaveAttribute('href', '/studios/care');
     expect(screen.queryByRole('link', { name: 'Open Other tools' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Open Curator Docent' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Open Labs & API' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Back to Talk & Play' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Not Avatar features/)).not.toBeInTheDocument();

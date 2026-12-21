@@ -17,14 +17,12 @@ const personas = [
 
 describe('AppShell, Sidebar and MobileTopBar', () => {
   it('marks active routes and builds the sidebar cast and create menu', async () => {
-    const onCreate = vi.fn();
     const onSelectPersona = vi.fn();
     const { user } = renderWithProviders(
       <AppShell
         personas={personas}
         activePersonaId="persona-vera"
         onSelectPersona={onSelectPersona}
-        onCreate={onCreate}
         contextLabel="On this device"
       >
         <LocationProbe />
@@ -36,36 +34,18 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     expect(nav.querySelector('a[href="/home"]')).not.toHaveClass('is-active');
     expect(nav.querySelector('a[href="/apps"]')).toHaveTextContent('Apps');
     expect(nav.querySelector('a[href="/imagine"]')).toBeNull();
-    const quick = screen.getByRole('navigation', { name: 'Quick apps' });
-    expect(quick.querySelector('a[href="/imagine"]')).toHaveTextContent('Imagine');
-    expect(quick.querySelector('a[href="/present/quick"]')).toHaveTextContent('Photo Clip');
-    expect(quick.querySelector('a[href="/talk"]')).toHaveTextContent('Talk & Play');
-    expect(quick.querySelector('a[href="/present"]')).toHaveTextContent('Present');
+    expect(nav.querySelector('a[href="/labs"]')).toHaveTextContent('Labs & API');
+    expect(screen.queryByRole('navigation', { name: 'Quick apps' })).not.toBeInTheDocument();
     expect(screen.getByText('Speaking coach')).toBeInTheDocument();
     expect(screen.getByText('On this device')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Vera · Speaking coach' }));
     expect(onSelectPersona).toHaveBeenCalledWith('persona-vera');
 
-    await user.click(screen.getByRole('button', { name: 'Create new' }));
-    await user.click(screen.getByRole('menuitem', { name: 'New clip' }));
-    expect(onCreate).toHaveBeenCalledWith('clip');
 
-    await user.click(screen.getByRole('button', { name: 'Create new' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Imagine a picture' }));
-    expect(onCreate).toHaveBeenCalledWith('imagine');
 
-    await user.click(screen.getByRole('button', { name: 'Create new' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Animate a photo' }));
-    expect(onCreate).toHaveBeenCalledWith('animate');
 
-    await user.click(screen.getByRole('button', { name: 'Create new' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Look at a photo' }));
-    expect(onCreate).toHaveBeenCalledWith('look');
 
-    await user.click(screen.getByRole('button', { name: 'Create new' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Sing a song' }));
-    expect(onCreate).toHaveBeenCalledWith('sing');
   });
 
   it('marks the Apps hub active for apps that are not pinned to the sidebar', () => {
@@ -78,9 +58,7 @@ describe('AppShell, Sidebar and MobileTopBar', () => {
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     expect(nav.querySelector('a[href="/apps"]')).toHaveClass('is-active');
     expect(nav.querySelector('a[href="/home"]')).not.toHaveClass('is-active');
-    expect(
-      screen.getByRole('navigation', { name: 'Quick apps' }).querySelector('a[href="/animate"]'),
-    ).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Quick apps' })).not.toBeInTheDocument();
   });
 
   it('keeps the mobile bottom nav compact with a search button', async () => {
