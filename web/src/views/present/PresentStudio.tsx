@@ -14,6 +14,8 @@ import { useVoice } from '../../state/VoiceProvider';
 import { Icon } from '../../ui/Icon';
 import { Button, Spinner, Stepper } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
+import { ExpressPanel } from '../tools/ExpressPanel';
+import { GazePanel } from '../tools/GazePanel';
 import { usePresenterBrand } from './hooks/usePresenterBrand';
 import { usePresenterJobs } from './hooks/usePresenterJobs';
 import { usePresenterDraft } from './hooks/presenterUtils';
@@ -94,6 +96,7 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
   const persona = personas.find((item) => item.id === personaId) ?? defaultPersona;
 
   const [step, setStep] = useState<StepId>('script');
+  const [showPresenceTools, setShowPresenceTools] = useState(false);
   const [templateId, setTemplateId] = useState(initialTemplate?.id ?? 'custom');
   const [aspect, setAspect] = useState(initialTemplate?.aspect ?? 'original');
   const [captions, setCaptions] = useState(initialTemplate?.captions ?? 'none');
@@ -1166,6 +1169,21 @@ export function PresentStudio({ pollIntervalMs = 2000 }: PresentStudioProps) {
               </p>
             )}
           </div>
+          <details
+            className="creator-card present-presence-card"
+            aria-label="Expression and gaze"
+            onToggle={(event) => setShowPresenceTools(event.currentTarget.open)}
+          >
+            <summary>
+              <strong>Add expression or eye contact (needs local worker)</strong>
+            </summary>
+            {showPresenceTools && (
+              <>
+                <ExpressPanel compact />
+                <GazePanel compact />
+              </>
+            )}
+          </details>
         </aside>
       </div>
     </div>

@@ -2270,3 +2270,9 @@ class SenseAnalyzeRequest(BaseModel):
     text: str = Field(default="", max_length=100000)
     transcript: str = Field(default="", max_length=100000)
     duration_s: float | None = Field(default=None, ge=0, le=86400)
+
+
+class DuplexSessionCreate(BaseModel):
+    persona_name: str = Field(default="", max_length=120)
+    language: str = Field(default="en", max_length=16)
+    voice_id: str = Field(default="", max_length=80)

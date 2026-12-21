@@ -2,7 +2,8 @@
 
 Batch 1 abilities (Diagram, Vector, Mix/Master) are CPU-first and never require a GPU worker.
 Batch 2 abilities (Sketch, Erase, Relight, Voice Design and Sense) add worker-gated creation
-modes and deterministic local fallbacks. The registry advertises each ability's label,
+modes and deterministic local fallbacks. Batch 3 adds Express, Gaze, Sense audio/face gates and
+Duplex/Omni (turn-based STT + LLM + TTS fallback). The registry advertises each ability's label,
 availability, honest note and what local setup is needed when unavailable; the UI can render
 disabled / "needs local setup" states from this data without faking output. No cloud service is
 referenced or called.
@@ -14,7 +15,10 @@ from typing import Any
 
 from avatar.config import Settings
 from avatar.services import diagram as diagram_service
+from avatar.services import duplex as duplex_service
 from avatar.services import erase as erase_service
+from avatar.services import express as express_service
+from avatar.services import gaze as gaze_service
 from avatar.services import mix_master as mix_master_service
 from avatar.services import relight as relight_service
 from avatar.services import sense as sense_service
@@ -38,6 +42,9 @@ def info(settings: Settings) -> dict[str, Any]:
     erase = erase_service.info(settings)
     relight_service.info(settings)
     voice_design_service.info()
+    express = express_service.info(settings)
+    gaze = gaze_service.info(settings)
+    duplex = duplex_service.info(settings)
     capabilities: list[dict[str, Any]] = [
         {
             "id": "diagram",
@@ -211,7 +218,69 @@ def info(settings: Settings) -> dict[str, Any]:
                 "Transcript heuristics run locally on CPU; real audio emotion/prosody and face signals need a local emotion/prosody worker and are never faked."
             ),
             "optional_engine": "wav2vec2 emotion / MediaPipe face signals (optional, not enabled)",
-            "endpoints": ["POST /api/sense/analyze"],
+            "endpoints": [
+                "GET /api/sense/info",
+                "POST /api/sense/analyze",
+                "POST /api/sense/analyze-audio",
+                "POST /api/sense/analyze-face",
+            ],
+        },
+        {
+            "id": "express",
+            "title": "Express",
+            "description": (
+                "Audio-driven full-face emotion and micro-expressions beyond lips, gated behind a "
+                "local expression/EMO-style worker; disabled honestly with no fake output."
+            ),
+            "local_only": True,
+            "worker_required": True,
+            "available": bool(express["available"]),
+            "label": express["label"],
+            "note": express["note"],
+            "missing_worker_note": (
+                "Expression and micro-expression animation needs local expression/EMO-style worker; no fake expression clip is produced when it is unavailable."
+            ),
+            "optional_engine": express["optional_engine"],
+            "endpoints": list(express["endpoints"]),
+        },
+        {
+            "id": "gaze",
+            "title": "Gaze",
+            "description": (
+                "Eye-contact / gaze redirection for presenter clips, gated behind a local gaze/DeepVOG-style worker; disabled honestly with no fake output."
+            ),
+            "local_only": True,
+            "worker_required": True,
+            "available": bool(gaze["available"]),
+            "label": gaze["label"],
+            "note": gaze["note"],
+            "missing_worker_note": (
+                "Eye-contact/gaze redirection needs local gaze/DeepVOG-style worker; no fake gaze-corrected clip is produced when it is unavailable."
+            ),
+            "optional_engine": gaze["optional_engine"],
+            "endpoints": list(gaze["endpoints"]),
+        },
+        {
+            "id": "duplex",
+            "title": "Duplex / Omni",
+            "description": (
+                "Full-duplex speech-to-speech conversation gated behind a local Omni worker; "
+                "without it, turns use the local STT + LLM + TTS pipeline with a latency note."
+            ),
+            "local_only": True,
+            "worker_required": True,
+            "available": bool(duplex["full_duplex_available"]),
+            "fallback_available": bool(duplex["fallback_available"]),
+            "label": duplex["label"],
+            "note": duplex["note"],
+            "latency_note": duplex["latency_note"],
+            "missing_worker_note": (
+                "Full-duplex speech-to-speech needs a local Omni worker (Qwen2.5-Omni/Qwen3-Omni/"
+                "MiniCPM-o/Moshi). Without it, Duplex uses the turn-based local STT + LLM + TTS "
+                "pipeline with an honest latency note; no fake full-duplex audio is produced."
+            ),
+            "optional_engine": duplex["optional_engine"],
+            "endpoints": list(duplex["endpoints"]),
         },
     ]
     return {

@@ -8,12 +8,28 @@ local worker and are never faked here.
 
 from __future__ import annotations
 
+import io
 import re
+from pathlib import Path
 from typing import Any
+
+from PIL import Image
+
+from avatar.config import Settings
+from avatar.services.local_worker import worker_capability
 
 LABEL = "Basic transcript heuristics"
 NOTE = "No audio/face model; needs local emotion/prosody worker for real signals"
 METHOD = "basic transcript heuristics"
+AUDIO_LABEL = "Audio emotion/prosody gate"
+AUDIO_NOTE = "Audio emotion/prosody analysis needs local audio emotion/prosody worker; no fake scores are produced."
+AUDIO_MESSAGE = "Audio emotion/prosody analysis needs local audio emotion/prosody worker; no fake scores were produced."
+FACE_LABEL = "Face/posture signals gate"
+FACE_NOTE = "Face/posture/eye-contact analysis needs local face-signals worker; no fake face signals are produced."
+FACE_MESSAGE = "Face/posture/eye-contact analysis needs local face-signals worker; no fake face signals are produced."
+AUDIO_SUFFIXES = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".mp4", ".aac"}
+VIDEO_SUFFIXES = {".mp4", ".webm", ".mov"}
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 MAX_TEXT = 50000
 TOKEN_RE = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?", re.UNICODE)
 SENTENCE_RE = re.compile(r"[.!?]+")
@@ -91,12 +107,131 @@ NEGATIVE_WORDS = (
     "negative",
     "sorry",
 )
+
+
+class SenseUnavailable(RuntimeError):
+    """Raised when a gated Sense audio/face analysis cannot run on this machine."""
+
+
 _POSITIVE_SET = frozenset(POSITIVE_WORDS)
 _NEGATIVE_SET = frozenset(NEGATIVE_WORDS)
 _FILLER_SET = frozenset(FILLER_WORDS)
 _FILLER_PHRASE_RES = [
     (phrase, re.compile(r"(?<![^\W_])" + r"\s+".join(re.escape(part) for part in phrase.split()) + r"(?![^\W_])", re.UNICODE)) for phrase in FILLER_PHRASES
 ]
+
+
+def audio_worker_status(settings: Settings) -> dict[str, Any]:
+    status = worker_capability(settings, "sense_audio")
+    status["worker_sense_audio_available"] = bool(status.pop("worker_available"))
+    return status
+
+
+def face_worker_status(settings: Settings) -> dict[str, Any]:
+    status = worker_capability(settings, "sense_face")
+    status["worker_sense_face_available"] = bool(status.pop("worker_available"))
+    return status
+
+
+def info(settings: Settings) -> dict[str, Any]:
+    audio_worker = audio_worker_status(settings)
+    face_worker = face_worker_status(settings)
+    audio_available = bool(audio_worker["worker_sense_audio_available"])
+    face_available = bool(face_worker["worker_sense_face_available"])
+    return {
+        "label": LABEL,
+        "note": NOTE,
+        "local_only": True,
+        "worker_required": False,
+        "transcript": {
+            "available": True,
+            "label": LABEL,
+            "note": NOTE,
+        },
+        "capabilities": {
+            "transcript": {
+                "available": True,
+                "worker_required": False,
+                "label": LABEL,
+                "note": NOTE,
+            },
+            "audio_emotion": {
+                "available": audio_available,
+                "worker_required": True,
+                "needs_local_audio_worker": not audio_available,
+                "label": AUDIO_LABEL,
+                "worker": audio_worker,
+                "note": AUDIO_NOTE,
+            },
+            "face_signals": {
+                "available": face_available,
+                "worker_required": True,
+                "needs_local_face_worker": not face_available,
+                "label": FACE_LABEL,
+                "worker": face_worker,
+                "note": FACE_NOTE,
+            },
+        },
+        "endpoints": [
+            "POST /api/sense/analyze",
+            "POST /api/sense/analyze-audio",
+            "POST /api/sense/analyze-face",
+        ],
+    }
+
+
+def analyze_audio(
+    settings: Settings,
+    *,
+    audio_bytes: bytes,
+    filename: str = "audio.wav",
+    media_type: str = "",
+) -> dict[str, Any]:
+    if not audio_bytes:
+        raise ValueError("Upload an audio clip to analyze")
+    if len(audio_bytes) > settings.max_audio_upload_bytes:
+        raise ValueError("Audio is too large")
+    suffix = Path(filename or "").suffix.lower()
+    looks_audio = (media_type or "").lower().startswith(("audio/", "video/")) or suffix in AUDIO_SUFFIXES
+    if not looks_audio:
+        raise ValueError("Audio must be WAV, MP3, M4A, OGG, FLAC or WebM")
+    worker = audio_worker_status(settings)
+    if not worker["worker_sense_audio_available"]:
+        raise SenseUnavailable(AUDIO_MESSAGE)
+    raise SenseUnavailable(
+        "Local worker advertises audio emotion/prosody capability but no inference adapter is configured; no fake audio emotion/prosody scores were produced."
+    )
+
+
+def analyze_face(
+    settings: Settings,
+    *,
+    media_bytes: bytes,
+    filename: str = "face.png",
+    media_type: str = "",
+) -> dict[str, Any]:
+    if not media_bytes:
+        raise ValueError("Upload an image or video to analyze")
+    if len(media_bytes) > max(settings.max_upload_bytes, settings.max_audio_upload_bytes):
+        raise ValueError("Media is too large")
+    lower_type = (media_type or "").lower()
+    suffix = Path(filename or "").suffix.lower()
+    is_video = lower_type.startswith("video/") or (not lower_type.startswith("image/") and suffix in VIDEO_SUFFIXES)
+    if is_video:
+        if suffix not in VIDEO_SUFFIXES:
+            raise ValueError("Video must be MP4, WebM or MOV (or upload a PNG/JPEG/WebP image)")
+    else:
+        try:
+            with Image.open(io.BytesIO(media_bytes)) as image:
+                image.verify()
+        except Exception as exc:
+            raise ValueError("Media is not a readable image or video") from exc
+        if suffix and suffix not in IMAGE_SUFFIXES and not lower_type.startswith("image/"):
+            raise ValueError("Media is not a readable image or video")
+    worker = face_worker_status(settings)
+    if not worker["worker_sense_face_available"]:
+        raise SenseUnavailable(FACE_MESSAGE)
+    raise SenseUnavailable("Local worker advertises face-signals capability but no inference adapter is configured; no fake face signals were produced.")
 
 
 def analyze(

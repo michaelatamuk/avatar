@@ -88,6 +88,9 @@ def test_wave3_registry_includes_batch2_capabilities(tmp_path: Path) -> None:
         "relight",
         "voice_design",
         "sense",
+        "express",
+        "gaze",
+        "duplex",
     } == set(capabilities)
     assert capabilities["sketch"]["worker_required"] is True
     assert capabilities["sketch"]["available"] is False

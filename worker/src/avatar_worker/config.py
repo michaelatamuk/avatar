@@ -102,6 +102,21 @@ class WorkerSettings(BaseSettings):
     erase_module: str = "simple_lama_inpainting"
     erase_model: str = "LaMa"
 
+    # Optional local expression animation (Express, EMO-style): disabled unless a module is installed.
+    express_backend: str = "emo"
+    express_module: str = "emo_engine"
+    express_model: str = "EMO"
+
+    # Optional local gaze redirection (Gaze, DeepVOG-style): disabled unless a module is installed.
+    gaze_backend: str = "deepvog"
+    gaze_module: str = "deepvog"
+    gaze_model: str = "DeepVOG"
+
+    # Optional local full-duplex speech model (Duplex / Omni): disabled unless a module is installed.
+    omni_backend: str = "qwen_omni"
+    omni_module: str = "qwen_omni"
+    omni_model: str = "Qwen/Qwen2.5-Omni-7B"
+
     max_audio_bytes: int = 25 * 1024 * 1024
     max_tts_chars: int = 2000
     preload: bool = False

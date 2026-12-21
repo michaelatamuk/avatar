@@ -40,6 +40,33 @@ export interface SenseResult {
   engagement_band?: string;
 }
 
+export interface SenseGateInfo {
+  available: boolean;
+  worker_required: boolean;
+  label: string;
+  note: string;
+  needs_local_audio_worker?: boolean;
+  needs_local_face_worker?: boolean;
+}
+
+export interface SenseInfo {
+  label: string;
+  note: string;
+  local_only: boolean;
+  worker_required: boolean;
+  transcript?: SenseGateInfo;
+  capabilities?: {
+    transcript?: SenseGateInfo;
+    audio_emotion?: SenseGateInfo;
+    face_signals?: SenseGateInfo;
+  };
+  endpoints?: string[];
+}
+
+export function senseInfo(): Promise<SenseInfo> {
+  return request<SenseInfo>('/api/sense/info');
+}
+
 export function analyzeSense(input: {
   text?: string;
   transcript?: string;
@@ -49,4 +76,16 @@ export function analyzeSense(input: {
     method: 'POST',
     ...jsonBody(input),
   });
+}
+
+export function analyzeSenseAudio(audio: File): Promise<SenseResult> {
+  const form = new FormData();
+  form.append('audio', audio, audio.name);
+  return request<SenseResult>('/api/sense/analyze-audio', { method: 'POST', body: form });
+}
+
+export function analyzeSenseFace(media: File): Promise<SenseResult> {
+  const form = new FormData();
+  form.append('media', media, media.name);
+  return request<SenseResult>('/api/sense/analyze-face', { method: 'POST', body: form });
 }

@@ -12,6 +12,7 @@ import {
   type ReminiscenceStats,
   type ReminiscenceTheme,
 } from '../../api/studios';
+import { SensePanel } from '../tools/SensePanel';
 import { CleanRecording } from './PodcastStudio';
 
 function errorMessage(error: unknown): string {
@@ -260,6 +261,13 @@ export function CareRunner() {
       </div>
 
       <CleanRecording />
+
+      <details className="creator-card care-sense-card" aria-label="Conversation signals (basic)">
+        <summary>
+          <strong>Check conversation signals (basic, non-clinical)</strong>
+        </summary>
+        <SensePanel compact />
+      </details>
 
       {lastSession && (
         <section className="care-handoff-card" aria-label="Handoff card" role="status">

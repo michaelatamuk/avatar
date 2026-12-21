@@ -24,6 +24,8 @@ from avatar_worker.schemas import (
 from avatar_worker.service import WorkerError, WorkerService
 
 ALLOWED_PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
+ALLOWED_VIDEO_TYPES = {"video/mp4", "video/webm", "video/quicktime"}
+ALLOWED_EXPRESS_MEDIA_TYPES = ALLOWED_PHOTO_TYPES | ALLOWED_VIDEO_TYPES
 
 ALLOWED_AUDIO_TYPES = {
     "audio/webm",
@@ -761,6 +763,129 @@ def create_app(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=("Erase engine module is present but inpaint inference is not configured in this worker; no fake erase was produced."),
+        )
+
+    @app.post("/v1/express", dependencies=[Depends(verify_token)])
+    async def express(
+        media: UploadFile = File(...),
+        audio: UploadFile | None = File(default=None),
+        prompt: str = Form(default=""),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Optional local expression animation endpoint; honest 503 unless an EMO-style engine is installed."""
+        del prompt
+        content_type = (media.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_EXPRESS_MEDIA_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Media must be a JPEG/PNG/WebP image or MP4/WebM/MOV video",
+            )
+        data = await media.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Media is too large",
+            )
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Media is empty")
+        if audio is not None and audio.filename:
+            audio_type = (audio.content_type or "").split(";")[0].strip().lower()
+            if audio_type and audio_type not in ALLOWED_AUDIO_TYPES:
+                raise HTTPException(
+                    status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                    detail="Audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+                )
+            audio_data = await audio.read(settings.max_audio_bytes + 1)
+            if len(audio_data) > settings.max_audio_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Audio is too large",
+                )
+        if not svc.express_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "Expression and micro-expression animation needs local expression/EMO-style worker; no fake "
+                    f"expression clip was produced (express module '{settings.express_module}' is not installed)."
+                ),
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Express engine module is present but expression inference is not configured in this worker; no fake expression clip was produced.",
+        )
+
+    @app.post("/v1/gaze", dependencies=[Depends(verify_token)])
+    async def gaze(
+        media: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Optional local gaze redirection endpoint; honest 503 unless a DeepVOG-style engine is installed."""
+        content_type = (media.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_EXPRESS_MEDIA_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Media must be a JPEG/PNG/WebP image or MP4/WebM/MOV video",
+            )
+        data = await media.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Media is too large",
+            )
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Media is empty")
+        if not svc.gaze_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "Eye-contact/gaze redirection needs local gaze/DeepVOG-style worker; no fake gaze-corrected "
+                    f"clip was produced (gaze module '{settings.gaze_module}' is not installed)."
+                ),
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Gaze engine module is present but gaze inference is not configured in this worker; no fake gaze-corrected clip was produced.",
+        )
+
+    @app.post("/v1/omni", dependencies=[Depends(verify_token)])
+    async def omni(
+        text: str = Form(default=""),
+        audio: UploadFile | None = File(default=None),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Optional full-duplex speech-to-speech endpoint; honest 503 unless an Omni engine is installed."""
+        cleaned = " ".join(str(text or "").split())
+        if len(cleaned) > 4000:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text is too long")
+        audio_data = b""
+        if audio is not None and audio.filename:
+            audio_type = (audio.content_type or "").split(";")[0].strip().lower()
+            if audio_type and audio_type not in ALLOWED_AUDIO_TYPES:
+                raise HTTPException(
+                    status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                    detail="Audio must be WAV, MP3, M4A, OGG, FLAC or WebM",
+                )
+            audio_data = await audio.read(settings.max_audio_bytes + 1)
+            if len(audio_data) > settings.max_audio_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Audio is too large",
+                )
+            if not audio_data:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is empty")
+        if not cleaned and not audio_data:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Text or audio is required")
+        if not svc.omni_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "Full-duplex speech-to-speech needs local Omni worker (Qwen2.5-Omni/Qwen3-Omni/MiniCPM-o/Moshi); "
+                    f"no fake full-duplex audio was produced (omni module '{settings.omni_module}' is not installed)."
+                ),
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Omni engine module is present but full-duplex inference is not configured in this worker; no fake full-duplex audio was produced.",
         )
 
     @app.post("/v1/translate", dependencies=[Depends(verify_token)])

@@ -13,6 +13,7 @@ import { createCleanClip, type CleanClip } from '../../api/clean';
 import { usePersonasOptional } from '../../state/PersonasProvider';
 import { useVoice } from '../../state/VoiceProvider';
 import { MixMasterPanel } from '../tools/MixMasterPanel';
+import { SensePanel } from '../tools/SensePanel';
 import { RevoicePanel } from './RevoicePanel';
 import { triggerBlobDownload } from './utils';
 
@@ -401,6 +402,13 @@ export function PodcastStudio() {
           <strong>Mix and master audio</strong>
         </summary>
         {showMixMaster && <MixMasterPanel compact loadPresets={false} />}
+      </details>
+
+      <details className="creator-card podcast-sense-card" aria-label="Delivery signals (basic)">
+        <summary>
+          <strong>Check delivery signals (basic transcript heuristics)</strong>
+        </summary>
+        <SensePanel compact />
       </details>
 
       {selected && (

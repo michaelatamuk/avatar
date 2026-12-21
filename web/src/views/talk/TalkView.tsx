@@ -13,6 +13,7 @@ import { useVoice } from '../../state/VoiceProvider';
 import type { Message } from '../../types';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
+import { DuplexPanel } from '../tools/DuplexPanel';
 
 const STARTERS = [
   'Tell me a story',
@@ -47,6 +48,7 @@ export function TalkView() {
   const [needsPlayId, setNeedsPlayId] = useState<string | null>(null);
   const audioCacheRef = useRef<Record<string, string>>({});
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const [showDuplex, setShowDuplex] = useState(false);
   const [liveCallId, setLiveCallId] = useState<string | null>(null);
   const [videoBusy, setVideoBusy] = useState(false);
   const [videoBusyMessageId, setVideoBusyMessageId] = useState<string | null>(null);
@@ -500,6 +502,17 @@ export function TalkView() {
           </Button>
         </form>
       </section>
+
+      <details
+        className="creator-card talk-duplex-card"
+        aria-label="Turn-based duplex conversation"
+        onToggle={(event) => setShowDuplex(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>Try full-duplex conversation (turn-based fallback)</strong>
+        </summary>
+        {showDuplex && <DuplexPanel compact />}
+      </details>
 
       {persona && memoryOpen && (
         <MemoryDrawer

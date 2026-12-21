@@ -4,7 +4,7 @@ Companion to [avatar-expansion-plan-2026.md](avatar-expansion-plan-2026.md). Wav
 Wave 2 build the model abilities and studios; **Wave 3 makes the existing Apps and Studios
 feel alive, personal and finished**, without growing the top-level App list.
 
-Status: **in progress — 25 of 44 slices implemented locally and tested; deployment pending.** Batch 1 (10 slices) covers the capability registry, Diagram, Vector and Mix/Master cores with backend APIs, frontend Tools panels/tests, Imagine Diagram tab, Lookbook vector badge hook, and Podcast/Music Video Mix/Master hooks. Batch 2 (15 slices) covers Sketch (3), Erase (4), Relight (3), Voice Design / Direct (4) and Sense core heuristics (1) with backend services/routes, worker `/v1/erase` honest gate, frontend APIs/Tools panels/tests, Imagine Sketch and Remove tabs, Lookbook Relight card, Shorts/Documentary Erase cards, Persona/Casting Room Voice Design card and PracticeRoom Sense card, plus registry updates. Remaining: Express (3), Gaze (2), Duplex/Omni (4), Interpreter (4), Avatar 3D (5), and secondary hooks/optional local engines listed as follow-ups; all worker-gated abilities stay honest without models and never fake output.
+Status: **in progress — 35 of 44 slices implemented locally and tested; deployment pending.** Batch 1 (10 slices) covers the capability registry, Diagram, Vector and Mix/Master cores with backend APIs, frontend Tools panels/tests, Imagine Diagram tab, Lookbook vector badge hook, and Podcast/Music Video Mix/Master hooks. Batch 2 (15 slices) covers Sketch (3), Erase (4), Relight (3), Voice Design / Direct (4) and Sense core heuristics (1) with backend services/routes, worker `/v1/erase` honest gate, frontend APIs/Tools panels/tests, Imagine Sketch and Remove tabs, Lookbook Relight card, Shorts/Documentary Erase cards, Persona/Casting Room Voice Design card and PracticeRoom Sense card, plus registry updates. Batch 3 (10 slices) covers Express (3), Gaze (2), the remaining Sense audio/face gates (2) and Duplex/Omni (3: worker `/v1/omni` gate plus backend turn-based STT + LLM + TTS sessions, Tools DuplexPanel and TalkView/PresentStudio hooks). Remaining: Interpreter (4), Avatar 3D (5), the optional local Omni full-duplex model adapter and secondary hooks/optional local engines listed as follow-ups; all worker-gated abilities stay honest without models and never fake output.
 
 ## Goals
 
@@ -142,6 +142,26 @@ basic transcript heuristics labelled "Basic transcript heuristics". Frontend add
 Remove tabs, Lookbook Relight card, Shorts/Documentary Erase cards, Persona voice-design card and
 PracticeRoom Sense card. Tests: `backend/tests/test_wave3_batch2.py`, worker API erase tests and
 `web/src/views/tools/Wave3Batch2.test.tsx`.
+
+Batch 3 status: **implemented locally (tests + `tsc` + ruff green; deploy pending).** Express
+(`services/express.py`, `GET /api/express/info`, `POST /api/express/clips`, worker `/v1/express`)
+and Gaze (`services/gaze.py`, `GET /api/gaze/info`, `POST /api/gaze/clips`, worker `/v1/gaze`)
+are honest worker-gated gates (422 + no fake output; worker 503) advertising the optional
+`express`/`gaze` capabilities and config fields. Sense adds `POST /api/sense/analyze-audio` and
+`POST /api/sense/analyze-face` honest gates ("needs local audio emotion/prosody worker" /
+"needs local face-signals worker", no fake scores), an expanded `/api/sense/info` with
+per-capability availability, Tools SensePanel audio/face uploads and compact basic Sense cards in
+Care Runner and Podcast Studio on top of the existing PracticeRoom card. Duplex/Omni
+(`services/duplex.py`, `GET /api/duplex/info`, `POST /api/duplex/sessions`,
+`POST /api/duplex/sessions/{id}/turn`, turn audio GET, worker `/v1/omni`) stores short sessions
+under `~/.avatar/duplex`, uses the local STT (worker) + configured LLM + TTS (worker) pipeline
+with honest turn-based latency notes and text-only fallback when TTS is unavailable, and never
+fakes full-duplex audio. Frontend adds `api/express.ts`, `api/gaze.ts`, `api/duplex.ts`,
+`api/sense.ts` expansions, Tools `ExpressPanel`, `GazePanel`, `DuplexPanel`, a compact
+Express/Gaze card in Present Studio and a compact turn-based duplex box in TalkView. Tests:
+`backend/tests/test_wave3_batch3.py`, worker API express/gaze/omni gate tests and
+`web/src/views/tools/Wave3Batch3.test.tsx`; unused optional engines (EMO/DeepVOG/Omni) remain
+uninstalled and are never faked.
 
 ## Open decisions before Phase 2/3/5
 

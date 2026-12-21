@@ -849,6 +849,97 @@ def test_erase_returns_honest_503_without_erase_module() -> None:
     assert large.status_code == 413
 
 
+def test_express_gaze_and_omni_return_honest_503_without_modules() -> None:
+    client, _, _ = make_client()
+    health = client.get("/health").json()
+    assert health["capabilities"]["express"] is False
+    assert health["capabilities"]["gaze"] is False
+    assert health["capabilities"]["omni"] is False
+    assert health["models"]["express"]["state"] == "not_loaded"
+    assert health["models"]["gaze"]["state"] == "not_loaded"
+    assert health["models"]["omni"]["state"] == "not_loaded"
+
+    express = client.post(
+        "/v1/express",
+        files={"media": ("clip.mp4", b"fake-mp4", "video/mp4")},
+    )
+    assert express.status_code == 503
+    express_detail = express.json()["detail"].lower()
+    assert "needs local expression/emo-style worker" in express_detail
+    assert "no fake expression clip" in express_detail
+    assert (
+        client.post(
+            "/v1/express",
+            files={"media": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/v1/express",
+            files={"media": ("clip.png", b"", "image/png")},
+        ).status_code
+        == 400
+    )
+    small_client, _, _ = make_client(max_audio_bytes=4)
+    assert (
+        small_client.post(
+            "/v1/express",
+            files={"media": ("clip.png", b"0123456789", "image/png")},
+        ).status_code
+        == 413
+    )
+
+    gaze = client.post(
+        "/v1/gaze",
+        files={"media": ("clip.png", b"fake-png", "image/png")},
+    )
+    assert gaze.status_code == 503
+    gaze_detail = gaze.json()["detail"].lower()
+    assert "needs local gaze/deepvog-style worker" in gaze_detail
+    assert "no fake gaze-corrected clip" in gaze_detail
+    assert (
+        client.post(
+            "/v1/gaze",
+            files={"media": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/v1/gaze",
+            files={"media": ("clip.png", b"", "image/png")},
+        ).status_code
+        == 400
+    )
+
+    omni_text = client.post("/v1/omni", data={"text": "Hello there"})
+    assert omni_text.status_code == 503
+    omni_detail = omni_text.json()["detail"].lower()
+    assert "needs local omni worker" in omni_detail
+    assert "no fake full-duplex audio" in omni_detail
+    omni_audio = client.post(
+        "/v1/omni",
+        files={"audio": ("turn.wav", b"RIFFaudio", "audio/wav")},
+    )
+    assert omni_audio.status_code == 503
+    assert client.post("/v1/omni", data={"text": "  "}).status_code == 422
+    assert (
+        client.post(
+            "/v1/omni",
+            files={"audio": ("notes.txt", b"hello", "text/plain")},
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            "/v1/omni",
+            files={"audio": ("turn.wav", b"", "audio/wav")},
+        ).status_code
+        == 400
+    )
+
+
 def test_gesture_returns_honest_503_without_gesture_module() -> None:
     client, _, _ = make_client()
     health = client.get("/health").json()

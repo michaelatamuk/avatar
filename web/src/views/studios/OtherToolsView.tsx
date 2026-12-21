@@ -3,7 +3,10 @@ import { useI18n } from '../../i18n';
 import { CaptureTourPanel } from '../tools/CaptureTourPanel';
 import { DiagramPanel } from '../tools/DiagramPanel';
 import { DressTryOnPanel } from '../tools/DressTryOnPanel';
+import { DuplexPanel } from '../tools/DuplexPanel';
 import { ErasePanel } from '../tools/ErasePanel';
+import { ExpressPanel } from '../tools/ExpressPanel';
+import { GazePanel } from '../tools/GazePanel';
 import { GestureClipPanel } from '../tools/GestureClipPanel';
 import { MirrorMotionPanel } from '../tools/MirrorMotionPanel';
 import { MixMasterPanel } from '../tools/MixMasterPanel';
@@ -88,6 +91,33 @@ const WAVE3_BATCH2_TOOLS = [
     title: 'Check transcript heuristics',
     description:
       'Basic transcript heuristics: word count, optional pace estimate, filler-word ratio, simple tone words and an engagement score. No audio/face model.',
+  },
+];
+
+const WAVE3_BATCH3_TOOLS = [
+  {
+    id: 'express',
+    anchor: 'tool-express',
+    eyebrow: 'Wave 3 - Express',
+    title: 'Add expression to a clip',
+    description:
+      'Audio-driven full-face expression and micro-expressions are gated behind a local expression/EMO-style worker. Disabled honestly with no fake output.',
+  },
+  {
+    id: 'gaze',
+    anchor: 'tool-gaze',
+    eyebrow: 'Wave 3 - Gaze',
+    title: 'Redirect gaze in a clip',
+    description:
+      'Eye-contact and gaze redirection are gated behind a local gaze/DeepVOG-style worker. Disabled honestly with no fake gaze-corrected clip.',
+  },
+  {
+    id: 'duplex',
+    anchor: 'tool-duplex',
+    eyebrow: 'Wave 3 - Duplex / Omni',
+    title: 'Try a turn-based conversation',
+    description:
+      'Full-duplex speech needs a local Omni worker. Without it, turns use the existing local STT + LLM + TTS pipeline with an honest latency note.',
   },
 ];
 
@@ -425,6 +455,37 @@ export function OtherToolsView() {
       </div>
       <div className="tools-utility-panels" id="tool-sense">
         <SensePanel />
+      </div>
+      <header className="studios-shelf-head">
+        <p className="eyebrow">Wave 3 batch 3</p>
+        <h2>Express, gaze and duplex conversation</h2>
+        <p className="studios-shelf-sub">
+          Presence abilities with honest local worker gates and a turn-based STT + LLM + TTS
+          fallback; no fake motion, gaze or full-duplex audio is produced.
+        </p>
+      </header>
+      <div className="studios-card-grid">
+        {WAVE3_BATCH3_TOOLS.map((tool) => (
+          <article key={tool.id} className="studios-card" data-tool={tool.id}>
+            <span className="eyebrow">{tool.eyebrow}</span>
+            <h3>{tool.title}</h3>
+            <p>{tool.description}</p>
+            <div className="persona-action-row">
+              <a className="ui-button ui-button-primary" href={`#${tool.anchor}`}>
+                Open {tool.title}
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="tools-utility-panels" id="tool-express">
+        <ExpressPanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-gaze">
+        <GazePanel />
+      </div>
+      <div className="tools-utility-panels" id="tool-duplex">
+        <DuplexPanel />
       </div>
     </div>
   );

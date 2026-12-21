@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { analyzeSense, type SenseResult } from '../../api/sense';
+import { analyzeSense, analyzeSenseAudio, analyzeSenseFace, type SenseResult } from '../../api/sense';
 
 const FALLBACK_NOTE =
   'No audio/face model; needs local emotion/prosody worker for real signals';
+const AUDIO_NOTE =
+  'Audio emotion/prosody needs local audio emotion/prosody worker; no fake scores are produced.';
+const FACE_NOTE =
+  'Face/posture/eye-contact signals need local face-signals worker; no fake face signals are produced.';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
@@ -14,6 +18,38 @@ export function SensePanel({ compact = false }: { compact?: boolean }) {
   const [result, setResult] = useState<SenseResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [faceFile, setFaceFile] = useState<File | null>(null);
+  const [mediaBusy, setMediaBusy] = useState<'audio' | 'face' | null>(null);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+
+  async function handleAudioSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!audioFile || mediaBusy) return;
+    setMediaBusy('audio');
+    setMediaError(null);
+    try {
+      await analyzeSenseAudio(audioFile);
+    } catch (caught) {
+      setMediaError(errorMessage(caught));
+    } finally {
+      setMediaBusy(null);
+    }
+  }
+
+  async function handleFaceSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!faceFile || mediaBusy) return;
+    setMediaBusy('face');
+    setMediaError(null);
+    try {
+      await analyzeSenseFace(faceFile);
+    } catch (caught) {
+      setMediaError(errorMessage(caught));
+    } finally {
+      setMediaBusy(null);
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -79,6 +115,63 @@ export function SensePanel({ compact = false }: { compact?: boolean }) {
           {error}
         </p>
       )}
+
+      <div className="sense-media-gates">
+        <form className="creator-form" onSubmit={(event) => void handleAudioSubmit(event)}>
+          <p className="eyebrow">Sense - Audio emotion/prosody</p>
+          <p className="field-hint">
+            <span className="imagine-badge">Needs local audio emotion/prosody worker</span> {AUDIO_NOTE}
+          </p>
+          <label className="field">
+            <span className="field-label">Audio clip for emotion analysis</span>
+            <input
+              aria-label="Audio clip for emotion analysis"
+              type="file"
+              accept="audio/wav,audio/mpeg,audio/mp4,audio/ogg,audio/flac,audio/webm"
+              disabled={mediaBusy !== null}
+              onChange={(event) => {
+                setAudioFile(event.target.files?.[0] ?? null);
+                setMediaError(null);
+              }}
+            />
+          </label>
+          <div className="creator-actions">
+            <button type="submit" className="primary-button" disabled={mediaBusy !== null || !audioFile}>
+              {mediaBusy === 'audio' ? 'Checking local worker...' : 'Analyze audio emotion'}
+            </button>
+          </div>
+        </form>
+
+        <form className="creator-form" onSubmit={(event) => void handleFaceSubmit(event)}>
+          <p className="eyebrow">Sense - Face signals</p>
+          <p className="field-hint">
+            <span className="imagine-badge">Needs local face-signals worker</span> {FACE_NOTE}
+          </p>
+          <label className="field">
+            <span className="field-label">Image or video for face signals</span>
+            <input
+              aria-label="Image or video for face signals"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"
+              disabled={mediaBusy !== null}
+              onChange={(event) => {
+                setFaceFile(event.target.files?.[0] ?? null);
+                setMediaError(null);
+              }}
+            />
+          </label>
+          <div className="creator-actions">
+            <button type="submit" className="primary-button" disabled={mediaBusy !== null || !faceFile}>
+              {mediaBusy === 'face' ? 'Checking local worker...' : 'Analyze face signals'}
+            </button>
+          </div>
+        </form>
+        {mediaError && (
+          <p className="form-error" role="alert">
+            {mediaError}
+          </p>
+        )}
+      </div>
 
       {result && (
         <div className="scan-result" aria-label="Sense result">

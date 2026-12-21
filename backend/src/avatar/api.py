@@ -152,6 +152,7 @@ from avatar.schemas import (
     DramaEpisodesRequest,
     DubJobCreate,
     DubJobUpdate,
+    DuplexSessionCreate,
     EmbedAbilityCallRead,
     EmbedAbilityRead,
     EmbedChannelInfo,
@@ -17869,15 +17870,10 @@ def voice_design_render_download(render_id: str, settings: Settings = Depends(ge
 
 
 @router.get("/sense/info")
-def sense_info() -> dict[str, Any]:
+def sense_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     from avatar.services import sense as sense_service
 
-    return {
-        "label": sense_service.LABEL,
-        "note": sense_service.NOTE,
-        "local_only": True,
-        "worker_required": False,
-    }
+    return sense_service.info(settings)
 
 
 @router.post("/sense/analyze")
@@ -17892,3 +17888,203 @@ def sense_analyze(payload: SenseAnalyzeRequest) -> dict[str, Any]:
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/sense/analyze-audio")
+async def sense_analyze_audio(
+    audio: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import sense as sense_service
+
+    data = await audio.read(settings.max_audio_upload_bytes + 1)
+    if len(data) > settings.max_audio_upload_bytes:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Audio is too large")
+    try:
+        return await run_in_threadpool(
+            sense_service.analyze_audio,
+            settings,
+            audio_bytes=data,
+            filename=audio.filename or "audio.wav",
+            media_type=audio.content_type or "",
+        )
+    except sense_service.SenseUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/sense/analyze-face")
+async def sense_analyze_face(
+    media: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import sense as sense_service
+
+    limit = max(settings.max_upload_bytes, settings.max_audio_upload_bytes)
+    data = await media.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Media is too large")
+    try:
+        return await run_in_threadpool(
+            sense_service.analyze_face,
+            settings,
+            media_bytes=data,
+            filename=media.filename or "face.png",
+            media_type=media.content_type or "",
+        )
+    except sense_service.SenseUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/express/info")
+def express_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import express as express_service
+
+    return express_service.info(settings)
+
+
+@router.post("/express/clips", status_code=status.HTTP_201_CREATED)
+async def express_clip_create(
+    media: UploadFile = File(...),
+    prompt: str = Form(default=""),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import express as express_service
+
+    limit = max(settings.max_upload_bytes, settings.max_audio_upload_bytes)
+    data = await media.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Upload is too large")
+    try:
+        return await run_in_threadpool(
+            express_service.create_clip,
+            settings,
+            media_bytes=data,
+            filename=media.filename or "clip.mp4",
+            media_type=media.content_type or "",
+            prompt=prompt,
+        )
+    except express_service.ExpressUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/gaze/info")
+def gaze_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import gaze as gaze_service
+
+    return gaze_service.info(settings)
+
+
+@router.post("/gaze/clips", status_code=status.HTTP_201_CREATED)
+async def gaze_clip_create(
+    media: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import gaze as gaze_service
+
+    limit = max(settings.max_upload_bytes, settings.max_audio_upload_bytes)
+    data = await media.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Upload is too large")
+    try:
+        return await run_in_threadpool(
+            gaze_service.create_clip,
+            settings,
+            media_bytes=data,
+            filename=media.filename or "clip.mp4",
+            media_type=media.content_type or "",
+        )
+    except gaze_service.GazeUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/duplex/info")
+def duplex_info(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    from avatar.services import duplex as duplex_service
+
+    return duplex_service.info(settings)
+
+
+@router.post("/duplex/sessions", status_code=status.HTTP_201_CREATED)
+def duplex_session_create(
+    payload: DuplexSessionCreate,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import duplex as duplex_service
+
+    return duplex_service.create_session(
+        settings,
+        persona_name=payload.persona_name,
+        language=payload.language,
+        voice_id=payload.voice_id,
+    )
+
+
+@router.post("/duplex/sessions/{session_id}/turn")
+async def duplex_session_turn(
+    session_id: str,
+    text: str = Form(default=""),
+    audio: UploadFile | None = File(default=None),
+    settings: Settings = Depends(get_settings),
+    llm: LLMProvider = Depends(get_llm),
+    voice: VoiceClient = Depends(get_voice),
+) -> dict[str, Any]:
+    from avatar.services import duplex as duplex_service
+
+    audio_bytes = b""
+    audio_filename = ""
+    audio_type = ""
+    if audio is not None and audio.filename:
+        audio_bytes = await audio.read(settings.max_audio_upload_bytes + 1)
+        if len(audio_bytes) > settings.max_audio_upload_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Audio is too large")
+        if not audio_bytes:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Audio upload is empty")
+        audio_filename = audio.filename
+        audio_type = audio.content_type or ""
+    try:
+        return await run_in_threadpool(
+            duplex_service.run_turn,
+            settings,
+            session_id=session_id,
+            text=text,
+            audio_bytes=audio_bytes,
+            audio_filename=audio_filename,
+            audio_content_type=audio_type,
+            voice=voice,
+            llm=llm,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Duplex session not found") from exc
+    except (duplex_service.DuplexUnavailable, VoiceUnavailable) as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/duplex/sessions/{session_id}/audio/{turn_id}")
+def duplex_session_audio(
+    session_id: str,
+    turn_id: str,
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    from avatar.services import duplex as duplex_service
+
+    try:
+        path = duplex_service.audio_path(settings, session_id, turn_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Duplex turn audio not found") from exc
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        filename=f"duplex-{turn_id}.wav",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )

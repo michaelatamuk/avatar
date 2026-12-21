@@ -214,6 +214,32 @@ class WorkerService:
         except Exception:
             return False
 
+    def _optional_module_available(self, backend_attr: str, module_attr: str) -> bool:
+        backend = str(getattr(self.settings, backend_attr, "none") or "none").strip().lower()
+        if backend in {"", "none", "off", "disabled"}:
+            return False
+        module = str(getattr(self.settings, module_attr, "") or "").strip()
+        if not module:
+            return False
+        try:
+            import importlib.util
+
+            return importlib.util.find_spec(module) is not None
+        except Exception:
+            return False
+
+    def express_available(self) -> bool:
+        """True only when an expression engine module is configured and importable."""
+        return self._optional_module_available("express_backend", "express_module")
+
+    def gaze_available(self) -> bool:
+        """True only when a gaze engine module is configured and importable."""
+        return self._optional_module_available("gaze_backend", "gaze_module")
+
+    def omni_available(self) -> bool:
+        """True only when a full-duplex Omni engine module is configured and importable."""
+        return self._optional_module_available("omni_backend", "omni_module")
+
     def _ensure_engines(self) -> None:
         if self._engines_created:
             return
@@ -257,6 +283,9 @@ class WorkerService:
             "voice_convert": self._get_voice_convert_engine().available(),
             "gesture": self.gesture_available(),
             "erase": self.erase_available(),
+            "express": self.express_available(),
+            "gaze": self.gaze_available(),
+            "omni": self.omni_available(),
         }
 
     def health(self) -> WorkerHealth:
@@ -349,6 +378,24 @@ class WorkerService:
                     backend=self.settings.erase_backend,
                     model=self.settings.erase_model,
                     error=None if self.erase_available() else f"erase module '{self.settings.erase_module}' is not installed",
+                ),
+                "express": ModelStatus(
+                    state="ready" if self.express_available() else "not_loaded",
+                    backend=self.settings.express_backend,
+                    model=self.settings.express_model,
+                    error=None if self.express_available() else f"express module '{self.settings.express_module}' is not installed",
+                ),
+                "gaze": ModelStatus(
+                    state="ready" if self.gaze_available() else "not_loaded",
+                    backend=self.settings.gaze_backend,
+                    model=self.settings.gaze_model,
+                    error=None if self.gaze_available() else f"gaze module '{self.settings.gaze_module}' is not installed",
+                ),
+                "omni": ModelStatus(
+                    state="ready" if self.omni_available() else "not_loaded",
+                    backend=self.settings.omni_backend,
+                    model=self.settings.omni_model,
+                    error=None if self.omni_available() else f"omni module '{self.settings.omni_module}' is not installed",
                 ),
             },
         )
