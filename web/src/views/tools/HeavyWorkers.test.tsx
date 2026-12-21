@@ -4,6 +4,8 @@ import { installFetchMock, type RecordedRequest } from '../../test/fetchMock';
 import { renderWithProviders } from '../../test/render';
 import { DressTryOnPanel } from './DressTryOnPanel';
 import { ErasePanel } from './ErasePanel';
+import { ExpressPanel } from './ExpressPanel';
+import { GazePanel } from './GazePanel';
 import { MirrorMotionPanel } from './MirrorMotionPanel';
 import { RestyleClipPanel } from './RestyleClipPanel';
 import { ScribeTextPanel } from './ScribeTextPanel';
@@ -390,6 +392,121 @@ describe('Local heavy workers UI', () => {
     expect(within(result).getByAltText('Virtual try-on result')).toHaveAttribute(
       'src',
       '/api/dress/tryons/drt-1',
+    );
+  });
+
+  it('animates an expression through the local worker and shows the MP4', async () => {
+    let body: FormData | null = null;
+    installFetchMock([
+      {
+        path: '/api/express/info',
+        body: {
+          label: 'Local expression animation (landmark warp heuristic)',
+          local_only: true,
+          worker_required: true,
+          available: true,
+          needs_local_express_worker: false,
+          worker: {},
+          note: 'Expression animation uses a local MediaPipe landmark + OpenCV warp heuristic.',
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/express/clips',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          body = request.body as FormData;
+          return {
+            id: 'exp-1',
+            video_url: '/api/express/clips/exp-1',
+            download_url: '/api/express/clips/exp-1?download=1',
+            source_kind: 'image',
+            audio_muxed: true,
+            label: 'Local expression animation (landmark warp heuristic)',
+            note: 'Local heuristic expression animation; not a neural EMO model.',
+          };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<ExpressPanel />, { route: '/tools' });
+    await screen.findByText(/MediaPipe landmark \+ OpenCV warp heuristic/);
+    await user.upload(
+      screen.getByLabelText('Video or image to animate'),
+      new File(['fake-png'], 'portrait.png', { type: 'image/png' }),
+    );
+    await user.type(screen.getByLabelText('Expression prompt'), 'warm smile');
+    await user.upload(
+      screen.getByLabelText('Audio for mouth sync'),
+      new File(['RIFF'], 'line.wav', { type: 'audio/wav' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Animate expression' }));
+    const result = await screen.findByLabelText('Express result');
+    expect((body!.get('media') as File).name).toBe('portrait.png');
+    expect((body!.get('audio') as File).name).toBe('line.wav');
+    expect(body!.get('prompt')).toBe('warm smile');
+    expect(within(result).getByLabelText('Animated expression clip')).toHaveAttribute(
+      'src',
+      '/api/express/clips/exp-1',
+    );
+    expect(within(result).getByRole('link', { name: 'Download MP4' })).toHaveAttribute(
+      'href',
+      '/api/express/clips/exp-1?download=1',
+    );
+  });
+
+  it('adjusts gaze through the local worker and shows the result image', async () => {
+    let body: FormData | null = null;
+    installFetchMock([
+      {
+        path: '/api/gaze/info',
+        body: {
+          label: 'Local gaze adjustment (geometric iris warp heuristic)',
+          local_only: true,
+          worker_required: true,
+          available: true,
+          needs_local_gaze_worker: false,
+          worker: {},
+          directions: ['center', 'camera', 'left', 'right', 'up', 'down'],
+          note: 'Gaze adjustment uses a local MediaPipe iris landmark + OpenCV warp heuristic.',
+        },
+      },
+      {
+        method: 'POST',
+        path: '/api/gaze/clips',
+        status: 201,
+        body: (request: RecordedRequest) => {
+          body = request.body as FormData;
+          return {
+            id: 'gzc-1',
+            kind: 'image',
+            direction: 'left',
+            image_url: '/api/gaze/clips/gzc-1',
+            media_url: '/api/gaze/clips/gzc-1',
+            download_url: '/api/gaze/clips/gzc-1?download=1',
+            label: 'Local gaze adjustment (geometric iris warp heuristic)',
+            note: 'Local heuristic gaze adjustment; geometric heuristic, not DeepVOG.',
+          };
+        },
+      },
+    ]);
+    const { user } = renderWithProviders(<GazePanel />, { route: '/tools' });
+    await screen.findByText(/MediaPipe iris landmark \+ OpenCV warp heuristic/);
+    await user.upload(
+      screen.getByLabelText('Presenter clip or image'),
+      new File(['fake-png'], 'presenter.png', { type: 'image/png' }),
+    );
+    await user.selectOptions(screen.getByLabelText('Gaze direction'), 'left');
+    await user.click(screen.getByRole('button', { name: 'Redirect gaze' }));
+    const result = await screen.findByLabelText('Gaze result');
+    expect((body!.get('media') as File).name).toBe('presenter.png');
+    expect(body!.get('direction')).toBe('left');
+    expect(within(result).getByAltText('Gaze-adjusted image')).toHaveAttribute(
+      'src',
+      '/api/gaze/clips/gzc-1',
+    );
+    expect(within(result).getByRole('link', { name: 'Download result' })).toHaveAttribute(
+      'href',
+      '/api/gaze/clips/gzc-1?download=1',
     );
   });
 });

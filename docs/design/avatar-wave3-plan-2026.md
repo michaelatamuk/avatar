@@ -254,8 +254,16 @@ heuristic labels where a research model is not used):
 - **Preload**: `AVATAR_WORKER_PRELOAD_EXTENDED=1` warm-loads the optional engines in the worker
   background warmup thread so first requests are faster.
 
-Still honest gates (research stacks not installed): Express/EMO neural expression animation,
-Gaze/DeepVOG, Omni full-duplex speech-to-speech, streaming SeamlessStreaming, rigged Avatar 3D
+- **Express / Gaze (local heuristic warps)**: worker `/v1/express` animates a photo or clip with
+  audio-driven mouth/jaw movement, smile/frown corners and periodic blinks (MediaPipe landmarks +
+  OpenCV + ffmpeg); worker `/v1/gaze` warps the iris/eye region toward camera/center/left/right/
+  up/down using MediaPipe iris landmarks. Results are stored under `~/.avatar/express` and
+  `~/.avatar/gaze` with list/preview/download endpoints, explicitly labelled geometric heuristics
+  (not EMO/DeepVOG neural models).
+
+Still honest gates (research stacks not installed): neural EMO expression and DeepVOG gaze models
+(heuristic local warps are installed instead), Omni full-duplex speech-to-speech, streaming
+SeamlessStreaming, rigged Avatar 3D
 (PIFuHD/ECON/TeCH/SMPL-X), Capture 3D/splatting, neural video try-on (IDM-VTON/CatVTON), video
 erase with ProPainter (image erase via LaMa is real), acoustic phone-level assessment beyond the
 phoneme heuristic, and full IC-Light/SwitchLight relighting.

@@ -7,7 +7,9 @@ from conftest import (
     FakeDiarize,
     FakeDress,
     FakeErase,
+    FakeExpress,
     FakeFaceSignals,
+    FakeGaze,
     FakeOcr,
     FakePronounce,
     FakeRestyle,
@@ -865,7 +867,7 @@ def test_erase_returns_honest_503_without_erase_module() -> None:
 
 
 def test_express_gaze_and_omni_return_honest_503_without_modules() -> None:
-    client, _, _ = make_client()
+    client, _, _ = make_client(settings_overrides={"express_backend": "none", "gaze_backend": "none", "omni_backend": "none"})
     health = client.get("/health").json()
     assert health["capabilities"]["express"] is False
     assert health["capabilities"]["gaze"] is False
@@ -1077,6 +1079,8 @@ def _disabled_heavy_backends() -> dict[str, str]:
         "diarize_backend": "none",
         "restyle_backend": "none",
         "dress_backend": "none",
+        "express_backend": "none",
+        "gaze_backend": "none",
     }
 
 
@@ -1096,6 +1100,8 @@ def test_heavy_endpoints_are_honest_503_when_backends_disabled() -> None:
         "diarize",
         "restyle",
         "dress",
+        "express",
+        "gaze",
     ):
         assert health["capabilities"][key] is False
         assert health["models"][key]["state"] == "not_loaded"
@@ -1337,6 +1343,65 @@ def test_verify_image_pronounce_diarize_restyle_dress_endpoints() -> None:
     assert dressed.content == b"\x89PNGfake-tryon"
     assert dress.calls == [(b"fake-person", b"fake-garment")]
     assert client.post("/v1/dress", files={"person": ("p.png", b"x", "image/png")}).status_code == 422
+
+
+def test_express_and_gaze_endpoints_with_injected_engines() -> None:
+    express = FakeExpress()
+    gaze = FakeGaze()
+    client, _, _ = make_client(express=express, gaze=gaze)
+    health = client.get("/health").json()
+    assert health["capabilities"]["express"] is True
+    assert health["capabilities"]["gaze"] is True
+    assert health["models"]["express"]["state"] == "ready"
+    assert health["models"]["gaze"]["state"] == "ready"
+
+    expressed = client.post(
+        "/v1/express",
+        data={"prompt": "  warm smile  "},
+        files={
+            "media": ("photo.png", b"fake-png", "image/png"),
+            "audio": ("line.wav", b"RIFFaudio", "audio/wav"),
+        },
+    )
+    assert expressed.status_code == 200
+    assert expressed.content == b"fake-express-mp4"
+    assert expressed.headers["content-type"] == "video/mp4"
+    assert express.calls == [
+        {
+            "media_bytes": b"fake-png",
+            "is_video": False,
+            "prompt": "warm smile",
+            "audio_bytes": b"RIFFaudio",
+            "audio_suffix": ".wav",
+        }
+    ]
+    video = client.post("/v1/express", files={"media": ("clip.mp4", b"fake-mp4", "video/mp4")})
+    assert video.status_code == 200
+    assert express.calls[-1]["is_video"] is True
+    assert express.calls[-1]["audio_bytes"] is None
+    assert client.post("/v1/express", files={"media": ("notes.txt", b"x", "text/plain")}).status_code == 415
+    assert client.post("/v1/express", files={"media": ("clip.png", b"", "image/png")}).status_code == 400
+
+    adjusted = client.post(
+        "/v1/gaze",
+        data={"direction": "camera"},
+        files={"media": ("photo.png", b"fake-png", "image/png")},
+    )
+    assert adjusted.status_code == 200
+    assert adjusted.content == b"fake-gaze-png"
+    assert adjusted.headers["content-type"] == "image/png"
+    assert gaze.calls[0] == {"media_bytes": b"fake-png", "is_video": False, "direction": "camera"}
+    gaze_video = client.post(
+        "/v1/gaze",
+        data={"direction": "left"},
+        files={"media": ("clip.mp4", b"fake-mp4", "video/mp4")},
+    )
+    assert gaze_video.status_code == 200
+    assert gaze_video.headers["content-type"] == "video/mp4"
+    assert gaze.calls[-1]["is_video"] is True
+    assert gaze.calls[-1]["direction"] == "left"
+    assert client.post("/v1/gaze", data={"direction": "sideways"}, files={"media": ("p.png", b"x", "image/png")}).status_code == 422
+    assert client.post("/v1/gaze", files={"media": ("notes.txt", b"x", "text/plain")}).status_code == 415
 
 
 def test_voice_convert_pipeline_uses_local_stt_and_cloned_tts() -> None:

@@ -13,6 +13,8 @@ from avatar.api import get_voice
 from avatar.app import create_app
 from avatar.config import Settings
 from avatar.services import dress as dress_service
+from avatar.services import express as express_service
+from avatar.services import gaze as gaze_service
 from avatar.services import interpreter as interpreter_service
 from avatar.services import local_worker
 from avatar.services import restyle as restyle_service
@@ -365,6 +367,137 @@ def test_interpreter_translate_uses_worker_seamless_model_when_available(tmp_pat
         assert body["streaming_worker_available"] is True
         assert calls and calls[0][0] == "http://127.0.0.1:8793/v1/interpreter"
         assert calls[0][1]["data"] == {"text": "Hello friend", "source_language": "en", "target_language": "es"}
+
+
+def test_express_clip_uses_worker_and_serves_mp4(tmp_path: Path, monkeypatch: Any) -> None:
+    settings = _settings(tmp_path)
+    mp4 = b"\x00\x00\x00\x18ftypmp42" + b"x" * 200
+    monkeypatch.setattr(
+        express_service,
+        "worker_status",
+        lambda _settings: {
+            "worker_configured": True,
+            "worker_local": True,
+            "worker_express_available": True,
+            "worker_model": "Local landmark expression warp (MediaPipe + OpenCV)",
+            "worker_error": None,
+        },
+    )
+    monkeypatch.setattr(express_service, "worker_base_url", lambda _settings: "http://127.0.0.1:8793")
+    calls = _patch_httpx(monkeypatch, lambda url, kwargs: FakeResponse(200, content=mp4))
+    with TestClient(create_app(settings)) as client:
+        info = client.get("/api/express/info").json()
+        assert info["available"] is True
+        assert "landmark" in info["label"].lower()
+        response = client.post(
+            "/api/express/clips",
+            data={"prompt": "  warm smile  "},
+            files={
+                "media": ("photo.png", _png_bytes(), "image/png"),
+                "audio": ("line.wav", _wav_bytes(), "audio/wav"),
+            },
+        )
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert body["id"].startswith("exp-")
+        assert body["video_url"] == f"/api/express/clips/{body['id']}"
+        assert body["download_url"] == f"/api/express/clips/{body['id']}?download=1"
+        assert "heuristic" in body["note"].lower()
+        assert body["audio_muxed"] is True
+        assert calls[0][0] == "http://127.0.0.1:8793/v1/express"
+        assert set(calls[0][1]["files"]) == {"media", "audio"}
+        assert calls[0][1]["data"]["prompt"] == "warm smile"
+        video = client.get(body["video_url"])
+        assert video.status_code == 200
+        assert video.content == mp4
+        listing = client.get("/api/express/clips").json()["clips"]
+        assert [item["id"] for item in listing] == [body["id"]]
+        assert client.get("/api/express/clips/exp-missing").status_code == 404
+
+    def failing(url: str, kwargs: dict[str, Any]) -> FakeResponse:
+        del url, kwargs
+        return FakeResponse(503, payload={"detail": "No face was detected"})
+
+    _patch_httpx(monkeypatch, failing)
+    with TestClient(create_app(settings)) as client:
+        failed = client.post(
+            "/api/express/clips",
+            files={"media": ("photo.png", _png_bytes(), "image/png")},
+        )
+        assert failed.status_code == 422
+        assert "no face" in failed.json()["detail"].lower()
+
+
+def test_gaze_clip_uses_worker_for_image_and_video(tmp_path: Path, monkeypatch: Any) -> None:
+    settings = _settings(tmp_path)
+    png = _png_bytes((20, 30, 40))
+    mp4 = b"\x00\x00\x00\x18ftypmp42" + b"x" * 200
+
+    class GazeResponse(FakeResponse):
+        def __init__(self, status_code: int = 200, payload: Any = None, content: bytes = b"", content_type: str = "") -> None:
+            super().__init__(status_code, payload, content)
+            self.headers = {"content-type": content_type}
+
+    def gaze_handler(url: str, kwargs: dict[str, Any]) -> GazeResponse:
+        del url
+        if kwargs["files"]["media"][0].endswith(".mp4"):
+            return GazeResponse(200, content=mp4, content_type="video/mp4")
+        return GazeResponse(200, content=png, content_type="image/png")
+
+    monkeypatch.setattr(
+        gaze_service,
+        "worker_status",
+        lambda _settings: {
+            "worker_configured": True,
+            "worker_local": True,
+            "worker_gaze_available": True,
+            "worker_model": "Local geometric gaze warp (MediaPipe iris + OpenCV)",
+            "worker_error": None,
+        },
+    )
+    monkeypatch.setattr(gaze_service, "worker_base_url", lambda _settings: "http://127.0.0.1:8793")
+    calls = _patch_httpx(monkeypatch, gaze_handler)
+    with TestClient(create_app(settings)) as client:
+        info = client.get("/api/gaze/info").json()
+        assert info["available"] is True
+        assert "directions" in info and "camera" in info["directions"]
+        image = client.post(
+            "/api/gaze/clips",
+            data={"direction": "camera"},
+            files={"media": ("presenter.png", _png_bytes(), "image/png")},
+        )
+        assert image.status_code == 201, image.text
+        image_body = image.json()
+        assert image_body["id"].startswith("gzc-")
+        assert image_body["kind"] == "image"
+        assert image_body["image_url"] == f"/api/gaze/clips/{image_body['id']}"
+        assert calls[0][0] == "http://127.0.0.1:8793/v1/gaze"
+        assert calls[0][1]["data"]["direction"] == "camera"
+        served = client.get(image_body["image_url"])
+        assert served.status_code == 200
+        assert served.headers["content-type"].startswith("image/png")
+        assert served.content == png
+
+        video = client.post(
+            "/api/gaze/clips",
+            data={"direction": "left"},
+            files={"media": ("clip.mp4", b"fake-mp4", "video/mp4")},
+        )
+        assert video.status_code == 201, video.text
+        video_body = video.json()
+        assert video_body["kind"] == "video"
+        assert video_body["video_url"] == f"/api/gaze/clips/{video_body['id']}"
+        served_video = client.get(video_body["video_url"])
+        assert served_video.status_code == 200
+        assert served_video.headers["content-type"].startswith("video/mp4")
+        assert served_video.content == mp4
+        bad_direction = client.post(
+            "/api/gaze/clips",
+            data={"direction": "sideways"},
+            files={"media": ("presenter.png", _png_bytes(), "image/png")},
+        )
+        assert bad_direction.status_code == 422
+        assert client.get("/api/gaze/clips/gzc-missing").status_code == 404
 
 
 def test_dress_tryon_uses_worker_and_serves_png(tmp_path: Path, monkeypatch: Any) -> None:

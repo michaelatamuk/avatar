@@ -564,6 +564,445 @@ class RestyleEngine:
         return data
 
 
+class _MediaPipeWarpEngine:
+    """Shared MediaPipe FaceLandmarker + OpenCV frame helpers for local expression/gaze warps."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        self.settings = settings
+        self.model_name = "MediaPipe FaceLandmarker + OpenCV warp"
+        self._landmarker: Any = None
+        self._lock = threading.Lock()
+
+    def _deps_available(self) -> bool:
+        import importlib.util
+
+        if any(importlib.util.find_spec(name) is None for name in ("cv2", "numpy", "mediapipe", "PIL")):
+            return False
+        return bool(self._ffmpeg())
+
+    def _ffmpeg(self) -> str | None:
+        candidates = [
+            str(getattr(self.settings, "ffmpeg_path", "") or "").strip(),
+            os.environ.get("AVATAR_FFMPEG_PATH", "").strip(),
+            shutil.which("ffmpeg") or "",
+        ]
+        for candidate in candidates:
+            if candidate and (Path(candidate).is_file() or shutil.which(candidate)):
+                return candidate
+        return None
+
+    def _asset_path(self, filename: str, url: str) -> Path:
+        cache = self.settings.cache_dir or self.settings.hf_home or (Path.home() / ".cache" / "avatar-worker")
+        cache = Path(cache)
+        if cache.name == "huggingface":
+            cache = cache.parent / "avatar-worker"
+        cache.mkdir(parents=True, exist_ok=True)
+        target = cache / filename
+        if not target.is_file():
+            import urllib.request
+
+            temp = cache / f"{filename}.tmp"
+            try:
+                urllib.request.urlretrieve(url, temp)
+                os.replace(temp, target)
+            except Exception as exc:  # pragma: no cover - network dependent
+                temp.unlink(missing_ok=True)
+                raise EngineError(f"Could not download MediaPipe model {filename}: {exc.__class__.__name__}") from exc
+        return target
+
+    def _get_landmarker(self) -> Any:
+        if self._landmarker is not None:
+            return self._landmarker
+        try:
+            from mediapipe.tasks import python as mp_python
+            from mediapipe.tasks.python import vision
+        except ImportError as exc:  # pragma: no cover - requires mediapipe
+            raise EngineError("Face landmark model is not installed (mediapipe)") from exc
+        try:
+            path = self._asset_path(
+                "face_landmarker.task",
+                self.settings.sense_face_model_url,
+            )
+            options = vision.FaceLandmarkerOptions(
+                base_options=mp_python.BaseOptions(model_asset_path=str(path)),
+                num_faces=1,
+                running_mode=vision.RunningMode.IMAGE,
+            )
+            self._landmarker = vision.FaceLandmarker.create_from_options(options)
+            return self._landmarker
+        except Exception as exc:  # pragma: no cover - model runtime dependent
+            raise EngineError(f"Failed to load MediaPipe face model: {exc.__class__.__name__}") from exc
+
+    @staticmethod
+    def _is_video(filename: str, media_type: str) -> bool:
+        if (media_type or "").lower().startswith("video/"):
+            return True
+        return Path(filename or "").suffix.lower() in {".mp4", ".webm", ".mov"}
+
+    def _extract_frames(self, video_bytes: bytes, fps: int, max_frames: int) -> tuple[list[Any], Path]:
+        import numpy as np
+        from PIL import Image as PILImage
+
+        ffmpeg = self._ffmpeg()
+        if not ffmpeg:
+            raise EngineError("Local ffmpeg was not found for video processing")
+        temp_dir = Path(tempfile.mkdtemp(prefix="avatar-warp-"))
+        source = temp_dir / "source.mp4"
+        source.write_bytes(video_bytes)
+        frames_dir = temp_dir / "frames"
+        frames_dir.mkdir()
+        _run_ffmpeg(
+            [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(source),
+                "-vf",
+                f"fps={fps},scale='min(512,iw)':-2",
+                "-frames:v",
+                str(max_frames),
+                str(frames_dir / "frame_%05d.png"),
+            ]
+        )
+        frames: list[Any] = []
+        for frame_path in sorted(frames_dir.glob("frame_*.png")):
+            with PILImage.open(frame_path) as image:
+                frames.append(np.asarray(image.convert("RGB"), dtype=np.uint8).copy())
+        if not frames:
+            raise EngineError("No frames could be extracted from the video")
+        return frames, temp_dir
+
+    def _encode_frames(self, frames: list[Any], fps: int, temp_dir: Path, audio_bytes: bytes | None = None, audio_suffix: str = ".wav") -> bytes:
+        from PIL import Image as PILImage
+
+        ffmpeg = self._ffmpeg()
+        if not ffmpeg:
+            raise EngineError("Local ffmpeg was not found for video encoding")
+        out_dir = temp_dir / "out"
+        out_dir.mkdir(exist_ok=True)
+        for index, frame in enumerate(frames):
+            PILImage.fromarray(frame).save(out_dir / f"frame_{index:05d}.png")
+        output = temp_dir / "output.mp4"
+        command = [
+            ffmpeg,
+            "-y",
+            "-framerate",
+            str(fps),
+            "-i",
+            str(out_dir / "frame_%05d.png"),
+        ]
+        audio_path: Path | None = None
+        if audio_bytes:
+            audio_path = temp_dir / f"audio{audio_suffix}"
+            audio_path.write_bytes(audio_bytes)
+            command += ["-i", str(audio_path), "-c:a", "aac", "-b:a", "128k", "-shortest"]
+        command += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)]
+        try:
+            _run_ffmpeg(command)
+        except EngineError:
+            if not audio_bytes:
+                raise
+            # Retry without audio if muxing the supplied audio failed.
+            _run_ffmpeg(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-framerate",
+                    str(fps),
+                    "-i",
+                    str(out_dir / "frame_%05d.png"),
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-movflags",
+                    "+faststart",
+                    str(output),
+                ]
+            )
+        data = output.read_bytes()
+        if len(data) < 100:
+            raise EngineError("ffmpeg produced no output video")
+        return data
+
+    @staticmethod
+    def _landmarks_for(landmarker: Any, frame: Any) -> Any:
+        import mediapipe as mp
+
+        result = landmarker.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=frame))
+        if not result.face_landmarks:
+            return None
+        return result.face_landmarks[0]
+
+
+class ExpressEngine(_MediaPipeWarpEngine):
+    """Local heuristic expression animation: MediaPipe landmarks + OpenCV mouth/eye warp + audio envelope."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        super().__init__(settings)
+        self.model_name = "Local landmark expression warp (MediaPipe + OpenCV)"
+
+    def available(self) -> bool:
+        backend = str(getattr(self.settings, "express_backend", "heuristic") or "none").strip().lower()
+        if backend in {"", "none", "off", "disabled"}:
+            return False
+        return self._deps_available()
+
+    def _preset(self, prompt: str) -> tuple[float, float]:
+        lowered = (prompt or "").lower()
+        if any(word in lowered for word in ("smile", "happy", "laugh", "joy", "grin")):
+            return 0.95, 0.35
+        if any(word in lowered for word in ("surprise", "wow", "shock", "amazed")):
+            return 0.25, 0.75
+        if any(word in lowered for word in ("angry", "frown", "mad", "annoyed")):
+            return -0.45, 0.15
+        if any(word in lowered for word in ("sad", "sorry", "cry")):
+            return -0.55, 0.05
+        return 0.35, 0.25
+
+    def _audio_envelope(self, audio_bytes: bytes, suffix: str, fps: int, frame_count: int) -> Any:
+        import numpy as np
+
+        allowed = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".mp4", ".aac"}
+        safe_suffix = suffix.lower() if suffix.lower() in allowed else ".webm"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=safe_suffix) as handle:
+            handle.write(audio_bytes)
+            temp_path = Path(handle.name)
+        try:
+            samples = np.asarray(decode_audio_16k(temp_path), dtype=np.float32)
+        finally:
+            temp_path.unlink(missing_ok=True)
+        if samples.size == 0:
+            return np.zeros(frame_count, dtype=np.float32)
+        rate = 16000
+        window = max(1, rate // max(1, fps))
+        values = np.zeros(frame_count, dtype=np.float32)
+        for index in range(frame_count):
+            start = index * window
+            end = min(samples.size, start + window)
+            if end <= start:
+                break
+            chunk = samples[start:end]
+            values[index] = float(np.sqrt(np.mean(chunk**2)))
+        peak = float(np.max(values)) or 1.0
+        return np.clip(values / peak, 0.0, 1.0)
+
+    def animate(
+        self,
+        media_bytes: bytes,
+        is_video: bool,
+        prompt: str = "",
+        audio_bytes: bytes | None = None,
+        audio_suffix: str = ".wav",
+    ) -> bytes:
+        if not self.available():
+            raise EngineError("Expression animation is not available on this worker")
+        import cv2
+        import numpy as np
+        from PIL import Image as PILImage
+
+        smile_base, static_open = self._preset(prompt)
+        fps = 12
+        with self._lock:
+            landmarker = self._get_landmarker()
+            temp_dir = Path(tempfile.mkdtemp(prefix="avatar-express-"))
+            try:
+                if is_video:
+                    source_frames, video_dir = self._extract_frames(media_bytes, fps, 72)
+                    temp_dir = video_dir
+                    work_frames = [frame for frame in source_frames]
+                else:
+                    try:
+                        with PILImage.open(io.BytesIO(media_bytes)) as source:
+                            image = source.convert("RGB")
+                    except Exception as exc:
+                        raise EngineError("Media is not a readable image") from exc
+                    if max(image.size) > 512:
+                        scale = 512 / max(image.size)
+                        image = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))), PILImage.Resampling.LANCZOS)
+                    work_frames = [np.asarray(image, dtype=np.uint8).copy()]
+                frame_count = max(1, len(work_frames))
+                if is_video:
+                    durations = max(1, min(72, frame_count))
+                elif audio_bytes:
+                    envelope_est = self._audio_envelope(audio_bytes, audio_suffix, fps, 72)
+                    active = int(np.count_nonzero(envelope_est > 0.02))
+                    durations = max(fps, min(72, active)) if active else fps * 2
+                else:
+                    durations = fps * 2
+                if audio_bytes:
+                    envelope = self._audio_envelope(audio_bytes, audio_suffix, fps, durations)
+                else:
+                    envelope = np.array([max(0.0, 0.45 + 0.4 * np.sin((i / max(1, durations - 1)) * np.pi * 4)) for i in range(durations)], dtype=np.float32)
+                output_frames: list[Any] = []
+                for index in range(durations):
+                    base = work_frames[index] if is_video else work_frames[0]
+                    height, width = base.shape[:2]
+                    landmarks = self._landmarks_for(landmarker, base)
+                    if landmarks is None:
+                        raise EngineError("No face was detected in the media; expression animation needs a visible face")
+
+                    def point(
+                        position: int,
+                        current_landmarks: Any = landmarks,
+                        frame_width: int = width,
+                        frame_height: int = height,
+                    ) -> tuple[float, float]:
+                        item = current_landmarks[position]
+                        return float(item.x) * frame_width, float(item.y) * frame_height
+
+                    upper = point(13)
+                    lower = point(14)
+                    left_corner = point(61)
+                    right_corner = point(291)
+                    chin = point(152)
+                    mouth_center = ((left_corner[0] + right_corner[0]) / 2.0, (upper[1] + lower[1]) / 2.0)
+                    mouth_width = max(4.0, abs(right_corner[0] - left_corner[0]))
+                    mouth_height = max(4.0, abs(chin[1] - upper[1]))
+                    open_amount = float(np.clip(0.25 * static_open + 0.85 * envelope[min(index, len(envelope) - 1)] * (0.65 + 0.35 * static_open), 0.0, 1.0))
+                    if static_open >= 0.6:
+                        open_amount = float(np.clip(max(open_amount, 0.55 + 0.25 * np.sin(index * 0.8)), 0.0, 1.0))
+                    smile = smile_base
+                    blink_cycle = index % max(1, fps * 3)
+                    blink = 1.0 if blink_cycle == 0 else (0.6 if blink_cycle == 1 else 0.0)
+
+                    yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
+                    map_x = xx.copy()
+                    map_y = yy.copy()
+                    # Jaw/mouth opening: sample from above inside a soft ellipse so the mouth region shifts down.
+                    rx = max(6.0, mouth_width * 0.62)
+                    ry = max(6.0, mouth_height * 0.55)
+                    mouth_weight = np.exp(-(((xx - mouth_center[0]) / rx) ** 2) - (((yy - mouth_center[1]) / ry) ** 2))
+                    down_shift = open_amount * mouth_height * 0.22 * mouth_weight
+                    map_y -= down_shift
+                    # Smile/frown: move mouth corners outward horizontally and slightly vertically.
+                    for corner, sign in ((left_corner, -1.0), (right_corner, 1.0)):
+                        corner_rx = max(5.0, mouth_width * 0.22)
+                        corner_ry = max(5.0, mouth_width * 0.2)
+                        weight = np.exp(-(((xx - corner[0]) / corner_rx) ** 2) - (((yy - corner[1]) / corner_ry) ** 2))
+                        map_x -= weight * sign * mouth_width * 0.09 * smile
+                        map_y -= weight * abs(smile) * mouth_width * 0.05 * (1.0 if smile >= 0 else -0.6)
+                    # Blink: compress eye region vertically toward the eye line.
+                    if blink > 0:
+                        for eye_ids in ((33, 133), (362, 263)):
+                            eye_a = point(eye_ids[0])
+                            eye_b = point(eye_ids[1])
+                            eye_center = ((eye_a[0] + eye_b[0]) / 2.0, (eye_a[1] + eye_b[1]) / 2.0)
+                            eye_width = max(5.0, ((eye_a[0] - eye_b[0]) ** 2 + (eye_a[1] - eye_b[1]) ** 2) ** 0.5)
+                            erx = max(5.0, eye_width * 0.55)
+                            ery = max(4.0, eye_width * 0.42)
+                            weight = np.exp(-(((xx - eye_center[0]) / erx) ** 2) - (((yy - eye_center[1]) / ery) ** 2))
+                            map_y += (yy - eye_center[1]) * (0.95 * blink * weight)
+                    warped = cv2.remap(base, map_x, map_y, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+                    output_frames.append(warped)
+                if not is_video:
+                    # Return a short MP4 clip for both images and videos so the UI has one result type.
+                    pass
+                return self._encode_frames(
+                    output_frames, fps, temp_dir, audio_bytes=audio_bytes if (audio_bytes and not is_video) else None, audio_suffix=audio_suffix
+                )
+            finally:
+                shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+class GazeEngine(_MediaPipeWarpEngine):
+    """Local geometric gaze adjustment heuristic: shift the iris region toward the camera/direction."""
+
+    def __init__(self, settings: WorkerSettings) -> None:
+        super().__init__(settings)
+        self.model_name = "Local geometric gaze warp (MediaPipe iris + OpenCV)"
+
+    def available(self) -> bool:
+        backend = str(getattr(self.settings, "gaze_backend", "heuristic") or "none").strip().lower()
+        if backend in {"", "none", "off", "disabled"}:
+            return False
+        return self._deps_available()
+
+    @staticmethod
+    def _target_offset(direction: str) -> tuple[float, float]:
+        direction = (direction or "center").strip().lower()
+        return {
+            "center": (0.0, 0.0),
+            "camera": (0.0, 0.0),
+            "left": (-0.22, 0.0),
+            "right": (0.22, 0.0),
+            "up": (0.0, -0.16),
+            "down": (0.0, 0.16),
+        }.get(direction, (0.0, 0.0))
+
+    def _warp_frame(self, cv2: Any, np: Any, frame: Any, landmarker: Any, target_x: float, target_y: float) -> tuple[Any, bool]:
+        height, width = frame.shape[:2]
+        landmarks = self._landmarks_for(landmarker, frame)
+        if landmarks is None:
+            raise EngineError("No face was detected in the media; gaze adjustment needs a visible face")
+
+        def point(position: int) -> tuple[float, float]:
+            item = landmarks[position]
+            return float(item.x) * width, float(item.y) * height
+
+        yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
+        map_x = xx.copy()
+        map_y = yy.copy()
+        moved = False
+        for outer_id, inner_id, iris_id in ((33, 133, 468), (362, 263, 473)):
+            outer = point(outer_id)
+            inner = point(inner_id)
+            iris = point(iris_id)
+            eye_center = ((outer[0] + inner[0]) / 2.0, (outer[1] + inner[1]) / 2.0)
+            eye_width = max(5.0, ((outer[0] - inner[0]) ** 2 + (outer[1] - inner[1]) ** 2) ** 0.5)
+            half = eye_width / 2.0
+            current_x = (iris[0] - eye_center[0]) / max(1.0, half)
+            current_y = (iris[1] - eye_center[1]) / max(1.0, half)
+            shift_x = float(np.clip((target_x - current_x) * half * 0.8, -eye_width * 0.16, eye_width * 0.16))
+            shift_y = float(np.clip((target_y - current_y) * half * 0.8, -eye_width * 0.12, eye_width * 0.12))
+            if abs(shift_x) < 0.5 and abs(shift_y) < 0.5:
+                continue
+            moved = True
+            radius = max(6.0, eye_width * 0.52)
+            weight = np.exp(-(((xx - iris[0]) / radius) ** 2) - (((yy - iris[1]) / radius) ** 2))
+            map_x -= shift_x * weight
+            map_y -= shift_y * weight
+        if not moved:
+            return frame, False
+        warped = cv2.remap(frame, map_x, map_y, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        return warped, True
+
+    def adjust(self, media_bytes: bytes, is_video: bool, direction: str = "center") -> tuple[bytes, str]:
+        if not self.available():
+            raise EngineError("Gaze adjustment is not available on this worker")
+        import cv2
+        import numpy as np
+        from PIL import Image as PILImage
+
+        target_x, target_y = self._target_offset(direction)
+        fps = 12
+        with self._lock:
+            landmarker = self._get_landmarker()
+            temp_dir = Path(tempfile.mkdtemp(prefix="avatar-gaze-"))
+            try:
+                if is_video:
+                    frames, video_dir = self._extract_frames(media_bytes, fps, 72)
+                    temp_dir = video_dir
+                    output = [self._warp_frame(cv2, np, frame, landmarker, target_x, target_y)[0] for frame in frames]
+                    data = self._encode_frames(output, fps, temp_dir)
+                    return data, "video/mp4"
+                try:
+                    with PILImage.open(io.BytesIO(media_bytes)) as source:
+                        image = source.convert("RGB")
+                except Exception as exc:
+                    raise EngineError("Media is not a readable picture") from exc
+                if max(image.size) > 1024:
+                    scale = 1024 / max(image.size)
+                    image = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))), PILImage.Resampling.LANCZOS)
+                frame = np.asarray(image, dtype=np.uint8).copy()
+                warped, _moved = self._warp_frame(cv2, np, frame, landmarker, target_x, target_y)
+                buffer = io.BytesIO()
+                PILImage.fromarray(warped).save(buffer, format="PNG")
+                return buffer.getvalue(), "image/png"
+            finally:
+                shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 class DressEngine:
     """Optional local try-on heuristic: rembg garment cutout overlay positioned by pose landmarks."""
 

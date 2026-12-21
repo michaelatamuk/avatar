@@ -152,15 +152,15 @@ class WorkerSettings(BaseSettings):
     # Optional local virtual try-on heuristic (cutout overlay + pose).
     dress_backend: str = "heuristic"
 
-    # Optional local expression animation (Express, EMO-style): disabled unless a module is installed.
-    express_backend: str = "emo"
+    # Local expression animation (Express): "heuristic" = MediaPipe landmarks + OpenCV warps.
+    express_backend: str = "heuristic"
     express_module: str = "emo_engine"
-    express_model: str = "EMO"
+    express_model: str = "Local landmark expression warp"
 
-    # Optional local gaze redirection (Gaze, DeepVOG-style): disabled unless a module is installed.
-    gaze_backend: str = "deepvog"
+    # Local gaze adjustment (Gaze): "heuristic" = MediaPipe iris landmarks + OpenCV warp.
+    gaze_backend: str = "heuristic"
     gaze_module: str = "deepvog"
-    gaze_model: str = "DeepVOG"
+    gaze_model: str = "Local geometric gaze warp"
 
     # Optional local full-duplex speech model (Duplex / Omni): disabled unless a module is installed.
     omni_backend: str = "qwen_omni"

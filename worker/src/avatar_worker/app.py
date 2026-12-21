@@ -781,8 +781,7 @@ def create_app(
         prompt: str = Form(default=""),
         svc: WorkerService = Depends(get_service),
     ) -> Response:
-        """Optional local expression animation endpoint; honest 503 unless an EMO-style engine is installed."""
-        del prompt
+        """Local heuristic expression animation (MediaPipe landmarks + OpenCV warp + optional audio envelope)."""
         content_type = (media.content_type or "").split(";")[0].strip().lower()
         if content_type and content_type not in ALLOWED_EXPRESS_MEDIA_TYPES:
             raise HTTPException(
@@ -797,6 +796,8 @@ def create_app(
             )
         if not data:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Media is empty")
+        audio_data: bytes | None = None
+        audio_suffix = ".wav"
         if audio is not None and audio.filename:
             audio_type = (audio.content_type or "").split(";")[0].strip().lower()
             if audio_type and audio_type not in ALLOWED_AUDIO_TYPES:
@@ -810,25 +811,32 @@ def create_app(
                     status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                     detail="Audio is too large",
                 )
+            if not audio_data:
+                audio_data = None
+            else:
+                audio_suffix = Path(audio.filename or "audio.wav").suffix[:8].lower() or ".wav"
         if not svc.express_available():
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail=(
                     "Expression and micro-expression animation needs local expression/EMO-style worker; no fake "
-                    f"expression clip was produced (express module '{settings.express_module}' is not installed)."
+                    f"expression clip was produced (express engine is not available on this worker; module '{settings.express_module}' was not used)."
                 ),
             )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Express engine module is present but expression inference is not configured in this worker; no fake expression clip was produced.",
-        )
+        is_video = content_type.startswith("video/") or Path(media.filename or "").suffix.lower() in {".mp4", ".webm", ".mov"}
+        try:
+            result = svc.express_animate(data, is_video, " ".join(prompt.split())[:300], audio_bytes=audio_data, audio_suffix=audio_suffix)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="video/mp4")
 
     @app.post("/v1/gaze", dependencies=[Depends(verify_token)])
     async def gaze(
         media: UploadFile = File(...),
+        direction: str = Form(default="center"),
         svc: WorkerService = Depends(get_service),
     ) -> Response:
-        """Optional local gaze redirection endpoint; honest 503 unless a DeepVOG-style engine is installed."""
+        """Local geometric gaze adjustment (MediaPipe iris landmarks + OpenCV local warp)."""
         content_type = (media.content_type or "").split(";")[0].strip().lower()
         if content_type and content_type not in ALLOWED_EXPRESS_MEDIA_TYPES:
             raise HTTPException(
@@ -843,18 +851,26 @@ def create_app(
             )
         if not data:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Media is empty")
+        cleaned_direction = " ".join(str(direction or "center").split()).lower()[:16] or "center"
+        if cleaned_direction not in {"center", "camera", "left", "right", "up", "down"}:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Direction must be one of center, camera, left, right, up, down",
+            )
         if not svc.gaze_available():
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail=(
                     "Eye-contact/gaze redirection needs local gaze/DeepVOG-style worker; no fake gaze-corrected "
-                    f"clip was produced (gaze module '{settings.gaze_module}' is not installed)."
+                    f"clip was produced (gaze engine is not available on this worker; module '{settings.gaze_module}' was not used)."
                 ),
             )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Gaze engine module is present but gaze inference is not configured in this worker; no fake gaze-corrected clip was produced.",
-        )
+        is_video = content_type.startswith("video/") or Path(media.filename or "").suffix.lower() in {".mp4", ".webm", ".mov"}
+        try:
+            result, media_type = svc.adjust_gaze(data, is_video, direction=cleaned_direction)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type=media_type)
 
     @app.post("/v1/omni", dependencies=[Depends(verify_token)])
     async def omni(

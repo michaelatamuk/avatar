@@ -39,6 +39,8 @@ from avatar_worker.engines import (
 from avatar_worker.extra_engines import (
     DiarizeEngine,
     DressEngine,
+    ExpressEngine,
+    GazeEngine,
     PronounceEngine,
     RestyleEngine,
     VerifyImageEngine,
@@ -85,6 +87,8 @@ class WorkerService:
         diarize_engine: DiarizeEngine | None = None,
         restyle_engine: RestyleEngine | None = None,
         dress_engine: DressEngine | None = None,
+        express_engine: ExpressEngine | None = None,
+        gaze_engine: GazeEngine | None = None,
     ) -> None:
         self.settings = settings
         self.device = settings.resolved_device()
@@ -208,6 +212,16 @@ class WorkerService:
             state="ready" if dress_engine is not None else "not_loaded",
             model=getattr(dress_engine, "model_name", "Local cutout overlay try-on + MediaPipe pose"),
         )
+        self._express_engine: ExpressEngine | None = express_engine
+        self._express_state = _EngineSlot(
+            state="ready" if express_engine is not None else "not_loaded",
+            model=getattr(express_engine, "model_name", "Local landmark expression warp (MediaPipe + OpenCV)"),
+        )
+        self._gaze_engine: GazeEngine | None = gaze_engine
+        self._gaze_state = _EngineSlot(
+            state="ready" if gaze_engine is not None else "not_loaded",
+            model=getattr(gaze_engine, "model_name", "Local geometric gaze warp (MediaPipe iris + OpenCV)"),
+        )
         self._engines_created = stt_engine is not None and tts_engine is not None
         self._create_lock = threading.Lock()
 
@@ -321,6 +335,16 @@ class WorkerService:
             self._dress_engine = DressEngine(self.settings)
         return self._dress_engine
 
+    def _get_express_engine(self) -> ExpressEngine:
+        if self._express_engine is None:
+            self._express_engine = ExpressEngine(self.settings)
+        return self._express_engine
+
+    def _get_gaze_engine(self) -> GazeEngine:
+        if self._gaze_engine is None:
+            self._gaze_engine = GazeEngine(self.settings)
+        return self._gaze_engine
+
     def gesture_available(self) -> bool:
         """True only when a gesture engine module is configured and importable."""
         backend = str(getattr(self.settings, "gesture_backend", "none") or "none").strip().lower()
@@ -381,12 +405,12 @@ class WorkerService:
             return False
 
     def express_available(self) -> bool:
-        """True only when an expression engine module is configured and importable."""
-        return self._optional_module_available("express_backend", "express_module")
+        """True when the local landmark expression engine (or injected engine) is available."""
+        return self._get_express_engine().available()
 
     def gaze_available(self) -> bool:
-        """True only when a gaze engine module is configured and importable."""
-        return self._optional_module_available("gaze_backend", "gaze_module")
+        """True when the local geometric gaze engine (or injected engine) is available."""
+        return self._get_gaze_engine().available()
 
     def omni_available(self) -> bool:
         """True only when a full-duplex Omni engine module is configured and importable."""
@@ -633,14 +657,14 @@ class WorkerService:
                 "express": ModelStatus(
                     state="ready" if self.express_available() else "not_loaded",
                     backend=self.settings.express_backend,
-                    model=self.settings.express_model,
-                    error=None if self.express_available() else f"express module '{self.settings.express_module}' is not installed",
+                    model=getattr(self._express_engine, "model_name", "Local landmark expression warp (MediaPipe + OpenCV)"),
+                    error=None if self.express_available() else "Expression animation is not installed (mediapipe, opencv, ffmpeg)",
                 ),
                 "gaze": ModelStatus(
                     state="ready" if self.gaze_available() else "not_loaded",
                     backend=self.settings.gaze_backend,
-                    model=self.settings.gaze_model,
-                    error=None if self.gaze_available() else f"gaze module '{self.settings.gaze_module}' is not installed",
+                    model=getattr(self._gaze_engine, "model_name", "Local geometric gaze warp (MediaPipe iris + OpenCV)"),
+                    error=None if self.gaze_available() else "Gaze adjustment is not installed (mediapipe, opencv, ffmpeg)",
                 ),
                 "omni": ModelStatus(
                     state="ready" if self.omni_available() else "not_loaded",
@@ -738,6 +762,8 @@ class WorkerService:
             ("pronounce", self._get_pronounce_engine(), self._pronounce_state, lambda engine: engine.load()),
             ("diarize", self._get_diarize_engine(), self._diarize_state, lambda engine: engine._load()),
             ("image", self._get_image_engine(), self._image_state, lambda engine: engine.load()),
+            ("express", self._get_express_engine(), self._express_state, lambda engine: engine._get_landmarker()),
+            ("gaze", self._get_gaze_engine(), self._gaze_state, lambda engine: engine._get_landmarker()),
         ]
         for _name, engine, slot, loader in plan:
             if slot.state not in {"not_loaded", "error"}:
@@ -1389,4 +1415,49 @@ class WorkerService:
             raise WorkerError(f"Try-on failed: {exc.__class__.__name__}") from exc
         self._dress_state.state = "ready"
         self._dress_state.error = None
+        return result
+
+    def express_animate(
+        self,
+        media_bytes: bytes,
+        is_video: bool = False,
+        prompt: str = "",
+        audio_bytes: bytes | None = None,
+        audio_suffix: str = ".wav",
+    ) -> bytes:
+        engine = self._get_express_engine()
+        if not engine.available():
+            raise WorkerError("Expression animation is not available on this worker")
+        self._express_state.state = "loading"
+        try:
+            result = engine.animate(media_bytes, is_video, prompt=prompt, audio_bytes=audio_bytes, audio_suffix=audio_suffix)
+        except EngineError as exc:
+            self._express_state.state = "error"
+            self._express_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._express_state.state = "error"
+            self._express_state.error = exc.__class__.__name__
+            raise WorkerError(f"Expression animation failed: {exc.__class__.__name__}") from exc
+        self._express_state.state = "ready"
+        self._express_state.error = None
+        return result
+
+    def adjust_gaze(self, media_bytes: bytes, is_video: bool = False, direction: str = "center") -> tuple[bytes, str]:
+        engine = self._get_gaze_engine()
+        if not engine.available():
+            raise WorkerError("Gaze adjustment is not available on this worker")
+        self._gaze_state.state = "loading"
+        try:
+            result = engine.adjust(media_bytes, is_video, direction=direction)
+        except EngineError as exc:
+            self._gaze_state.state = "error"
+            self._gaze_state.error = str(exc)
+            raise WorkerError(str(exc)) from exc
+        except Exception as exc:
+            self._gaze_state.state = "error"
+            self._gaze_state.error = exc.__class__.__name__
+            raise WorkerError(f"Gaze adjustment failed: {exc.__class__.__name__}") from exc
+        self._gaze_state.state = "ready"
+        self._gaze_state.error = None
         return result

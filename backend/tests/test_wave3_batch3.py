@@ -88,11 +88,21 @@ def test_wave3_registry_includes_batch3_capabilities(tmp_path: Path) -> None:
     assert capabilities["express"]["worker_required"] is True
     assert capabilities["express"]["available"] is False
     assert "expression/emo-style worker" in capabilities["express"]["note"].lower()
-    assert capabilities["express"]["endpoints"] == ["GET /api/express/info", "POST /api/express/clips"]
+    assert capabilities["express"]["endpoints"] == [
+        "GET /api/express/info",
+        "POST /api/express/clips",
+        "GET /api/express/clips",
+        "GET /api/express/clips/{clip_id}",
+    ]
     assert capabilities["gaze"]["worker_required"] is True
     assert capabilities["gaze"]["available"] is False
     assert "gaze/deepvog-style worker" in capabilities["gaze"]["note"].lower()
-    assert capabilities["gaze"]["endpoints"] == ["GET /api/gaze/info", "POST /api/gaze/clips"]
+    assert capabilities["gaze"]["endpoints"] == [
+        "GET /api/gaze/info",
+        "POST /api/gaze/clips",
+        "GET /api/gaze/clips",
+        "GET /api/gaze/clips/{clip_id}",
+    ]
     assert capabilities["duplex"]["worker_required"] is True
     assert capabilities["duplex"]["available"] is False
     assert capabilities["duplex"]["fallback_available"] is True
@@ -178,7 +188,7 @@ def test_express_info_and_honest_422_without_worker(tmp_path: Path, monkeypatch)
             files={"media": ("portrait.png", _png_bytes(), "image/png")},
         )
         assert still_honest.status_code == 422
-        assert "no expression inference adapter" in still_honest.json()["detail"].lower()
+        assert "needs local expression/emo-style worker" in still_honest.json()["detail"].lower()
         assert "no fake expression clip" in still_honest.json()["detail"].lower()
         assert not (settings.home / "express").exists()
 
@@ -245,7 +255,7 @@ def test_gaze_info_and_honest_422_without_worker(tmp_path: Path, monkeypatch) ->
             files={"media": ("presenter.png", _png_bytes(), "image/png")},
         )
         assert still_honest.status_code == 422
-        assert "no gaze inference adapter" in still_honest.json()["detail"].lower()
+        assert "needs local gaze/deepvog-style worker" in still_honest.json()["detail"].lower()
         assert "no fake gaze-corrected clip" in still_honest.json()["detail"].lower()
         assert not (settings.home / "gaze").exists()
 

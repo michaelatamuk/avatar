@@ -420,6 +420,34 @@ class FakeDress:
         return b"\x89PNGfake-tryon"
 
 
+@dataclass
+class FakeExpress:
+    model_name: str = "fake-express"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def animate(self, media_bytes: bytes, is_video: bool, prompt: str = "", audio_bytes: bytes | None = None, audio_suffix: str = ".wav") -> bytes:
+        self.calls.append({"media_bytes": media_bytes, "is_video": is_video, "prompt": prompt, "audio_bytes": audio_bytes, "audio_suffix": audio_suffix})
+        return b"fake-express-mp4"
+
+
+@dataclass
+class FakeGaze:
+    model_name: str = "fake-gaze"
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def available(self) -> bool:
+        return True
+
+    def adjust(self, media_bytes: bytes, is_video: bool, direction: str = "center") -> tuple[bytes, str]:
+        self.calls.append({"media_bytes": media_bytes, "is_video": is_video, "direction": direction})
+        if is_video:
+            return b"fake-gaze-mp4", "video/mp4"
+        return b"fake-gaze-png", "image/png"
+
+
 def make_client(
     token: str = "",
     max_audio_bytes: int = 1024 * 1024,
@@ -447,6 +475,8 @@ def make_client(
     diarize: FakeDiarize | None = None,
     restyle: FakeRestyle | None = None,
     dress: FakeDress | None = None,
+    express: FakeExpress | None = None,
+    gaze: FakeGaze | None = None,
     settings_overrides: dict[str, Any] | None = None,
 ) -> tuple[TestClient, FakeSTT, FakeTTS]:
     options: dict[str, Any] = {
@@ -486,6 +516,8 @@ def make_client(
         diarize_engine=diarize,
         restyle_engine=restyle,
         dress_engine=dress,
+        express_engine=express,
+        gaze_engine=gaze,
     )
     return TestClient(create_app(settings, service=service)), fake_stt, fake_tts
 

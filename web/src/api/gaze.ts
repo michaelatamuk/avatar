@@ -15,7 +15,12 @@ export interface GazeInfo {
 
 export interface GazeResult {
   id?: string;
+  kind?: string;
+  direction?: string;
+  image_url?: string;
   video_url?: string;
+  media_url?: string;
+  download_url?: string;
   label?: string;
   note?: string;
 }
@@ -24,8 +29,9 @@ export function gazeInfo(): Promise<GazeInfo> {
   return request<GazeInfo>('/api/gaze/info');
 }
 
-export function createGazeClip(input: { media: File }): Promise<GazeResult> {
+export function createGazeClip(input: { media: File; direction?: string }): Promise<GazeResult> {
   const form = new FormData();
   form.append('media', input.media, input.media.name);
+  form.append('direction', input.direction ?? 'center');
   return request<GazeResult>('/api/gaze/clips', { method: 'POST', body: form });
 }
