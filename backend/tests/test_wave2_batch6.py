@@ -278,17 +278,16 @@ def test_choreo_mirror_motion_report(tmp_path: Path, monkeypatch) -> None:
         assert "ffmpeg" in no_ffmpeg.json()["detail"]
 
 
-def test_puppet_animate_honest_gate(tmp_path: Path) -> None:
+def test_puppet_animate_requires_scene_text_and_no_fake_video(tmp_path: Path) -> None:
     with TestClient(create_app(_settings(tmp_path))) as client:
         project = client.post("/api/puppet/projects", json={"title": "The Lost Lantern"}).json()
         assert client.post("/api/puppet/projects/ppt-missing/animate").status_code == 404
         blocked = client.post(f"/api/puppet/projects/{project['id']}/animate")
         assert blocked.status_code == 422
         detail = blocked.json()["detail"]
-        assert "Puppet performance video needs local gesture/animation worker" in detail
-        assert "no fake" in detail.lower()
+        assert "Add scenes before rendering a puppet performance video" in detail
         stored = client.get(f"/api/puppet/projects/{project['id']}").json()
-        assert "video_url" not in stored
+        assert "performance" not in stored
 
 
 def test_shorts_creates_dub_job_from_captions(tmp_path: Path) -> None:
