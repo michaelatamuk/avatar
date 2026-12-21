@@ -498,14 +498,12 @@ describe('Wave 3 batch 4 tools page and studio hooks', () => {
     ]);
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
     expect(
-      screen.queryByRole('link', { name: 'Open Translate in a bilingual session' }),
+      screen.queryByRole('link', { name: /Interpreter/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('link', { name: 'Open Create a 3D avatar' }),
+      screen.queryByRole('link', { name: /Avatar 3D/ }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('region', { name: 'Avatar 3D' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Avatar 3D' })).not.toBeInTheDocument();
   });
 
   it('adds a compact text interpreter card in Dub Studio', async () => {

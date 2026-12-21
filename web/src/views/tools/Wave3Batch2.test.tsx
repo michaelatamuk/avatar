@@ -499,12 +499,11 @@ describe('Wave 3 batch 2 tools page and studio hooks', () => {
     ]);
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
     expect(screen.getByRole('heading', { name: 'Other tools' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Sense/ })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Sense' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Sketch' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Erase' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Relight' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Voice design' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Sense/ })).toHaveAttribute('href', '/tools/sense');
+    expect(screen.queryByRole('link', { name: /^Sketch/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Erase/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Relight/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Voice design/ })).not.toBeInTheDocument();
   });
 
   it('adds Sketch and Remove tabs inside Imagine Studio', async () => {

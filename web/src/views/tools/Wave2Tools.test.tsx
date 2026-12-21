@@ -100,12 +100,9 @@ describe('Wave 2 tools', () => {
 
   it('exposes Scan, Verify, Revoice and Scribe cards and panels under /tools', () => {
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
-    expect(screen.getByRole('button', { name: /^Scan a document/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Verify media/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Scribe textLabel speakers/ })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Scan a document' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Verify media' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Scribe text' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Scan a document/ })).toHaveAttribute('href', '/tools/scan');
+    expect(screen.getByRole('link', { name: /^Verify media/ })).toHaveAttribute('href', '/tools/verify');
+    expect(screen.getByRole('link', { name: /^Scribe text/ })).toHaveAttribute('href', '/tools/scribe');
     expect(screen.queryByRole('region', { name: 'Revoice a speech clip' })).not.toBeInTheDocument();
   });
 });

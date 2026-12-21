@@ -1,16 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n';
-import { DiagramPanel } from '../tools/DiagramPanel';
-import { GestureClipPanel } from '../tools/GestureClipPanel';
-import { KitchenPanel } from '../tools/KitchenPanel';
-import { MirrorMotionPanel } from '../tools/MirrorMotionPanel';
-import { MixMasterPanel } from '../tools/MixMasterPanel';
-import { ScanDocumentPanel } from '../tools/ScanDocumentPanel';
-import { ScribeTextPanel } from '../tools/ScribeTextPanel';
-import { SensePanel } from '../tools/SensePanel';
-import { VectorPanel } from '../tools/VectorPanel';
-import { VerifyMediaPanel } from '../tools/VerifyMediaPanel';
 
 type ToolCategory = 'everyday' | 'documents' | 'create' | 'checks';
 
@@ -20,6 +10,8 @@ type ToolCard = {
   title: string;
   description: string;
   category: ToolCategory;
+  to: string;
+  action: string;
 };
 
 const CATEGORIES: Array<{ id: ToolCategory | 'all'; label: string }> = [
@@ -37,6 +29,8 @@ const TOOLS: ToolCard[] = [
     title: 'What can I cook?',
     description: 'Show what you have at home or add a fridge photo — get three simple meals with pictures and short steps.',
     category: 'everyday',
+    to: '/kitchen',
+    action: 'Open Fridge to dinner',
   },
   {
     id: 'scan',
@@ -44,6 +38,8 @@ const TOOLS: ToolCard[] = [
     title: 'Scan a document',
     description: 'Extract text locally from TXT, Markdown, CSV, DOCX, images and PDFs.',
     category: 'documents',
+    to: '/tools/scan',
+    action: 'Open Scan document',
   },
   {
     id: 'verify',
@@ -51,6 +47,8 @@ const TOOLS: ToolCard[] = [
     title: 'Verify media',
     description: 'Check an image, audio or video file for hash, metadata and AI-generation markers.',
     category: 'checks',
+    to: '/tools/verify',
+    action: 'Open Verify media',
   },
   {
     id: 'scribe',
@@ -58,6 +56,8 @@ const TOOLS: ToolCard[] = [
     title: 'Scribe text',
     description: 'Label speakers and split a transcript into chapters locally.',
     category: 'documents',
+    to: '/tools/scribe',
+    action: 'Open Scribe text',
   },
   {
     id: 'mirror',
@@ -65,6 +65,8 @@ const TOOLS: ToolCard[] = [
     title: 'Mirror motion check',
     description: 'Sample frames from a video or image and estimate simple motion and changed regions.',
     category: 'checks',
+    to: '/tools/mirror',
+    action: 'Open Mirror motion check',
   },
   {
     id: 'gesture',
@@ -72,6 +74,8 @@ const TOOLS: ToolCard[] = [
     title: 'Gesture clips',
     description: 'Worker-gated gesture animation with an honest disabled state when no local model is installed.',
     category: 'create',
+    to: '/tools/gesture',
+    action: 'Open Gesture clips',
   },
   {
     id: 'diagram',
@@ -79,6 +83,8 @@ const TOOLS: ToolCard[] = [
     title: 'Diagram',
     description: 'Turn an outline or arrows into a clean local SVG flowchart or mind map.',
     category: 'create',
+    to: '/tools/diagram',
+    action: 'Open Diagram',
   },
   {
     id: 'vector',
@@ -86,6 +92,8 @@ const TOOLS: ToolCard[] = [
     title: 'Vector',
     description: 'Make an editable template SVG badge, icon or spot illustration from a short prompt.',
     category: 'create',
+    to: '/tools/vector',
+    action: 'Open Vector',
   },
   {
     id: 'mix-master',
@@ -93,6 +101,8 @@ const TOOLS: ToolCard[] = [
     title: 'Mix / Master',
     description: 'Normalise an audio clip with local loudness or peak presets and download a WAV.',
     category: 'create',
+    to: '/tools/mix-master',
+    action: 'Open Mix / Master',
   },
   {
     id: 'sense',
@@ -100,6 +110,8 @@ const TOOLS: ToolCard[] = [
     title: 'Sense',
     description: 'Check transcript heuristics and optional local audio emotion or face signals.',
     category: 'checks',
+    to: '/tools/sense',
+    action: 'Open Sense',
   },
   {
     id: 'ask',
@@ -107,6 +119,8 @@ const TOOLS: ToolCard[] = [
     title: 'Ask',
     description: 'Ask grounded questions about your own documents with clickable citations.',
     category: 'documents',
+    to: '/ask',
+    action: 'Open Ask',
   },
   {
     id: 'library',
@@ -114,79 +128,32 @@ const TOOLS: ToolCard[] = [
     title: 'Library',
     description: 'Browse everything you made — clips, notes, reminders, shares and receipts.',
     category: 'everyday',
+    to: '/library',
+    action: 'Open Library',
   },
   {
     id: 'settings',
     emoji: '⚙️',
-    title: 'Settings & Labs',
+    title: 'Settings',
     description: 'Tune models, privacy, channels and local connections.',
     category: 'everyday',
+    to: '/settings',
+    action: 'Open Settings',
+  },
+  {
+    id: 'labs',
+    emoji: '🧪',
+    title: 'Labs & experiments',
+    description: 'Connectors, streaming lanes, diagnostics and advanced local experiments.',
+    category: 'everyday',
+    to: '/labs',
+    action: 'Open Labs',
   },
 ];
-
-function LinkPanel({
-  title,
-  description,
-  to,
-  action,
-}: {
-  title: string;
-  description: string;
-  to: string;
-  action: string;
-}) {
-  return (
-    <article className="creator-card tools-link-panel">
-      <h2>{title}</h2>
-      <p className="field-hint">{description}</p>
-      <Link className="primary-button" to={to}>
-        {action}
-      </Link>
-    </article>
-  );
-}
-
-const PANELS: Record<string, ReactNode> = {
-  kitchen: <KitchenPanel />,
-  scan: <ScanDocumentPanel />,
-  verify: <VerifyMediaPanel />,
-  scribe: <ScribeTextPanel />,
-  mirror: <MirrorMotionPanel />,
-  gesture: <GestureClipPanel />,
-  diagram: <DiagramPanel />,
-  vector: <VectorPanel />,
-  'mix-master': <MixMasterPanel />,
-  sense: <SensePanel />,
-  ask: (
-    <LinkPanel
-      title="Ask"
-      description="Upload TXT, Markdown, PDF or PPTX files and get grounded answers with clickable citations."
-      to="/ask"
-      action="Open Ask"
-    />
-  ),
-  library: (
-    <LinkPanel
-      title="Library"
-      description="Browse clips, chats, notes, reminders, shares and receipts to replay, reuse, share or back up."
-      to="/library"
-      action="Open Library"
-    />
-  ),
-  settings: (
-    <LinkPanel
-      title="Settings & Labs"
-      description="Adjust models, privacy, compliance, channels and security; connect local tools and streaming helpers."
-      to="/settings"
-      action="Open Settings"
-    />
-  ),
-};
 
 export function OtherToolsView() {
   const { t } = useI18n();
   const [category, setCategory] = useState<ToolCategory | 'all'>('all');
-  const [activeId, setActiveId] = useState('kitchen');
 
   const visibleTools = useMemo(
     () => (category === 'all' ? TOOLS : TOOLS.filter((tool) => tool.category === category)),
@@ -199,8 +166,7 @@ export function OtherToolsView() {
         <p className="eyebrow">{t('tools.eyebrow')}</p>
         <h1>{t('tools.title')}</h1>
         <p className="studios-shelf-sub">
-          Everyday helpers and small local tools in one place. Pick a tool above — it opens right
-          below.
+          Everyday helpers and small local tools. Each one opens on its own page.
         </p>
       </header>
 
@@ -220,12 +186,11 @@ export function OtherToolsView() {
 
       <div className="tools-unified-grid" aria-label="Tools">
         {visibleTools.map((tool) => (
-          <button
+          <Link
             key={tool.id}
-            type="button"
-            className={`tools-unified-card${activeId === tool.id ? ' is-active' : ''}`}
+            to={tool.to}
+            className="tools-unified-card tools-unified-link"
             data-tool={tool.id}
-            onClick={() => setActiveId(tool.id)}
           >
             <span className="tools-unified-icon" aria-hidden="true">
               {tool.emoji}
@@ -233,22 +198,11 @@ export function OtherToolsView() {
             <span className="tools-unified-text">
               <strong>{tool.title}</strong>
               <span>{tool.description}</span>
+              <em>{tool.action} →</em>
             </span>
-          </button>
+          </Link>
         ))}
       </div>
-
-      <section className="tools-stage" aria-label="Selected tool">
-        {TOOLS.map((tool) => (
-          <div
-            key={tool.id}
-            id={`tool-${tool.id}`}
-            className={`tools-panel-wrap${activeId === tool.id ? '' : ' is-hidden'}`}
-          >
-            {PANELS[tool.id]}
-          </div>
-        ))}
-      </section>
     </div>
   );
 }

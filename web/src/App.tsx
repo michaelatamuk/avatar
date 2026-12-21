@@ -66,6 +66,17 @@ import { PodcastStudio } from './views/studios/PodcastStudio';
 import { OtherToolsView } from './views/studios/OtherToolsView';
 import { KitchenPage } from './views/tools/KitchenPage';
 import { DressPage, RelightPage, RestylePage, RevoicePage } from './views/tools/StandaloneToolPages';
+import {
+  DiagramToolPage,
+  GestureToolPage,
+  MirrorToolPage,
+  MixMasterToolPage,
+  ScanToolPage,
+  ScribeToolPage,
+  SenseToolPage,
+  VectorToolPage,
+  VerifyToolPage,
+} from './views/tools/ToolPanelPages';
 import { MemoirChapter } from './views/studios/MemoirChapter';
 import { MemoirHome } from './views/studios/MemoirHome';
 import { MemoirLegacySettings } from './views/studios/MemoirLegacySettings';
@@ -216,6 +227,15 @@ export default function App() {
         <Route path="/studios/care" element={<CareRunner />} />
         <Route path="/tools" element={<OtherToolsView />} />
         <Route path="/kitchen" element={<KitchenPage />} />
+        <Route path="/tools/scan" element={<ScanToolPage />} />
+        <Route path="/tools/verify" element={<VerifyToolPage />} />
+        <Route path="/tools/scribe" element={<ScribeToolPage />} />
+        <Route path="/tools/mirror" element={<MirrorToolPage />} />
+        <Route path="/tools/gesture" element={<GestureToolPage />} />
+        <Route path="/tools/diagram" element={<DiagramToolPage />} />
+        <Route path="/tools/vector" element={<VectorToolPage />} />
+        <Route path="/tools/mix-master" element={<MixMasterToolPage />} />
+        <Route path="/tools/sense" element={<SenseToolPage />} />
         <Route path="/library" element={<LibraryView />} />
         <Route path="/settings" element={<SettingsLayout />} />
         <Route path="/settings/:section" element={<SettingsLayout />} />

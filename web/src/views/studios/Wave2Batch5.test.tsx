@@ -255,13 +255,10 @@ describe('Wave 2 batch 5 tools', () => {
       { path: '/api/dress/info', body: dressUnavailable },
     ]);
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
-    expect(screen.getByRole('button', { name: /^Mirror motion check/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Gesture clips/ })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Mirror motion check' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Gesture clips' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Open Restyle clips' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Dress try-on' })).not.toBeInTheDocument();
-    expect(await screen.findAllByText('Needs local gesture worker')).not.toHaveLength(0);
+    expect(screen.getByRole('link', { name: /^Mirror motion check/ })).toHaveAttribute('href', '/tools/mirror');
+    expect(screen.getByRole('link', { name: /^Gesture clips/ })).toHaveAttribute('href', '/tools/gesture');
+    expect(screen.queryByRole('link', { name: /^Restyle/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Dress/ })).not.toBeInTheDocument();
   });
 });
 

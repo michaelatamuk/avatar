@@ -392,9 +392,9 @@ describe('Wave 3 batch 3 tools page and studio hooks', () => {
     ]);
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
     expect(screen.getByRole('heading', { name: 'Other tools' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Express' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Gaze' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Duplex conversation' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Express/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Gaze/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Duplex/ })).not.toBeInTheDocument();
   });
 
   it('adds a compact expression and gaze card in Present Studio', async () => {

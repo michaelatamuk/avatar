@@ -20,15 +20,14 @@ describe('Other tools', () => {
   it('lists every non-Avatar tool with its own destination', () => {
     renderWithProviders(<OtherToolsView />, { route: '/tools' });
     expect(screen.getByRole('heading', { name: 'Other tools' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^What can I cook\?/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Scan a document/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Verify media/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Ask/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Ask' })).toHaveAttribute('href', '/ask');
-    expect(screen.getByRole('link', { name: 'Open Library' })).toHaveAttribute('href', '/library');
-    expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/settings');
-    expect(screen.queryByRole('link', { name: 'Open Curator Docent' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Open Enhance' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^What can I cook\?/ })).toHaveAttribute('href', '/kitchen');
+    expect(screen.getByRole('link', { name: /^Scan a document/ })).toHaveAttribute('href', '/tools/scan');
+    expect(screen.getByRole('link', { name: /^Verify media/ })).toHaveAttribute('href', '/tools/verify');
+    expect(screen.getByRole('link', { name: /^Ask/ })).toHaveAttribute('href', '/ask');
+    expect(screen.getByRole('link', { name: /^Library/ })).toHaveAttribute('href', '/library');
+    expect(screen.getByRole('link', { name: /^Settings/ })).toHaveAttribute('href', '/settings');
+    expect(screen.queryByRole('link', { name: /Curator Docent/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Enhance/ })).not.toBeInTheDocument();
   });
 });
 

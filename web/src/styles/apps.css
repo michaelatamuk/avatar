@@ -3648,3 +3648,7 @@
 @media (max-width: 620px) {
   .tools-unified-grid { grid-template-columns: 1fr; }
 }
+
+.tools-unified-link { text-decoration: none; }
+.tools-unified-link:hover { text-decoration: none; }
+.tools-unified-text em { font-style: normal; font-weight: 700; font-size: 12px; color: #ff9fc4; margin-top: 2px; }
