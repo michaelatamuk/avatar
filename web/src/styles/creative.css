@@ -4084,3 +4084,37 @@ body {
 .calm-mode .mic-orb-ring {
   animation: none !important;
 }
+
+/* Mobile Practice: compact hero so scene choices appear immediately */
+@media (max-width: 720px) {
+  .practice-home.practice-rehearsal {
+    gap: 16px;
+  }
+  .practice-home.practice-rehearsal .practice-hero {
+    display: block;
+    padding: 0;
+  }
+  .practice-home.practice-rehearsal .practice-hero h1 {
+    font-size: 1.8rem;
+    line-height: 1.08;
+    margin: 6px 0;
+  }
+  .practice-home.practice-rehearsal .practice-hero-sub {
+    font-size: 0.93rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+  .practice-home.practice-rehearsal .practice-hero-actions,
+  .practice-home.practice-rehearsal .practice-hero-stage {
+    display: none;
+  }
+  .practice-home.practice-rehearsal .practice-scenes-heading h2 {
+    font-size: 1.35rem;
+    line-height: 1.15;
+    margin: 2px 0 8px;
+  }
+  .practice-home.practice-rehearsal .practice-goal-card {
+    min-height: 150px;
+    padding: 16px;
+  }
+}
