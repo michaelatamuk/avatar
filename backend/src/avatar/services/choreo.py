@@ -325,17 +325,84 @@ def motion_transfer(
 ) -> dict[str, Any] | None:
     """Store a local reference-motion guide from frame-difference analysis (not skeletal transfer)."""
     from avatar.services import mirror as mirror_service
+    from avatar.services import studio_video
+    from avatar.services.local_worker import worker_base_url, worker_headers
 
     project = get_project(settings, project_id)
     if project is None:
         return None
     report = mirror_service.analyze(settings, file_bytes=file_bytes, filename=filename, media_type=media_type)
-    project["motion_transfer"] = {
+    pose_frames: list[list[dict[str, Any]]] = []
+    pose_error = ""
+    base_url = worker_base_url(settings)
+    if base_url:
+        import httpx
+
+        try:
+            with httpx.Client(timeout=max(120.0, float(settings.worker_timeout_seconds) * 2)) as client:
+                response = client.post(
+                    f"{base_url}/v1/pose/video",
+                    files={"video": (filename or "clip.mp4", file_bytes, media_type or "video/mp4")},
+                    headers=worker_headers(settings),
+                )
+            if response.status_code == 200:
+                payload = response.json()
+                if isinstance(payload, dict) and isinstance(payload.get("frames"), list):
+                    pose_frames = payload["frames"]
+            else:
+                pose_error = f"pose worker returned HTTP {response.status_code}"
+        except Exception as exc:
+            pose_error = f"pose worker failed ({exc.__class__.__name__})"
+    entry: dict[str, Any] = {
         "report": report,
         "label": "Local reference motion guide (frame-difference)",
-        "note": "Uses local frame-difference motion analysis as a rehearsal guide; skeletal motion transfer to a character is not applied.",
+        "note": "Uses local frame-difference motion analysis and local MediaPipe pose landmarks as a rehearsal guide; neural human video generation is not applied.",
+        "pose_frames": len(pose_frames),
+        "pose_error": pose_error,
         "created_at": _now_iso(),
     }
+    if pose_frames:
+        try:
+            from avatar.services.animate import _encode_mp4
+
+            width, height, fps = 640, 480, 8
+            try:
+                font = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", 20)
+            except OSError:
+                font = ImageFont.load_default()
+            edges = [(11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (11, 23), (12, 24), (23, 24), (23, 25), (25, 27), (24, 26), (26, 28)]
+            frames: list[Image.Image] = []
+            for frame_index, landmarks in enumerate(pose_frames):
+                image = Image.new("RGB", (width, height), (16, 16, 28))
+                draw = ImageDraw.Draw(image)
+                if len(landmarks) >= 29:
+                    points = [(int(float(p.get("x", 0)) * width), int(float(p.get("y", 0)) * height)) for p in landmarks]
+                    for a, b in edges:
+                        draw.line((points[a], points[b]), fill=(236, 72, 153), width=4)
+                    for x, y in points:
+                        draw.ellipse((x - 4, y - 4, x + 4, y + 4), fill=(255, 255, 255))
+                draw.text((16, 14), f"Local skeletal motion transfer guide - frame {frame_index + 1}/{len(pose_frames)}", font=font, fill=(240, 220, 255))
+                frames.extend([image] * 2)
+            video_id = f"vid-{uuid.uuid4().hex[:10]}"
+            directory = studio_video._root(settings)
+            directory.mkdir(parents=True, exist_ok=True)
+            target = directory / f"{video_id}.mp4"
+            temp = directory / f".{video_id}.mp4.tmp"
+            try:
+                if _encode_mp4(settings, frames, fps, temp):
+                    temp.replace(target)
+                    entry["skeleton_video"] = {
+                        "id": video_id,
+                        "video_url": f"/api/studio-videos/{video_id}.mp4",
+                        "bytes": target.stat().st_size,
+                        "label": "Local 2D skeletal motion transfer guide (MediaPipe pose landmarks)",
+                        "note": "Reference video pose landmarks retargeted onto a local 2D skeleton guide; not a neural photorealistic dance render.",
+                    }
+            finally:
+                temp.unlink(missing_ok=True)
+        except Exception as exc:
+            entry["skeleton_error"] = str(exc)[:200]
+    project["motion_transfer"] = entry
     project["updated_at"] = _now_iso()
     return _replace(settings, project)
 

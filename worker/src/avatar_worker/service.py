@@ -1176,6 +1176,22 @@ class WorkerService:
         self._sculpt_state.error = None
         return result
 
+    def extract_pose_video(self, video_bytes: bytes) -> list[list[dict[str, float]]]:
+        from avatar_worker.extra_engines import extract_pose_sequence
+
+        try:
+            return extract_pose_sequence(self.settings, video_bytes)
+        except EngineError as exc:
+            raise WorkerError(str(exc)) from exc
+
+    def stitch_panorama(self, photos: list[bytes]) -> bytes:
+        from avatar_worker.extra_engines import stitch_panorama as stitch
+
+        try:
+            return stitch(photos)
+        except EngineError as exc:
+            raise WorkerError(str(exc)) from exc
+
     def reconstruct_capture(self, photos: list[bytes]) -> tuple[bytes, int, str]:
         engine = self._get_capture_engine()
         if not engine.available():

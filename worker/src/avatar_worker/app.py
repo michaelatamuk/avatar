@@ -12,6 +12,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, status
 from fastapi.responses import Response
+from starlette.concurrency import run_in_threadpool
 
 from avatar_worker import __version__
 from avatar_worker.config import WorkerSettings
@@ -1206,6 +1207,60 @@ def create_app(
         except WorkerError as exc:
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
         return Response(content=result, media_type="image/png")
+
+    @app.post("/v1/pose/video", dependencies=[Depends(verify_token)])
+    async def pose_video(
+        video: UploadFile = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> dict[str, Any]:
+        """Extract MediaPipe Pose landmarks per sampled frame for local Choreo skeletal transfer."""
+        content_type = (video.content_type or "").split(";")[0].strip().lower()
+        if content_type and content_type not in ALLOWED_VIDEO_TYPES:
+            raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Video must be MP4, WebM or MOV")
+        data = await video.read(settings.max_audio_bytes + 1)
+        if len(data) > settings.max_audio_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Video is too large")
+        if not data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Video is empty")
+        try:
+            frames = await run_in_threadpool(svc.extract_pose_video, data)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return {
+            "frames": frames,
+            "frame_count": len(frames),
+            "fps": 4,
+            "label": "Local MediaPipe Pose landmarks",
+            "note": "Pose landmarks extracted locally per sampled frame; no cloud call.",
+        }
+
+    @app.post("/v1/stitch", dependencies=[Depends(verify_token)])
+    async def stitch_panorama_route(
+        photos: list[UploadFile] = File(...),
+        svc: WorkerService = Depends(get_service),
+    ) -> Response:
+        """Stitch overlapping photos into a local 2:1 panorama PNG with OpenCV."""
+        if len(photos) < 2:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Upload at least two photos")
+        if len(photos) > 8:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Upload up to 8 photos")
+        payloads: list[bytes] = []
+        for photo in photos:
+            content_type = (photo.content_type or "").split(";")[0].strip().lower()
+            if content_type and content_type not in ALLOWED_PHOTO_TYPES:
+                raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Photos must be JPEG, PNG or WebP")
+            data = await photo.read(settings.max_audio_bytes + 1)
+            if len(data) > settings.max_audio_bytes:
+                raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Photo is too large")
+            if data:
+                payloads.append(data)
+        if len(payloads) < 2:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Upload at least two non-empty photos")
+        try:
+            result = svc.stitch_panorama(payloads)
+        except WorkerError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        return Response(content=result, media_type="image/png", headers={"X-Stitch-Views": str(len(payloads))})
 
     @app.post("/v1/sense/face", dependencies=[Depends(verify_token)])
     async def sense_face(

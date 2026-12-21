@@ -1736,3 +1736,107 @@ class DressEngine:
         buffer = io.BytesIO()
         canvas.convert("RGB").save(buffer, format="PNG")
         return buffer.getvalue()
+
+
+def extract_pose_sequence(settings: WorkerSettings, video_bytes: bytes, fps: int = 4, max_frames: int = 48) -> list[list[dict[str, float]]]:
+    """Extract MediaPipe Pose landmarks across locally sampled video frames."""
+    import tempfile as _tempfile
+
+    from avatar_worker.extra_engines import _find_ffmpeg, _run_ffmpeg
+
+    if not video_bytes:
+        raise EngineError("Video is empty")
+    ffmpeg = _find_ffmpeg(settings)
+    with _tempfile.TemporaryDirectory(prefix="avatar-pose-video-") as tmp:
+        directory = Path(tmp)
+        source = directory / "source.mp4"
+        source.write_bytes(video_bytes)
+        frames_dir = directory / "frames"
+        frames_dir.mkdir()
+        _run_ffmpeg(
+            [ffmpeg, "-y", "-i", str(source), "-vf", f"fps={fps},scale='min(512,iw)':-2", "-frames:v", str(max_frames), str(frames_dir / "frame_%05d.png")]
+        )
+        frame_paths = sorted(frames_dir.glob("frame_*.png"))
+        if not frame_paths:
+            raise EngineError("No frames could be extracted from the video")
+        import cv2
+
+        engine = GestureEngine(settings)
+        with engine._lock:
+            pose = engine._get_pose()
+            sequence: list[list[dict[str, float]]] = []
+            for path in frame_paths:
+                bgr = cv2.imread(str(path))
+                if bgr is None:
+                    sequence.append([])
+                    continue
+                rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+                landmarks = engine._detect_pose(pose, rgb)
+                if landmarks is None:
+                    sequence.append([])
+                    continue
+                sequence.append(
+                    [
+                        {
+                            "x": round(float(item.x), 4),
+                            "y": round(float(item.y), 4),
+                            "z": round(float(item.z), 4),
+                            "v": round(float(getattr(item, "visibility", 0.0) or 0.0), 3),
+                        }
+                        for item in landmarks
+                    ]
+                )
+    if not sequence or not any(sequence):
+        raise EngineError("No person pose was detected in the reference video")
+    return sequence
+
+
+def stitch_panorama(photos: list[bytes]) -> bytes:
+    """Stitch 2-8 overlapping photos into a 2:1 equirectangular-style PNG using OpenCV Stitcher."""
+    if not photos:
+        raise EngineError("Upload at least two photos to stitch a panorama")
+    if len(photos) > 8:
+        raise EngineError("Upload up to 8 photos for stitching")
+    try:
+        import cv2
+        import numpy as np
+        from PIL import Image as PILImage
+    except Exception as exc:
+        raise EngineError("Panorama stitching needs opencv and numpy") from exc
+    arrays: list[Any] = []
+    for data in photos:
+        try:
+            with PILImage.open(io.BytesIO(data)) as source:
+                image = source.convert("RGB")
+        except Exception as exc:
+            raise EngineError("A panorama photo is not a readable image") from exc
+        max_side = 1280
+        if max(image.size) > max_side:
+            scale = max_side / max(image.size)
+            image = image.resize((max(64, int(image.width * scale)), max(64, int(image.height * scale))), PILImage.Resampling.LANCZOS)
+        arrays.append(cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR))
+    stitcher = cv2.Stitcher_create(cv2.Stitcher_PANORAMA if hasattr(cv2, "Stitcher_PANORAMA") else 0)
+    try:
+        status, panorama = stitcher.stitch(arrays)
+    except Exception as exc:
+        raise EngineError(f"OpenCV panorama stitching failed: {exc.__class__.__name__}") from exc
+    if status != 0 or panorama is None or getattr(panorama, "size", 0) == 0:
+        raise EngineError("Photos do not have enough overlap to stitch a panorama")
+    height, width = panorama.shape[:2]
+    if width < 512 or height < 256:
+        raise EngineError("Stitched panorama is too small")
+    # Center crop/pad to a 2:1 equirectangular-friendly aspect.
+    if width / float(height) > 2.0:
+        new_width = height * 2
+        left = (width - new_width) // 2
+        panorama = panorama[:, left : left + new_width]
+    else:
+        new_height = max(height, int(round(width / 2.0)))
+        canvas = np.zeros((new_height, width, 3), dtype=np.uint8)
+        top = (new_height - height) // 2
+        canvas[top : top + height] = panorama
+        panorama = canvas
+    result = PILImage.fromarray(cv2.cvtColor(panorama, cv2.COLOR_BGR2RGB))
+    buffer = io.BytesIO()
+    result.save(buffer, format="PNG")
+    return buffer.getvalue()

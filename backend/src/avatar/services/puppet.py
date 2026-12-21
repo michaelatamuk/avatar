@@ -13,6 +13,7 @@ import contextlib
 import html
 import io
 import json
+import math
 import os
 import textwrap
 import uuid
@@ -364,12 +365,21 @@ def animate_project(settings: Settings, project_id: str) -> dict[str, Any] | Non
                 cx = 140 + cast_index * 150
                 cy = 320 + int(16 * abs((phase + cast_index * 0.35) % 2 - 1))
                 body_color = str(member.get("color") or "#7c5cff")
+                # articulated paper-puppet: body, dangling arms/legs and bobbing head
+                arm_swing = int(18 * math.sin(phase * 3 + cast_index))
+                draw.rounded_rectangle((cx - 34, cy + 28, cx + 34, cy + 100), radius=18, fill=body_color, outline=(35, 25, 60), width=3)
+                draw.line((cx - 30, cy + 48, cx - 56, cy + 74 + arm_swing), fill=body_color, width=8)
+                draw.line((cx + 30, cy + 48, cx + 56, cy + 74 - arm_swing), fill=body_color, width=8)
+                draw.line((cx - 18, cy + 98, cx - 22, cy + 132), fill=(35, 25, 60), width=7)
+                draw.line((cx + 18, cy + 98, cx + 22, cy + 132), fill=(35, 25, 60), width=7)
                 draw.ellipse((cx - 46, cy - 46, cx + 46, cy + 46), fill=body_color, outline=(35, 25, 60), width=3)
                 draw.ellipse((cx - 18, cy - 12, cx - 8, cy - 2), fill=(255, 255, 255))
                 draw.ellipse((cx + 8, cy - 12, cx + 18, cy - 2), fill=(255, 255, 255))
                 mouth = 6 + int(4 * abs((phase * 2 + cast_index) % 2 - 1))
                 draw.arc((cx - 16, cy + 4, cx + 16, cy + 4 + mouth * 2), 0, 180, fill=(35, 25, 60), width=3)
-                draw.text((cx - 48, cy + 58), str(member.get("name") or "")[:18], font=font_body, fill=(45, 32, 80))
+                if cast_index == ((scene_index + frame_index // fps) % max(1, len(project.get("cast") or []))):
+                    draw.rectangle((cx - 50, cy - 52, cx + 50, cy - 44), fill=(255, 217, 138))
+                draw.text((cx - 48, cy + 138), str(member.get("name") or "")[:18], font=font_body, fill=(45, 32, 80))
             draw.text((32, 86), f"Scene {scene_index + 1}/{len(scenes)} - {speaker}", font=font_body, fill=(95, 75, 150))
             for line_index, line in enumerate(textwrap.wrap(text, width=42)[:5]):
                 draw.text((32, 124 + line_index * 34), line, font=font_body, fill=(30, 24, 55))
@@ -394,9 +404,9 @@ def animate_project(settings: Settings, project_id: str) -> dict[str, Any] | Non
         "bytes": target.stat().st_size,
         "seconds": round(len(scenes) * 2.0, 1),
         "video_url": f"/api/studio-videos/{video_id}.mp4",
-        "label": "Local 2D paper-puppet animation",
+        "label": "Local 2D articulated paper-puppet animation",
         "generator": "local-paper-puppet",
-        "note": "Local 2D paper-puppet animation drawn with Pillow (bobbing cast faces, scene text) and encoded with ffmpeg; no child voice cloning or cloud call.",
+        "note": "Local 2D articulated paper-puppet animation drawn with Pillow (bobbing heads, swinging arms, legs, active-speaker marker, scene text) and encoded with ffmpeg; no neural puppet rig or child voice cloning, no cloud call.",
     }
     project["performance"] = video
     project["updated_at"] = _now_iso()

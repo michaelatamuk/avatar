@@ -559,6 +559,48 @@ def set_spot_panorama(
     return spot
 
 
+def capture_panorama(
+    settings: Settings,
+    project_id: str,
+    spot_id: str,
+    *,
+    photos: list[bytes],
+) -> dict[str, Any] | None:
+    """Stitch overlapping local photos into a 2:1 panorama through the local worker."""
+    project = get_project(settings, project_id)
+    if project is None:
+        return None
+    if len(photos) < 2:
+        raise ValueError("Upload at least two overlapping photos for 360 capture")
+    if len(photos) > 8:
+        raise ValueError("Upload up to 8 photos for 360 capture")
+    from avatar.services.local_worker import worker_base_url, worker_headers
+
+    base_url = worker_base_url(settings)
+    if not base_url:
+        raise ValueError("Local worker is not configured for panorama stitching")
+    import httpx
+
+    files = [("photos", (f"view{index + 1}.png", data, "image/png")) for index, data in enumerate(photos)]
+    try:
+        with httpx.Client(timeout=max(120.0, float(settings.worker_timeout_seconds) * 2)) as client:
+            response = client.post(f"{base_url}/v1/stitch", files=files, headers=worker_headers(settings))
+    except httpx.HTTPError as exc:
+        raise ValueError(f"Local stitch worker is unreachable ({exc.__class__.__name__})") from exc
+    if response.status_code != 200:
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                detail = str(payload.get("detail") or "")
+        except ValueError:
+            detail = ""
+        raise ValueError(detail or f"Local stitch worker returned HTTP {response.status_code}")
+    if len(response.content) < 100:
+        raise ValueError("Local stitch worker returned no panorama")
+    return set_spot_panorama(settings, project_id, spot_id, file_bytes=response.content, filename="stitched-panorama.png")
+
+
 def panorama_path(settings: Settings, project_id: str, spot_id: str) -> Path:
     project = get_project(settings, project_id)
     if project is None:

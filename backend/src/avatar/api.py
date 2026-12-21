@@ -11577,6 +11577,31 @@ def venue_spot_image(project_id: str, spot_id: str, settings: Settings = Depends
     return spot
 
 
+@router.post("/venue/projects/{project_id}/spots/{spot_id}/panorama-capture")
+async def venue_spot_panorama_capture(
+    project_id: str,
+    spot_id: str,
+    photos: list[UploadFile] = File(...),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    from avatar.services import venue as venue_service
+
+    payloads: list[bytes] = []
+    for photo in photos[:9]:
+        data = await photo.read(settings.max_upload_bytes + 1)
+        if len(data) > settings.max_upload_bytes:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Photo is too large")
+        if data:
+            payloads.append(data)
+    try:
+        spot = await run_in_threadpool(venue_service.capture_panorama, settings, project_id, spot_id, photos=payloads)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    if spot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
+    return spot
+
+
 @router.post("/venue/projects/{project_id}/spots/{spot_id}/panorama")
 async def venue_spot_panorama(
     project_id: str,
